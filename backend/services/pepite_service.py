@@ -279,20 +279,23 @@ def fits_weather(pepite: dict, weather_picto: str | None) -> bool:
 # Genre d'une idée, lu dans son nom : sous la pluie, une section n'en garde qu'un de chaque.
 # Le 15 novembre 2026 à Plougonvelin, un dimanche de pluie, « À voir en toute saison » ne
 # proposait que deux églises. Une idée dont le nom n'a aucun de ces mots est seule de son genre.
+# Un mot peut être une expression (« maison des arts », Ti Arzoù au Conquet). Les genres sont lus
+# dans cet ordre : « Musée des Beaux-Arts » est un musée.
 KIND_WORDS = {
-    "edifice_religieux": {"eglise", "chapelle", "cathedrale", "abbaye", "basilique", "calvaire", "oratoire"},
-    "musee": {"musee", "ecomusee"},
-    "atelier_galerie": {"atelier", "galerie"},
-    "cinema": {"cinema"},
-    "piscine": {"piscine", "aquatique"},
+    "edifice_religieux": ["eglise", "chapelle", "cathedrale", "abbaye", "basilique", "calvaire", "oratoire"],
+    "musee": ["musee", "ecomusee"],
+    "exposition": ["exposition", "expo"],
+    "atelier_galerie": ["atelier", "galerie", "maison des arts"],
+    "cinema": ["cinema"],
+    "piscine": ["piscine", "aquatique"],
 }
 
 
 def idea_kind(pepite: dict) -> str:
     """Le genre de l'idée d'après les mots de son nom (« Église Sainte-Croix » -> "edifice_religieux")."""
-    words = set(name_key(pepite["nom"]).split())
+    name = f" {name_key(pepite['nom'])} "   # des espaces autour : « expo » ne se trouve pas dans « exposant »
     for kind, kind_words in KIND_WORDS.items():
-        if words & kind_words:
+        if any(f" {word} " in name for word in kind_words):
             return kind
     return f"idee_{pepite['id']}"   # genre inconnu : l'idée n'en écarte aucune autre
 

@@ -175,6 +175,14 @@ def test_the_kind_of_an_idea_is_read_in_its_name() -> None:
     assert pepite_service.idea_kind(idea(id=5, nom="Fort de Bertheaume")) == "idee_5"
 
 
+def test_galleries_and_exhibitions_have_their_kind() -> None:
+    """Ti Arzoù, la Maison des Arts, est une galerie comme la galerie Morinay, et une exposition a son genre (Le Conquet, 29 novembre 2026)."""
+    assert pepite_service.idea_kind(idea(nom="Ti Arzoù, la Maison des Arts")) == "atelier_galerie"
+    assert pepite_service.idea_kind(idea(nom="Galerie d'art Bernard Morinay")) == "atelier_galerie"
+    assert pepite_service.idea_kind(idea(nom="Exposition d'Aimé Chauvet à la Bouquinerie à l'Encre")) == "exposition"
+    assert pepite_service.idea_kind(idea(nom="Musée des Beaux-Arts de Brest")) == "musee"
+
+
 def test_under_the_rain_a_section_keeps_one_idea_of_each_kind() -> None:
     """Sous la pluie, une section ne garde que l'église la plus proche, pas deux (Sainte-Croix et Lamber, Plougonvelin, 15 novembre 2026)."""
     ideas = [idea(id=1, nom="Église Sainte-Croix"), idea(id=2, nom="Église Saint-Pierre-aux-Liens de Lamber"),
