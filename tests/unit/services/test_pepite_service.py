@@ -145,6 +145,28 @@ def test_the_places_search_may_find_again_a_museum_of_the_agenda() -> None:
     assert pepite_service.known_names_for("agenda", [museum, church]) == ["Musée Mémoires 39-45", "Église Sainte-Croix"]
 
 
+# Plougonvelin (centre) et deux pépites de Brest, à 18 et 22 km.
+PLOUGONVELIN = [(48.3407, -4.7186)]
+BEAUX_ARTS = {"latitude": 48.3836, "longitude": -4.4860}
+OCEANOPOLIS = {"latitude": 48.3904, "longitude": -4.4357}
+
+
+def test_on_a_rainy_day_a_museum_of_brest_can_be_proposed_from_plougonvelin() -> None:
+    """Un jour de pluie à Plougonvelin, le musée des Beaux-Arts et Océanopolis, à Brest, sont proposés jusqu'à 25 km."""
+    rainy = DAY | {"points": PLOUGONVELIN, "weather_picto": "rain"}
+    assert pepite_service.evaluate(idea(nom="Musée des Beaux-Arts de Brest", exterieur=0, **BEAUX_ARTS), rainy, NOW)
+    assert pepite_service.evaluate(idea(nom="Océanopolis", exterieur=0, **OCEANOPOLIS), rainy, NOW)
+
+
+def test_the_wider_radius_is_only_for_shelters_on_a_rainy_day() -> None:
+    """Un jour sec, ou un jour de crachin, un musée de Brest reste trop loin de Plougonvelin ; la limite de 25 km tient sous la pluie."""
+    museum = idea(nom="Musée des Beaux-Arts de Brest", exterieur=0, **BEAUX_ARTS)
+    for picto in (None, "drizzle", "sun"):
+        assert pepite_service.evaluate(museum, DAY | {"points": PLOUGONVELIN, "weather_picto": picto}, NOW) is None
+    far = idea(nom="Musée de Morlaix", exterieur=0, latitude=48.577, longitude=-3.828)   # à 70 km
+    assert pepite_service.evaluate(far, DAY | {"points": PLOUGONVELIN, "weather_picto": "rain"}, NOW) is None
+
+
 def test_the_kind_of_an_idea_is_read_in_its_name() -> None:
     """Le genre d'une pépite se lit dans son nom : églises et chapelles sont des édifices religieux (Plougonvelin, 15 novembre 2026)."""
     assert pepite_service.idea_kind(idea(nom="Église Sainte-Croix et sa façade du XVe siècle")) == "edifice_religieux"
@@ -182,7 +204,7 @@ def test_on_a_rainy_day_vany_chooses_among_varied_ideas(monkeypatch) -> None:
     monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: [])
     monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
     monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
-    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: candidates)
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day, radius_km=10: candidates)
     monkeypatch.setattr(pepite_service, "evaluate", lambda candidate, day: candidate | {"closeness": candidate["id"]})
 
     pepite_service._top_up(RecordingCursor(), dict(DAY, trip_day_id=7, weather_picto="rain"), set(), "saison")
@@ -523,7 +545,7 @@ def test_the_transaction_ends_before_vany_chooses(monkeypatch) -> None:
     monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: cursor.execute("SELECT liens") or [])
     monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
     monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
-    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: [idea()])
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day, radius_km=10: [idea()])
     monkeypatch.setattr(pepite_service, "evaluate", lambda candidate, day: candidate | {"closeness": 1})
     monkeypatch.setattr(pepite_service, "pepite_section", lambda candidate: "saison")
 

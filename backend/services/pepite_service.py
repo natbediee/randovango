@@ -86,6 +86,10 @@ logger = LoggerUtil.get_logger("pepite_service")
 MAX_IDEAS = {"saison": 3, "sejour": 2}
 POOL_SIZE = 8          # idées possibles, les plus proches, parmi lesquelles Vany choisit
 RADIUS_KM = 10         # autour du spot OU du départ de la rando
+# Un jour de pluie, on prend le van pour un musée ou un aquarium : une idée à l'abri peut être
+# plus loin. Depuis Plougonvelin, le musée des Beaux-Arts de Brest est à 18 km, Océanopolis à 22 km.
+# Les recherches de l'agent gardent RADIUS_KM : on lit seulement les pépites des villes voisines.
+RAIN_RADIUS_KM = 25
 NOTE_MIN = 7           # note minimale (sur 10) : "un bon conseil d'habitant"
 
 # Une idée qui peut changer (activité, événement, marché, producteur) est
@@ -252,6 +256,21 @@ def fits_time(pepite: dict, hike_duration_h: float) -> bool:
     return duration <= free_time_h(hike_duration_h, day_end)
 
 
+def is_rainy(day: dict) -> bool:
+    """Pleut-il ce jour-là (pluie, orage, neige) ? Le crachin ne compte pas."""
+    return day.get("weather_picto") in BAD_WEATHER
+
+
+def max_distance_km(pepite: dict, day: dict) -> float:
+    """Distance maximale de l'idée : 10 km ; 25 km pour une idée à l'abri un jour de pluie."""
+    return RAIN_RADIUS_KM if is_rainy(day) and not pepite.get("exterieur") else RADIUS_KM
+
+
+def candidates_radius_km(day: dict) -> float:
+    """Rayon de lecture des pépites en base pour une journée : plus large un jour de pluie."""
+    return RAIN_RADIUS_KM if is_rainy(day) else RADIUS_KM
+
+
 def fits_weather(pepite: dict, weather_picto: str | None) -> bool:
     """Une idée en extérieur est écartée s'il est prévu de la pluie, de l'orage ou de la neige."""
     return not (pepite.get("exterieur") and weather_picto in BAD_WEATHER)
@@ -340,7 +359,7 @@ def evaluate(pepite: dict, day: dict, now: datetime = None) -> dict | None:
     """
     now = now or datetime.now()
     distance = distance_km(pepite, day["points"])
-    if (distance > RADIUS_KM
+    if (distance > max_distance_km(pepite, day)
             or (pepite.get("note") or 0) < NOTE_MIN
             or not is_valid_on(pepite, day["day_date"])
             or not is_fresh(pepite, now)
@@ -369,9 +388,12 @@ def _read_pepite_row(row: dict) -> dict:
     return row
 
 
-def find_candidates(cursor, day: dict) -> list:
-    """Idées déjà en base dans la zone (rectangle englobant le spot et la rando)."""
-    boxes = [get_bounding_box(lat, lon, RADIUS_KM) for lat, lon in day["points"]]
+def find_candidates(cursor, day: dict, radius_km: float = RADIUS_KM) -> list:
+    """
+    Idées déjà en base dans la zone (rectangle englobant le spot et la rando).
+    `radius_km` : RADIUS_KM, ou plus pour les propositions d'un jour de pluie (candidates_radius_km).
+    """
+    boxes = [get_bounding_box(lat, lon, radius_km) for lat, lon in day["points"]]
     cursor.execute(
         "SELECT * FROM pepites WHERE latitude BETWEEN %s AND %s AND longitude BETWEEN %s AND %s",
         (min(b[0] for b in boxes), max(b[2] for b in boxes), min(b[1] for b in boxes), max(b[3] for b in boxes)),
@@ -1061,10 +1083,10 @@ def _top_up(cursor, day: dict, proposed: set, section: str) -> int:
         return 0
     excluded = {c["id"] for c in links} | ids_used_elsewhere(cursor, day)
     program = program_elsewhere(cursor, day)
-    ideas = [evaluate(c, day) for c in find_candidates(cursor, day)
+    ideas = [evaluate(c, day) for c in find_candidates(cursor, day, candidates_radius_km(day))
              if c["id"] not in excluded and pepite_section(c) == section and not same_site_as(c, program)]
     pool = sorted((i for i in ideas if i), key=lambda i: i["closeness"])
-    if day["weather_picto"] in BAD_WEATHER:
+    if is_rainy(day):
         # Sous la pluie, il reste surtout des idées à l'abri : on varie les genres (pas deux églises).
         pool = one_per_kind(pool, {idea_kind(c) for c in in_section})
     pool = pool[:POOL_SIZE]
