@@ -1,0 +1,756 @@
+{
+ "commune": "Île-de-Batz",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "8 A HUIT",
+    "adresse": "LD CREACH BRAS 29253 ILE-DE-BATZ",
+    "activite": "47.11B",
+    "position": [
+     48.746927319,
+     -4.012012999
+    ],
+    "actif_depuis": "2012-04-03"
+   },
+   {
+    "nom": null,
+    "adresse": "KERADRAON 29253 ILE-DE-BATZ",
+    "activite": "56.30Z",
+    "position": [
+     48.744028772,
+     -4.017848825
+    ],
+    "actif_depuis": "1998-07-01"
+   },
+   {
+    "nom": null,
+    "adresse": "VENOC 29253 ILE-DE-BATZ",
+    "activite": "10.71C",
+    "position": [
+     48.745180191,
+     -4.015147901
+    ],
+    "actif_depuis": "2009-03-20"
+   },
+   {
+    "nom": "LE PETIT VENOC",
+    "adresse": "LE VENOC 29253 ILE-DE-BATZ",
+    "activite": "56.30Z",
+    "position": [
+     48.745180191,
+     -4.015147901
+    ],
+    "derniere_annonce": "Ventes et cessions (2019-10-27)",
+    "actif_depuis": "2019-09-27"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "LES DELICES DE BATZ",
+    "adresse": "LE VENOC 29253 ILE-DE-BATZ",
+    "activite": "10.71C",
+    "position": [
+     48.747131489,
+     -4.012679908
+    ],
+    "ferme_le": "2021-09-07"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "Marché du Venoc",
+   "numero": 1,
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Marché, le dimanche matin (place du Venoc, uniquement en saison)",
+   "preuve_date": "2024-07",
+   "lien": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_lien": "office_tourisme",
+   "adresse": "Place du Venoc, 29253 Île-de-Batz"
+  },
+  {
+   "nom": "Chez Thérèse",
+   "numero": 2,
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2024-07",
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "David Le Roux",
+   "numero": 3,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Bar du Port",
+   "numero": 4,
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2024-07",
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Pors Kernoc, 29253 Île-de-Batz"
+  },
+  {
+   "nom": "Le Pesked",
+   "numero": 5,
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2024-07",
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "La Cassonade",
+   "numero": 1,
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "La Cassonade - crêperie, bar, glacier - 02 98 61 75 25",
+   "preuve_date": "2025-04",
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Débarcadère, 29253 Île-de-Batz"
+  },
+  {
+   "nom": "Penn ar Batz",
+   "numero": 2,
+   "preuve_url": "https://www.le-pab-restaurant-creperie-bar-ile-de-batz.com/",
+   "type_preuve": "site",
+   "preuve_citation": "Le PAB est un restaurant, une crêperie, et surtout le brewpub de l'ile de Batz qui distribue ses propres bières!",
+   "preuve_date": null,
+   "lien": "https://www.le-pab-restaurant-creperie-bar-ile-de-batz.com/",
+   "type_lien": "site",
+   "adresse": "Bourg, 29253 Île-de-Batz"
+  },
+  {
+   "nom": "Crêperie du Phare",
+   "numero": 3,
+   "preuve_url": "https://www.roscoff-tourisme.com/fr/fiche/restauration/la-creperie-du-phare-ile-de-batz_TFORESBRE029FS000MO/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Au pied du phare, vue mer.Ouverture d'avril, aux vacances de la Toussaint.",
+   "preuve_date": null,
+   "lien": "https://www.roscoff-tourisme.com/fr/fiche/restauration/la-creperie-du-phare-ile-de-batz_TFORESBRE029FS000MO/",
+   "type_lien": "office_tourisme",
+   "adresse": "8 Théven, 29253 Île-de-Batz"
+  }
+ ],
+ "final": [
+  {
+   "nom": "8 à Huit",
+   "genre": "Alimentation, dépôt de pain",
+   "categorie": "epicerie",
+   "adresse": "Creach Bras, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Alimentation générale avec dépôt de pain sur l'île de Batz.",
+   "lien": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "8 à huit - alimentation, dépôt de pain",
+   "preuve_date": "2024",
+   "pages_vues": [
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "citation": "8 à huit - alimentation, dépôt de pain",
+     "date_page": "2024"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "citation": "8 à huit - alimentation, dépôt de pain",
+     "date_page": null
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "verdict": "nom_absent",
+     "citation": "8 à huit - alimentation, dépôt de pain",
+     "citation_trouvee": false,
+     "date_page": "2024"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2012-04-03",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : 8 A HUIT (47.11B, depuis 2012-04-03)"
+  },
+  {
+   "nom": "Marché du Venoc",
+   "genre": "Marché de saison",
+   "categorie": "marche",
+   "adresse": "Place du Venoc, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Marché en plein air sur la place du Venoc, tenu en saison.",
+   "lien": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Marché, le dimanche matin (place du Venoc, uniquement en saison)",
+   "preuve_date": "2024",
+   "pages_vues": [
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "citation": "Marché, le dimanche matin (place du Venoc, uniquement en saison)",
+     "date_page": "2024"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "citation": "Marché, le dimanche matin (place du Venoc, uniquement en saison)",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "verdict": "nom_absent",
+     "citation": "Marché, le dimanche matin (place du Venoc, uniquement en saison)",
+     "citation_trouvee": false,
+     "date_page": "2024"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Chez Thérèse",
+   "genre": "épicerie",
+   "categorie": "epicerie",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Épicerie de l'île proposant alimentation et sandwichs.",
+   "lien": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Chez Thérèse - alimentation, bar, sandwichs, formules",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "citation": "Chez Thérèse - alimentation, bar, sandwichs, formules",
+     "date_page": null
+    },
+    {
+     "url": "https://www.airbnb.fr/rooms/29078561",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.airbnb.fr/rooms/29078561",
+     "type_page": "agregateur",
+     "citation": "next to the grocery store Chez Thérèse",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "verdict": "nom_absent",
+     "citation": "Chez Thérèse - alimentation, bar, sandwichs, formules",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.airbnb.fr/rooms/29078561",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.airbnb.fr/rooms/29078561",
+     "verdict": "ok",
+     "citation": "next to the grocery store Chez Thérèse",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "David Le Roux",
+   "genre": "Boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "Venoc, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie au Venoc, sur l'île.",
+   "lien": "https://www.boulangeriespatisseries.fr/ile-de-batz.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.boulangeriespatisseries.fr/ile-de-batz.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": "ouvert en 2009",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.boulangeriespatisseries.fr/ile-de-batz.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.boulangeriespatisseries.fr/ile-de-batz.html",
+     "type_page": "agregateur",
+     "citation": "ouvert en 2009",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.boulangeriespatisseries.fr/ile-de-batz.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.boulangeriespatisseries.fr/ile-de-batz.html",
+     "verdict": "ok",
+     "citation": "ouvert en 2009",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "Enseigne fermée à cette adresse : Les Délices de Batz (Le Venoc, fermée le 2021-09-07) ; autre nom actif à l'adresse : établissement sans nom, activité 10.71C, Venoc, actif depuis 2009. Aucune page ne montre que le lieu porte toujours le nom David Le Roux.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Petit Venoc",
+   "genre": "bar-tabac",
+   "categorie": "cafe",
+   "adresse": "Le Venoc, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac avec terrasse couverte, près du Venoc sur l'Île de Batz.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2019-09-27",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LE PETIT VENOC (56.30Z, depuis 2019-09-27)"
+  },
+  {
+   "nom": "Gortozen Café",
+   "genre": "café, salon de thé, glaces",
+   "categorie": "cafe",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Café et salon de thé avec terrasse jardin, glaces et sandwichs, près du jardin exotique de l'Île de Batz.",
+   "lien": "https://www.roscoff-tourisme.com/en/fiche/restauration/gortozen-cafe-ile-de-batz_TFORESBRE029V52BJAK",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/en/fiche/restauration/gortozen-cafe-ile-de-batz_TFORESBRE029V52BJAK",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/en/fiche/restauration/gortozen-cafe-ile-de-batz_TFORESBRE029V52BJAK",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/en/fiche/restauration/gortozen-cafe-ile-de-batz_TFORESBRE029V52BJAK",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/en/fiche/restauration/gortozen-cafe-ile-de-batz_TFORESBRE029V52BJAK",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/en/fiche/restauration/gortozen-cafe-ile-de-batz_TFORESBRE029V52BJAK/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Bar du Port",
+   "genre": "bar, glaces",
+   "categorie": "cafe",
+   "adresse": "Pors Kernoc, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Bar avec glaces à Pors Kernoc, face à la mer sur l'Île de Batz.",
+   "lien": "https://rankeat.fr/restaurants/bar-du-port-ile-de-batz-ile-de-batz",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://rankeat.fr/restaurants/bar-du-port-ile-de-batz-ile-de-batz",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://rankeat.fr/restaurants/bar-du-port-ile-de-batz-ile-de-batz",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2024-07"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Pesked",
+   "genre": "bar",
+   "categorie": "cafe",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Bar sur l'Île de Batz.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2024/07/plan-guide-ile-de-batz-2024.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2024-07"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Cassonade",
+   "genre": "bar, glaces (crêperie)",
+   "categorie": "cafe",
+   "adresse": "Débarcadère, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Bar et glacier avec terrasse exposée au sud sur le port, au débarcadère.",
+   "lien": "https://brittanytourism.com/offers/la-cassonade-ile-de-batz-en-1998573",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://brittanytourism.com/offers/la-cassonade-ile-de-batz-en-1998573",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://brittanytourism.com/offers/la-cassonade-ile-de-batz-en-1998573",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://brittanytourism.com/offers/la-cassonade-ile-de-batz-en-1998573",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://brittanytourism.com/offers/la-cassonade-ile-de-batz-en-1998573",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.brittanytourism.com/offers/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "verdict": "nom_absent",
+     "citation": "La Cassonade - crêperie, bar, glacier - 02 98 61 75 25",
+     "citation_trouvee": false,
+     "date_page": "2025-04"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Penn ar Batz",
+   "genre": "pub breton",
+   "categorie": "cafe",
+   "adresse": "Le Bourg, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Pub breton avec bar et terrasse au bourg de l'Île de Batz.",
+   "lien": "https://rankeat.fr/restaurants/restaurant-creperie-le-pab-penn-ar-batz-ile-de-batz",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://rankeat.fr/restaurants/restaurant-creperie-le-pab-penn-ar-batz-ile-de-batz",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://rankeat.fr/restaurants/restaurant-creperie-le-pab-penn-ar-batz-ile-de-batz",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.le-pab-restaurant-creperie-bar-ile-de-batz.com/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.le-pab-restaurant-creperie-bar-ile-de-batz.com/",
+     "verdict": "nom_absent",
+     "citation": "Le PAB est un restaurant, une crêperie, et surtout le brewpub de l'ile de Batz qui distribue ses propres bières!",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Crêperie du Phare",
+   "genre": "bar (crêperie)",
+   "categorie": "cafe",
+   "adresse": "Théven, 29253 Île-de-Batz",
+   "ancien_nom": null,
+   "pourquoi": "Bar situé au pied du phare de l'Île de Batz.",
+   "lien": "https://rankeat.fr/restaurants/creperie-du-phare-ile-de-batz",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://rankeat.fr/restaurants/creperie-du-phare-ile-de-batz",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://rankeat.fr/restaurants/creperie-du-phare-ile-de-batz",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/plan_guide_batz_2025.pdf",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/fr/fiche/restauration/la-creperie-du-phare-ile-de-batz_TFORESBRE029FS000MO/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/fr/fiche/restauration/la-creperie-du-phare-ile-de-batz_TFORESBRE029FS000MO/",
+     "verdict": "ok",
+     "citation": "Au pied du phare, vue mer.Ouverture d'avril, aux vacances de la Toussaint.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  }
+ ]
+}

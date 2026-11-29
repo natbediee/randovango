@@ -1,0 +1,902 @@
+{
+ "commune": "Le Conquet",
+ "version": 1,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "MAISON DAMOILE",
+    "adresse": "3 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "10.71C",
+    "position": [
+     48.3601455211477,
+     -4.77330361955197
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-05-24)",
+    "actif_depuis": "2023-10-03"
+   },
+   {
+    "nom": "L'EPICERIE FINE DU CONQUET",
+    "adresse": "7 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "47.11B",
+    "position": [
+     48.3598072384848,
+     -4.77358079716969
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-06-22)",
+    "actif_depuis": "2025-01-01"
+   },
+   {
+    "nom": "NEKTAR IROISE",
+    "adresse": "3 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "10.71C",
+    "position": [
+     48.3601455211477,
+     -4.77330361955197
+    ],
+    "actif_depuis": "2026-04-23"
+   },
+   {
+    "nom": "LES CAVES CONQUETOISES",
+    "adresse": "18 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "47.25Z",
+    "position": [
+     48.359288669,
+     -4.772965386
+    ],
+    "derniere_annonce": "Ventes et cessions (2020-11-25)",
+    "actif_depuis": "2020-07-31"
+   },
+   {
+    "nom": "BOUCHERIE-CHARCUTERIE MARC DOMINIQUE",
+    "adresse": "12 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "47.22Z",
+    "position": [
+     48.35968421,
+     -4.772958343
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-05-18)",
+    "actif_depuis": "2016-02-12"
+   },
+   {
+    "nom": "VENTS SUCRES",
+    "adresse": "1 RUE GEORGES CLEMENCEAU 29217 LE CONQUET",
+    "activite": "10.71D",
+    "position": [
+     48.360115755,
+     -4.774159661
+    ],
+    "derniere_annonce": "Ventes et cessions (2011-06-05)",
+    "actif_depuis": "2011-04-26"
+   },
+   {
+    "nom": "SPAR",
+    "adresse": "PLACE CHARLES MINGUY 29217 LE CONQUET",
+    "activite": "47.11C",
+    "position": [
+     48.359557303,
+     -4.772262876
+    ],
+    "actif_depuis": "2018-02-01"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "FUMAISONS & CIE",
+    "adresse": "7 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "47.11B",
+    "position": [
+     48.3598072384848,
+     -4.77358079716969
+    ],
+    "ferme_le": "2024-12-31"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "Yvon Lainé",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  }
+ ],
+ "final": [
+  {
+   "nom": "Nektar",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "3 rue Lieutenant Jourden, 29217 Le Conquet",
+   "ancien_nom": "Maison Damoilé",
+   "pourquoi": "Boulangerie-pâtisserie du centre du Conquet, ouverte tous les jours de 7h à 19h30.",
+   "lien": "https://patisserie-nektar.fr/boutiques/",
+   "type_lien": "site",
+   "preuve_url": "https://patisserie-nektar.fr/boutiques/",
+   "type_preuve": "site",
+   "preuve_citation": "Nektar Le Conquet – 3 Rue Lieutenant Jourden, 29217 Le Conquet – Boulangerie, Pâtisserie – du lundi au dimanche 7h-19h30",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://patisserie-nektar.fr/boutiques/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://patisserie-nektar.fr/boutiques/",
+     "type_page": "site",
+     "citation": "Nektar Le Conquet – 3 Rue Lieutenant Jourden, 29217 Le Conquet – Boulangerie, Pâtisserie – du lundi au dimanche 7h-19h30",
+     "date_page": null
+    },
+    {
+     "url": "https://www.leconquet.bzh/actualites/nektar-au-conquet/",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.leconquet.bzh/actualites/nektar-au-conquet/",
+     "type_page": "mairie",
+     "citation": "Bienvenue à la nouvelle boulangerie-pâtisserie Nektar ... chaque jour de 7h à 19h30",
+     "date_page": "2026-06-05"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://patisserie-nektar.fr/boutiques/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://patisserie-nektar.fr/boutiques/",
+     "verdict": "ok",
+     "citation": "Nektar Le Conquet – 3 Rue Lieutenant Jourden, 29217 Le Conquet – Boulangerie, Pâtisserie – du lundi au dimanche 7h-19h30",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.leconquet.bzh/actualites/nektar-au-conquet/",
+     "type_page": "mairie",
+     "statut": 404,
+     "final": "https://www.leconquet.bzh/actualites/nektar-au-conquet/",
+     "verdict": "lien_mort",
+     "citation": "Bienvenue à la nouvelle boulangerie-pâtisserie Nektar ... chaque jour de 7h à 19h30",
+     "citation_trouvee": false,
+     "date_page": "2026-06-05"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Vents sucrés",
+   "genre": "pâtisserie artisanale",
+   "categorie": "boulangerie",
+   "adresse": "1 rue Georges Clemenceau, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Pâtisserie artisanale qui fait aussi des baguettes tradition, des pains au levain et des gâteaux sur commande.",
+   "lien": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2025-08-24",
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2025-08-24"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+     "type_page": "agregateur",
+     "citation": "Ouvert le Dimanche !",
+     "date_page": "2025-08-24"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/le-conquet/vents-sucres-268356",
+     "verdict": "ok",
+     "citation": "Ouvert le Dimanche !",
+     "citation_trouvee": true,
+     "date_page": "2025-08-24"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2011-04-26",
+   "au_registre": true
+  },
+  {
+   "nom": "Boucherie Marc",
+   "genre": "boucherie-charcuterie, salaisons",
+   "categorie": "producteur",
+   "adresse": "12 rue Poncelin, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Boucherie-charcuterie de la place principale, qui fait à la main la saucisse de Molène et une andouille fumée au hêtre et au goémon. On y trouve aussi de l'épicerie fine.",
+   "lien": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme",
+     "citation": "The owners work as locally as possible (fish arriving directly at the port of Le Conquet, pigs from local farms...)",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/boucherie-marc/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/boucherie-marc/",
+     "verdict": "ok",
+     "citation": "The owners work as locally as possible (fish arriving directly at the port of Le Conquet, pigs from local farms...)",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "L'Épicerie fine du Conquet",
+   "genre": "épicerie fine, produits bretons",
+   "categorie": "epicerie",
+   "adresse": "7 rue Poncelin, 29217 Le Conquet",
+   "ancien_nom": "Fumaisons & Cie",
+   "pourquoi": "Épicerie fine près du port, qui vend des produits locaux et bretons.",
+   "lien": "https://www.solutionspdv.fr/epicerie-fine-du-conquet/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.solutionspdv.fr/epicerie-fine-du-conquet/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "cette épicerie fine est une véritable invitation à la découverte des saveurs locales et des produits d'exception",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.solutionspdv.fr/epicerie-fine-du-conquet/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.solutionspdv.fr/epicerie-fine-du-conquet/",
+     "type_page": "agregateur",
+     "citation": "cette épicerie fine est une véritable invitation à la découverte des saveurs locales et des produits d'exception",
+     "date_page": null
+    },
+    {
+     "url": "https://epicerie.tel/29-finistere/le-conquet/epicerie-fine/2836-fumaisons-cie.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://epicerie.tel/29-finistere/le-conquet/epicerie-fine/2836-fumaisons-cie.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/consommer-local/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/consommer-local/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.solutionspdv.fr/epicerie-fine-du-conquet/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.solutionspdv.fr/epicerie-fine-du-conquet/",
+     "verdict": "ok",
+     "citation": "cette épicerie fine est une véritable invitation à la découverte des saveurs locales et des produits d'exception",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://epicerie.tel/29-finistere/le-conquet/epicerie-fine/2836-fumaisons-cie.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://epicerie.tel/epicerie-fine/le-conquet/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/consommer-local/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/getting-organized/gourmet-pleasures/buying-local/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2025-01-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Les Caves Conquétoises",
+   "genre": "caviste",
+   "categorie": "epicerie",
+   "adresse": "18 rue Poncelin, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Caviste de la rue Poncelin, dans le centre du Conquet.",
+   "lien": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.le-site-de.com/les-caves-conquetoises-conquet-le-_119132.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.le-site-de.com/les-caves-conquetoises-conquet-le-_119132.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.le-site-de.com/les-caves-conquetoises-conquet-le-_119132.html",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2020-07-31",
+   "au_registre": true
+  },
+  {
+   "nom": "Spar",
+   "genre": "supérette",
+   "categorie": "epicerie",
+   "adresse": "Place Charles Minguy, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Supérette d'alimentation générale sur la place Charles Minguy, dans le bourg.",
+   "lien": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.118000.fr/v_le-conquet_29/c_epicerie-alimentation-au-detail",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2018-02-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Marché du Conquet",
+   "genre": "marché hebdomadaire",
+   "categorie": "marche",
+   "adresse": "Place de Llandeilo, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Marché du mardi matin, toute l'année, avec plus de cinquante commerçants ambulants dans le centre-ville.",
+   "lien": "https://www.leconquet.bzh/marche-hebdomadaire-le-conquet/",
+   "type_lien": "mairie",
+   "preuve_url": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Le mardi matin toute l'année de 8h à 13h.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.leconquet.bzh/marche-hebdomadaire-le-conquet/",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+     "type_page": "office_tourisme",
+     "citation": "Le mardi matin toute l'année de 8h à 13h.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "citation": "Tuesday mornings all year round, 8am to 1pm",
+     "date_page": null
+    },
+    {
+     "url": "https://www.guide-tourisme-france.com/TOURISME/tourisme-le-conquet-148.htm",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.guide-tourisme-france.com/TOURISME/tourisme-le-conquet-148.htm",
+     "type_page": "guide",
+     "citation": "Marché hebdomadaire le mardi matin",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.leconquet.bzh/marche-hebdomadaire-le-conquet/",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.leconquet.bzh/marche-hebdomadaire-le-conquet/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+     "verdict": "ok",
+     "citation": "Le mardi matin toute l'année de 8h à 13h.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "statut": null,
+     "final": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/les-marches/",
+     "verdict": "page_illisible",
+     "erreur": "ReadTimeout",
+     "citation": "Tuesday mornings all year round, 8am to 1pm",
+     "citation_trouvee": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.guide-tourisme-france.com/TOURISME/tourisme-le-conquet-148.htm",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.guide-tourisme-france.com/TOURISME/tourisme-le-conquet-148.htm",
+     "verdict": "ok",
+     "citation": "Marché hebdomadaire le mardi matin",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+     "verdict": "ok",
+     "citation": "Le mardi matin toute l'année de 8h à 13h.",
+     "citation_trouvee": true,
+     "date_page": null,
+     "porte_sur": "jours"
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "mardi matin",
+     "citation": "Le mardi matin toute l'année de 8h à 13h.",
+     "page": "https://www.iroise-bretagne.bzh/commerce/le-marche-du-conquet/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "champ": "jours",
+     "valeur": "mardi matin",
+     "citation": "Marché hebdomadaire, tous les mardis de 8h à 13h au centre ville, place Llandeilo,",
+     "page": "https://www.leconquet.bzh/marche-hebdomadaire-le-conquet/",
+     "type_page": "mairie"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": "mardi matin",
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Ferme de Penzer",
+   "genre": "vente à la ferme, légumes et produits locaux",
+   "categorie": "producteur",
+   "adresse": "Lieu-dit Penzer, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Ferme familiale qui vend ses légumes de saison et des produits de partenaires : fromages, œufs, cidre, bières, confitures, miel. Ouverte le lundi et le mercredi de 17h à 19h, le vendredi et le samedi de 16h à 18h30. Paiement en espèces ou par chèque.",
+   "lien": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Le magasin est achalandé, d'un large choix de produits pour régaler tout le monde.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme",
+     "citation": "Le magasin est achalandé, d'un large choix de produits pour régaler tout le monde.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-ferme-de-penzer/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/la-ferme-de-penzer/",
+     "verdict": "ok",
+     "citation": "Le magasin est achalandé, d'un large choix de produits pour régaler tout le monde.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Yvon Lainé",
+   "genre": "poissonnerie",
+   "categorie": "producteur",
+   "adresse": "10 rue Poncelin, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Poissonnerie de la rue Poncelin, dans le centre du Conquet.",
+   "lien": "https://www.le-site-de.com/yvon-laine-conquet-le-_1965.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.le-site-de.com/yvon-laine-conquet-le-_1965.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.le-site-de.com/yvon-laine-conquet-le-_1965.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.le-site-de.com/yvon-laine-conquet-le-_1965.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.le-site-de.com/yvon-laine-conquet-le-_1965.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.le-site-de.com/yvon-laine-conquet-le-_1965.html",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Ty Gwen Légumes",
+   "genre": "maraîcher, fraises",
+   "categorie": "producteur",
+   "adresse": "Kérinou, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Maraîcher connu pour ses fraises d'avril à octobre. Il vend aussi tomates, salades et légumes de saison, plus du beurre et des fromages frais de fermes partenaires. Ouvert mercredi et vendredi de 17h à 19h, samedi de 10h à 12h.",
+   "lien": "https://www.iroise-bretagne.bzh/en/commerce/ty-gwen-legumes/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/commerce/ty-gwen-legumes/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/ty-gwen-legumes/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/ty-gwen-legumes/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/ty-gwen-legumes/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/ty-gwen-legumes/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Bateau de pêche Kervouroc",
+   "genre": "vente directe de poisson et crustacés",
+   "categorie": "producteur",
+   "adresse": "10 rue Poul Conq, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Pêcheurs qui vendent leur pêche au local de la rue Poul Conq, le mercredi et le samedi de 9h30 à 11h, d'avril à fin octobre : lotte, lieu jaune, raie, tourteau, araignée, homard.",
+   "lien": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme",
+     "citation": "de 9 h 30 à 11 h",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/bateau-de-peche-kervouroc/",
+     "verdict": "ok",
+     "citation": "de 9 h 30 à 11 h",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/bateau-de-peche-kervouroc/",
+     "verdict": "ok",
+     "citation": "Le bateau est au Conquet de avril à fin octobre et aux Sables d’Olonne de novembre à fin mars.",
+     "citation_trouvee": true,
+     "date_page": null,
+     "porte_sur": "saison"
+    }
+   ],
+   "details": [
+    {
+     "champ": "saison",
+     "valeur": "avril à octobre",
+     "citation": "Le bateau est au Conquet de avril à fin octobre et aux Sables d’Olonne de novembre à fin mars.",
+     "page": "https://www.iroise-bretagne.bzh/en/commerce/bateau-de-peche-kervouroc/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": true,
+   "mois_ouverture": "avril à octobre",
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Fumaisons d'Iroise",
+   "genre": "fumaison artisanale",
+   "categorie": "producteur",
+   "adresse": "Rue Winston Churchill, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Atelier de fumaison qui fait des produits fumés et des saucisses aux algues ou aux oignons roses.",
+   "lien": "https://www.fumaisonsdiroise.fr/",
+   "type_lien": "site",
+   "preuve_url": "https://www.fumaisonsdiroise.fr/",
+   "type_preuve": "site",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.fumaisonsdiroise.fr/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.fumaisonsdiroise.fr/",
+     "type_page": "site",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.fumaisonsdiroise.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.fumaisonsdiroise.fr/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  }
+ ]
+}

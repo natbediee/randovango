@@ -1,0 +1,1086 @@
+{
+ "commune": "Ploudalmézeau",
+ "version": 12,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "LE TALARMOR",
+    "adresse": "BAR AL LAN 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.551459467,
+     -4.698607378
+    ],
+    "actif_depuis": "2015-01-01"
+   },
+   {
+    "nom": "LA CREPERIE DU CHATEAU D'EAU",
+    "adresse": "CHATEAU D'EAU SAINT ROCH 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.52876233,
+     -4.660644196
+    ],
+    "actif_depuis": "2019-07-01"
+   },
+   {
+    "nom": "PORTSALL BEACH",
+    "adresse": "48 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.55753800721223,
+     -4.702475039518073
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-10-20)",
+    "actif_depuis": "2026-06-25"
+   },
+   {
+    "nom": null,
+    "adresse": "PORTSALL 44 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.557474209,
+     -4.701735965
+    ],
+    "actif_depuis": "2024-05-21"
+   },
+   {
+    "nom": "LE NEUF",
+    "adresse": "9 RUE DE BREST 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540711541,
+     -4.658067245
+    ],
+    "actif_depuis": "2022-01-14"
+   },
+   {
+    "nom": "LE DELICIEUX KEBAB",
+    "adresse": "9 RUE HENRI PROVOSTIC 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.541732825,
+     -4.658912532
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-05-02)",
+    "actif_depuis": "2024-02-17"
+   },
+   {
+    "nom": "L'ABERIC",
+    "adresse": "10 SQUARE DE L'ABERIC 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.555165357,
+     -4.699758024
+    ],
+    "actif_depuis": "2024-04-01"
+   },
+   {
+    "nom": null,
+    "adresse": "9 RUE DE BREST 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540711541,
+     -4.658067245
+    ],
+    "actif_depuis": "2002-07-26"
+   },
+   {
+    "nom": "CLEMOR",
+    "adresse": "33 RUE JOSEPH LUSVEN 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.5435910422774,
+     -4.6665610462284
+    ],
+    "actif_depuis": "2025-06-06"
+   },
+   {
+    "nom": "LE KRUKEN",
+    "adresse": "52 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.5577441126042,
+     -4.70303671375629
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-05-02)",
+    "actif_depuis": "2022-02-24"
+   },
+   {
+    "nom": "LE CHIDOURN",
+    "adresse": "1 RUE PIERRE ERNAULT 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.541814767,
+     -4.660138369
+    ],
+    "actif_depuis": "2021-11-19"
+   },
+   {
+    "nom": "AUX VIEUX GREEMENTS",
+    "adresse": "PORTSALL 48 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.557633495,
+     -4.702513352
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-10-20)",
+    "actif_depuis": "2004-07-15"
+   },
+   {
+    "nom": "CHEZ RUFUS",
+    "adresse": "8 RUE MONSEIGNEUR RAOUL 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540966448,
+     -4.660369153
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-03-17)",
+    "actif_depuis": "2023-04-06"
+   },
+   {
+    "nom": "O'DONNEIL IRISH PUB",
+    "adresse": "PORTSALL 32 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.5575257040402,
+     -4.70027786677729
+    ],
+    "derniere_annonce": "Ventes et cessions (2016-09-20)",
+    "actif_depuis": "2016-07-04"
+   },
+   {
+    "nom": "GLENN CAFE",
+    "adresse": "PORTSALL 34 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.557635209,
+     -4.700758661
+    ],
+    "actif_depuis": "2019-03-13"
+   },
+   {
+    "nom": "BILIGOU",
+    "adresse": "PORTSALL 4 SQUARE DE L'ABERIC 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.555027394,
+     -4.699263072
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-11-23)",
+    "actif_depuis": "1999-01-01"
+   },
+   {
+    "nom": "BEG AR MOR",
+    "adresse": "4 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.551959354,
+     -4.698772103
+    ],
+    "derniere_annonce": "Ventes et cessions (2023-06-09)",
+    "actif_depuis": "2023-04-14"
+   },
+   {
+    "nom": null,
+    "adresse": "12 KERVAO 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.561317273,
+     -4.679789192
+    ],
+    "actif_depuis": "2016-11-28"
+   },
+   {
+    "nom": null,
+    "adresse": "1 RUE DES MURS 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.541262573,
+     -4.656560682
+    ],
+    "actif_depuis": "2005-04-01"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "LE GWITAL",
+    "adresse": "8 RUE MONSEIGNEUR RAOUL 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540966448,
+     -4.660369153
+    ],
+    "ferme_le": "2023-05-03"
+   },
+   {
+    "nom": "JMP CREPES",
+    "adresse": "48 RUE YVES TALARMAIN 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.538680298,
+     -4.651255861
+    ],
+    "ferme_le": "2022-05-07"
+   },
+   {
+    "nom": "MANOIR DE LESTREMEUR",
+    "adresse": "LESTREMEUR 29830 PLOUDALMEZEAU",
+    "activite": "55.10Z",
+    "position": [
+     48.561613706,
+     -4.664644802
+    ],
+    "ferme_le": "2025-03-28"
+   },
+   {
+    "nom": "LA SALAMANDRE",
+    "adresse": "PL DU GENERAL DE GAULLE 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.541842483,
+     -4.65998359
+    ],
+    "ferme_le": "2021-12-15"
+   },
+   {
+    "nom": "PBL",
+    "adresse": "52 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.5577441126042,
+     -4.70303671375629
+    ],
+    "ferme_le": "2022-04-15"
+   },
+   {
+    "nom": "LES LITTORINES",
+    "adresse": "PORTSALL 8 SQUARE DE L'ABERIC 29830 PLOUDALMEZEAU",
+    "activite": "56.10A",
+    "position": [
+     48.555081235,
+     -4.699675511
+    ],
+    "ferme_le": "2023-09-30"
+   },
+   {
+    "nom": "ROYAL PIZZ PLOUDALMEZEAU",
+    "adresse": "33 RUE JOSEPH LUSVEN 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.5435910422774,
+     -4.6665610462284
+    ],
+    "ferme_le": "2025-04-14"
+   },
+   {
+    "nom": "LE DELICIEUX",
+    "adresse": "9 RUE HENRI PROVOSTIC 29830 PLOUDALMEZEAU",
+    "activite": "56.10C",
+    "position": [
+     48.541732825,
+     -4.658912532
+    ],
+    "ferme_le": "2024-04-15"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "Le Lamparo",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "5 rue des Murs, 29830 Ploudalmézeau"
+  }
+ ],
+ "final": [
+  {
+   "nom": "Le Caïman",
+   "genre": "restaurant-brasserie du port, cuisine bretonne",
+   "categorie": "traditionnel",
+   "adresse": "44 rue du Port, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant-brasserie sur le port de Portsall. Sa terrasse donne sur le port. Il sert une cuisine bretonne traditionnelle, avec des poissons, des burgers, des pizzas, du fish and chips et des moules frites en saison.",
+   "lien": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Le restaurant-brasserie Le Caïman est sur le port de Portsall à Ploudalmézeau, vous ne pourrez pas le rater.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme",
+     "citation": "Le restaurant-brasserie Le Caïman est sur le port de Portsall à Ploudalmézeau, vous ne pourrez pas le rater.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme",
+     "citation": "Restaurant-brasserie sur le port de Portsall",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/restaurant/le-caiman/",
+     "verdict": "ok",
+     "citation": "Le restaurant-brasserie Le Caïman est sur le port de Portsall à Ploudalmézeau, vous ne pourrez pas le rater.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "La Chaumine Biligou",
+   "genre": "crêperie traditionnelle",
+   "categorie": "creperie",
+   "adresse": "4 square de l'Aberic, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie dans une maison en pierre sur le port de Portsall. On y mange des galettes, des crêpes, des moules en saison et des viandes, en salle ou sur l'une des deux terrasses.",
+   "lien": "https://www.creperie-portsall.fr/",
+   "type_lien": "site",
+   "preuve_url": "https://www.creperie-portsall.fr/",
+   "type_preuve": "site",
+   "preuve_citation": "Nos deux terrasses permettent de profiter du soleil toute la journée.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.creperie-portsall.fr/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.creperie-portsall.fr/",
+     "type_page": "site",
+     "citation": "Nos deux terrasses permettent de profiter du soleil toute la journée.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.creperie-portsall.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.creperie-portsall.fr/",
+     "verdict": "ok",
+     "citation": "Nos deux terrasses permettent de profiter du soleil toute la journée.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Crêperie Le Château d'Eau",
+   "genre": "crêperie panoramique",
+   "categorie": "creperie",
+   "adresse": "Saint-Roch, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie installée en haut du château d'eau de Saint-Roch, avec une vue panoramique sur la côte. On y sert des galettes et des crêpes.",
+   "lien": "https://restoranking.fr/r/le-chateau-deau_181349/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/r/le-chateau-deau_181349/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/r/le-chateau-deau_181349/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/le-chateau-deau_181349/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://restoranking.fr/r/le-chateau-deau_181349/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/r/le-chateau-deau_181349/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/le-chateau-deau_181349/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/restaurants/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2019-07-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Beg Ar Mor",
+   "genre": "restaurant ouvrier, cuisine bretonne",
+   "categorie": "traditionnel",
+   "adresse": "4 rue du Port, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de cuisine traditionnelle près du port de Portsall, ouvert le midi en semaine avec un menu ouvrier. Le kig ha farz est servi certains mercredis.",
+   "lien": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Le Beg Ar Mor est un agréable restaurant à deux pas du port de Portsall.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme",
+     "citation": "Le Beg Ar Mor est un agréable restaurant à deux pas du port de Portsall.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme",
+     "citation": "un agréable restaurant à deux pas du port de Portsall",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/restaurant/le-beg-ar-mor/",
+     "verdict": "ok",
+     "citation": "Le Beg Ar Mor est un agréable restaurant à deux pas du port de Portsall.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2023-04-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Chidourn",
+   "genre": "restaurant ouvrier familial",
+   "categorie": "traditionnel",
+   "adresse": "1 rue Pierre Ernault, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant familial du bourg, ouvert le midi du lundi au samedi. La formule propose un buffet d'entrées, un choix de plats et un choix de desserts.",
+   "lien": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Ce restaurant ouvrier et familial tire son nom de la langue bretonne.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme",
+     "citation": "Ce restaurant ouvrier et familial tire son nom de la langue bretonne.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/restaurant/le-chidourn/",
+     "verdict": "ok",
+     "citation": "Ce restaurant ouvrier et familial tire son nom de la langue bretonne.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2021-11-19",
+   "au_registre": true
+  },
+  {
+   "nom": "Glenn Café",
+   "genre": "café-restaurant du port",
+   "categorie": "bistrot",
+   "adresse": "34 rue du Port, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Café-restaurant sur le port de Portsall. La carte propose du fish and chips, de l'araignée de mer, des moules, des burgers et un petit-déjeuner irlandais.",
+   "lien": "https://www.sluurpy.fr/ploudalmezeau/restaurant/7970229/glenn-caf%C3%A9-portsall",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/ploudalmezeau/restaurant/7970229/glenn-caf%C3%A9-portsall",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Une carte simple et succulente",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/ploudalmezeau/restaurant/7970229/glenn-caf%C3%A9-portsall",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/ploudalmezeau/restaurant/7970229/glenn-caf%C3%A9-portsall",
+     "type_page": "agregateur",
+     "citation": "Une carte simple et succulente",
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/ploudalmezeau/restaurant/7970229/glenn-caf%C3%A9-portsall",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": "Une carte simple et succulente",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2019-03-13",
+   "au_registre": true
+  },
+  {
+   "nom": "Aux Vieux Gréements",
+   "genre": "restaurant de poisson et crêpes",
+   "categorie": "poisson",
+   "adresse": "48 rue du Port, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant sur le port de Portsall, avec une terrasse face au port. On y sert du poisson, des plateaux de fruits de mer, des galettes et des crêpes.",
+   "lien": "https://lacarte.menu/restaurants/ploudalmezeau/aux-vieux-greements-4",
+   "type_lien": "agregateur",
+   "preuve_url": "https://lacarte.menu/restaurants/ploudalmezeau/aux-vieux-greements-4",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://lacarte.menu/restaurants/ploudalmezeau/aux-vieux-greements-4",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://lacarte.menu/restaurants/ploudalmezeau/aux-vieux-greements-4",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.restoranking.fr/restaurants/finistere/ploudalmezeau/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.restoranking.fr/restaurants/finistere/ploudalmezeau/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://lacarte.menu/restaurants/ploudalmezeau/aux-vieux-greements-4",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://lacarte.menu/restaurants/ploudalmezeau/aux-vieux-greements-4",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.restoranking.fr/restaurants/finistere/ploudalmezeau/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/ploudalmezeau/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2004-07-15",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Neuf",
+   "genre": "bar-tabac-brasserie",
+   "categorie": "bistrot",
+   "adresse": "9 rue de Brest, 29830 Ploudalmézeau",
+   "ancien_nom": "Le Triskell",
+   "pourquoi": "Bar-tabac-brasserie du bourg de Ploudalmézeau, en face de la mairie et de la poste.",
+   "lien": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "citation": "Le bar-tabac-brasserie « Le Neuf » a ouvert l'été dernier, face à la mairie et à La Poste, à Ploudalmézeau, en remplacement de l'ancien « Triskell »",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/getting-organized/gourmet-pleasures/restaurants/",
+     "verdict": "nom_absent",
+     "citation": "Le bar-tabac-brasserie « Le Neuf » a ouvert l'été dernier, face à la mairie et à La Poste, à Ploudalmézeau, en remplacement de l'ancien « Triskell »",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "a_relire": "registre : débit de boissons, dit servir des repas par les recherches",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-01-14",
+   "au_registre": false
+  },
+  {
+   "nom": "Le Galion",
+   "genre": "bar-brasserie",
+   "categorie": "bistrot",
+   "adresse": "1 rue des Murs, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Bar-brasserie du centre de Ploudalmézeau. Il sert des plats régionaux et accueille des soirées à thème et des concerts.",
+   "lien": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": "un véritable lieu de vie",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur",
+     "citation": "un véritable lieu de vie",
+     "date_page": null
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "verdict": "ok",
+     "citation": "un véritable lieu de vie",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "a_relire": "registre : débit de boissons, dit servir des repas par les recherches",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Lamparo",
+   "genre": "pizzeria",
+   "categorie": "pizzeria",
+   "adresse": "5 rue des Murs, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Pizzeria du centre de Ploudalmézeau.",
+   "lien": "https://www.118000.fr/v_ploudalmezeau_29/c_pizzeria",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.118000.fr/v_ploudalmezeau_29/c_pizzeria",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.118000.fr/v_ploudalmezeau_29/c_pizzeria",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_ploudalmezeau_29/c_pizzeria",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.118000.fr/v_ploudalmezeau_29/c_pizzeria",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.118000.fr/v_ploudalmezeau_29/c_pizzeria",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Clemor",
+   "genre": "restauration rapide, pizzas",
+   "categorie": "pizzeria",
+   "adresse": "33 rue Joseph Lusven, 29830 Ploudalmézeau",
+   "ancien_nom": "Royal Pizz",
+   "pourquoi": "Restauration rapide dans le bourg de Ploudalmézeau, à l'adresse de l'ancienne pizzeria Royal Pizz.",
+   "lien": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/royal-pizz-ploudalmezeau_193261",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5824830",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://restoranking.fr/r/royal-pizz-ploudalmezeau_193261",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/royal-pizz-ploudalmezeau_193261/",
+     "verdict": "a_valider_nom"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5824830",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://candidat.francetravail.fr/offres/recherche/detail/5824830",
+     "verdict": "lien_mort"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-06-06",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Délicieux Kebab",
+   "genre": "kebab",
+   "categorie": "traditionnel",
+   "adresse": "9 rue Henri Provostic, 29830 Ploudalmézeau",
+   "ancien_nom": "Le Délicieux",
+   "pourquoi": "Kebab du bourg de Ploudalmézeau.",
+   "lien": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.annuaire-mairie.fr/restaurant-lampaul-ploudalmezeau.html",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2024-02-17",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Abéric",
+   "genre": "restaurant fumoir, produits de la mer",
+   "categorie": "poisson",
+   "adresse": "10 square de l'Abéric, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant-fumoir à Portsall, qui sert une cuisine et des produits fumés de la mer d'Iroise.",
+   "lien": "https://www.instagram.com/aberic_portsall/",
+   "type_lien": "instagram",
+   "preuve_url": "https://www.facebook.com/p/LAb%C3%A9ric-61561337272012/",
+   "type_preuve": "facebook",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.instagram.com/aberic_portsall/",
+     "type_page": "instagram"
+    },
+    {
+     "url": "https://www.facebook.com/p/LAb%C3%A9ric-61561337272012/",
+     "type_page": "facebook",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://itirando.bzh/ville-etape/randonnee-ploudalmezeau/",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://itirando.bzh/ville-etape/randonnee-ploudalmezeau/",
+     "type_page": "guide",
+     "citation": "pendant la saison estivale",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.instagram.com/aberic_portsall/",
+     "type_page": "instagram",
+     "statut": 200,
+     "final": "https://www.instagram.com/aberic_portsall/",
+     "verdict": "a_valider_social",
+     "erreur": "page presque vide"
+    },
+    {
+     "url": "https://www.facebook.com/p/LAb%C3%A9ric-61561337272012/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/p/LAb%C3%A9ric-61561337272012/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    },
+    {
+     "url": "https://itirando.bzh/ville-etape/randonnee-ploudalmezeau/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://itirando.bzh/ville-etape/randonnee-ploudalmezeau/",
+     "verdict": "page_de_liste",
+     "citation": "pendant la saison estivale",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2024-04-01",
+   "au_registre": true
+  }
+ ]
+}

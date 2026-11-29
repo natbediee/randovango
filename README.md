@@ -125,8 +125,8 @@ randovango/
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript), app.py
 ├── nginx/                # le point d'entrée unique, port 80
 ├── scripts/              # sauvegarde et restauration des bases
-├── tests/                # unit/ et functional/ (voir tests/README.md)
-├── docs/                 # architecture des agents, exploitation, plafonds, restauration
+├── tests/                # unit/, functional/ et evaluation/ (voir tests/README.md)
+├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration
 ├── storage/              # SQLite et fichiers de travail, monté dans le backend
 ├── logs/                 # journaux des conteneurs
 ├── docker-compose.yml          # l'application principale
@@ -144,6 +144,8 @@ pytest tests/functional    # les scénarios de l'application vus de l'extérieur
 ```
 
 Le détail est dans [tests/README.md](tests/README.md). La CI les lance à chaque PR.
+L'agent des services a son plan de tests, son jeu de cas réels et son seuil de validation :
+[plan de tests de l'agent](docs/plan_tests_agent.md).
 
 ## Développement
 
