@@ -9,8 +9,10 @@ import pytest
 AGENTS = Path(__file__).resolve().parents[3] / "backend" / "agents"
 # La chaîne des services pose déjà son passage elle-même, commune par commune (agents/find_services.py, #204).
 OWN_PASSAGE = {"find_services.py"}
+# Le jeu d'évaluation se construit en lisant la base et les traces des passages : aucun agent n'est appelé.
+NO_AGENT = {"evaluation_set.py"}
 COMMAND_LINES = sorted(path.name for path in AGENTS.glob("*.py")
-                       if "\ndef main(" in path.read_text(encoding="utf-8") and path.name not in OWN_PASSAGE)
+                       if "\ndef main(" in path.read_text(encoding="utf-8") and path.name not in OWN_PASSAGE | NO_AGENT)
 
 
 def test_every_agent_with_a_command_line_is_found():

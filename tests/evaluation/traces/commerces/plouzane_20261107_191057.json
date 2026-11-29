@@ -1,0 +1,1188 @@
+{
+ "commune": "Plouzané",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "AU PAIN'GAM",
+    "adresse": "CENTRE COMMERCIAL ZAC CASTEL NEVEZ 29280 PLOUZANE",
+    "activite": "10.71C",
+    "position": [
+     48.379043496,
+     -4.601747093
+    ],
+    "derniere_annonce": "Ventes et cessions (2016-11-30)",
+    "actif_depuis": "2016-11-14"
+   },
+   {
+    "nom": "ISA & FLO",
+    "adresse": "11 ROUTE DE LA TRINITE 29280 PLOUZANE",
+    "activite": "10.71C",
+    "position": [
+     48.381559235,
+     -4.619072559
+    ],
+    "derniere_annonce": "Ventes et cessions (2008-06-08)",
+    "actif_depuis": "2008-03-11"
+   },
+   {
+    "nom": "LA TRADITION DU PAIN",
+    "adresse": "7 RUE DES MYOSOTIS 29280 PLOUZANE",
+    "activite": "10.71C",
+    "position": [
+     48.372399953,
+     -4.590619351
+    ],
+    "derniere_annonce": "Ventes et cessions (2015-04-24)",
+    "actif_depuis": "2015-03-06"
+   },
+   {
+    "nom": "TY AR BLAZ - LA MAISON DU GOUT",
+    "adresse": "81 RUE DE BREST 29280 PLOUZANE",
+    "activite": "47.29Z",
+    "position": [
+     48.373396223,
+     -4.577915013
+    ],
+    "actif_depuis": "2021-05-10"
+   },
+   {
+    "nom": "LA FONTAINE A PAIN",
+    "adresse": "3 RUE DE BREST 29280 PLOUZANE",
+    "activite": "10.71C",
+    "position": [
+     48.369019713,
+     -4.587872931
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-03-11)",
+    "actif_depuis": "2022-01-04"
+   },
+   {
+    "nom": null,
+    "adresse": "SAINTE ANNE DU PORTZIC 29280 PLOUZANE",
+    "activite": "56.30Z",
+    "position": [
+     48.361502856,
+     -4.55498068
+    ],
+    "actif_depuis": "2007-03-01"
+   },
+   {
+    "nom": "LE MARCHE DE GORREKEAR",
+    "adresse": "1 ROUTE DE PLOUMOGUER 29280 PLOUZANE",
+    "activite": "47.11B",
+    "position": [
+     48.382613751,
+     -4.622083855
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-08-08)",
+    "actif_depuis": "2017-05-24"
+   },
+   {
+    "nom": "BOUCHERIE DE PLOUZANE",
+    "adresse": "5 ROUTE DE LA TRINITE 29280 PLOUZANE",
+    "activite": "47.22Z",
+    "position": [
+     48.38153682,
+     -4.619950057
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-09-22)",
+    "actif_depuis": "2024-07-03"
+   },
+   {
+    "nom": "GILMAN",
+    "adresse": "29 RUE DE BREST 29280 PLOUZANE",
+    "activite": "56.30Z",
+    "position": [
+     48.370281831,
+     -4.586106848
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-09-28)",
+    "actif_depuis": "2021-06-03"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "MICHEL HOBE",
+    "adresse": "290 ROUTE DE KERBALANEC 29280 PLOUZANE",
+    "activite": "47.29Z",
+    "position": [
+     48.369971542,
+     -4.57936683
+    ],
+    "ferme_le": "2024-12-31"
+   },
+   {
+    "nom": "BIO DU MINOU",
+    "adresse": "LANGOULIAN 29280 PLOUZANE",
+    "activite": "10.13B",
+    "position": [
+     48.346651725,
+     -4.6162927
+    ],
+    "ferme_le": "2023-07-15"
+   },
+   {
+    "nom": "LE KORRIGAN",
+    "adresse": "1 ROUTE DE SAINT-RENAN 29280 PLOUZANE",
+    "activite": "56.30Z",
+    "position": [
+     48.382210786,
+     -4.621206794
+    ],
+    "ferme_le": "2021-07-31"
+   },
+   {
+    "nom": "BOUCHERIE DE PLOUZANE",
+    "adresse": "5 ROUTE DE LA TRINITE 29280 PLOUZANE",
+    "activite": "47.22Z",
+    "position": [
+     48.38153682,
+     -4.619950057
+    ],
+    "ferme_le": "2024-08-01"
+   },
+   {
+    "nom": "LE MARGOUYA",
+    "adresse": "LA TRINITE 29 RUE DE BREST 29280 PLOUZANE",
+    "activite": "56.30Z",
+    "position": [
+     48.370281831,
+     -4.586106848
+    ],
+    "ferme_le": "2021-09-01"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "La Ferme du Minou",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Viviers de Beg Ar Vill",
+   "numero": 2,
+   "preuve_url": "https://moule-et-huitre-de-beg-ar-vill.com/points.html",
+   "type_preuve": "site",
+   "preuve_citation": "Plouzané (près de l'église)",
+   "preuve_date": null,
+   "lien": "https://moule-et-huitre-de-beg-ar-vill.com/points.html",
+   "type_lien": "site",
+   "adresse": "Le Bourg, près de l'église, 29280 Plouzané"
+  },
+  {
+   "nom": "Biocoop Plouzané",
+   "numero": 3,
+   "preuve_url": "https://www.brest-metropole-tourisme.fr/en/commerce/finisterra-des-3-pointes/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "We favour local and fair trade products.",
+   "preuve_date": null,
+   "lien": "http://www.finisterra.fr",
+   "type_lien": "site",
+   "adresse": "22 rue Kerallan, 29280 Plouzané"
+  }
+ ],
+ "final": [
+  {
+   "nom": "Marché de Plouzané",
+   "genre": "marché hebdomadaire",
+   "categorie": "marche",
+   "adresse": "Place du Commerce, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Marché d'une douzaine de commerçants sur la place du Commerce à La Trinité : producteur de pommes, poissonnier, volailler, fromager, boulanger, boucher-charcutier, maraîcher, crêpier et traiteur, avec des produits bio.",
+   "lien": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+   "type_lien": "mairie",
+   "preuve_url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+   "type_preuve": "mairie",
+   "preuve_citation": "Producteur de pommes, poissonnier, volailler, crêpier, fromager, boulanger",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "citation": "Producteur de pommes, poissonnier, volailler, crêpier, fromager, boulanger",
+     "date_page": null
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29280-plouzane/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29280-plouzane/",
+     "type_page": "agregateur",
+     "citation": "Ce marché a lieu toute l'année le mercredi de 8h à 13h",
+     "date_page": null
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "citation": "Le marché s'installe chaque mercredi matin, de 8h30 à 12h, place du commerce à Plouzané.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "dit_ferme": {
+    "nom": "Boucherie de Plouzané",
+    "adresse": "5 route de la Trinité, 29280 Plouzané",
+    "raison": "L'ancienne société a été dissoute en 2024 et le fonds racheté par la Boucherie Pengam, retenue sous ce nom.",
+    "ferme": true,
+    "page": "https://www.pappers.fr/entreprise/boucherie-de-plouzane-398079855"
+   },
+   "pages": [
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "verdict": "ok",
+     "citation": "Producteur de pommes, poissonnier, volailler, crêpier, fromager, boulanger",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29280-plouzane/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/29280-plouzane/",
+     "verdict": "ok",
+     "citation": "Ce marché a lieu toute l'année le mercredi de 8h à 13h",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "verdict": "ok",
+     "citation": "Le marché s’installe chaque mercredi matin, de 8h30 à 12h, place du commerce à Plouzané.",
+     "citation_trouvee": true,
+     "date_page": null,
+     "porte_sur": "jours"
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "mercredi matin",
+     "citation": "Le marché s’installe chaque mercredi matin, de 8h30 à 12h, place du commerce à Plouzané.",
+     "page": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": "mercredi matin",
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Tradition du Pain",
+   "genre": "boulangerie-pâtisserie artisanale",
+   "categorie": "boulangerie",
+   "adresse": "7 rue des Myosotis, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie artisanale qui travaille sur les temps de fermentation et propose pâtisseries individuelles, gâteaux à partager et formules déjeuner à emporter.",
+   "lien": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2015-03-06",
+   "au_registre": true
+  },
+  {
+   "nom": "La Fontaine à Pain",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "3 rue de Brest, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie de la rue de Brest avec produits faits maison, formules déjeuner à emporter et gâteaux sur commande.",
+   "lien": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+   "type_preuve": "agregateur",
+   "preuve_citation": "respect des temps de fermentation",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+     "type_page": "agregateur",
+     "citation": "respect des temps de fermentation",
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-27501",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane/la-fontaine-a-pain-boulangerie-patisserie-plouzane-27501",
+     "verdict": "ok",
+     "citation": "respect des temps de fermentation",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2022-01-04",
+   "au_registre": true
+  },
+  {
+   "nom": "Au Pain'Gam",
+   "genre": "boulangerie",
+   "categorie": "boulangerie",
+   "adresse": "Centre commercial de Castel Nevez, rue Angela Duval, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie du centre commercial de Castel Nevez.",
+   "lien": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane/boulangerie-au-pain-gam-4774",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2016-11-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Isa & Flo",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "11 route de la Trinité, 29280 Plouzané",
+   "ancien_nom": "Le Fournil de Florian",
+   "pourquoi": "Boulangerie tenue par Isabelle et Florian, route de la Trinité au bourg.",
+   "lien": "https://www.myboulange.fr/29/plouzane/isa-flo-4773",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/isa-flo-4773",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/isa-flo-4773",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/isa-flo-4773",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/isa-flo-4773",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane/isa-flo-4773",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane/la-tradition-du-pain-27502",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plouzane",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plouzane",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2008-03-11",
+   "au_registre": true
+  },
+  {
+   "nom": "Boucherie Pengam",
+   "genre": "boucherie-charcuterie",
+   "categorie": "producteur",
+   "adresse": "5 route de la Trinité, 29280 Plouzané",
+   "ancien_nom": "Boucherie Loaec",
+   "pourquoi": "Boucherie-charcuterie artisanale du réseau Bouch&Breizh, avec du veau breton parmi ses spécialités.",
+   "lien": "https://boucherbreizh.fr/boucheries/boucherie-loaec/",
+   "type_lien": "site",
+   "preuve_url": "https://boucherbreizh.fr/boucheries/boucherie-loaec/",
+   "type_preuve": "site",
+   "preuve_citation": "Veau Bretanin",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://boucherbreizh.fr/boucheries/boucherie-loaec/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://boucherbreizh.fr/boucheries/boucherie-loaec/",
+     "type_page": "site",
+     "citation": "Veau Bretanin",
+     "date_page": null
+    },
+    {
+     "url": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://boucherbreizh.fr/boucheries/boucherie-loaec/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://boucherbreizh.fr/boucheries/boucherie-loaec/",
+     "verdict": "ok",
+     "citation": "Veau Bretanin",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.118000.fr/v_plouzane_29/c_boucherie-et-charcuterie-detail",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Ty Ar Blaz",
+   "genre": "cave à vins, fromagerie, épicerie fine",
+   "categorie": "epicerie",
+   "adresse": "81 rue de Brest, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Cave à vins, fromagerie et épicerie fine de la rue de Brest, à La Trinité.",
+   "lien": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Ty Ar Blaz - Cave À Vins, Fromagerie et Épicerie Fine",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "type_page": "agregateur",
+     "citation": "Ty Ar Blaz - Cave À Vins, Fromagerie et Épicerie Fine",
+     "date_page": null
+    },
+    {
+     "url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://jobs.makesense.org/fr/jobs/ty-ar-blaz-passionnee-de-vins-et-gastronomie-qlisL9aS0l5DLsYfcjEb",
+     "type_page": "site",
+     "citation": "Caviste / Fromage & Charcuterie (H/F)",
+     "date_page": "2026-04-10"
+    },
+    {
+     "url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "type_page": "agregateur",
+     "citation": "Ty Ar Blaz - Cave À Vins, Fromagerie et Épicerie Fine, 81 Rue de Brest, 29280 Plouzané",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.villepratique.fr/fromageries/plougonvelin-29217",
+     "verdict": "ok",
+     "citation": "Ty Ar Blaz - Cave À Vins, Fromagerie et Épicerie Fine",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://jobs.makesense.org/fr/jobs/ty-ar-blaz-passionnee-de-vins-et-gastronomie-qlisL9aS0l5DLsYfcjEb",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://jobs.makesense.org/fr/jobs/ty-ar-blaz-passionnee-de-vins-et-gastronomie-qlisL9aS0l5DLsYfcjEb",
+     "verdict": "ok",
+     "citation": "Caviste / Fromage & Charcuterie (H/F)",
+     "citation_trouvee": false,
+     "date_page": "2026-04-10"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Le Marché de Gorrekear",
+   "genre": "primeur, épicerie",
+   "categorie": "epicerie",
+   "adresse": "1 route de Ploumoguer, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Commerce de fruits et légumes et d'épicerie route de Ploumoguer.",
+   "lien": "https://www.alentoor.fr/plouzane/alimentation/epicerie-fine/180484-le-marche-de-gorrekear",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/plouzane/alimentation/epicerie-fine/180484-le-marche-de-gorrekear",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/plouzane/alimentation/epicerie-fine/180484-le-marche-de-gorrekear",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/plouzane/alimentation/epicerie-fine/180484-le-marche-de-gorrekear",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/plouzane/alimentation/epicerie-fine/180484-le-marche-de-gorrekear",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/plouzane/alimentation/epicerie-fine/180484-le-marche-de-gorrekear",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2017-05-24",
+   "au_registre": true
+  },
+  {
+   "nom": "La Ferme du Minou",
+   "genre": "élevage bio, vente de viande à la ferme",
+   "categorie": "producteur",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Ferme bio près de la mer qui élève porcs et bœufs et vend sa viande à la ferme et sur les marchés du secteur.",
+   "lien": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Nous vendons à la ferme et sur les marchés du secteur",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+     "type_page": "agregateur",
+     "citation": "Nous vendons à la ferme et sur les marchés du secteur",
+     "date_page": null
+    },
+    {
+     "url": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.acheteralasource.com/producteurs-en-france/produits-fermiers/ville/11488",
+     "verdict": "ok",
+     "citation": "Nous vendons à la ferme et sur les marchés du secteur",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "L'enseigne BIO DU MINOU (Langoulian, Plouzané) est notée fermée le 2023-07-15 et le registre ne montre aucun établissement actif sous ce nom.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Viviers de Beg Ar Vill",
+   "genre": "vente ambulante de coquillages et fruits de mer",
+   "categorie": "producteur",
+   "adresse": "Le Bourg, près de l'église, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Stand ambulant de coquillages et fruits de mer installé au Bourg, près de l'église.",
+   "lien": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+   "type_lien": "mairie",
+   "preuve_url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+   "type_preuve": "mairie",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "citation": "Viviers de Beg Ar Vill : le samedi matin au Bourg, près de l'église.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://plouzane.bzh/mon-quotidien/marche-et-commerces-ambulants/",
+     "verdict": "ok",
+     "citation": "Viviers de Beg Ar Vill : le samedi matin au Bourg, près de l'église.",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://moule-et-huitre-de-beg-ar-vill.com/points.html",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://moule-et-huitre-de-beg-ar-vill.com/points.html",
+     "verdict": "commune_absente",
+     "citation": "Plouzané (près de l'église)",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Biocoop Plouzané",
+   "genre": "magasin bio",
+   "categorie": "epicerie",
+   "adresse": "22 rue de Kerallan, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Magasin d'alimentation bio avec du vrac, des fromages et des produits locaux.",
+   "lien": "https://www.bible-marques.fr/magasins/29280-plouzane",
+   "type_lien": "agregateur",
+   "preuve_url": "https://ac-franchise.com/store/finisterra-des-3-pointes/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://ac-franchise.com/store/finisterra-des-3-pointes/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bible-marques.fr/magasins/29280-plouzane",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://ac-franchise.com/store/finisterra-des-3-pointes/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://ac-franchise.com/store/finisterra-des-3-pointes/",
+     "verdict": "ok"
+    },
+    {
+     "url": "http://www.finisterra.fr",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.finisterra.fr/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/commerce/finisterra-des-3-pointes/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.brest-metropole-tourisme.fr/en/commerce/finisterra-des-3-pointes/",
+     "verdict": "page_de_liste",
+     "citation": "We favour local and fair trade products.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Margouya",
+   "genre": "bar-tabac",
+   "categorie": "cafe",
+   "adresse": "29 rue de Brest, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac du quartier de La Trinité, sur la rue de Brest.",
+   "lien": "https://bureau-de-tabac.fr/f/le-margouya-6116722/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://bureau-de-tabac.fr/f/le-margouya-6116722/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Bar-tabac Le Margouya se situe au 29 Rue de Brest, 29280 Plouzané",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://bureau-de-tabac.fr/f/le-margouya-6116722/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://bureau-de-tabac.fr/f/le-margouya-6116722/",
+     "type_page": "agregateur",
+     "citation": "Bar-tabac Le Margouya se situe au 29 Rue de Brest, 29280 Plouzané",
+     "date_page": null
+    }
+   ],
+   "dit_ferme": {
+    "nom": "Le Margouya",
+    "adresse": "29 rue de Brest, 29280 Plouzané",
+    "raison": "Bar, fermé selon le registre.",
+    "ferme": true,
+    "page": null
+   },
+   "pages": [
+    {
+     "url": "https://bureau-de-tabac.fr/f/le-margouya-6116722/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://bureau-de-tabac.fr/f/le-margouya-6116722/",
+     "verdict": "ok",
+     "citation": "Bar-tabac Le Margouya se situe au 29 Rue de Brest, 29280 Plouzané",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "L'enseigne LE MARGOUYA est notée fermée le 2021-09-01. Autre nom actif à l'adresse : GILMAN (débit de boissons, actif depuis le 2021-06-03).",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Bar du Bois",
+   "genre": "bar-tabac d'hôtel avec terrasse",
+   "categorie": "cafe",
+   "adresse": "2305 route de Sainte-Anne, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac avec terrasse de l'Hôtel Restaurant du Bois, près de la plage de Sainte-Anne du Portzic.",
+   "lien": "https://hotelrestaurantdubois.com/bar-et-terrasse",
+   "type_lien": "site",
+   "preuve_url": "https://hotelrestaurantdubois.com/bar-et-terrasse",
+   "type_preuve": "site",
+   "preuve_citation": "Le Bar tabac est ouvert tous les jours, le dimanche jusqu'à 20h.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://hotelrestaurantdubois.com/bar-et-terrasse",
+     "type_page": "site"
+    },
+    {
+     "url": "https://hotelrestaurantdubois.com/bar-et-terrasse",
+     "type_page": "site",
+     "citation": "Le Bar tabac est ouvert tous les jours, le dimanche jusqu'à 20h.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://hotelrestaurantdubois.com/bar-et-terrasse",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://hotelrestaurantdubois.com/bar-et-terrasse",
+     "verdict": "ok",
+     "citation": "Le Bar tabac est ouvert tous les jours, le dimanche jusqu'à 20h.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Gourmand Mais Pas Que",
+   "genre": "coffee shop et afterwork",
+   "categorie": "cafe",
+   "adresse": "355 avenue Alexis de Rochon, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Lieu fait maison du Technopôle qui sert le déjeuner, puis fait coffee shop l'après-midi et afterwork avec quelques tapas.",
+   "lien": "https://gourmandmaispasque.eatbu.com/?lang=en",
+   "type_lien": "site",
+   "preuve_url": "https://gourmandmaispasque.eatbu.com/?lang=en",
+   "type_preuve": "site",
+   "preuve_citation": "Le \"fait-maison\" est notre leitmotiv, du pain de mie au cookie, nous préférons également privilégier le local.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://gourmandmaispasque.eatbu.com/?lang=en",
+     "type_page": "site"
+    },
+    {
+     "url": "https://gourmandmaispasque.eatbu.com/?lang=en",
+     "type_page": "site",
+     "citation": "Le \"fait-maison\" est notre leitmotiv, du pain de mie au cookie, nous préférons également privilégier le local.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://gourmandmaispasque.eatbu.com/?lang=en",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://gourmandmaispasque.eatbu.com/?lang=en",
+     "verdict": "ok",
+     "citation": "Le \"fait-maison\" est notre leitmotiv, du pain de mie au cookie, nous préférons également privilégier le local.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Korrigan",
+   "genre": "bar-tabac-presse",
+   "categorie": "cafe",
+   "adresse": "1 route de Saint-Renan, 29280 Plouzané",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac-presse du bourg, avec loto et PMU, qui vend aussi les titres de transport Bibus.",
+   "lien": "https://www.facebook.com/lekorriganplouzane/",
+   "type_lien": "facebook",
+   "preuve_url": "https://www.bibus.fr/tarifs/points-de-vente/relais-b-bar-tabac-et-presse-le-korrigan",
+   "type_preuve": "site",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.facebook.com/lekorriganplouzane/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://www.bibus.fr/tarifs/points-de-vente/relais-b-bar-tabac-et-presse-le-korrigan",
+     "type_page": "site",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "dit_ferme": {
+    "nom": "Le Korrigan",
+    "adresse": "1 route de Saint-Renan, 29280 Plouzané",
+    "raison": "Bar, fermé selon le registre.",
+    "ferme": true,
+    "page": null
+   },
+   "pages": [
+    {
+     "url": "https://www.facebook.com/lekorriganplouzane/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/lekorriganplouzane/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    },
+    {
+     "url": "https://www.bibus.fr/tarifs/points-de-vente/relais-b-bar-tabac-et-presse-le-korrigan",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.bibus.fr/tarifs/points-de-vente/relais-b-bar-tabac-et-presse-le-korrigan",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "L'enseigne LE KORRIGAN (1 route de Saint-Renan) est notée fermée le 2021-07-31 et le registre ne montre aucun établissement actif à cette adresse.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  }
+ ]
+}

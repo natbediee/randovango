@@ -1,0 +1,1182 @@
+{
+ "commune": "Gevrey-Chambertin",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "COMPTOIR DE CAMPAGNE",
+    "adresse": "9 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.11B",
+    "position": [
+     47.226040354,
+     4.9699578737
+    ],
+    "derniere_annonce": "Dépôt de l'état des créances (2024-10-11)",
+    "actif_depuis": "2022-01-04"
+   },
+   {
+    "nom": "OLIVIER BOURAU",
+    "adresse": "15 RUE DES BARAQUES 21220 GEVREY-CHAMBERTIN",
+    "activite": "10.71D",
+    "position": [
+     47.228659638,
+     4.9777175032
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-09-28)",
+    "actif_depuis": "2021-09-01"
+   },
+   {
+    "nom": "AU PINOT NOIR - LA CAVE DE GUY",
+    "adresse": "4 RUE DU GAIZOT 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.225702069,
+     4.969997303
+    ],
+    "actif_depuis": "2012-05-14"
+   },
+   {
+    "nom": "LA CAVE DE MONSIEUR JEAN",
+    "adresse": "4 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.225869779,
+     4.9697254381
+    ],
+    "actif_depuis": "2024-04-18"
+   },
+   {
+    "nom": "SARL DUGAT-PY",
+    "adresse": "[NON-DIFFUSIBLE]",
+    "activite": "47.25Z",
+    "actif_depuis": "2003-11-27"
+   },
+   {
+    "nom": "HUGUETTE",
+    "adresse": "7 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "56.30Z",
+    "position": [
+     47.226040354,
+     4.9699578737
+    ],
+    "actif_depuis": "2021-05-27"
+   },
+   {
+    "nom": "LA GIBRYOTTE",
+    "adresse": "1 PLACE DE LA CURE 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.227039415,
+     4.964127223
+    ],
+    "actif_depuis": "2003-06-27"
+   },
+   {
+    "nom": "LE CORNER",
+    "adresse": "4 RUE DES CHEMINOTS 21220 GEVREY-CHAMBERTIN",
+    "activite": "56.30Z",
+    "actif_depuis": "2024-10-10"
+   },
+   {
+    "nom": "OVERLENS",
+    "adresse": "23 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "10.71C",
+    "position": [
+     47.2264480372756,
+     4.97043430873456
+    ],
+    "actif_depuis": "2024-03-18"
+   },
+   {
+    "nom": "LA JEANNETTE",
+    "adresse": "1 RUE DU GAIZOT 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.11C",
+    "position": [
+     47.225808306,
+     4.9702161451
+    ],
+    "actif_depuis": "2012-03-30"
+   },
+   {
+    "nom": "LA CAVE DE VENUS",
+    "adresse": "31 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.22600555,
+     4.9711256116
+    ],
+    "actif_depuis": "2019-02-21"
+   },
+   {
+    "nom": "LE CLOS DU LEVAIN",
+    "adresse": "1 ROUTE DE DIJON 21220 GEVREY-CHAMBERTIN",
+    "activite": "10.71C",
+    "position": [
+     47.2292114988775,
+     4.9802961239416
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-10-27)",
+    "actif_depuis": "2026-08-26"
+   },
+   {
+    "nom": "AU BON VIVANT",
+    "adresse": "30 ROUTE DE DIJON 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.11B",
+    "position": [
+     47.2309331686842,
+     4.98197138473787
+    ],
+    "actif_depuis": "2025-03-17"
+   },
+   {
+    "nom": "LA P'TITE CHAMBERTINE",
+    "adresse": "1 ROUTE DE DIJON 21220 GEVREY-CHAMBERTIN",
+    "activite": "10.71C",
+    "position": [
+     47.229209882,
+     4.9802958991
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-10-27)",
+    "actif_depuis": "2005-09-01"
+   },
+   {
+    "nom": "PIERRE DAMOY",
+    "adresse": "11 RUE MAL DE LATTRE DE TASSIGNY 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.227477059,
+     4.9741457207
+    ],
+    "actif_depuis": "2007-06-22"
+   },
+   {
+    "nom": null,
+    "adresse": "4 RUE SOUVERT 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.225763802,
+     4.9714350787
+    ],
+    "actif_depuis": "2014-05-01"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "C 2 R",
+    "adresse": "3 PL MAIRIE 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.226150195,
+     4.9693606665
+    ],
+    "ferme_le": "2022-09-26"
+   },
+   {
+    "nom": "CLOS DE BOURGOGNE",
+    "adresse": "4 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.225869779,
+     4.9697254381
+    ],
+    "ferme_le": "2022-11-15"
+   },
+   {
+    "nom": "DURANCOR",
+    "adresse": "9 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.11B",
+    "position": [
+     47.226040354,
+     4.9699578737
+    ],
+    "ferme_le": "2022-02-21"
+   },
+   {
+    "nom": "DURANCOR",
+    "adresse": "3 RUE DE RICHEBOURG 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.11B",
+    "position": [
+     47.226106621,
+     4.9697626671
+    ],
+    "ferme_le": "2023-03-27"
+   },
+   {
+    "nom": "BURGUNDY SHOP",
+    "adresse": "23 RUE DE L'EGLISE 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.226295255,
+     4.9657283138
+    ],
+    "ferme_le": "2021-12-07"
+   },
+   {
+    "nom": "YOANN NICOLARDOT PATISSERIE",
+    "adresse": "6 PL MAIRIE 21220 GEVREY-CHAMBERTIN",
+    "activite": "10.71D",
+    "position": [
+     47.225739171,
+     4.9692237308
+    ],
+    "ferme_le": "2024-12-31"
+   },
+   {
+    "nom": "LA HALLE DE GEVREY",
+    "adresse": "1 RUE GASTON ROUPNEL 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.25Z",
+    "position": [
+     47.226106318,
+     4.9689856043
+    ],
+    "ferme_le": "2024-04-09"
+   },
+   {
+    "nom": "OLIVIER BOURAU",
+    "adresse": "15 RUE DES BARAQUES 21220 GEVREY-CHAMBERTIN",
+    "activite": "10.71D",
+    "position": [
+     47.228659638,
+     4.9777175032
+    ],
+    "ferme_le": "2021-09-01"
+   },
+   {
+    "nom": "BOULANGERIE PATISSERIE BOURGEOIS",
+    "adresse": "89 AVENUE DE LA GARE 21220 GEVREY-CHAMBERTIN",
+    "activite": "47.11B",
+    "position": [
+     47.2285862972009,
+     4.9920377170599
+    ],
+    "ferme_le": "2023-10-10"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "Marché de Gevrey-Chambertin",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Place des Marronniers, 21220 Gevrey-Chambertin"
+  },
+  {
+   "nom": "Le Clos du Roy",
+   "numero": 2,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "20 rue Richebourg, 21220 Gevrey-Chambertin"
+  },
+  {
+   "nom": "Fromagerie Gaugry",
+   "numero": 3,
+   "preuve_url": "https://www.beaune-tourism.com/to-see-and-do/cultural-heritage/fromagerie-gaugry-brochon-en-4030978/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Since 1946, Fromagerie Gaugry has been making quality products using authentic Burgundian methods and know-how.",
+   "preuve_date": null,
+   "lien": "https://gaugryfromager.fr/",
+   "type_lien": "site",
+   "adresse": "RD974, BP 40, 21220 Brochon"
+  },
+  {
+   "nom": "Aux Bons Fromages",
+   "numero": 4,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "La Plage de Sathenay",
+   "numero": 5,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  }
+ ],
+ "final": [
+  {
+   "nom": "Marché de Gevrey-Chambertin",
+   "genre": "Marché de plein air",
+   "categorie": "marche",
+   "adresse": "Place des Marronniers, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Marché de plein air sur la place des Marronniers, avec des producteurs locaux.",
+   "lien": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "le marché se tient toute l'année le dimanche, de 8h à 13h, sur la Place des Marronniers",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "type_page": "agregateur",
+     "citation": "le marché se tient toute l'année le dimanche, de 8h à 13h, sur la Place des Marronniers",
+     "date_page": null
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "verdict": "ok",
+     "citation": "le marché se tient toute l'année le dimanche, de 8h à 13h, sur la Place des Marronniers",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "dimanche matin",
+     "citation": "Ce marché a lieu toute l'année le dimanche de 8h à 13h",
+     "page": "https://www.jours-de-marche.fr/21220-gevrey-chambertin/",
+     "type_page": "site"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Jeannette",
+   "genre": "Épicerie",
+   "categorie": "epicerie",
+   "adresse": "1 rue du Gaizot, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Épicerie de village qui fait aussi lieu de vie, à Gevrey-Chambertin.",
+   "lien": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+   "type_lien": "guide",
+   "preuve_url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2012-03-30",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LA JEANNETTE (47.11C, depuis 2012-03-30)"
+  },
+  {
+   "nom": "Au Bon Vivant",
+   "genre": "Épicerie",
+   "categorie": "epicerie",
+   "adresse": "30 route de Dijon, 21220 Gevrey-Chambertin",
+   "ancien_nom": "Helix Boutique de l'Escargot",
+   "pourquoi": "Épicerie fine route de Dijon à Gevrey-Chambertin.",
+   "lien": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+   "type_lien": "guide",
+   "preuve_url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2025-03-17",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : AU BON VIVANT (47.11B, depuis 2025-03-17)"
+  },
+  {
+   "nom": "Le Clos du Roy",
+   "genre": "Traiteur et épicerie gourmande",
+   "categorie": "epicerie",
+   "adresse": "20 rue de Richebourg, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Boutique gourmande et traiteur rue de Richebourg.",
+   "lien": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+   "type_lien": "guide",
+   "preuve_url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Cave de Monsieur Jean",
+   "genre": "Cave",
+   "categorie": "epicerie",
+   "adresse": "4 rue de Richebourg, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Cave à vins à Gevrey-Chambertin.",
+   "lien": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.ruedesvignerons.com/fr/domaine/2062/la-cave-de-monsieur-jean",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://en.destinationdijon.com/?p=55964",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.ruedesvignerons.com/fr/domaine/2062/la-cave-de-monsieur-jean",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.ruedesvignerons.com/fr/domaine/2062/la-cave-de-monsieur-jean",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://en.destinationdijon.com/?p=55964",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://en.destinationdijon.com/shopping/la-cave-de-monsieur-jean/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2024-04-18",
+   "au_registre": true
+  },
+  {
+   "nom": "Au Pinot Noir",
+   "genre": "Cave",
+   "categorie": "epicerie",
+   "adresse": "4 rue du Gaizot, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Cave à vins à Gevrey-Chambertin.",
+   "lien": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : AU PINOT NOIR - LA CAVE DE GUY (47.25Z, depuis 2012-05-14)"
+  },
+  {
+   "nom": "La Cave de Venus",
+   "genre": "Cave",
+   "categorie": "epicerie",
+   "adresse": "31 rue de Richebourg, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Cave à vins à Gevrey-Chambertin.",
+   "lien": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.petitfute.com/v6613-gevrey-chambertin-21220/c650-produits-gourmands-vins/c1104-epicerie/c655-epicerie-fine",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2019-02-21",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LA CAVE DE VENUS (47.25Z, depuis 2019-02-21)"
+  },
+  {
+   "nom": "Comptoir de Campagne",
+   "genre": "Épicerie / supérette",
+   "categorie": "epicerie",
+   "adresse": "9 rue de Richebourg, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Épicerie-supérette rue de Richebourg à Gevrey-Chambertin.",
+   "lien": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bottin.fr/villes/gevrey-chambertin-21295.htm",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://habity.fr/ville/gevrey-chambertin-21/services",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2022-01-04",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : COMPTOIR DE CAMPAGNE (47.11B, depuis 2022-01-04)"
+  },
+  {
+   "nom": "GAEC du Pontot",
+   "genre": "Vente à la ferme, œufs et produits régionaux",
+   "categorie": "producteur",
+   "adresse": "Route de Saulon, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Ferme avec poules élevées en plein air, vente d'œufs à la ferme et distributeur d'œufs frais, boutique de produits régionaux.",
+   "lien": "https://www.jours-de-marche.fr/producteur-local/gaec-du-pontot-924.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.burgundy-tourism.com/to-do-to-see/local-produces/TERBOU0210021207/detail/gevrey-chambertin/gaec-du-pontot?page=3",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/gaec-du-pontot-924.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.burgundy-tourism.com/to-do-to-see/local-produces/TERBOU0210021207/detail/gevrey-chambertin/gaec-du-pontot?page=3",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/gaec-du-pontot-924.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/producteur-local/gaec-du-pontot-924.html",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.burgundy-tourism.com/to-do-to-see/local-produces/TERBOU0210021207/detail/gevrey-chambertin/gaec-du-pontot?page=3",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.burgundy-tourism.com/regional-products/gaec-du-pontot",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Fromagerie Gaugry",
+   "genre": "Fromagerie et épicerie régionale",
+   "categorie": "producteur",
+   "adresse": "Brochon (commune voisine)",
+   "ancien_nom": null,
+   "pourquoi": "Fromagerie et épicerie régionale, à Brochon.",
+   "lien": "https://www.petitfute.com/z415-pays-de-gevrey-chambertin-nuits-saint-georges/c650-produits-gourmands-vins/c1104-epicerie/c1105-epicerie-specialisee",
+   "type_lien": "guide",
+   "preuve_url": "https://www.petitfute.com/z415-pays-de-gevrey-chambertin-nuits-saint-georges/c650-produits-gourmands-vins/c1104-epicerie/c1105-epicerie-specialisee",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.petitfute.com/z415-pays-de-gevrey-chambertin-nuits-saint-georges/c650-produits-gourmands-vins/c1104-epicerie/c1105-epicerie-specialisee",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.petitfute.com/z415-pays-de-gevrey-chambertin-nuits-saint-georges/c650-produits-gourmands-vins/c1104-epicerie/c1105-epicerie-specialisee",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.petitfute.com/z415-pays-de-gevrey-chambertin-nuits-saint-georges/c650-produits-gourmands-vins/c1104-epicerie/c1105-epicerie-specialisee",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    },
+    {
+     "url": "https://gaugryfromager.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://gaugryfromager.fr/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.beaune-tourism.com/to-see-and-do/cultural-heritage/fromagerie-gaugry-brochon-en-4030978/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.beaune-tourism.com/to-see-and-do/cultural-heritage/fromagerie-gaugry-brochon-en-4030978/",
+     "verdict": "commune_absente",
+     "citation": "Since 1946, Fromagerie Gaugry has been making quality products using authentic Burgundian methods and know-how.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Aux Bons Fromages",
+   "genre": "Fromagerie / boucherie",
+   "categorie": "producteur",
+   "adresse": "7 rue Haute, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Commerce de bouche (fromage, boucherie) rue Haute à Gevrey-Chambertin.",
+   "lien": "https://www.justacote.com/gevrey-chambertin-21220/boucherie-charcuterie/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.justacote.com/gevrey-chambertin-21220/boucherie-charcuterie/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.justacote.com/gevrey-chambertin-21220/boucherie-charcuterie/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/gevrey-chambertin-21220/boucherie-charcuterie/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.justacote.com/gevrey-chambertin-21220/boucherie-charcuterie/",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Clos du Levain",
+   "genre": "Boulangerie",
+   "categorie": "boulangerie",
+   "adresse": "1 route de Dijon, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie route de Dijon à Gevrey-Chambertin.",
+   "lien": "https://www.myboulange.fr/21/gevrey-chambertin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/21/gevrey-chambertin",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/21/gevrey-chambertin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/21/gevrey-chambertin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/21/gevrey-chambertin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/21/gevrey-chambertin",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2026-08-26",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LE CLOS DU LEVAIN (10.71C, depuis 2026-08-26); LA P'TITE CHAMBERTINE (10.71C, depuis 2005-09-01)"
+  },
+  {
+   "nom": "Le Tue-Chien",
+   "genre": "bar à vins, bières et cocktails avec terrasse",
+   "categorie": "cafe",
+   "adresse": "7 rue de Richebourg, 21220 Gevrey-Chambertin",
+   "ancien_nom": "Le Bar à Vins",
+   "pourquoi": "Bar à vins, bières et cocktails avec terrasse, au centre de Gevrey-Chambertin, avec des planches de fromages.",
+   "lien": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "autre nom actif à l'adresse : HUGUETTE (7 rue de Richebourg, débit de boissons actif depuis 2021) ; aucune page ne montre que le lieu porte toujours le nom Le Tue-Chien à cette adresse.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "La Plage de Sathenay",
+   "genre": "bar-café au bord du lac",
+   "categorie": "cafe",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Bar-café situé près du lac de Sathenay à Gevrey-Chambertin.",
+   "lien": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Corner",
+   "genre": "bar",
+   "categorie": "cafe",
+   "adresse": "4 rue des Cheminots, 21220 Gevrey-Chambertin",
+   "ancien_nom": null,
+   "pourquoi": "Débit de boissons à Gevrey-Chambertin.",
+   "lien": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/nuits-saint-georges/sortir/cafe-bar",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2024-10-10",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LE CORNER (56.30Z, depuis 2024-10-10)"
+  }
+ ]
+}
