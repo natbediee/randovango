@@ -41,6 +41,19 @@ def test_the_places_message_has_no_dates_but_the_hikes_of_the_town() -> None:
     assert "(aucune)" in message
 
 
+def test_the_places_search_also_looks_for_shelters_open_all_year() -> None:
+    """La recherche des lieux demande les musées et aquariums ouverts toute l'année, pour qu'un jour de pluie ne laisse pas que des églises (Plougonvelin, 15 novembre 2026)."""
+    prompt = " ".join(discover_places.SYSTEM_PROMPT.split())
+    assert "OUVERTS TOUTE L'ANNÉE : musée, aquarium" in prompt
+    assert "de musée" not in prompt
+
+
+def test_a_building_closed_inside_is_an_outdoor_idea() -> None:
+    """Un édifice dont l'intérieur est fermé se visite dehors, comme l'église Sainte-Croix du Conquet, fermée pour travaux."""
+    prompt = " ".join(discover_places.SYSTEM_PROMPT.split())
+    assert "l'intérieur est fermé (travaux, fermé au public) ne se visite que dehors : exterieur = true" in prompt
+
+
 def test_each_agent_has_its_own_categories() -> None:
     assert discover_places.CATEGORIES == ["lieu", "point_de_vue"]
     assert "evenement" in find_pepites.CATEGORIES and "point_de_vue" not in find_pepites.CATEGORIES

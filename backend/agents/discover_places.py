@@ -1,6 +1,7 @@
 """
 Découverte des lieux qui valent le détour autour d'une ville : sites naturels,
-points de vue, plages, monuments, patrimoine. Les pépites de Vany « en toute saison ».
+points de vue, plages, monuments, patrimoine, et les grands lieux à l'abri ouverts
+toute l'année (musée, aquarium) pour les jours de pluie. Les pépites de Vany « en toute saison ».
 
 UNE TRANSFORMATION POST-CHARGEMENT, comme harmonize_spots.py
 Les lieux en accès libre ne changent pas : on les cherche une fois par ville, à son
@@ -26,7 +27,10 @@ from services import pepite_service
 # Version des consignes. À AUGMENTER À CHAQUE MODIFICATION DU PROMPT (ou de COMMON_RULES).
 #   8 : création, à partir de find_pepites.py version 7, qui cherchait lieux et agenda ensemble
 #   9 : thèmes de chaque lieu (pepite_common.THEMES)
-PLACES_PROMPT_VERSION = 9
+#  10 : les grands lieux à l'abri ouverts toute l'année (musée, aquarium), pour les jours de pluie ;
+#       un édifice à l'intérieur fermé se visite dehors (le 15 novembre 2026 à Plougonvelin, un
+#       dimanche de pluie, Vany ne proposait que des églises, dont Sainte-Croix, fermée pour travaux)
+PLACES_PROMPT_VERSION = 10
 
 MAX_PROPOSALS = 10
 CATEGORIES = ["lieu", "point_de_vue"]
@@ -41,8 +45,17 @@ point de vue (au coucher du soleil par exemple), plage remarquable, phare, monum
 (chapelle, calvaire, menhir, fort), village ou port de caractère. Les petites pépites auxquelles on
 ne pense pas sont bienvenues. Les lieux remarquables sur le parcours des randonnées de la commune
 aussi : ils seront conseillés à faire en chemin.
-Vise {MAX_PROPOSALS} lieux. Pas d'événement, de marché, de musée, de producteur ni d'activité :
-une autre recherche s'en charge, aux dates du séjour. Pas d'ordinaire (parking, plage quelconque).
+Vise {MAX_PROPOSALS} lieux. Pas d'événement, de marché, de producteur ni d'activité : une autre
+recherche s'en charge, aux dates du séjour. Pas d'ordinaire (parking, plage quelconque).
+
+## Les lieux à l'abri, pour les jours de pluie
+Sous la pluie, il ne reste que les lieux à l'abri : sans eux, le voyageur n'aurait que des églises.
+Ajoute donc les grands lieux à l'abri OUVERTS TOUTE L'ANNÉE : musée, aquarium, écomusée, centre
+d'interprétation, maison du patrimoine. Un lieu ouvert seulement en saison n'en fait pas partie.
+Pour eux : permanent = true, exterieur = false, creneau = "journee", avec leurs jours d'ouverture
+et leurs horaires.
+Un édifice dont l'intérieur est fermé (travaux, fermé au public) ne se visite que dehors :
+exterieur = true.
 
 {COMMON_RULES}"""
 

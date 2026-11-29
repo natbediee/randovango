@@ -73,7 +73,7 @@ from utils.display_utils import (HIKE_START_H, pepite_news_text, pepite_section,
                                  trail_tip_display)
 from utils.geo_utils import geocode_address_ban, get_bounding_box, haversine_distance_km
 from utils.logger_util import LoggerUtil
-from utils.meteo_utils import meteo_code_to_picto, sunset_time
+from utils.meteo_utils import day_picto, sunset_time
 from utils.paris_time import paris_today
 
 logger = LoggerUtil.get_logger("pepite_service")
@@ -86,6 +86,10 @@ logger = LoggerUtil.get_logger("pepite_service")
 MAX_IDEAS = {"saison": 3, "sejour": 2}
 POOL_SIZE = 8          # idées possibles, les plus proches, parmi lesquelles Vany choisit
 RADIUS_KM = 10         # autour du spot OU du départ de la rando
+# Un jour de pluie, on prend le van pour un musée ou un aquarium : une idée à l'abri peut être
+# plus loin. Depuis Plougonvelin, le musée des Beaux-Arts de Brest est à 18 km, Océanopolis à 22 km.
+# Les recherches de l'agent gardent RADIUS_KM : on lit seulement les pépites des villes voisines.
+RAIN_RADIUS_KM = 25
 NOTE_MIN = 7           # note minimale (sur 10) : "un bon conseil d'habitant"
 
 # Une idée qui peut changer (activité, événement, marché, producteur) est
@@ -108,7 +112,9 @@ TRAVEL_MARGIN_H = 0.25
 
 # Les prévisions météo ne sont fiables qu'à 7 jours.
 FORECAST_DAYS = 7
-BAD_WEATHER = {"rain", "storm", "snow"}   # pictos de utils/meteo_utils.py
+# Pictos de utils/meteo_utils.py. Le crachin ("drizzle") n'en fait pas partie : les idées en
+# extérieur restent possibles, et Vany sait qu'il bruine (agents/choose_pepites.py).
+BAD_WEATHER = {"rain", "storm", "snow"}
 
 # Classement : les idées les plus proches du spot ou de la rando d'abord. Un
 # événement (il n'a lieu que ce jour-là) compte comme s'il était 3 km plus près.
@@ -196,7 +202,8 @@ def load_day_context(cursor, plan_id: int, day_number: int) -> dict | None:
         )
         row = cursor.fetchone()
         if row:
-            day["weather_picto"] = meteo_code_to_picto(row["weather_code"])
+            # Le crachin ("drizzle") ne compte pas comme de la pluie (utils/meteo_utils.day_picto).
+            day["weather_picto"] = day_picto(row["weather_code"], row["precipitation_mm"])
             day["weather"] = row | {"picto": day["weather_picto"]}
     day["free_time_h"] = free_time_h(day["hike_duration_h"])
     day["sunset"] = sunset_time(day["day_date"], *day["points"][0])
@@ -249,9 +256,62 @@ def fits_time(pepite: dict, hike_duration_h: float) -> bool:
     return duration <= free_time_h(hike_duration_h, day_end)
 
 
+def is_rainy(day: dict) -> bool:
+    """Pleut-il ce jour-là (pluie, orage, neige) ? Le crachin ne compte pas."""
+    return day.get("weather_picto") in BAD_WEATHER
+
+
+def max_distance_km(pepite: dict, day: dict) -> float:
+    """Distance maximale de l'idée : 10 km ; 25 km pour une idée à l'abri un jour de pluie."""
+    return RAIN_RADIUS_KM if is_rainy(day) and not pepite.get("exterieur") else RADIUS_KM
+
+
+def candidates_radius_km(day: dict) -> float:
+    """Rayon de lecture des pépites en base pour une journée : plus large un jour de pluie."""
+    return RAIN_RADIUS_KM if is_rainy(day) else RADIUS_KM
+
+
 def fits_weather(pepite: dict, weather_picto: str | None) -> bool:
     """Une idée en extérieur est écartée s'il est prévu de la pluie, de l'orage ou de la neige."""
     return not (pepite.get("exterieur") and weather_picto in BAD_WEATHER)
+
+
+# Genre d'une idée, lu dans son nom : sous la pluie, une section n'en garde qu'un de chaque.
+# Le 15 novembre 2026 à Plougonvelin, un dimanche de pluie, « À voir en toute saison » ne
+# proposait que deux églises. Une idée dont le nom n'a aucun de ces mots est seule de son genre.
+# Un mot peut être une expression (« maison des arts », Ti Arzoù au Conquet). Les genres sont lus
+# dans cet ordre : « Musée des Beaux-Arts » est un musée.
+KIND_WORDS = {
+    "edifice_religieux": ["eglise", "chapelle", "cathedrale", "abbaye", "basilique", "calvaire", "oratoire"],
+    "musee": ["musee", "ecomusee"],
+    "exposition": ["exposition", "expo"],
+    "atelier_galerie": ["atelier", "galerie", "maison des arts"],
+    "cinema": ["cinema"],
+    "piscine": ["piscine", "aquatique"],
+}
+
+
+def idea_kind(pepite: dict) -> str:
+    """Le genre de l'idée d'après les mots de son nom (« Église Sainte-Croix » -> "edifice_religieux")."""
+    name = f" {name_key(pepite['nom'])} "   # des espaces autour : « expo » ne se trouve pas dans « exposant »
+    for kind, kind_words in KIND_WORDS.items():
+        if any(f" {word} " in name for word in kind_words):
+            return kind
+    return f"idee_{pepite['id']}"   # genre inconnu : l'idée n'en écarte aucune autre
+
+
+def one_per_kind(ideas: list, taken_kinds: set = frozenset()) -> list:
+    """
+    Garde la première idée de chaque genre, dans l'ordre reçu (les plus proches d'abord).
+    `taken_kinds` : les genres déjà proposés dans la section, qu'on ne reprend pas.
+    """
+    seen, kept = set(taken_kinds), []
+    for idea in ideas:
+        kind = idea_kind(idea)
+        if kind not in seen:
+            seen.add(kind)
+            kept.append(idea)
+    return kept
 
 
 def distance_km(pepite: dict, points: list) -> float:
@@ -302,7 +362,7 @@ def evaluate(pepite: dict, day: dict, now: datetime = None) -> dict | None:
     """
     now = now or datetime.now()
     distance = distance_km(pepite, day["points"])
-    if (distance > RADIUS_KM
+    if (distance > max_distance_km(pepite, day)
             or (pepite.get("note") or 0) < NOTE_MIN
             or not is_valid_on(pepite, day["day_date"])
             or not is_fresh(pepite, now)
@@ -331,9 +391,12 @@ def _read_pepite_row(row: dict) -> dict:
     return row
 
 
-def find_candidates(cursor, day: dict) -> list:
-    """Idées déjà en base dans la zone (rectangle englobant le spot et la rando)."""
-    boxes = [get_bounding_box(lat, lon, RADIUS_KM) for lat, lon in day["points"]]
+def find_candidates(cursor, day: dict, radius_km: float = RADIUS_KM) -> list:
+    """
+    Idées déjà en base dans la zone (rectangle englobant le spot et la rando).
+    `radius_km` : RADIUS_KM, ou plus pour les propositions d'un jour de pluie (candidates_radius_km).
+    """
+    boxes = [get_bounding_box(lat, lon, radius_km) for lat, lon in day["points"]]
     cursor.execute(
         "SELECT * FROM pepites WHERE latitude BETWEEN %s AND %s AND longitude BETWEEN %s AND %s",
         (min(b[0] for b in boxes), max(b[2] for b in boxes), min(b[1] for b in boxes), max(b[3] for b in boxes)),
@@ -646,11 +709,24 @@ SAME_PLACE_KM = 3
 SAME_GENERIC_PLACE_KM = 0.3
 
 
+def same_name(idea: dict, known: dict) -> bool:
+    """
+    Les deux idées portent-elles le même nom ? Pour deux lieux, le même champ « lieu » suffit :
+    l'agenda avait trouvé « Océanopolis et son pavillon tropical rénové », la recherche des lieux
+    « Océanopolis » (Brest, 29 novembre 2026), tous deux au lieu « Océanopolis ». Pas pour un
+    événement : dix séances au cinéma Le Dauphin ont le même lieu et sont dix idées différentes.
+    """
+    if name_key(known["nom"]) == name_key(idea["nom"]):
+        return True
+    place = name_key(idea.get("lieu"))
+    both_places = idea.get("categorie") == "lieu" and known.get("categorie") == "lieu"
+    return both_places and bool(place) and not is_generic(place) and place == name_key(known.get("lieu"))
+
+
 def same_place(idea: dict, existing: list) -> dict | None:
     """L'idée déjà en base qui désigne le même lieu que `idea`, ou None."""
-    key = name_key(idea["nom"])
-    max_km = SAME_GENERIC_PLACE_KM if is_generic(key) else SAME_PLACE_KM
-    return next((c for c in existing if name_key(c["nom"]) == key
+    max_km = SAME_GENERIC_PLACE_KM if is_generic(name_key(idea["nom"])) else SAME_PLACE_KM
+    return next((c for c in existing if same_name(idea, c)
                  and haversine_distance_km(c["latitude"], c["longitude"], idea["latitude"], idea["longitude"]) < max_km),
                 None)
 
@@ -774,6 +850,18 @@ def trail_tips_for_hikes(hike_ids: list) -> dict:
 # 5. CHERCHER (AGENT) ET PRÉPARER LES IDÉES D'UN JOUR
 # =============================================================================
 
+def known_names_for(mode: str, in_zone: list) -> list:
+    """
+    Les idées de la zone que l'agent ne doit pas reproposer : celles qu'on connaît déjà et qui
+    sont à jour ; une idée trop ancienne peut être retrouvée, elle est alors mise à jour.
+    La recherche des lieux ne reçoit que les lieux permanents : un musée trouvé par l'agenda
+    (le musée Mémoires 39-45 de Plougonvelin) peut ainsi être retrouvé par elle et passer dans
+    « À voir en toute saison » (permanent = 1).
+    """
+    now = datetime.now()
+    return [c["nom"] for c in in_zone if is_fresh(c, now) and (mode == "agenda" or c.get("permanent"))]
+
+
 def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, raise_errors: bool = False) -> int | None:
     """
     Lance une recherche de l'agent ("lieux" ou "agenda") pour la zone et enregistre
@@ -788,10 +876,8 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     from agents.find_pepites import search_agenda
     from agents.llm_service import LLMUnavailable
 
-    # L'agent ne cherche pas ce qu'on connaît déjà et qui est à jour ; une
-    # idée trop ancienne peut être retrouvée, elle est alors mise à jour.
     in_zone = find_candidates(cursor, day)
-    known_names = [c["nom"] for c in in_zone if is_fresh(c, datetime.now())]
+    known_names = known_names_for(mode, in_zone)
     try:
         search = search_places if mode == "lieux" else search_agenda
         # La recherche dure plusieurs minutes : la transaction de nos lectures se termine avant (issue #296).
@@ -1000,9 +1086,13 @@ def _top_up(cursor, day: dict, proposed: set, section: str) -> int:
         return 0
     excluded = {c["id"] for c in links} | ids_used_elsewhere(cursor, day)
     program = program_elsewhere(cursor, day)
-    ideas = [evaluate(c, day) for c in find_candidates(cursor, day)
+    ideas = [evaluate(c, day) for c in find_candidates(cursor, day, candidates_radius_km(day))
              if c["id"] not in excluded and pepite_section(c) == section and not same_site_as(c, program)]
-    pool = sorted((i for i in ideas if i), key=lambda i: i["closeness"])[:POOL_SIZE]
+    pool = sorted((i for i in ideas if i), key=lambda i: i["closeness"])
+    if is_rainy(day):
+        # Sous la pluie, il reste surtout des idées à l'abri : on varie les genres (pas deux églises).
+        pool = one_per_kind(pool, {idea_kind(c) for c in in_section})
+    pool = pool[:POOL_SIZE]
     if not pool:
         return slots
 

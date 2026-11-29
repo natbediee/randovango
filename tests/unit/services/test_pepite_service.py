@@ -31,6 +31,19 @@ def test_two_places_with_a_generic_name_must_be_very_close() -> None:
     assert pepite_service.same_place(idea(nom="Lavoir", latitude=48.25, longitude=-4.55), known) is None
 
 
+def test_a_museum_of_the_agenda_found_again_under_a_shorter_name_is_the_same_place() -> None:
+    """« Océanopolis » retrouvé par la recherche des lieux est le même lieu que « Océanopolis et son pavillon tropical rénové » de l'agenda (Brest, 29 novembre 2026)."""
+    known = [idea(id=4971, nom="Océanopolis et son pavillon tropical rénové", lieu="Océanopolis", categorie="lieu")]
+    assert pepite_service.same_place(idea(nom="Océanopolis", lieu="Océanopolis", categorie="lieu"), known)["id"] == 4971
+
+
+def test_two_events_at_the_same_venue_are_two_ideas() -> None:
+    """Deux séances au cinéma Le Dauphin de Plougonvelin ont le même lieu, mais sont deux pépites différentes."""
+    known = [idea(id=984, nom="Projection « Le Corset »", lieu="Cinéma Le Dauphin", categorie="evenement")]
+    again = idea(nom="Projection « Moulin »", lieu="Cinéma Le Dauphin", categorie="evenement")
+    assert pepite_service.same_place(again, known) is None
+
+
 def test_an_idea_on_the_site_of_another_day_is_not_a_new_outing() -> None:
     # Le Mémorial des marins (dimanche) et la pointe Saint-Mathieu sont à 74 m.
     memorial = {"latitude": 48.33072, "longitude": -4.77313}
@@ -117,6 +130,93 @@ def test_rain_rules_out_outdoor_ideas_only() -> None:
     assert not pepite_service.fits_weather(idea(exterieur=1), "rain")
     assert pepite_service.fits_weather(idea(exterieur=0), "rain")
     assert pepite_service.fits_weather(idea(exterieur=1), None)
+
+
+def test_drizzle_keeps_outdoor_ideas() -> None:
+    """Un jour de crachin, la pointe Saint-Mathieu et les plages restent proposées : seule la vraie pluie les retire."""
+    assert pepite_service.fits_weather(idea(exterieur=1), "drizzle")
+
+
+def test_the_places_search_may_find_again_a_museum_of_the_agenda() -> None:
+    """La recherche des lieux peut retrouver le musée Mémoires 39-45, trouvé par l'agenda, pour le ranger « en toute saison » (Plougonvelin)."""
+    museum = idea(nom="Musée Mémoires 39-45", permanent=0, verified_at=datetime.now())
+    church = idea(nom="Église Sainte-Croix", permanent=1)
+    assert pepite_service.known_names_for("lieux", [museum, church]) == ["Église Sainte-Croix"]
+    assert pepite_service.known_names_for("agenda", [museum, church]) == ["Musée Mémoires 39-45", "Église Sainte-Croix"]
+
+
+# Plougonvelin (centre) et deux pépites de Brest, à 18 et 22 km.
+PLOUGONVELIN = [(48.3407, -4.7186)]
+BEAUX_ARTS = {"latitude": 48.3836, "longitude": -4.4860}
+OCEANOPOLIS = {"latitude": 48.3904, "longitude": -4.4357}
+
+
+def test_on_a_rainy_day_a_museum_of_brest_can_be_proposed_from_plougonvelin() -> None:
+    """Un jour de pluie à Plougonvelin, le musée des Beaux-Arts et Océanopolis, à Brest, sont proposés jusqu'à 25 km."""
+    rainy = DAY | {"points": PLOUGONVELIN, "weather_picto": "rain"}
+    assert pepite_service.evaluate(idea(nom="Musée des Beaux-Arts de Brest", exterieur=0, **BEAUX_ARTS), rainy, NOW)
+    assert pepite_service.evaluate(idea(nom="Océanopolis", exterieur=0, **OCEANOPOLIS), rainy, NOW)
+
+
+def test_the_wider_radius_is_only_for_shelters_on_a_rainy_day() -> None:
+    """Un jour sec, ou un jour de crachin, un musée de Brest reste trop loin de Plougonvelin ; la limite de 25 km tient sous la pluie."""
+    museum = idea(nom="Musée des Beaux-Arts de Brest", exterieur=0, **BEAUX_ARTS)
+    for picto in (None, "drizzle", "sun"):
+        assert pepite_service.evaluate(museum, DAY | {"points": PLOUGONVELIN, "weather_picto": picto}, NOW) is None
+    far = idea(nom="Musée de Morlaix", exterieur=0, latitude=48.577, longitude=-3.828)   # à 70 km
+    assert pepite_service.evaluate(far, DAY | {"points": PLOUGONVELIN, "weather_picto": "rain"}, NOW) is None
+
+
+def test_the_kind_of_an_idea_is_read_in_its_name() -> None:
+    """Le genre d'une pépite se lit dans son nom : églises et chapelles sont des édifices religieux (Plougonvelin, 15 novembre 2026)."""
+    assert pepite_service.idea_kind(idea(nom="Église Sainte-Croix et sa façade du XVe siècle")) == "edifice_religieux"
+    assert pepite_service.idea_kind(idea(nom="Chapelle Notre-Dame de Rocamadour")) == "edifice_religieux"
+    assert pepite_service.idea_kind(idea(nom="Musée Mémoires 39-45")) == "musee"
+    assert pepite_service.idea_kind(idea(id=5, nom="Fort de Bertheaume")) == "idee_5"
+
+
+def test_galleries_and_exhibitions_have_their_kind() -> None:
+    """Ti Arzoù, la Maison des Arts, est une galerie comme la galerie Morinay, et une exposition a son genre (Le Conquet, 29 novembre 2026)."""
+    assert pepite_service.idea_kind(idea(nom="Ti Arzoù, la Maison des Arts")) == "atelier_galerie"
+    assert pepite_service.idea_kind(idea(nom="Galerie d'art Bernard Morinay")) == "atelier_galerie"
+    assert pepite_service.idea_kind(idea(nom="Exposition d'Aimé Chauvet à la Bouquinerie à l'Encre")) == "exposition"
+    assert pepite_service.idea_kind(idea(nom="Musée des Beaux-Arts de Brest")) == "musee"
+
+
+def test_under_the_rain_a_section_keeps_one_idea_of_each_kind() -> None:
+    """Sous la pluie, une section ne garde que l'église la plus proche, pas deux (Sainte-Croix et Lamber, Plougonvelin, 15 novembre 2026)."""
+    ideas = [idea(id=1, nom="Église Sainte-Croix"), idea(id=2, nom="Église Saint-Pierre-aux-Liens de Lamber"),
+             idea(id=3, nom="Musée Mémoires 39-45"), idea(id=4, nom="Fort de Bertheaume"), idea(id=5, nom="Phare du Créac'h")]
+    assert [i["id"] for i in pepite_service.one_per_kind(ideas)] == [1, 3, 4, 5]
+
+
+def test_a_kind_already_proposed_in_the_section_is_not_taken_again() -> None:
+    """Une église déjà proposée dans la section écarte les autres églises et chapelles des places qui restent."""
+    ideas = [idea(id=2, nom="Chapelle de Lochrist"), idea(id=3, nom="Musée Mémoires 39-45")]
+    assert [i["id"] for i in pepite_service.one_per_kind(ideas, {"edifice_religieux"})] == [3]
+
+
+def test_on_a_rainy_day_vany_chooses_among_varied_ideas(monkeypatch) -> None:
+    """Un jour de pluie, Vany ne reçoit qu'une église parmi les idées possibles, et le musée voisin (Plougonvelin, 15 novembre 2026)."""
+    from agents import choose_pepites
+
+    received = []
+
+    def choose(day, pool, slots, already, program):
+        received.extend(i["id"] for i in pool)
+        return None
+
+    candidates = [idea(id=1, nom="Église Sainte-Croix", exterieur=0), idea(id=2, nom="Église de Lamber", exterieur=0),
+                  idea(id=3, nom="Musée Mémoires 39-45", exterieur=0)]
+    monkeypatch.setattr(choose_pepites, "choose_pepites", choose)
+    monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: [])
+    monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
+    monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day, radius_km=10: candidates)
+    monkeypatch.setattr(pepite_service, "evaluate", lambda candidate, day: candidate | {"closeness": candidate["id"]})
+
+    pepite_service._top_up(RecordingCursor(), dict(DAY, trip_day_id=7, weather_picto="rain"), set(), "saison")
+    assert received == [1, 3]
 
 
 def test_evaluate_rejects_far_or_ordinary_ideas() -> None:
@@ -453,7 +553,7 @@ def test_the_transaction_ends_before_vany_chooses(monkeypatch) -> None:
     monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: cursor.execute("SELECT liens") or [])
     monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
     monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
-    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: [idea()])
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day, radius_km=10: [idea()])
     monkeypatch.setattr(pepite_service, "evaluate", lambda candidate, day: candidate | {"closeness": 1})
     monkeypatch.setattr(pepite_service, "pepite_section", lambda candidate: "saison")
 

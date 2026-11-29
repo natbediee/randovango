@@ -1,6 +1,6 @@
 from datetime import date, time
 
-from utils.meteo_utils import meteo_code_to_picto, sunset_time
+from utils.meteo_utils import day_picto, meteo_code_to_picto, sunset_time
 
 
 def test_meteo_code_to_picto_known_values() -> None:
@@ -15,6 +15,20 @@ def test_meteo_code_to_picto_known_values() -> None:
 
 def test_meteo_code_to_picto_unknown_value() -> None:
     assert meteo_code_to_picto(999) == "indisponible"
+
+
+def test_a_light_drizzle_is_only_crachin() -> None:
+    """Une bruine de moins de 2 mm sur la journée est du crachin, pas de la pluie (Plougonvelin, 20 novembre 2026 : code 51, 0,6 mm)."""
+    assert day_picto(51, 0.6) == "drizzle"
+    assert day_picto(61, None) == "drizzle"
+
+
+def test_real_rain_stays_rain() -> None:
+    """Une vraie pluie reste de la pluie : 19 mm à Plougonvelin le 15 novembre 2026 (code 63), ou une bruine de 2,7 mm."""
+    assert day_picto(63, 19.33) == "rain"
+    assert day_picto(53, 2.7) == "rain"
+    assert day_picto(95, 0) == "storm"
+    assert day_picto(3, 0) == "cloud"
 
 
 def test_sunset_time_in_local_time_summer_and_winter() -> None:

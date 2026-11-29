@@ -36,7 +36,9 @@ logger = LoggerUtil.get_logger("agent_pepites")
 #       mémorial visité le dimanche)
 #   4 : le moment de la journée de chaque idée (matin, après-midi, coucher du soleil...),
 #       qui range les pépites d'un jour dans le carnet
-CHOOSE_PROMPT_VERSION = 4
+#   5 : un jour de crachin, une idée à l'abri et une dehors (en Bretagne, la météo annonce
+#       souvent « pluie » pour une bruine d'1 mm ; le code ne retire plus les idées dehors)
+CHOOSE_PROMPT_VERSION = 5
 
 SYSTEM_PROMPT = """Tu es Vany, le compagnon de voyage de Randovango, une application de randonnée en
 van. Pour une journée de voyage, tu choisis parmi des idées déjà vérifiées celles qui rendront la
@@ -47,6 +49,8 @@ journée meilleure, et tu dis au voyageur, en une phrase, pourquoi elles tombent
   saison, l'heure du coucher du soleil, le jour de la semaine.
 - Varie : pas trois sorties dehors un jour gris ; après une longue rando, plutôt quelque chose de
   tranquille ou une soirée.
+- Un jour de crachin, on sort quand même : mêle une idée à l'abri et une idée dehors, et dis
+  d'emporter un ciré pour celle du dehors.
 - Un point de vue ou une plage au coucher du soleil, quand l'heure tombe après la rando, est
   souvent le plus beau moment de la journée.
 - Le séjour a déjà un programme les autres jours : ne renvoie pas le voyageur sur un site qu'il

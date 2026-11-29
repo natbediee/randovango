@@ -40,6 +40,12 @@ def test_without_forecast_vany_is_told_so() -> None:
     assert "pas de rando" in choose_pepites.build_user_message(DAY | {"hike_name": None}, [DUNES], 1, [])
 
 
+def test_vany_knows_it_is_only_drizzle() -> None:
+    """Un jour de crachin, Vany lit « crachin » dans la météo, pas « pluie » (bruine d'1 mm, Plougonvelin, 20 novembre 2026)."""
+    drizzle = {"picto": "drizzle", "temp_min_c": 8, "temp_max_c": 12, "wind_max_kmh": 28, "precipitation_mm": 0.6}
+    assert choose_pepites.weather_line(drizzle).startswith("MÉTÉO PRÉVUE : crachin")
+
+
 def test_vany_says_when_to_go_with_a_known_moment() -> None:
     schema = choose_pepites.choose_schema([101], 1)
     assert schema["properties"]["choix"]["items"]["properties"]["moment"]["enum"][0] == "matin"
