@@ -179,12 +179,20 @@ def spot_town(spot: dict) -> str | None:
 
 
 def spot_city(spot: dict, cities: list) -> dict | None:
-    """La ville de l'appli où se range le spot, None s'il est dans une commune qui n'en est pas une."""
+    """
+    La ville de l'appli où se range le spot, None s'il est dans une commune qui n'en est pas une.
+    La règle est celle de services_edit.in_city : la ville qui porte le nom de sa commune, sinon, sans commune connue,
+    la ville de l'appli la plus proche.
+    """
     # Import ici : services_edit charge la relecture des services et les agents, inutiles au reste de ce module.
-    from services.supervision.services_edit import in_city
+    from services.supervision.services_edit import in_city, nearest_city
     town = spot_town(spot)
-    return next((city for city in cities
-                 if in_city(town, spot.get("latitude"), spot.get("longitude"), city, cities)), None)
+    if town:
+        return next((city for city in cities if in_city(town, None, None, city, cities)), None)
+    # LA VILLE LA PLUS PROCHE, CHERCHÉE UNE SEULE FOIS (issue #409) : demander à in_city, ville après ville, si le
+    # spot est dans chacune recalculait la ville la plus proche à chaque question. Avec 875 villes, le bilan mettait
+    # 18 secondes à répondre. Le résultat est le même : la ville la plus proche est la seule où in_city dit oui.
+    return nearest_city(spot.get("latitude"), spot.get("longitude"), cities)
 
 
 def _place_fields(spot: dict, cities: list) -> dict:
