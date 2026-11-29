@@ -124,6 +124,14 @@ def test_drizzle_keeps_outdoor_ideas() -> None:
     assert pepite_service.fits_weather(idea(exterieur=1), "drizzle")
 
 
+def test_the_places_search_may_find_again_a_museum_of_the_agenda() -> None:
+    """La recherche des lieux peut retrouver le musée Mémoires 39-45, trouvé par l'agenda, pour le ranger « en toute saison » (Plougonvelin)."""
+    museum = idea(nom="Musée Mémoires 39-45", permanent=0, verified_at=datetime.now())
+    church = idea(nom="Église Sainte-Croix", permanent=1)
+    assert pepite_service.known_names_for("lieux", [museum, church]) == ["Église Sainte-Croix"]
+    assert pepite_service.known_names_for("agenda", [museum, church]) == ["Musée Mémoires 39-45", "Église Sainte-Croix"]
+
+
 def test_the_kind_of_an_idea_is_read_in_its_name() -> None:
     """Le genre d'une pépite se lit dans son nom : églises et chapelles sont des édifices religieux (Plougonvelin, 15 novembre 2026)."""
     assert pepite_service.idea_kind(idea(nom="Église Sainte-Croix et sa façade du XVe siècle")) == "edifice_religieux"

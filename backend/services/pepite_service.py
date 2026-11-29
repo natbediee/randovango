@@ -812,6 +812,18 @@ def trail_tips_for_hikes(hike_ids: list) -> dict:
 # 5. CHERCHER (AGENT) ET PRÉPARER LES IDÉES D'UN JOUR
 # =============================================================================
 
+def known_names_for(mode: str, in_zone: list) -> list:
+    """
+    Les idées de la zone que l'agent ne doit pas reproposer : celles qu'on connaît déjà et qui
+    sont à jour ; une idée trop ancienne peut être retrouvée, elle est alors mise à jour.
+    La recherche des lieux ne reçoit que les lieux permanents : un musée trouvé par l'agenda
+    (le musée Mémoires 39-45 de Plougonvelin) peut ainsi être retrouvé par elle et passer dans
+    « À voir en toute saison » (permanent = 1).
+    """
+    now = datetime.now()
+    return [c["nom"] for c in in_zone if is_fresh(c, now) and (mode == "agenda" or c.get("permanent"))]
+
+
 def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, raise_errors: bool = False) -> int | None:
     """
     Lance une recherche de l'agent ("lieux" ou "agenda") pour la zone et enregistre
@@ -826,10 +838,8 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     from agents.find_pepites import search_agenda
     from agents.llm_service import LLMUnavailable
 
-    # L'agent ne cherche pas ce qu'on connaît déjà et qui est à jour ; une
-    # idée trop ancienne peut être retrouvée, elle est alors mise à jour.
     in_zone = find_candidates(cursor, day)
-    known_names = [c["nom"] for c in in_zone if is_fresh(c, datetime.now())]
+    known_names = known_names_for(mode, in_zone)
     try:
         search = search_places if mode == "lieux" else search_agenda
         # La recherche dure plusieurs minutes : la transaction de nos lectures se termine avant (issue #296).
