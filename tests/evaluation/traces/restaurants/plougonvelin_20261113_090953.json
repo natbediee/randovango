@@ -1,0 +1,1386 @@
+{
+ "commune": "Plougonvelin",
+ "passage": "e210bf2904a9455f9a89eb012cb82f12",
+ "version": 13,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "TE VAI ORA",
+    "adresse": "1 B RUE DES HORTENSIAS 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.350394860761,
+     -4.70309850099615
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-12-07)",
+    "actif_depuis": "2025-04-18"
+   },
+   {
+    "nom": "L'ORIENTAL KEBAB",
+    "adresse": "8 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "56.10C",
+    "position": [
+     48.341008972,
+     -4.718924457
+    ],
+    "derniere_annonce": "Jugement de conversion en liquidation judiciaire (2025-06-26)",
+    "actif_depuis": "2021-04-13"
+   },
+   {
+    "nom": "HOTEL VENT D IROISE",
+    "adresse": "LA POINTE SAINT MATHIEU RUE DU LAVOIR 29217 PLOUGONVELIN",
+    "activite": "55.10Z",
+    "position": [
+     48.331244171,
+     -4.771105054
+    ],
+    "actif_depuis": "2008-04-01"
+   },
+   {
+    "nom": "LA MAISON DU PHARE",
+    "adresse": "1 RUE ANTRE KEAR 29217 PLOUGONVELIN",
+    "activite": "56.10C",
+    "position": [
+     48.331102096,
+     -4.769828509
+    ],
+    "actif_depuis": "2021-08-14"
+   },
+   {
+    "nom": "TI MADEO",
+    "adresse": "6 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.341228939,
+     -4.71861442
+    ],
+    "derniere_annonce": "Ventes et cessions (2019-10-16)",
+    "actif_depuis": "2019-07-08"
+   },
+   {
+    "nom": "A TABLE !",
+    "adresse": "9 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "56.21Z",
+    "position": [
+     48.341223043,
+     -4.718912012
+    ],
+    "derniere_annonce": "Ventes et cessions (2019-10-16)",
+    "actif_depuis": "2024-06-01"
+   },
+   {
+    "nom": "LE CAP'OUEST",
+    "adresse": "131 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.345040138,
+     -4.70459631
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-06-11)",
+    "actif_depuis": "2021-03-18"
+   },
+   {
+    "nom": "HOSTELLERIE DE LA POINTE SAINT MATH",
+    "adresse": "POINTE LD POINTE ST MATHIEU 29217 PLOUGONVELIN",
+    "activite": "55.10Z",
+    "position": [
+     48.3309722247788,
+     -4.77056258468827
+    ],
+    "actif_depuis": "1983-07-01"
+   },
+   {
+    "nom": "LA CREPE DANTEL",
+    "adresse": "3 PLACE SAINT-TANGUY 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.331240978,
+     -4.770043905
+    ],
+    "actif_depuis": "2018-03-01"
+   },
+   {
+    "nom": "L'UNIVERS",
+    "adresse": "PLACE DE L'EGLISE 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.340878567,
+     -4.720139104
+    ],
+    "actif_depuis": "2017-06-15"
+   },
+   {
+    "nom": null,
+    "adresse": "4 RUE D'OUESSANT 29217 PLOUGONVELIN",
+    "activite": "56.10C",
+    "position": [
+     48.342845478,
+     -4.717235929
+    ],
+    "actif_depuis": "2018-03-12"
+   },
+   {
+    "nom": "DOMAINE DE LUZUREUR",
+    "adresse": "25 RUE DU LANNOU 29217 PLOUGONVELIN",
+    "activite": "55.10Z",
+    "position": [
+     48.344849515,
+     -4.718649058
+    ],
+    "actif_depuis": "2023-11-07"
+   },
+   {
+    "nom": "SPIAGGIA",
+    "adresse": "LIEUDIT LE TREZ HIR BOULEVARD DE LA MER 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.3481992830612,
+     -4.70494209094155
+    ],
+    "actif_depuis": "2025-07-31"
+   },
+   {
+    "nom": "KAL'HA",
+    "adresse": "14 B RUE DU PLATEAU 29217 PLOUGONVELIN",
+    "activite": "56.10C",
+    "position": [
+     48.3376205981847,
+     -4.71175525474365
+    ],
+    "actif_depuis": "2026-05-30"
+   },
+   {
+    "nom": "KAN AR MOR",
+    "adresse": "129 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.345039778593,
+     -4.70459627034388
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-09-27)",
+    "actif_depuis": "2024-05-02"
+   },
+   {
+    "nom": "LA CABANE",
+    "adresse": "1 BOULEVARD DE LA CORNICHE 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.345363959,
+     -4.704319074
+    ],
+    "actif_depuis": "2023-12-08"
+   },
+   {
+    "nom": "RIBOUL CREPERIE",
+    "adresse": "2 BOULEVARD DE LA MER 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.3460330572549,
+     -4.70537536337684
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-06-23)",
+    "actif_depuis": "2026-03-06"
+   },
+   {
+    "nom": "NOUS",
+    "adresse": "10 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.3419489714182,
+     -4.71770195450206
+    ],
+    "actif_depuis": "2024-11-28"
+   },
+   {
+    "nom": "HOTEL DU LARGE",
+    "adresse": "RTE DE LA POINTE SAINT MATHIEU 29217 PLOUGONVELIN",
+    "activite": "55.10Z",
+    "position": [
+     48.331174413,
+     -4.771587845
+    ],
+    "actif_depuis": "2015-09-17"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "LE SANS SOUCIS",
+    "adresse": "1 BOULEVARD DE LA CORNICHE 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.345363959,
+     -4.704319074
+    ],
+    "ferme_le": "2021-06-03"
+   },
+   {
+    "nom": "CACHET DE LA POSTE",
+    "adresse": "4 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.341370794,
+     -4.718408154
+    ],
+    "ferme_le": "2025-01-12"
+   },
+   {
+    "nom": "LATASSA",
+    "adresse": "82 RUE DE BERTHEAUME 29217 PLOUGONVELIN",
+    "activite": "56.10C",
+    "position": [
+     48.3378699900554,
+     -4.7048439359192
+    ],
+    "ferme_le": "2025-05-14"
+   },
+   {
+    "nom": "ANANAS CAFE",
+    "adresse": "LE TREZ HIR 1 BOULEVARD DE LA CORNICHE 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.345363959,
+     -4.704319074
+    ],
+    "ferme_le": "2022-05-16"
+   },
+   {
+    "nom": "LA MARINA",
+    "adresse": "BOULEVARD DE LA MER 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.345942988,
+     -4.705422941
+    ],
+    "ferme_le": "2026-03-12"
+   },
+   {
+    "nom": "LA CREPERIE DE LA PLAGE",
+    "adresse": "RESIDENCE OCEANE BOULEVARD DE LA MER 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.345942988,
+     -4.705422941
+    ],
+    "ferme_le": "2026-04-16"
+   },
+   {
+    "nom": "LE P TIT BREIZH TRUCK",
+    "adresse": "68 B RUE DU LANNOU 29217 PLOUGONVELIN",
+    "activite": "56.10C",
+    "position": [
+     48.348328136,
+     -4.720305986
+    ],
+    "ferme_le": "2024-03-01"
+   },
+   {
+    "nom": "KAN AR MOR",
+    "adresse": "129 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.345039778593,
+     -4.70459627034388
+    ],
+    "ferme_le": "2024-05-17"
+   },
+   {
+    "nom": "LE CAP'OUEST",
+    "adresse": "131 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.345040138,
+     -4.70459631
+    ],
+    "ferme_le": "2021-05-12"
+   }
+  ],
+  "radies": [
+   {
+    "nom": null,
+    "adresse": "18 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.10A",
+    "position": [
+     48.342235845,
+     -4.717128914
+    ],
+    "radie_le": "2023-02-24"
+   }
+  ]
+ },
+ "preuves": [
+  {
+   "nom": "Bistrot 1954",
+   "numero": 1,
+   "preuve_url": "https://www.iroise-bretagne.bzh/restaurant/bistrot-1954/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "une cuisine simple, locavore et généreuse !",
+   "preuve_date": null,
+   "lien": "https://www.pointe-saint-mathieu.com/en/bistro-1954/",
+   "type_lien": "site",
+   "adresse": "7 place Saint-Tanguy, 29217 Plougonvelin"
+  },
+  {
+   "nom": "La Cormorandière",
+   "numero": 2,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "La Cabane",
+   "numero": 3,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "L'Univers",
+   "numero": 4,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Le Pêcheur",
+   "numero": 5,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Les Alizés",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  }
+ ],
+ "final": [
+  {
+   "nom": "La Crêpe Dantel'",
+   "genre": "crêperie, salon de thé",
+   "categorie": "regionale",
+   "adresse": "3 place Saint-Tanguy, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie près du phare de la Pointe Saint-Mathieu, galettes et crêpes salées et sucrées, glaces, terrasse.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "a simple, unpretentious spot",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme",
+     "citation": "a simple, unpretentious spot",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/la-crepe-dantel/",
+     "verdict": "ok",
+     "citation": "a simple, unpretentious spot",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2018-03-01",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Archipel",
+   "genre": "restaurant d'hôtel",
+   "categorie": "francaise",
+   "adresse": "30 rue Saint Mathieu, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de l'Hôtel du Large, cuisine bretonne et produits de la mer, salle et terrasse.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/larchipel-hotel-du-large/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Bistrot 1954",
+   "genre": "bistrot",
+   "categorie": "bistrot",
+   "adresse": "7 place Saint-Tanguy, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Bistrot de la Pointe Saint-Mathieu, place Saint-Tanguy, au pied du phare.",
+   "lien": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://mapstr.com/place/3wYsFhVNS3g",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme",
+     "statut": 404,
+     "final": "https://www.brest-metropole-tourisme.fr/en/restaurant/bistrot-1954/",
+     "verdict": "lien_mort"
+    },
+    {
+     "url": "https://mapstr.com/place/3wYsFhVNS3g",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.pointe-saint-mathieu.com/en/bistro-1954/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.pointe-saint-mathieu.com/en/bistro-1954/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/bistrot-1954/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/restaurant/bistrot-1954/",
+     "verdict": "ok",
+     "citation": "une cuisine simple, locavore et généreuse !",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Spiaggia",
+   "genre": "restaurant italien",
+   "categorie": "pizzeria",
+   "adresse": "2 boulevard de la Mer, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant au bord de la plage du Trez Hir, boulevard de la Mer.",
+   "lien": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/offres/plage-du-trez-hir-plougonvelin-fr-1981519/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/offres/plage-du-trez-hir-plougonvelin-fr-1981519/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/plougonvelin/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/offres/plage-du-trez-hir-plougonvelin-fr-1981519/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/bouger-visiter/toutes-les-activites/plage-du-trez-hir-plougonvelin-fr-1981519/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-07-31",
+   "au_registre": true
+  },
+  {
+   "nom": "Ti Mad Eo",
+   "genre": "restaurant",
+   "categorie": "francaise",
+   "adresse": "6 rue Pen ar Bed, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de cuisine française, rue Pen ar Bed.",
+   "lien": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/ti-mad-eo_146322",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/ti-mad-eo_146322",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/ti-mad-eo_146322",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/ti-mad-eo_146322/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2019-07-08",
+   "au_registre": true
+  },
+  {
+   "nom": "La Cormorandière",
+   "genre": "crêperie",
+   "categorie": "regionale",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Crêperie près de la Pointe Saint-Mathieu.",
+   "lien": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+   "type_lien": "agregateur",
+   "preuve_url": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://meny.menu/restaurants/plougonvelin/creperie-la-cormorandiere/f/feedback-recensioner",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://lacarte.menu/restaurants/plougonvelin/creperie-la-cormorandiere",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Cabane",
+   "genre": "cabane, bar de plage",
+   "categorie": "plage",
+   "adresse": "1 boulevard de la Corniche, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Lieu de restauration au Trez Hir, boulevard de la Corniche.",
+   "lien": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://fr.mappy.com/poi/68faef64d396707cbc19048c",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/plougonvelin/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2023-12-08",
+   "au_registre": false
+  },
+  {
+   "nom": "Riboul Crêperie",
+   "genre": "crêperie",
+   "categorie": "regionale",
+   "adresse": "2 boulevard de la Mer, 29217 Plougonvelin",
+   "ancien_nom": "La Crêperie de la Plage",
+   "pourquoi": "Crêperie boulevard de la Mer, au Trez Hir.",
+   "lien": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/explore/15193/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/explore/15193/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/la-creperie-de-la-plage-2_220815/",
+     "verdict": "a_valider_nom"
+    },
+    {
+     "url": "https://wanderlog.com/explore/15193/plougonvelin",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2026-03-06",
+   "au_registre": true
+  },
+  {
+   "nom": "Nous",
+   "genre": "restaurant",
+   "categorie": "francaise",
+   "adresse": "10 rue Saint Yves, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant rue Saint Yves, à Plougonvelin.",
+   "lien": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/plougonvelin/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2024-11-28",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Univers",
+   "genre": "bar, café",
+   "categorie": "bistrot",
+   "adresse": "Place de l'Église, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Bar place de l'Église à Plougonvelin.",
+   "lien": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/plougonvelin/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2017-06-15",
+   "au_registre": false
+  },
+  {
+   "nom": "Le Pêcheur",
+   "genre": "restaurant de cuisine simple",
+   "categorie": "francaise",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Petite adresse de cuisine simple à Plougonvelin.",
+   "lien": "https://wanderlog.com/place/details/2757175/le-pcheur",
+   "type_lien": "agregateur",
+   "preuve_url": "https://wanderlog.com/place/details/2757175/le-pcheur",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://wanderlog.com/place/details/2757175/le-pcheur",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/2757175/le-pcheur",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://wanderlog.com/place/details/2757175/le-pcheur",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Te Vai Ora",
+   "genre": "restaurant",
+   "categorie": "monde",
+   "adresse": "1 B rue des Hortensias, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant rue des Hortensias à Plougonvelin.",
+   "lien": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/plougonvelin/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-04-18",
+   "au_registre": true
+  },
+  {
+   "nom": "Kal'Ha",
+   "genre": "restauration",
+   "categorie": "francaise",
+   "adresse": "14 B rue du Plateau, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restauration rue du Plateau à Plougonvelin.",
+   "lien": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/restaurants/finistere/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/restaurants/finistere/plougonvelin/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2026-05-30",
+   "au_registre": true
+  },
+  {
+   "nom": "La Maison du Phare",
+   "genre": "bistrot, bar à vins, salon de thé",
+   "categorie": "bistrot",
+   "adresse": "1 rue Antre Kear, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Bistrot et bar à vins à la Pointe Saint-Mathieu, avec salon de thé, glaces et terrasse.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/la-maison-du-phare/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/la-maison-du-phare/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-maison-du-phare/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-maison-du-phare/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-maison-du-phare/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/la-maison-du-phare/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2021-08-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Les Alizés",
+   "genre": "restaurant-crêperie",
+   "categorie": "francaise",
+   "adresse": "Boulevard de la Mer, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de cuisine française avec suggestions du jour, boulevard de la Mer.",
+   "lien": "https://petitfute.com/v8929-plougonvelin-29217/c1165-restaurants",
+   "type_lien": "guide",
+   "preuve_url": "https://petitfute.com/v8929-plougonvelin-29217/c1165-restaurants",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://petitfute.com/v8929-plougonvelin-29217/c1165-restaurants",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://petitfute.com/v8929-plougonvelin-29217/c1165-restaurants",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://petitfute.com/v8929-plougonvelin-29217/c1165-restaurants",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  }
+ ],
+ "ecartes": [
+  {
+   "nom": "Kan ar Mor",
+   "adresse": "129 rue Saint Yves",
+   "raison": "Liquidation judiciaire ouverte en septembre 2026 selon le registre.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "La Marina",
+   "adresse": "boulevard de la Mer",
+   "raison": "Radiée en mars 2026 selon le registre.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "L'Oriental Kebab",
+   "adresse": "8 rue Pen ar Bed",
+   "raison": "Restauration rapide, en liquidation judiciaire.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "Kan Ar Mor",
+   "adresse": "129 rue Saint Yves",
+   "raison": "Liquidation judiciaire ouverte en septembre 2026 selon le registre.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "La Marina",
+   "adresse": "Boulevard de la Mer",
+   "raison": "Radiée en mars 2026 selon le registre.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "L'Oriental Kebab",
+   "adresse": "8 rue Pen ar Bed",
+   "raison": "Restauration rapide, en liquidation judiciaire.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "Kan Ar Mor",
+   "adresse": "129 rue Saint Yves",
+   "raison": "Liquidation judiciaire ouverte en septembre 2026 (registre).",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "L'Oriental Kebab",
+   "adresse": "8 rue Pen ar Bed",
+   "raison": "Liquidation judiciaire en 2025 ; kebab.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "La Crêperie de la Plage",
+   "adresse": "Boulevard de la Mer",
+   "raison": "Radiée en avril 2026 ; remplacée par Riboul Créperie (registre).",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "La Marina",
+   "adresse": "Boulevard de la Mer",
+   "raison": "Fermée en mars 2026 (registre).",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "La Cormorandière",
+   "adresse": "Route de Trégana",
+   "raison": "Située à Locmaria-Plouzané, hors commune.",
+   "ferme": false,
+   "page": "https://mapstr.com/place/2KB4r2OMibg"
+  },
+  {
+   "nom": "Hôtel Vent d'Iroise",
+   "adresse": "Pointe Saint-Mathieu",
+   "raison": "Hôtel sans restaurant identifié.",
+   "ferme": false,
+   "page": null
+  },
+  {
+   "nom": "La Cabane",
+   "adresse": "1 boulevard de la Corniche, Plougonvelin",
+   "raison": "Bistrot ouvert du mercredi au dimanche, pas un lieu strictement saisonnier.",
+   "ferme": false,
+   "page": "https://www.lacabaneplougonvelin.com/"
+  }
+ ]
+}

@@ -25,6 +25,8 @@ Un passage en échec garde ce qui est fini. resume_passage en crée un nouveau, 
 finies ; une grande ville cherchée par zones reprend en plus les zones finies de son fichier (service_chain).
 Le passage en échec reste tel quel, trace fidèle de ce qui s'est passé : la reprise le désigne (resumed_from), et lui
 connaît sa reprise (repris_par). Un passage ne se reprend qu'une fois : si la reprise échoue, c'est elle qu'on reprend.
+Un passage coupé par un redémarrage est repris par la file elle-même (resume_interrupted, #397) ; sa reprise le dit à
+la supervision (repris_apres_redemarrage).
 
 LES HEURES, À L'HEURE DE PARIS (#299)
 Les heures des passages sont gardées en UTC dans la base ; read_passage et le message d'un passage qui tourne déjà les
@@ -353,7 +355,7 @@ def run_passage(passage_id: str, parts: list | None = None) -> None:
     Si le verrou est pris, le passage reste en file, sans échec : la file le relancera plus tard (#211).
     Sous le verrou de sa chaîne, le passage tient aussi le verrou à son nom (passage_lock, #352) : c'est lui qui dit
     qu'il tourne vraiment. Le travail et l'état final du passage s'écrivent sous ces verrous (run_parts) : la file
-    regarde chaque minute les passages « en cours » sans verrou pour les dire coupés (#344), et un passage qui vient
+    regarde à chaque tour les passages « en cours » sans verrou pour les dire coupés (#344), et un passage qui vient
     de finir ne doit jamais être vu ainsi entre la fin de son verrou et l'écriture de son état.
     """
     passage = passage_store.load_passage(passage_id)
@@ -651,19 +653,60 @@ def mark_cut_passages() -> list:
     return cut
 
 
+# Le début de la raison d'un passage coupé. La file s'en sert pour le reconnaître et le reprendre seule (#397) : il
+# n'a pas échoué de lui-même, c'est le programme qui le faisait tourner qui s'est arrêté. Les passages coupés avant
+# #397 portent « … : à reprendre » derrière : ils commencent pareil.
+INTERRUPTED = "passage interrompu (le serveur a redémarré pendant qu'il tournait)"
+
+
 def mark_interrupted(passage: dict, parts: list) -> None:
     """
     Un passage « en cours » dont plus personne ne tient le verrou a été coupé : le serveur a redémarré pendant qu'il
-    tournait, ou le programme qui le faisait tourner a été arrêté. On l'écrit en échec, une fois pour toutes, pour
-    qu'il puisse être repris.
+    tournait, ou le programme qui le faisait tourner a été arrêté. On l'écrit en échec, une fois pour toutes ; la file
+    le reprend ensuite seule (passage_queue.resume_interrupted_passages).
     """
-    reason = "passage interrompu (le serveur a redémarré pendant qu'il tournait) : à reprendre"
+    reason = f"{INTERRUPTED} : repris seul par la file"
     for part in parts:
         if part["status"] == RUNNING:
             part["status"], part["error"] = FAILED, reason
             passage_store.set_part(passage["passage_id"], part["part"], FAILED, error=reason)
     passage["status"], passage["error"] = FAILED, reason
     passage_store.set_passage_status(passage["passage_id"], FAILED, reason)
+
+
+def was_interrupted(passage: dict | None) -> bool:
+    """Ce passage a-t-il été coupé par un redémarrage (sa raison d'échec commence par INTERRUPTED) ?"""
+    return bool(passage) and (passage["error"] or "").startswith(INTERRUPTED)
+
+
+def resume_interrupted(passage_id: str) -> str:
+    """
+    La reprise d'un passage coupé par un redémarrage, faite par la file elle-même (#397), et son identifiant. Comme
+    une reprise de l'admin (resume_passage), c'est un nouveau passage qui ne refait que les parties pas finies : une
+    partie finie, déjà payée, n'est jamais refaite. Trois différences :
+    - il garde l'origine du passage coupé : une demande de la supervision reste prioritaire dans son étape ;
+    - il garde son heure de demande, donc sa place dans la file : il repart avant les villes arrivées après lui. Sans
+      cela, les services de Cabrières-d'Avignon, coupés le 29 novembre 2026, repartaient derrière 47 villes en file,
+      soit 7 à 8 heures plus tard ;
+    - le budget n'est pas regardé ici : la reprise entre en file, et la file la retient tant que le budget est
+      atteint, comme tout passage payant.
+    """
+    passage = passage_store.load_passage(passage_id)
+    left = [row["part"] for row in passage_store.load_parts(passage_id) if row["status"] != DONE]
+    resumed = new_passage_id()
+    passage_store.insert_passage(resumed, passage["chain"], passage["city_id"], passage["origin"], left, passage_id,
+                                 requested_at=passage["requested_at"])
+    # Les parties jamais commencées du passage coupé passent à « reprise » : c'est la reprise qui les fait (#295).
+    passage_store.close_resumed_parts()
+    logger.info(f"[passages] {resumed} reprend seul {passage_id}, coupé par un redémarrage : {left}")
+    return resumed
+
+
+def resumed_after_restart(passage: dict) -> bool:
+    """Ce passage reprend-il un passage coupé par un redémarrage du serveur ? La supervision le dit (#397)."""
+    if not passage["resumed_from"]:
+        return False
+    return was_interrupted(passage_store.load_passage(passage["resumed_from"]))
 
 
 def call_totals(calls: list) -> dict:
@@ -822,6 +865,7 @@ def read_passage(passage_id: str, details: bool = True, item: tuple | None = Non
             "fin": to_paris(passage["finished_at"]),
             "raison_echec": passage["error"], "raison_attente": waiting_reason(passage),
             "reprise_de": passage["resumed_from"],
+            "repris_apres_redemarrage": resumed_after_restart(passage),
             "repris_par": resumed_by, **call_totals(calls),
             "categories": [part_state(chain, part, calls, resumed_by) for part in parts],
             **found_items(passage_id, details, item)}

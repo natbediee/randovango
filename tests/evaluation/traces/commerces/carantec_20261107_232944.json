@@ -1,0 +1,1602 @@
+{
+ "commune": "Carantec",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "O'GOURMANDISE",
+    "adresse": "7 RUE PASTEUR 29660 CARANTEC",
+    "activite": "10.71D",
+    "position": [
+     48.668121057,
+     -3.9150429
+    ],
+    "actif_depuis": "2014-09-01"
+   },
+   {
+    "nom": "STEPHANE GIRAUD",
+    "adresse": "14 RUE GAMBETTA 29660 CARANTEC",
+    "activite": "10.71D",
+    "actif_depuis": "2023-07-01"
+   },
+   {
+    "nom": "LES ONDES",
+    "adresse": "1 AVENUE DES FRANCAIS LIBRES 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.662956084,
+     -3.912207969
+    ],
+    "derniere_annonce": "Ventes et cessions (2018-08-21)",
+    "actif_depuis": "2018-08-01"
+   },
+   {
+    "nom": "BOUCHERIE SAVEUR DES PRES",
+    "adresse": "8 RUE PASTEUR 29660 CARANTEC",
+    "activite": "47.22Z",
+    "position": [
+     48.667645864,
+     -3.914995998
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-11-05)",
+    "actif_depuis": "2017-10-03"
+   },
+   {
+    "nom": "LE FOURNIL DU VERN",
+    "adresse": "8 PLACE DE LA LIBERATION 29660 CARANTEC",
+    "activite": "10.71C",
+    "position": [
+     48.6688110305637,
+     -3.91505297569385
+    ],
+    "actif_depuis": "2024-04-26"
+   },
+   {
+    "nom": "LES VIVIERS DE CARANTEC",
+    "adresse": "38 CHEMIN DU VARQUEZ 29660 CARANTEC",
+    "activite": "47.23Z",
+    "position": [
+     48.661509009,
+     -3.927388945
+    ],
+    "actif_depuis": "2023-03-03"
+   },
+   {
+    "nom": "VIN D'O",
+    "adresse": "ZA DE KERINEC 6 RUE DES MARRONNIERS 29660 CARANTEC",
+    "activite": "47.25Z",
+    "position": [
+     48.651854336,
+     -3.912653523
+    ],
+    "actif_depuis": "2022-12-01"
+   },
+   {
+    "nom": "CHEZ MATHIEU - COCCIMARKET",
+    "adresse": "2 RUE ALBERT LOUPPE 29660 CARANTEC",
+    "activite": "47.11B",
+    "position": [
+     48.6681279989867,
+     -3.91408037211698
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-04-09)",
+    "actif_depuis": "2021-02-15"
+   },
+   {
+    "nom": "UN VIN DES VINS",
+    "adresse": "9 RUE DU PILOTE TREMINTIN 29660 CARANTEC",
+    "activite": "47.25Z",
+    "position": [
+     48.6690311637166,
+     -3.9140033030407
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-06-27)",
+    "actif_depuis": "2017-05-11"
+   },
+   {
+    "nom": "LE PETIT RELAIS",
+    "adresse": "4 RUE DE LA PLAGE DU KELENN 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.6693767,
+     -3.910479083
+    ],
+    "actif_depuis": "2023-03-01"
+   },
+   {
+    "nom": "BAR DES SPORTS",
+    "adresse": "6 PLACE DE LA LIBERATION 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.668676403,
+     -3.914913259
+    ],
+    "actif_depuis": "2016-09-15"
+   },
+   {
+    "nom": "KALOD",
+    "adresse": "17 RUE ALBERT LOUPPE 29660 CARANTEC",
+    "activite": "47.11B",
+    "position": [
+     48.6668496854082,
+     -3.91401425707502
+    ],
+    "actif_depuis": "2026-03-15"
+   },
+   {
+    "nom": "L'ANTIDOTE",
+    "adresse": "1 RUE PASTEUR 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.668427517,
+     -3.914671698
+    ],
+    "actif_depuis": "2010-05-14"
+   },
+   {
+    "nom": "MAISON NOCHEZ",
+    "adresse": "19 RUE ALBERT LOUPPE 29660 CARANTEC",
+    "activite": "10.71C",
+    "position": [
+     48.666633752,
+     -3.913837975
+    ],
+    "derniere_annonce": "Ventes et cessions (2015-11-06)",
+    "actif_depuis": "2015-10-01"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "LA MAREE DU JOUR",
+    "adresse": "LE VARQUEZ 29660 CARANTEC",
+    "activite": "47.23Z",
+    "position": [
+     48.661976953,
+     -3.92489903
+    ],
+    "ferme_le": "2022-03-31"
+   },
+   {
+    "nom": "SOCIETE A RESPONSABILITE LIMITEE L'ANTIDOTE",
+    "adresse": "1 RUE PASTEUR 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.668427517,
+     -3.914671698
+    ],
+    "ferme_le": "2021-05-19"
+   },
+   {
+    "nom": "SARL PATISSERIE LEROY",
+    "adresse": "7 RUE PASTEUR 29660 CARANTEC",
+    "activite": "10.71D",
+    "position": [
+     48.668121057,
+     -3.9150429
+    ],
+    "ferme_le": "2022-06-30"
+   },
+   {
+    "nom": "LE COSY BAR",
+    "adresse": "17 RUE ALBERT LOUPPE 29660 CARANTEC",
+    "activite": "47.29Z",
+    "position": [
+     48.6668496854082,
+     -3.91401425707502
+    ],
+    "ferme_le": "2024-06-30"
+   },
+   {
+    "nom": "LE CLUB HOUSE DU GOLF",
+    "adresse": "KEROMNES 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.661345368,
+     -3.909315166
+    ],
+    "ferme_le": "2022-08-31"
+   },
+   {
+    "nom": "FOMO",
+    "adresse": "24 B RUE PASTEUR 29660 CARANTEC",
+    "activite": "56.30Z",
+    "position": [
+     48.666890229,
+     -3.915591734
+    ],
+    "ferme_le": "2023-07-17"
+   },
+   {
+    "nom": "EURL DEMAIS PATRICK",
+    "adresse": "8 PLACE DE LA LIBERATION 29660 CARANTEC",
+    "activite": "10.71C",
+    "position": [
+     48.6688110305637,
+     -3.91505297569385
+    ],
+    "ferme_le": "2026-05-13"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "Ets Alain Madec",
+   "numero": 1,
+   "preuve_url": "https://huitres.bzh/content/12-la-maison-de-l-huitre-de-carantec",
+   "type_preuve": "site",
+   "preuve_citation": "La Maison de l'huître à Carantec, sur la pointe de Pen-al-lann, est un lieu unique",
+   "preuve_date": null,
+   "lien": "https://huitres.bzh/content/12-la-maison-de-l-huitre-de-carantec",
+   "type_lien": "site",
+   "adresse": "Chemin des Huîtres, Pointe de Pen-al-Lann, 29660 Carantec"
+  },
+  {
+   "nom": "Les Huîtres de Pen Al Lann",
+   "numero": 2,
+   "preuve_url": "https://www.huitres-pen-al-lann.fr/",
+   "type_preuve": "site",
+   "preuve_citation": "Les huîtres de Pen Al Lann à Carantec depuis 4 générations",
+   "preuve_date": "2026-08",
+   "lien": "https://www.huitres-pen-al-lann.fr/",
+   "type_lien": "site",
+   "adresse": "Pointe de Pen Al Lann, 29660 Carantec"
+  },
+  {
+   "nom": "Huîtres de Carantec",
+   "numero": 3,
+   "preuve_url": "https://www.baiedemorlaix.bzh/en/service-et-commerce/huitres-morvan-varquez-b2914bre029001ki-2/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Huîtres Morvan-Varquez",
+   "preuve_date": null,
+   "lien": "http://www.morvanhuitresdecarantec.fr/",
+   "type_lien": "site",
+   "adresse": "Chemin du Varquez, 29660 Carantec"
+  },
+  {
+   "nom": "La Brasserie Graphique",
+   "numero": 4,
+   "preuve_url": "https://www.labrasseriegraphique.com/contact",
+   "type_preuve": "site",
+   "preuve_citation": "2 rue du Kelenn, 29660 Carantec",
+   "preuve_date": null,
+   "lien": "https://www.labrasseriegraphique.com",
+   "type_lien": "site",
+   "adresse": "2 rue du Kelenn, 29660 Carantec"
+  },
+  {
+   "nom": "Ho' Penn Bar",
+   "numero": 5,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  }
+ ],
+ "final": [
+  {
+   "nom": "Marché de Carantec",
+   "genre": "marché hebdomadaire",
+   "categorie": "marche",
+   "adresse": "Place de la Libération, centre-ville, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Marché du centre-ville toute l'année avec maraîchers, ostréiculteurs, fromages, miel et charcuterie, plus étoffé en été.",
+   "lien": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+   "type_lien": "mairie",
+   "preuve_url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+   "type_preuve": "mairie",
+   "preuve_citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie",
+     "citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie",
+     "citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+     "date_page": "2025-11-04"
+    },
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie",
+     "citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "verdict": "ok",
+     "citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+     "citation_trouvee": true,
+     "date_page": "2025-11-04"
+    },
+    {
+     "url": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "verdict": "ok",
+     "citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+     "citation_trouvee": true,
+     "date_page": "2025-11-04",
+     "porte_sur": "jours"
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "jeudi matin",
+     "citation": "Le marché a lieu le jeudi matin, de 8h à 13h.",
+     "page": "https://www.ville-carantec.com/vie-quotidienne/titre-par-defaut/marche",
+     "type_page": "mairie"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": "jeudi matin",
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Maison Nochez",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "19 rue Albert Louppe, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie familiale qui fait kouign-amann, pains aux raisins et gâteaux bretons.",
+   "lien": "https://www.gillespudlowski.com/?p=185207",
+   "type_lien": "guide",
+   "preuve_url": "https://www.gillespudlowski.com/?p=185207",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.gillespudlowski.com/?p=185207",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/?p=185207",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.gillespudlowski.com/?p=185207",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/carantec/maison-nochez-15873",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.gillespudlowski.com/?p=185207",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.gillespudlowski.com/?p=185207",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/185207/produits/carantec-les-douceurs-des-nochez",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/carantec/maison-nochez-15873",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/carantec/maison-nochez-15873",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "verdict": "page_de_liste"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2015-10-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Boulangerie Pouliquen",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "8 place de la Libération, 29660 Carantec",
+   "ancien_nom": "Boulangerie Demais",
+   "pourquoi": "Boulangerie-pâtisserie avec salon de thé sur la place de la Libération, qui vend aussi sandwichs, quiches et glaces.",
+   "lien": "https://annuaire-entreprises.data.gouv.fr/entreprise/le-fournil-du-vern-750532319",
+   "type_lien": "agregateur",
+   "preuve_url": "https://candidat.francetravail.fr/offres/recherche/detail/210CDXD",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Le Fournil du Vern à Carantec recherche un.e vendeur.se en boulangerie-pâtisserie-salon de thé",
+   "preuve_date": "2026-07-28",
+   "pages_vues": [
+    {
+     "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/le-fournil-du-vern-750532319",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/210CDXD",
+     "type_page": "agregateur",
+     "citation": "Le Fournil du Vern à Carantec recherche un.e vendeur.se en boulangerie-pâtisserie-salon de thé",
+     "date_page": "2026-07-28"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/carantec",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/carantec",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/le-fournil-du-vern-750532319",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://annuaire-entreprises.data.gouv.fr/entreprise/le-fournil-du-vern-750532319",
+     "verdict": "page_illisible",
+     "erreur": "page presque vide"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/210CDXD",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://candidat.francetravail.fr/offres/recherche/detail/210CDXD",
+     "verdict": "lien_mort",
+     "citation": "Le Fournil du Vern à Carantec recherche un.e vendeur.se en boulangerie-pâtisserie-salon de thé",
+     "citation_trouvee": false,
+     "date_page": "2026-07-28"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/carantec",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/carantec",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "O'Gourmandise",
+   "genre": "pâtisserie-chocolaterie",
+   "categorie": "boulangerie",
+   "adresse": "7 rue Pasteur, 29660 Carantec",
+   "ancien_nom": "Pâtisserie Leroy",
+   "pourquoi": "Pâtissier-chocolatier qui fait chocolats, macarons et pâtisseries au chocolat Valrhona.",
+   "lien": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "All creations are made from Valrhona chocolats.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+     "type_page": "office_tourisme",
+     "citation": "All creations are made from Valrhona chocolats.",
+     "date_page": null
+    },
+    {
+     "url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/262438/produits/carantec-les-douceurs-de-stephane-giraud",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": "2020-07-07"
+    },
+    {
+     "url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://baiedemorlaix.bzh/en/service-et-commerce/ogourmandise-patisserie-chocolaterie-b2914bre029001kh",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.baiedemorlaix.bzh/en/service-et-commerce/stephane-giraud-patissier-chocolatier-b2914bre029001kh-2/",
+     "verdict": "nom_absent",
+     "citation": "All creations are made from Valrhona chocolats.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.gillespudlowski.com/262438/produits/carantec-les-douceurs-de-stephane-giraud",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/262438/produits/carantec-les-douceurs-de-stephane-giraud",
+     "verdict": "page_de_liste",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2020-07-07"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2014-09-01",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : O'GOURMANDISE (10.71D, depuis 2014-09-01)"
+  },
+  {
+   "nom": "Boucherie Chez Sylvain",
+   "genre": "boucherie-charcuterie",
+   "categorie": "producteur",
+   "adresse": "8 rue Pasteur, 29660 Carantec",
+   "ancien_nom": "Saveur des Prés",
+   "pourquoi": "Boucherie du centre qui vend aussi des plats cuisinés.",
+   "lien": "https://www.justacote.com/mespaul-29420/boucherie-charcuterie/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.airbnb.com/things-to-do/places/12697767",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.justacote.com/mespaul-29420/boucherie-charcuterie/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/12697767",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/12697767",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/12697767",
+     "type_page": "agregateur",
+     "citation": "Une bonne boucherie qui propose aussi d'excellents plats cuisinés.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/12697767",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/12697767",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.justacote.com/mespaul-29420/boucherie-charcuterie/",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/12697767",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.airbnb.com/things-to-do/places/12697767",
+     "verdict": "ok",
+     "citation": "Une bonne boucherie qui propose aussi d'excellents plats cuisinés.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "Autre nom actif à l'adresse : Boucherie Saveur des Prés (8 rue Pasteur, actif depuis 2017) ; aucune page datée ne montre lequel des deux noms la boucherie porte aujourd'hui.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Kalod",
+   "genre": "épicerie fine",
+   "categorie": "epicerie",
+   "adresse": "17 rue Albert Louppe, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Épicerie fine et boutique de cadeaux de la rue Albert Louppe.",
+   "lien": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Kalod - Épicerie fine, 17 r Albert Louppe, 29660 Carantec",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+     "type_page": "agregateur",
+     "citation": "Kalod - Épicerie fine, 17 r Albert Louppe, 29660 Carantec",
+     "date_page": null
+    },
+    {
+     "url": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://fr.mappy.com/poi/69e22188615a9f430b0da043",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": "Kalod - Épicerie fine, 17 r Albert Louppe, 29660 Carantec",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.ville-carantec.com/carte-interactive-1",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2026-03-15",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : KALOD (47.11B, depuis 2026-03-15)"
+  },
+  {
+   "nom": "Un Vin, des Vins",
+   "genre": "caviste et épicerie fine",
+   "categorie": "epicerie",
+   "adresse": "9 rue du Pilote Trémintin, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Cave qui vend des vins de plusieurs régions, du champagne de producteur, des bières, cidres, chouchen et lambig bretons, ainsi que des produits régionaux.",
+   "lien": "https://fr.gaultmillau.com/fr/artisans/un-vin--des-vins",
+   "type_lien": "guide",
+   "preuve_url": "https://fr.gaultmillau.com/fr/artisans/un-vin--des-vins",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://fr.gaultmillau.com/fr/artisans/un-vin--des-vins",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://fr.gaultmillau.com/fr/artisans/un-vin--des-vins",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.justacote.com/saint-jean-du-doigt-29630/caviste/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/saint-jean-du-doigt-29630/caviste/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://fr.gaultmillau.com/fr/artisans/un-vin--des-vins",
+     "type_page": "guide",
+     "verdict": "site_exclu"
+    },
+    {
+     "url": "https://www.justacote.com/saint-jean-du-doigt-29630/caviste/",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.ville-carantec.com/carte-interactive-1",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2017-05-11",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : UN VIN DES VINS (47.25Z, depuis 2017-05-11)"
+  },
+  {
+   "nom": "Les Viviers de Carantec",
+   "genre": "vente de coquillages et crustacés",
+   "categorie": "producteur",
+   "adresse": "38 chemin du Varquez, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Viviers au bord des parcs à huîtres du Varquez qui vendent huîtres, homards, crabes et crevettes, ainsi que du vin.",
+   "lien": "https://wanderlog.com/place/details/7639030",
+   "type_lien": "agregateur",
+   "preuve_url": "https://wanderlog.com/place/details/7639030",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://wanderlog.com/place/details/7639030",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2023-03-03",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LES VIVIERS DE CARANTEC (47.23Z, depuis 2023-03-03)"
+  },
+  {
+   "nom": "Ets Alain Madec",
+   "genre": "ostréiculteur",
+   "categorie": "producteur",
+   "adresse": "Pointe de Pen-Al-Lann, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Ostréiculteur de la pointe de Pen-Al-Lann qui vend huîtres creuses et plates, ainsi que tourteaux, araignées et homards.",
+   "lien": "https://www.gillespudlowski.com/380859/produits/carantec-lui-cest-alain",
+   "type_lien": "guide",
+   "preuve_url": "https://www.gillespudlowski.com/380859/produits/carantec-lui-cest-alain",
+   "type_preuve": "guide",
+   "preuve_citation": "Le goût de l’océan à l’état pur",
+   "preuve_date": "2024-08-24",
+   "pages_vues": [
+    {
+     "url": "https://www.gillespudlowski.com/380859/produits/carantec-lui-cest-alain",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/380859/produits/carantec-lui-cest-alain",
+     "type_page": "guide",
+     "citation": "Le goût de l’océan à l’état pur",
+     "date_page": "2024-08-24"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/Ostr%C3%A9iculteurs/France/Bretagne/Carantec/",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/Ostr%C3%A9iculteurs/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.gillespudlowski.com/380859/produits/carantec-lui-cest-alain",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/380859/produits/carantec-lui-cest-alain",
+     "verdict": "nom_absent",
+     "citation": "Le goût de l’océan à l’état pur",
+     "citation_trouvee": true,
+     "date_page": "2024-08-24"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/Ostr%C3%A9iculteurs/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/recherche/Boutiques/Ostr%C3%A9iculteurs/France/Bretagne/Carantec/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://huitres.bzh/content/12-la-maison-de-l-huitre-de-carantec",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://huitres.bzh/content/12-la-maison-de-l-huitre-de-carantec",
+     "verdict": "nom_absent",
+     "citation": "La Maison de l'huître à Carantec, sur la pointe de Pen-al-lann, est un lieu unique",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Les Huîtres de Pen Al Lann",
+   "genre": "ostréiculteur",
+   "categorie": "producteur",
+   "adresse": "Pointe de Pen Al Lann, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Ostréiculteur de la pointe de Pen Al Lann, près de l'arboretum, qui élève ses huîtres en eau profonde et les fait déguster en terrasse.",
+   "lien": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme",
+     "citation": "Il faut absolument réserver.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme",
+     "citation": "Se poser tout l'été à la pointe de Pen Al Lann à Carantec. Juste à côté de l'arboretum.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/selon-mes-envies/topitos/ou-deguster-des-fruits-de-mer-chez-le-producteur/",
+     "verdict": "page_de_liste",
+     "citation": "Il faut absolument réserver.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.huitres-pen-al-lann.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.huitres-pen-al-lann.fr/",
+     "verdict": "ok",
+     "citation": "Les huîtres de Pen Al Lann à Carantec depuis 4 générations",
+     "citation_trouvee": true,
+     "date_page": "2026-08"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Huîtres de Carantec",
+   "genre": "ostréiculteur",
+   "categorie": "producteur",
+   "adresse": "Chemin du Varquez, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Exploitation ostréicole familiale du Varquez qui propose des visites des parcs et une dégustation d'huîtres.",
+   "lien": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+   "type_lien": "presse",
+   "preuve_url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+   "type_preuve": "presse",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse"
+    },
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse"
+    },
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse"
+    },
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse",
+     "citation": null,
+     "date_page": "2026-08-12"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "type_page": "presse",
+     "statut": 404,
+     "final": "https://unidivers.fr/event/visite-ostreicole-une-experience-bretonne-carantec-finistere-2026-08-12/",
+     "verdict": "lien_mort",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-08-12"
+    },
+    {
+     "url": "http://www.morvanhuitresdecarantec.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "http://www.morvanhuitresdecarantec.fr/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.baiedemorlaix.bzh/en/service-et-commerce/huitres-morvan-varquez-b2914bre029001ki-2/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.baiedemorlaix.bzh/en/service-et-commerce/huitres-morvan-varquez-b2914bre029001ki-2/",
+     "verdict": "ok",
+     "citation": "Huîtres Morvan-Varquez",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Coccimarket",
+   "genre": "supérette",
+   "categorie": "epicerie",
+   "adresse": "2 rue Albert Louppe, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Supérette de proximité du centre de Carantec.",
+   "lien": "https://www.justacote.com/plougasnou-29630/epicerie-fine/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.justacote.com/plougasnou-29630/epicerie-fine/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.justacote.com/plougasnou-29630/epicerie-fine/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/plougasnou-29630/epicerie-fine/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.justacote.com/plougasnou-29630/epicerie-fine/",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.ville-carantec.com/carte-interactive-1",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : CHEZ MATHIEU - COCCIMARKET (47.11B, depuis 2021-02-15)"
+  },
+  {
+   "nom": "La Brasserie Graphique",
+   "genre": "brasserie artisanale",
+   "categorie": "epicerie",
+   "adresse": "22 rue Pasteur, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Brasserie artisanale de la rue Pasteur qui produit des bières.",
+   "lien": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+   "type_lien": "guide",
+   "preuve_url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.ankorstore.com/brand/la-brasserie-graphique-41322",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/recherche/Boutiques/0/France/Bretagne/Carantec/",
+     "verdict": "page_de_liste"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "verdict": "page_illisible",
+     "erreur": null
+    },
+    {
+     "url": "https://www.ankorstore.com/brand/la-brasserie-graphique-41322",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://www.ankorstore.com/brand/la-brasserie-graphique-41322",
+     "verdict": "lien_mort"
+    },
+    {
+     "url": "https://www.labrasseriegraphique.com",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.labrasseriegraphique.com/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.labrasseriegraphique.com/contact",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.labrasseriegraphique.com/contact",
+     "verdict": "ok",
+     "citation": "2 rue du Kelenn, 29660 Carantec",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Vin d'O",
+   "genre": "cave à vin",
+   "categorie": "epicerie",
+   "adresse": "6 rue des Marronniers, ZA de Kerinec, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Cave à vin située dans la zone d'activité de Kerinec.",
+   "lien": "https://www.ville-carantec.com/carte-interactive-1",
+   "type_lien": "mairie",
+   "preuve_url": "https://www.ville-carantec.com/carte-interactive-1",
+   "type_preuve": "mairie",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie"
+    },
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.ville-carantec.com/carte-interactive-1",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.ville-carantec.com/carte-interactive-1",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2022-12-01",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : VIN D'O (47.25Z, depuis 2022-12-01)"
+  },
+  {
+   "nom": "Bar des Sports",
+   "genre": "café-bar de bourg",
+   "categorie": "cafe",
+   "adresse": "6 place de la Libération, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Café de quartier sur la place de la Libération, où se retrouvent des habitants de tous âges pour boire un verre.",
+   "lien": "https://www.gillespudlowski.com/?p=262442",
+   "type_lien": "guide",
+   "preuve_url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2020-07-07",
+   "pages_vues": [
+    {
+     "url": "https://www.gillespudlowski.com/?p=262442",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2020-07-07"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.gillespudlowski.com/?p=262442",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/262442/rendez-vous/carantec-un-verre-chez-mumu-au-bds",
+     "verdict": "page_de_liste"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "verdict": "page_illisible",
+     "erreur": null,
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2020-07-07"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2016-09-15",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : BAR DES SPORTS (56.30Z, depuis 2016-09-15)"
+  },
+  {
+   "nom": "Les Ondes",
+   "genre": "bar-tabac",
+   "categorie": "cafe",
+   "adresse": "1 avenue des Français Libres, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac avec terrasse, billard, fléchettes et baby-foot, qui sert aussi des boissons chaudes.",
+   "lien": "https://www.annuaire-horaire.fr/societe/Bar-CARANTEC-Les-Ondes/217636",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.annuaire-horaire.fr/societe/Bar-CARANTEC-Les-Ondes/217636",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.annuaire-horaire.fr/societe/Bar-CARANTEC-Les-Ondes/217636",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.annuaire-horaire.fr/societe/Bar-CARANTEC-Les-Ondes/217636",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "verdict": "page_illisible",
+     "erreur": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2018-08-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Ho' Penn Bar",
+   "genre": "bar lounge",
+   "categorie": "cafe",
+   "adresse": "34 rue Pasteur, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Bar lounge animé et convivial de la rue Pasteur, fréquenté le soir en été.",
+   "lien": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "verdict": "page_illisible",
+     "erreur": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "L'Antidote",
+   "genre": "bar, pub",
+   "categorie": "cafe",
+   "adresse": "1 rue Pasteur, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Bar de type pub situé au début de la rue Pasteur, dans le centre de Carantec.",
+   "lien": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+   "type_lien": "agregateur",
+   "preuve_url": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "verdict": "page_illisible",
+     "erreur": null
+    },
+    {
+     "url": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://carantec-bre.funadvisorfrance.com/ho-penn-bar",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2010-05-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Petit Relais",
+   "genre": "café-bar de plage",
+   "categorie": "cafe",
+   "adresse": "4 rue de la Plage du Kelenn, 29660 Carantec",
+   "ancien_nom": null,
+   "pourquoi": "Café-bar en bord de plage du Kelenn, avec une terrasse face à la mer, qui propose aussi fruits de mer et produits locaux.",
+   "lien": "https://baiedemorlaix.bzh/en/restaurant/le-petit-relais-resbre029fs000ah",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://baiedemorlaix.bzh/en/restaurant/le-petit-relais-resbre029fs000ah",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://baiedemorlaix.bzh/en/restaurant/le-petit-relais-resbre029fs000ah",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.baiedemorlaix.bzh/en/restaurant/le-petit-relais-resbre029fs000ah/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://www.pagesbreizh.bzh/annuaire/ville/carantec-29/cafes-bars",
+     "verdict": "page_illisible",
+     "erreur": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2023-03-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Bar-Restaurant du Golf",
+   "genre": "bar du golf",
+   "categorie": "cafe",
+   "adresse": "Rue François de Kergrist, 29660 Carantec",
+   "ancien_nom": "Le Club House du Golf",
+   "pourquoi": "Bar-restaurant du golf de Carantec, où l'on peut boire un verre ou prendre un en-cas.",
+   "lien": "https://www.baiedemorlaix.bzh/en/restaurant/bar-restaurant-du-golf-resbre029v516j1h-3/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.baiedemorlaix.bzh/en/restaurant/bar-restaurant-du-golf-resbre029v516j1h-3/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.baiedemorlaix.bzh/en/restaurant/bar-restaurant-du-golf-resbre029v516j1h-3/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.baiedemorlaix.bzh/en/restaurant/bar-restaurant-du-golf-resbre029v516j1h-3/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.baiedemorlaix.bzh/en/restaurant/bar-restaurant-du-golf-resbre029v516j1h-3/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.baiedemorlaix.bzh/en/restaurant/bar-restaurant-du-golf-resbre029v516j1h-3/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  }
+ ]
+}

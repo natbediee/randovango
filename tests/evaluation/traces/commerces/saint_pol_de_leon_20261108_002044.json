@@ -1,0 +1,2241 @@
+{
+ "commune": "Saint-Pol-de-Léon",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "FINISTERESTES29",
+    "adresse": "ZAC ZI DE KERRANOU 29250 SAINT-POL-DE-LEON",
+    "activite": "47.21Z",
+    "position": [
+     48.672168659,
+     -4.00392864
+    ],
+    "derniere_annonce": "Jugement de conversion en liquidation judiciaire (2026-05-11)",
+    "actif_depuis": "2021-12-13"
+   },
+   {
+    "nom": "FINISTERESTES29",
+    "adresse": "KERISNEL 29250 SAINT-POL-DE-LEON",
+    "activite": "47.21Z",
+    "position": [
+     48.660367076,
+     -3.983296713
+    ],
+    "derniere_annonce": "Jugement de conversion en liquidation judiciaire (2026-05-11)",
+    "actif_depuis": "2023-08-22"
+   },
+   {
+    "nom": "ARTICHOU",
+    "adresse": "KERISNEL 29250 SAINT-POL-DE-LEON",
+    "activite": "47.11B",
+    "position": [
+     48.6682717334648,
+     -3.98708151842026
+    ],
+    "actif_depuis": "2026-03-12"
+   },
+   {
+    "nom": "POLDIS",
+    "adresse": "KERVENT 29250 SAINT-POL-DE-LEON",
+    "activite": "47.11B",
+    "position": [
+     48.6782759617494,
+     -3.99699705543555
+    ],
+    "actif_depuis": "1983-06-01"
+   },
+   {
+    "nom": "DELICES DU KAE",
+    "adresse": "19 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "47.24Z",
+    "position": [
+     48.683519637,
+     -3.98648487
+    ],
+    "actif_depuis": "2023-09-01"
+   },
+   {
+    "nom": "500 SAINT POL DE LEON",
+    "adresse": "ZONE INDUSTRIELLE DE KERRANOU KERVENT 29250 SAINT-POL-DE-LEON",
+    "activite": "47.11B",
+    "position": [
+     48.676594699,
+     -3.999104802
+    ],
+    "actif_depuis": "2023-10-24"
+   },
+   {
+    "nom": "FL 500 SAINT POL DE LEON",
+    "adresse": "ZONE INDUSTRIELLE DE KERRANOU KERVENT 29250 SAINT-POL-DE-LEON",
+    "activite": "47.11B",
+    "position": [
+     48.678386559,
+     -3.999345272
+    ],
+    "actif_depuis": "2023-10-24"
+   },
+   {
+    "nom": "VIGNES ET VERGERS TERROIRS DE BRETAGNE",
+    "adresse": "CROISSANT DE KERGOMPEZ 29250 SAINT-POL-DE-LEON",
+    "activite": "47.21Z",
+    "position": [
+     48.678067936,
+     -4.004756869
+    ],
+    "actif_depuis": "2023-01-01"
+   },
+   {
+    "nom": "LA BOULANGERIE DU MARCHE",
+    "adresse": "ZONE INDUSTRIELLE DE KERRANOU 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.6715573457771,
+     -4.00797282689704
+    ],
+    "actif_depuis": "2025-11-07"
+   },
+   {
+    "nom": "ANOU",
+    "adresse": "8 IMPASSE KERAUDEL 29250 SAINT-POL-DE-LEON",
+    "activite": "47.29Z",
+    "position": [
+     48.679711019,
+     -4.003126013
+    ],
+    "actif_depuis": "2024-01-07"
+   },
+   {
+    "nom": "CAFE DE LA GARE",
+    "adresse": "24 RUE PEN AR PONT 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.6787278932017,
+     -3.98889658391363
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-10-28)",
+    "actif_depuis": "2025-08-28"
+   },
+   {
+    "nom": "GLORF",
+    "adresse": "4 RUE DU 4 AOUT 1944 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.684688536,
+     -3.985933283
+    ],
+    "actif_depuis": "2023-03-14"
+   },
+   {
+    "nom": "PRIGENT",
+    "adresse": "5 PLACE DE GUEBRIANT 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.684373603,
+     -3.986029649
+    ],
+    "actif_depuis": "1995-04-01"
+   },
+   {
+    "nom": "LA FERME DE KERDALAR",
+    "adresse": "KERDALAR 29250 SAINT-POL-DE-LEON",
+    "activite": "47.29Z",
+    "position": [
+     48.670721037,
+     -3.991499735
+    ],
+    "actif_depuis": "2019-12-19"
+   },
+   {
+    "nom": "BAR A DIY",
+    "adresse": "ZA DE KERVENT 15 RUE JOSEPH KERSEBET 29250 SAINT-POL-DE-LEON",
+    "activite": "47.29Z",
+    "position": [
+     48.6804256115714,
+     -3.99822396742089
+    ],
+    "actif_depuis": "2026-06-30"
+   },
+   {
+    "nom": "LE FOURNIL DE FERNAND-F.KAKAO",
+    "adresse": "KERGOMPEZ 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.677983587,
+     -4.005123392
+    ],
+    "actif_depuis": "2011-10-21"
+   },
+   {
+    "nom": "LE PARVIS",
+    "adresse": "2 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.684347823,
+     -3.986656102
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-07-23)",
+    "actif_depuis": "2021-05-10"
+   },
+   {
+    "nom": "TROFEUNTEUN BAR",
+    "adresse": "TROFEUNTEUN 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.698972074,
+     -3.987103721
+    ],
+    "actif_depuis": "2017-02-01"
+   },
+   {
+    "nom": "LA MIE DU LEON",
+    "adresse": "3 PLACE DE L'EVECHE 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.685840302,
+     -3.98685252
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-02-17)",
+    "actif_depuis": "2024-06-21"
+   },
+   {
+    "nom": "LEONARD SURGELES",
+    "adresse": "ZONE INDUSTRIELLE DE KERRANOU 29250 SAINT-POL-DE-LEON",
+    "activite": "47.11B",
+    "position": [
+     48.667476099,
+     -4.000607959
+    ],
+    "actif_depuis": "2024-01-17"
+   },
+   {
+    "nom": "LES FROMAGES D'AGNES",
+    "adresse": "20 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "47.29Z",
+    "position": [
+     48.6835353938785,
+     -3.98700982670689
+    ],
+    "actif_depuis": "2025-07-04"
+   },
+   {
+    "nom": "CAFE DU KREISKER",
+    "adresse": "34 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.683071204908,
+     -3.9871690392273
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-07-20)",
+    "actif_depuis": "2020-11-06"
+   },
+   {
+    "nom": "MB SAINT POL DE LEON",
+    "adresse": "79 RUE DE BREST 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.677643485938,
+     -3.99647387532584
+    ],
+    "actif_depuis": "2026-06-15"
+   },
+   {
+    "nom": "SOCIETE D'EXPLOITATION RESTAURATION ET LOCATION DE SALLES",
+    "adresse": "KERISNEL 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.667662594,
+     -3.984140832
+    ],
+    "actif_depuis": "2011-11-30"
+   },
+   {
+    "nom": null,
+    "adresse": "310 LIEU DIT LAMBERVEZ 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71D",
+    "position": [
+     48.682190392,
+     -4.013946555
+    ],
+    "actif_depuis": "2024-03-22"
+   },
+   {
+    "nom": "ABNA CHOCOLATERIE",
+    "adresse": "23 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "47.24Z",
+    "position": [
+     48.683426554,
+     -3.986622953
+    ],
+    "actif_depuis": "2024-04-19"
+   },
+   {
+    "nom": "SARL LE KREISKER",
+    "adresse": "34 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.683071204908,
+     -3.9871690392273
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-03-02)",
+    "actif_depuis": "2025-06-16"
+   },
+   {
+    "nom": "LA BOULANGERIE DE KREISKER",
+    "adresse": "10 RUE CADIOU 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.6822263160379,
+     -3.98733283652002
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-03-13)",
+    "actif_depuis": "2026-02-05"
+   },
+   {
+    "nom": "LE PANIER DU BIEN ETRE",
+    "adresse": "3 RUE AU LIN 29250 SAINT-POL-DE-LEON",
+    "activite": "47.29Z",
+    "position": [
+     48.684635621,
+     -3.987837882
+    ],
+    "actif_depuis": "2016-05-01"
+   },
+   {
+    "nom": "BAR BIER",
+    "adresse": "62 RUE CADIOU 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.680280673,
+     -3.988205223
+    ],
+    "derniere_annonce": "Ventes et cessions (2023-02-17)",
+    "actif_depuis": "2022-10-13"
+   },
+   {
+    "nom": "L'HERMINE",
+    "adresse": "12 PLACE AU LIN 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.684879247,
+     -3.988300517
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-07-28)",
+    "actif_depuis": "2024-06-27"
+   },
+   {
+    "nom": "LE LEO",
+    "adresse": "8 RUE PEN AL LIORZOU 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.68192669,
+     -3.986463062
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-01-26)",
+    "actif_depuis": "2023-12-01"
+   },
+   {
+    "nom": "LES VINS O MUR",
+    "adresse": "17 PLACE DE GUEBRIANT 29250 SAINT-POL-DE-LEON",
+    "activite": "47.25Z",
+    "position": [
+     48.684164624,
+     -3.986826434
+    ],
+    "actif_depuis": "2019-04-01"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "LE NAPO LEON",
+    "adresse": "62 RUE CADIOU 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.680280673,
+     -3.988205223
+    ],
+    "ferme_le": "2022-10-25"
+   },
+   {
+    "nom": "GILMAN",
+    "adresse": "2 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.684347823,
+     -3.986656102
+    ],
+    "ferme_le": "2021-06-03"
+   },
+   {
+    "nom": "SARL HUARD",
+    "adresse": "5 AVENUE DES CARMES 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.680488859,
+     -3.988229028
+    ],
+    "ferme_le": "2026-07-27"
+   },
+   {
+    "nom": "CPLM",
+    "adresse": "KERVENT 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.675619138,
+     -4.000337411
+    ],
+    "ferme_le": "2021-07-30"
+   },
+   {
+    "nom": "BAR BIER",
+    "adresse": "1 RUE CORRE 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.685301918,
+     -3.98867737
+    ],
+    "ferme_le": "2022-09-30"
+   },
+   {
+    "nom": "L'ANGE VINT",
+    "adresse": "3 RUE SARAGOZ 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.684129446,
+     -3.986375374
+    ],
+    "ferme_le": "2025-07-30"
+   },
+   {
+    "nom": "LE PAIN DES HALLES",
+    "adresse": "LES HALLES PLACE DE L'EVECHE 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.685914524,
+     -3.986984794
+    ],
+    "ferme_le": "2024-09-30"
+   },
+   {
+    "nom": "SARL BIHANNIC SUPER",
+    "adresse": "40 RUE DE BREST 29250 SAINT-POL-DE-LEON",
+    "activite": "47.22Z",
+    "position": [
+     48.677672072,
+     -3.992611663
+    ],
+    "ferme_le": "2022-06-22"
+   },
+   {
+    "nom": "EPICERIE MUNTENIA",
+    "adresse": "15 B RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "47.11B",
+    "position": [
+     48.6836936664617,
+     -3.98656440393247
+    ],
+    "ferme_le": "2023-12-31"
+   },
+   {
+    "nom": "RED CASH WINE AND BEER",
+    "adresse": "ZI DE KERRANOU 29250 SAINT-POL-DE-LEON",
+    "activite": "47.25Z",
+    "position": [
+     48.667555732,
+     -3.999255333
+    ],
+    "ferme_le": "2022-02-23"
+   },
+   {
+    "nom": "BAR DU KREISKER",
+    "adresse": "34 RUE DU GENERAL LECLERC 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.683070761,
+     -3.987168903
+    ],
+    "ferme_le": "2021-12-15"
+   },
+   {
+    "nom": "SARL PASSANG DOLMA",
+    "adresse": "40 RUE DE BREST 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.677672072,
+     -3.992611663
+    ],
+    "ferme_le": "2022-06-22"
+   },
+   {
+    "nom": "LE LEO",
+    "adresse": "8 RUE PEN AL LIORZOU 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.68192669,
+     -3.986463062
+    ],
+    "ferme_le": "2023-11-30"
+   },
+   {
+    "nom": "LA BOULANGERIE DU KREISKER",
+    "adresse": "10 RUE CADIOU 29250 SAINT-POL-DE-LEON",
+    "activite": "10.71C",
+    "position": [
+     48.682226225,
+     -3.98733285
+    ],
+    "ferme_le": "2026-02-27"
+   },
+   {
+    "nom": "LE SHERWOOD",
+    "adresse": "4 RUE DU 4 AOUT 1944 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "position": [
+     48.684688536,
+     -3.985933283
+    ],
+    "ferme_le": "2023-09-30"
+   },
+   {
+    "nom": "T'Y POL",
+    "adresse": "140 RUE DE LA GREVE DU MAN 29250 SAINT-POL-DE-LEON",
+    "activite": "56.30Z",
+    "ferme_le": "2025-09-28"
+   },
+   {
+    "nom": "LES SAVEURS DU KREISKER",
+    "adresse": "18 RUE CADIOU 29250 SAINT-POL-DE-LEON",
+    "activite": "47.22Z",
+    "position": [
+     48.682025949,
+     -3.987294289
+    ],
+    "ferme_le": "2024-12-18"
+   }
+  ],
+  "radies": [
+   {
+    "nom": "LE COMPTOIR DE STEF",
+    "adresse": "9 RUE CROIX AU LIN 29250 SAINT-POL-DE-LEON",
+    "activite": "47.21Z",
+    "position": [
+     48.684749199,
+     -3.987839737
+    ],
+    "radie_le": "2020-10-08"
+   }
+  ]
+ },
+ "preuves": [
+  {
+   "nom": "Le Fournil de Fernand",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Rond-point de Kergompez, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Ferme Ty Coz",
+   "numero": 2,
+   "preuve_url": "https://www.fermetycoz.com",
+   "type_preuve": "site",
+   "preuve_citation": "Producteurs de légumes biologiques depuis 1996 à Saint pol de léon – Finistère Nord, Bretagne",
+   "preuve_date": null,
+   "lien": "https://www.fermetycoz.com",
+   "type_lien": "site",
+   "adresse": "Kerisnel, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Les Choux à 4",
+   "numero": 3,
+   "preuve_url": "https://www.savezvousplanterleschoux.fr",
+   "type_preuve": "site",
+   "preuve_citation": "vendus en direct sur les marchés de la région et dans notre magasin de Saint-Pol de Léon.",
+   "preuve_date": null,
+   "lien": "https://www.savezvousplanterleschoux.fr",
+   "type_lien": "site",
+   "adresse": "Croissant de Lambervez, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Tini' Fruits",
+   "numero": 4,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Boulangerie pâtisserie rue Saint-Yves",
+   "numero": 5,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Marché des producteurs",
+   "numero": 1,
+   "preuve_url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+   "type_preuve": "guide",
+   "preuve_citation": "Un marché hebdomadaire se tient tous les mardis matin dans le centre-ville",
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Place de Guébriant, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Maron",
+   "numero": 2,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Ferme de Kerguelen",
+   "numero": 3,
+   "preuve_url": "https://roscoff-tourisme.com/en/fiche/patrimoine-culturel/legumes-project-saint-pol-de-leon_TFOPCUBRE029V50AY9W",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "It is located on the organic and agro-ecological Kerguelen farm, in the heart of the Golden Belt, in Saint-Pol-de-Léon.",
+   "preuve_date": null,
+   "lien": "https://www.legumes-project.com",
+   "type_lien": "site",
+   "adresse": "Kerguélen, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Marché de producteurs du dimanche",
+   "numero": 4,
+   "preuve_url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+   "type_preuve": "guide",
+   "preuve_citation": "En saison estivale, un marché de producteurs locaux a également lieu le dimanche matin.",
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Parvis de la Cathédrale, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Les Mardis de l'Artichaut",
+   "numero": 5,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Chez Jeanne",
+   "numero": 1,
+   "preuve_url": "https://www.gillespudlowski.com/?p=380786",
+   "type_preuve": "guide",
+   "preuve_citation": "Chez Jeanne à Saint-Pol-de-Léon : un vrai café de quartier",
+   "preuve_date": "2024-08",
+   "lien": null,
+   "type_lien": null,
+   "adresse": "Rue de Roscoff, 29250 Saint-Pol-de-Léon"
+  },
+  {
+   "nom": "Bar de l'Évêché",
+   "numero": 2,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Le Mary Stuart",
+   "numero": 3,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Lili à la Plage",
+   "numero": 4,
+   "preuve_url": "https://www.roscoff-tourisme.com/en/fiche/restauration/lili-a-la-plage-saint-pol-de-leon_TFORESBRE029V549M9E",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Facing the beautiful beach of Sainte Anne.",
+   "preuve_date": null,
+   "lien": "https://www.roscoff-tourisme.com/en/fiche/restauration/lili-a-la-plage-saint-pol-de-leon_TFORESBRE029V549M9E",
+   "type_lien": "office_tourisme",
+   "adresse": "Plage Sainte-Anne, Promenade de Penarth, 29250 Saint-Pol-de-Léon"
+  }
+ ],
+ "final": [
+  {
+   "nom": "Marché de Saint-Pol-de-Léon",
+   "genre": "Marché hebdomadaire",
+   "categorie": "marche",
+   "adresse": "Place de l'Évêché, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Marché hebdomadaire du centre-ville avec producteurs locaux, fruits et légumes.",
+   "lien": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2026/03/to-see-to-do-saint-pol-de-leon-march.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Tuesday morning : Saint-Pol-de-Léon",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2026/03/to-see-to-do-saint-pol-de-leon-march.pdf",
+     "type_page": "office_tourisme",
+     "citation": "Tuesday morning : Saint-Pol-de-Léon",
+     "date_page": null
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "citation": "Marché de Saint-Pol-de-Léon : toute l'année, le mardi de 8h à 13h, place de l'Évêché.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "verdict": "ok",
+     "citation": "Marché de Saint-Pol-de-Léon : toute l'année, le mardi de 8h à 13h, place de l'Évêché.",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2026/03/to-see-to-do-saint-pol-de-leon-march.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2026/03/to-see-to-do-saint-pol-de-leon-march.pdf",
+     "verdict": "nom_absent",
+     "citation": "Tuesday morning : Saint-Pol-de-Léon",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "verdict": "ok"
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "mardi matin",
+     "citation": "Ce marché a lieu toute l'année le mardi de 8h à 13h",
+     "page": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "site"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Fournil de Fernand",
+   "genre": "Boulangerie",
+   "categorie": "boulangerie",
+   "adresse": "Rond-point de Kergompez, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie située au rond-point de Kergompez.",
+   "lien": "https://www.myboulange.fr/29/saint-pol-de-leon/le-fournil-de-fernand-199235",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/saint-pol-de-leon/le-fournil-de-fernand-199235",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/saint-pol-de-leon/le-fournil-de-fernand-199235",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/saint-pol-de-leon/le-fournil-de-fernand-199235",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Cave Les Vins Ô Mur « Chez Manu »",
+   "genre": "Cave et épicerie fine",
+   "categorie": "epicerie",
+   "adresse": "17 place de Guébriant, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Caviste et épicerie fine proposant vins, thés et spiritueux.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "CAVE LES VINS Ô MUR « CHEZ MANU » Caviste, épicerie fine, thé, spiritueux. 17 place de Guébriant",
+   "preuve_date": "2025",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": "CAVE LES VINS Ô MUR « CHEZ MANU » Caviste, épicerie fine, thé, spiritueux. 17 place de Guébriant",
+     "date_page": "2025"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": "CAVE LES VINS Ô MUR « CHEZ MANU » Caviste, épicerie fine, thé, spiritueux. 17 place de Guébriant",
+     "citation_trouvee": false,
+     "date_page": "2025"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LES VINS O MUR (47.25Z, depuis 2019-04-01)"
+  },
+  {
+   "nom": "Ferme Ty Coz",
+   "genre": "Maraîcher bio, vente à la ferme",
+   "categorie": "producteur",
+   "adresse": "Kerisnel, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Ferme de légumes biologiques avec vente directe de fruits et légumes.",
+   "lien": "https://copeps.fr/actualites/ferme-ty-coz-sarl/",
+   "type_lien": "presse",
+   "preuve_url": "https://copeps.fr/actualites/ferme-ty-coz-sarl/",
+   "type_preuve": "presse",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://copeps.fr/actualites/ferme-ty-coz-sarl/",
+     "type_page": "presse"
+    },
+    {
+     "url": "https://copeps.fr/actualites/ferme-ty-coz-sarl/",
+     "type_page": "presse",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://copeps.fr/actualites/ferme-ty-coz-sarl/",
+     "type_page": "presse",
+     "statut": 200,
+     "final": "https://copeps.fr/actualites/ferme-ty-coz-sarl/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.fermetycoz.com",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://fermetycoz.com/",
+     "verdict": "ok",
+     "citation": "Producteurs de légumes biologiques depuis 1996 à Saint pol de léon – Finistère Nord, Bretagne",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "autre nom actif à l'adresse : ARTICHOU (Kerisnel) ; FINISTERESTES29 en liquidation judiciaire à cette adresse",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Les Choux à 4",
+   "genre": "Producteur bio, vente directe",
+   "categorie": "producteur",
+   "adresse": "1 route de Lambervez, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": "Savez-vous planter les choux",
+   "pourquoi": "Producteur biologique proposant de la vente directe.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "LES CHOUX A4",
+   "preuve_date": "2025",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": "LES CHOUX A4",
+     "date_page": "2025"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": "LES CHOUX A4",
+     "citation_trouvee": false,
+     "date_page": "2025"
+    },
+    {
+     "url": "https://www.savezvousplanterleschoux.fr",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.savezvousplanterleschoux.fr/",
+     "verdict": "a_valider_nom",
+     "citation": "vendus en direct sur les marchés de la région et dans notre magasin de Saint-Pol de Léon.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Tini' Fruits",
+   "genre": "Fruits et légumes",
+   "categorie": "producteur",
+   "adresse": "Place de l'Évêché, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Vente de fruits et légumes sur la place de l'Évêché.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Les Fromages d'Agnès",
+   "genre": "Fromagerie",
+   "categorie": "epicerie",
+   "adresse": "20 rue du Général Leclerc, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Fromager situé rue du Général Leclerc.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2025-07-04",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LES FROMAGES D'AGNES (47.29Z, depuis 2025-07-04)"
+  },
+  {
+   "nom": "Le Panier du Bien-être",
+   "genre": "Boutique de produits naturels",
+   "categorie": "epicerie",
+   "adresse": "3 rue au Lin, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Boutique de produits naturels et bio en centre-ville.",
+   "lien": "https://www.panier-du-bien-etre.com",
+   "type_lien": "site",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2025",
+   "pages_vues": [
+    {
+     "url": "https://www.panier-du-bien-etre.com",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": "2025"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.panier-du-bien-etre.com",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.panier-du-bien-etre.com/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2016-05-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Prigent",
+   "genre": "Boulangerie",
+   "categorie": "boulangerie",
+   "adresse": "5 place de Guébriant, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie située place de Guébriant.",
+   "lien": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "1995-04-01",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : PRIGENT (10.71C, depuis 1995-04-01)"
+  },
+  {
+   "nom": "Maison Châtillon",
+   "genre": "Chocolaterie, biscuits et confiseries",
+   "categorie": "epicerie",
+   "adresse": "23 rue du Général Leclerc, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": "ABNA Chocolaterie",
+   "pourquoi": "Boutique de chocolats, biscuits et confiseries.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2025",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": "2025"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : ABNA CHOCOLATERIE (47.24Z, depuis 2024-04-19)"
+  },
+  {
+   "nom": "La Boulangerie du Marché",
+   "genre": "Boulangerie en libre-service",
+   "categorie": "boulangerie",
+   "adresse": "Zone industrielle de Kerranou, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie fonctionnant en libre-service dans la zone de Kerranou.",
+   "lien": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+   "type_lien": "agregateur",
+   "preuve_url": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2026-08-06",
+   "pages_vues": [
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2026-08-06"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/saint-pol-de-leon/la-boulangerie-du-marche-309314",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/saint-pol-de-leon/la-boulangerie-du-marche-309314",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://candidat.francetravail.fr/offres/recherche/detail/5763234",
+     "verdict": "lien_mort",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-08-06"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/saint-pol-de-leon/la-boulangerie-du-marche-309314",
+     "type_page": "agregateur",
+     "statut": 410,
+     "final": "https://www.myboulange.fr/29/saint-pol-de-leon/la-boulangerie-du-marche-309314",
+     "verdict": "lien_mort"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2025-11-07",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LA BOULANGERIE DU MARCHE (10.71C, depuis 2025-11-07)"
+  },
+  {
+   "nom": "Boulangerie pâtisserie rue Saint-Yves",
+   "genre": "Boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "6 rue Saint-Yves, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie du centre-ville.",
+   "lien": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.justacote.com/index.php/saint-pol-de-leon-29250/boulangerie-patisserie/le-fournil-de-fernand-1286532.htm",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Marché des producteurs",
+   "genre": "marché de producteurs",
+   "categorie": "marche",
+   "adresse": "Place de Guébriant, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Marché de producteurs locaux de l'été, place de Guébriant.",
+   "lien": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Marché des producteurs : juillet et août, le dimanche de 9h à 12h, place de Guébriant.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "citation": "Marché des producteurs : juillet et août, le dimanche de 9h à 12h, place de Guébriant.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "verdict": "ok",
+     "citation": "Marché des producteurs : juillet et août, le dimanche de 9h à 12h, place de Guébriant.",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "verdict": "page_de_liste"
+    }
+   ],
+   "details": [
+    {
+     "champ": "saison",
+     "valeur": "juillet à août",
+     "citation": "Ce marché a lieu de Juillet à Août le dimanche de 9h à 12h",
+     "page": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "site"
+    },
+    {
+     "champ": "jours",
+     "valeur": "dimanche matin",
+     "citation": "Ce marché a lieu de Juillet à Août le dimanche de 9h à 12h",
+     "page": "https://www.jours-de-marche.fr/29250-saint-pol-de-leon/",
+     "type_page": "site"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Marie Blachère",
+   "genre": "boulangerie, sandwicherie, tarterie",
+   "categorie": "boulangerie",
+   "adresse": "79 rue de Brest, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie de chaîne avec sandwicherie et tarterie, rue de Brest.",
+   "lien": "https://www.eat-list.fr/saint-pol-de-leon-29250/boulangerie-8/boulangerie-marie-blachere-259493?menu=1",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.eat-list.fr/saint-pol-de-leon-29250/boulangerie-8/boulangerie-marie-blachere-259493?menu=1",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.eat-list.fr/saint-pol-de-leon-29250/boulangerie-8/boulangerie-marie-blachere-259493?menu=1",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/saint-pol-de-leon-29250/boulangerie-8/boulangerie-marie-blachere-259493?menu=1",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.eat-list.fr/saint-pol-de-leon-29250/boulangerie-8/boulangerie-marie-blachere-259493?menu=1",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : MB SAINT POL DE LEON (10.71C, depuis 2026-06-15)"
+  },
+  {
+   "nom": "Maron",
+   "genre": "poissonnerie",
+   "categorie": "producteur",
+   "adresse": "10 rue du Général Leclerc, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Poissonnerie rue du Général Leclerc.",
+   "lien": "https://alternativi.fr/annuaire/poissonnerie/saint-pol-de-leon-29250",
+   "type_lien": "agregateur",
+   "preuve_url": "https://alternativi.fr/annuaire/poissonnerie/saint-pol-de-leon-29250",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://alternativi.fr/annuaire/poissonnerie/saint-pol-de-leon-29250",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://alternativi.fr/annuaire/poissonnerie/saint-pol-de-leon-29250",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://alternativi.fr/annuaire/poissonnerie/saint-pol-de-leon-29250",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://alternativi.fr/annuaire/poissonnerie/saint-pol-de-leon-29250",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Ferme de Kerguelen",
+   "genre": "maraîcher bio, vente au jardin",
+   "categorie": "producteur",
+   "adresse": "Kerguélen, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Exploitation maraîchère bio et agro-écologique avec vente directe au jardin et click & collect.",
+   "lien": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.legumes-project.com",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.legumes-project.com/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/en/fiche/patrimoine-culturel/legumes-project-saint-pol-de-leon_TFOPCUBRE029V50AY9W",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/en/fiche/patrimoine-culturel/legumes-project-saint-pol-de-leon_TFOPCUBRE029V50AY9W/",
+     "verdict": "nom_absent",
+     "citation": "It is located on the organic and agro-ecological Kerguelen farm, in the heart of the Golden Belt, in Saint-Pol-de-Léon.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Ferme de Kerdalar",
+   "genre": "vente à la ferme",
+   "categorie": "producteur",
+   "adresse": "Kerdalar, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Ferme au lieu-dit Kerdalar, à Saint-Pol-de-Léon.",
+   "lien": "https://www.eterritoire.fr/tout/l%C3%A9gumes",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.eterritoire.fr/tout/l%C3%A9gumes",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.eterritoire.fr/tout/l%C3%A9gumes",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eterritoire.fr/tout/l%C3%A9gumes",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.eterritoire.fr/tout/l%C3%A9gumes",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.eterritoire.fr/tout/l%C3%A9gumes",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/producteur-local/29250-saint-pol-de-leon/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2019-12-19",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LA FERME DE KERDALAR (47.29Z, depuis 2019-12-19)"
+  },
+  {
+   "nom": "La Boulangerie du Kreisker",
+   "genre": "Boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "10 rue Cadiou, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": "La Boulangerie de Kreisker",
+   "pourquoi": "Boulangerie-pâtisserie du centre-ville, rue Cadiou.",
+   "lien": "https://wanderlog.com/place/details/2967382/la-boulangerie-du-kreisker",
+   "type_lien": "agregateur",
+   "preuve_url": "https://wanderlog.com/place/details/2967382/la-boulangerie-du-kreisker",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://wanderlog.com/place/details/2967382/la-boulangerie-du-kreisker",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/2967382/la-boulangerie-du-kreisker",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://wanderlog.com/place/details/2967382/la-boulangerie-du-kreisker",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2026-02-05",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LA BOULANGERIE DE KREISKER (10.71C, depuis 2026-02-05)"
+  },
+  {
+   "nom": "Délices du Kaé",
+   "genre": "Chocolaterie / confiserie",
+   "categorie": "epicerie",
+   "adresse": "19 rue du Général Leclerc, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Commerce de bouche rue du Général Leclerc, en centre-ville.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2023-09-01",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : DELICES DU KAE (47.24Z, depuis 2023-09-01)"
+  },
+  {
+   "nom": "ABNA Chocolaterie",
+   "genre": "Chocolaterie",
+   "categorie": "epicerie",
+   "adresse": "23 rue du Général Leclerc, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Chocolaterie rue du Général Leclerc, en centre-ville.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2024-04-19",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : ABNA CHOCOLATERIE (47.24Z, depuis 2024-04-19)"
+  },
+  {
+   "nom": "Marché de producteurs du dimanche",
+   "genre": "marché de producteurs locaux d'été",
+   "categorie": "marche",
+   "adresse": "Parvis de la Cathédrale, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Marché de producteurs locaux tenu l'été sur le parvis de la cathédrale, en complément du grand marché du centre-ville.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/07/Lagenda_aout_2025.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/06/a-voir-a-faire-saint-pol-de-leon-juillet.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Saint-Pol-de-Léon (Parvis de la Cathédrale) de 9h à 13h du 06/07 au 31/08",
+   "preuve_date": "2025",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/07/Lagenda_aout_2025.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/06/a-voir-a-faire-saint-pol-de-leon-juillet.pdf",
+     "type_page": "office_tourisme",
+     "citation": "Saint-Pol-de-Léon (Parvis de la Cathédrale) de 9h à 13h du 06/07 au 31/08",
+     "date_page": "2025"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/07/Lagenda_aout_2025.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/07/Lagenda_aout_2025.pdf",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/06/a-voir-a-faire-saint-pol-de-leon-juillet.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/06/a-voir-a-faire-saint-pol-de-leon-juillet.pdf",
+     "verdict": "nom_absent",
+     "citation": "Saint-Pol-de-Léon (Parvis de la Cathédrale) de 9h à 13h du 06/07 au 31/08",
+     "citation_trouvee": false,
+     "date_page": "2025"
+    },
+    {
+     "url": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.routard.com/fr/guide/france/bretagne/finistere/saint-pol-de-leon-kastell-paol",
+     "verdict": "page_de_liste",
+     "citation": "En saison estivale, un marché de producteurs locaux a également lieu le dimanche matin.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Les Mardis de l'Artichaut",
+   "genre": "vente de légumes et dégustations d'été",
+   "categorie": "marche",
+   "adresse": "Place de l'Évêché, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Rendez-vous d'été organisé par la Confrérie de l'Artichaut à la Maison de l'Artichaut, avec démonstrations de cuisine, dégustations et vente de légumes.",
+   "lien": "https://unidivers.fr/event/les-mardis-de-lartichaut-saint-pol-de-leon-finistere-2026-08-04/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://unidivers.fr/event/les-mardis-de-lartichaut-saint-pol-de-leon-finistere-2026-08-04/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2026",
+   "pages_vues": [
+    {
+     "url": "https://unidivers.fr/event/les-mardis-de-lartichaut-saint-pol-de-leon-finistere-2026-08-04/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://unidivers.fr/event/les-mardis-de-lartichaut-saint-pol-de-leon-finistere-2026-08-04/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2026"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://unidivers.fr/event/les-mardis-de-lartichaut-saint-pol-de-leon-finistere-2026-08-04/",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://unidivers.fr/event/les-mardis-de-lartichaut-saint-pol-de-leon-finistere-2026-08-04/",
+     "verdict": "lien_mort",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Chez Jeanne",
+   "genre": "café de quartier",
+   "categorie": "cafe",
+   "adresse": "Rue de Roscoff, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Café de quartier à Saint-Pol-de-Léon, tenu par Louis Tanguy, où les habitués jouent aux dominos.",
+   "lien": "https://www.gillespudlowski.com/?p=380786",
+   "type_lien": "presse",
+   "preuve_url": "https://www.gillespudlowski.com/?p=380786",
+   "type_preuve": "presse",
+   "preuve_citation": "un vrai café de quartier où « Loulou », alias Louis Tanguy, le patron, joue aux dominos avec les habitués",
+   "preuve_date": "2024-08-22",
+   "pages_vues": [
+    {
+     "url": "https://www.gillespudlowski.com/?p=380786",
+     "type_page": "presse"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/?p=380786",
+     "type_page": "presse",
+     "citation": "un vrai café de quartier où « Loulou », alias Louis Tanguy, le patron, joue aux dominos avec les habitués",
+     "date_page": "2024-08-22"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.gillespudlowski.com/?p=380786",
+     "type_page": "presse",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/380786/rendez-vous/saint-pol-de-leon-chez-jeanne-lieu-de-vie",
+     "verdict": "ok",
+     "citation": "un vrai café de quartier où « Loulou », alias Louis Tanguy, le patron, joue aux dominos avec les habitués",
+     "citation_trouvee": true,
+     "date_page": "2024-08-22"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Bar de l'Évêché",
+   "genre": "bar-tabac, loto, PMU",
+   "categorie": "cafe",
+   "adresse": "2 place de l'Évêché, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac avec loto, jeux et PMU, place de l'Évêché à Saint-Pol-de-Léon.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2025-04",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": "2025-04"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025-04"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "L'Hermine",
+   "genre": "bar-tabac PMU",
+   "categorie": "cafe",
+   "adresse": "12 place au Lin, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac avec PMU, place au Lin à Saint-Pol-de-Léon.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2025-04",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": "2025-04"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025-04"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "Jugement d'ouverture de liquidation judiciaire le 2026-07-28 pour L'HERMINE, 12 place au Lin",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2024-06-27",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : L'HERMINE (56.30Z, depuis 2024-06-27)"
+  },
+  {
+   "nom": "Le Sherwood",
+   "genre": "pub",
+   "categorie": "cafe",
+   "adresse": "4 rue du 4 août 1944, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Bar-pub rue du 4 août 1944 à Saint-Pol-de-Léon.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2025-04",
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": "2025-04"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025-04"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "Enseigne LE SHERWOOD fermée le 2023-09-30 ; autre nom actif à l'adresse : GLORF",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : GLORF (56.30Z, depuis 2023-03-14)"
+  },
+  {
+   "nom": "Le Mary Stuart",
+   "genre": "bar avec terrasse",
+   "categorie": "cafe",
+   "adresse": "66 avenue de la Mer, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Bar avec terrasse avenue de la Mer à Saint-Pol-de-Léon, avec plats à emporter.",
+   "lien": "https://roscoff-tourisme.com/en/fiche/restauration/le-mary-stuart-saint-pol-de-leon_TFORESBRE029FS000LM",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://roscoff-tourisme.com/en/fiche/restauration/le-mary-stuart-saint-pol-de-leon_TFORESBRE029FS000LM",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://roscoff-tourisme.com/en/fiche/restauration/le-mary-stuart-saint-pol-de-leon_TFORESBRE029FS000LM",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://roscoff-tourisme.com/en/fiche/restauration/le-mary-stuart-saint-pol-de-leon_TFORESBRE029FS000LM",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://roscoff-tourisme.com/en/fiche/restauration/le-mary-stuart-saint-pol-de-leon_TFORESBRE029FS000LM",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/en/fiche/restauration/la-petite-folie-saint-pol-de-leon_TFORESBRE029FS000LM/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Lili à la Plage",
+   "genre": "bar-café de plage",
+   "categorie": "cafe",
+   "adresse": "Plage Sainte-Anne, Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Bar-café à la plage Sainte-Anne, Saint-Pol-de-Léon.",
+   "lien": "https://www.gillespudlowski.com/recherche/Boutiques/Caf%C3%A9s/France/Bretagne/Saint-Pol-de-L%C3%A9on/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.gillespudlowski.com/recherche/Boutiques/Caf%C3%A9s/France/Bretagne/Saint-Pol-de-L%C3%A9on/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/Caf%C3%A9s/France/Bretagne/Saint-Pol-de-L%C3%A9on/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/Caf%C3%A9s/France/Bretagne/Saint-Pol-de-L%C3%A9on/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.gillespudlowski.com/recherche/Boutiques/Caf%C3%A9s/France/Bretagne/Saint-Pol-de-L%C3%A9on/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.gillespudlowski.com/recherche/Boutiques/Caf%C3%A9s/France/Bretagne/Saint-Pol-de-L%C3%A9on/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/en/fiche/restauration/lili-a-la-plage-saint-pol-de-leon_TFORESBRE029V549M9E",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/en/fiche/restauration/lili-a-la-plage-saint-pol-de-leon_TFORESBRE029V549M9E/",
+     "verdict": "ok",
+     "citation": "Facing the beautiful beach of Sainte Anne.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Café de la Gare",
+   "genre": "café",
+   "categorie": "cafe",
+   "adresse": "24 rue Pen ar Pont, 29250 Saint-Pol-de-Léon",
+   "ancien_nom": null,
+   "pourquoi": "Café rue Pen ar Pont à Saint-Pol-de-Léon.",
+   "lien": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.roscoff-tourisme.com/uploads/2025/04/saint-pol-de-leon-plan-guide-2025-ebook.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2025-08-28",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : CAFE DE LA GARE (56.30Z, depuis 2025-08-28)"
+  }
+ ]
+}

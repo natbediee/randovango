@@ -125,8 +125,8 @@ randovango/
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript), app.py
 ├── nginx/                # le point d'entrée unique, port 80
 ├── scripts/              # sauvegarde et restauration des bases
-├── tests/                # unit/ et functional/ (voir tests/README.md)
-├── docs/                 # architecture des agents, exploitation, plafonds, restauration
+├── tests/                # unit/, functional/ et evaluation/ (voir tests/README.md)
+├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration
 ├── storage/              # SQLite et fichiers de travail, monté dans le backend
 ├── logs/                 # journaux des conteneurs
 ├── docker-compose.yml          # l'application principale
@@ -144,8 +144,21 @@ pytest tests/functional    # les scénarios de l'application vus de l'extérieur
 ```
 
 Le détail est dans [tests/README.md](tests/README.md). La CI les lance à chaque PR.
+L'agent des services a son plan de tests, son jeu de cas réels et son seuil de validation :
+[plan de tests de l'agent](docs/plan_tests_agent.md).
 
 ## Développement
+
+### Mettre le code à jour sans couper les passages des agents
+
+L'API (`fastapi_backend`) recharge son code dès qu'un fichier Python change : un `git pull` suffit. Les passages des
+agents, eux, tournent dans le conteneur `passage_worker`, qui ne recharge rien tout seul : un `git pull` ne les coupe
+pas. Pour que les agents prennent le code mis à jour, relancer le travailleur au moment choisi :
+```bash
+docker compose restart passage_worker
+```
+Un passage coupé par cette relance est repris seul, sans refaire ce qu'il avait fini. La procédure complète (mise en
+route, vérifications, essai sans rien payer) est dans le [guide d'exploitation](docs/exploitation.md).
 
 ### Tester une branche à côté du projet principal
 

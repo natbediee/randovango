@@ -53,14 +53,16 @@ def _read(sql: str, params: tuple) -> list:
 
 
 def insert_passage(passage_id: str, chain: str, city_id: int, origin: str, parts: list,
-                   resumed_from: str | None = None, status: str = QUEUED) -> None:
+                   resumed_from: str | None = None, status: str = QUEUED, requested_at: datetime | None = None) -> None:
     """
     Écrit un passage demandé et ses parties, toutes à faire, dans l'ordre où elles passeront. Le passage est en file,
     ou en attente de l'admin quand la mise à jour automatique est coupée.
+    `requested_at` : l'heure de demande, maintenant par défaut. La file prend les passages dans cet ordre : une reprise
+    qui donne l'heure du passage qu'elle reprend garde sa place dans la file.
     """
     _write("""INSERT INTO passages (passage_id, chain, city_id, origin, status, requested_at, resumed_from)
               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-           [(passage_id, chain, city_id, origin, status, datetime.now(), resumed_from)],
+           [(passage_id, chain, city_id, origin, status, requested_at or datetime.now(), resumed_from)],
            f"le nouveau passage {passage_id}")
     _write("INSERT INTO passage_parts (passage_id, part, position, status) VALUES (%s, %s, %s, %s)",
            [(passage_id, part, position, TO_DO) for position, part in enumerate(parts, start=1)],
@@ -166,6 +168,18 @@ def failures_to_resume(chains: tuple, since: datetime) -> list:
                      WHERE p.status = %s AND p.origin = 'etl' AND p.chain IN ({placeholders}) AND p.finished_at >= %s
                        AND NOT EXISTS (SELECT 1 FROM passages r WHERE r.resumed_from = p.passage_id)
                      ORDER BY p.finished_at""", (FAILED, *chains, since))
+
+
+def interrupted_to_resume(reason: str, since: datetime) -> list:
+    """
+    Les passages en échec dont la raison commence par `reason` (coupés par un redémarrage, issue #397), de toutes
+    chaînes et de toutes origines, finis depuis `since`, que personne n'a encore repris : ceux que la file reprend
+    seule. Du plus ancien au plus récent, avec ce qu'il faut pour compter les reprises déjà faites (resumed_from).
+    """
+    return _read("""SELECT p.passage_id, p.chain, p.city_id, p.resumed_from, p.finished_at FROM passages p
+                    WHERE p.status = %s AND p.error LIKE CONCAT(%s, '%%') AND p.finished_at >= %s
+                      AND NOT EXISTS (SELECT 1 FROM passages r WHERE r.resumed_from = p.passage_id)
+                    ORDER BY p.finished_at""", (FAILED, reason, since))
 
 
 def resumed_by(passage_id: str) -> str | None:
