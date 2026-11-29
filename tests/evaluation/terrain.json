@@ -7,5 +7,5 @@
   {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "Café Konk", "attendu": {"visible": true}, "raison": "Le lieu ouvert au 18 rue Saint-Christophe."},
   {"categorie": "restaurants", "commune": "Plougonvelin", "nom": "Riboul", "attendu": {"visible": true}, "raison": "Restaurant ouvert, connu sur le terrain."},
   {"categorie": "restaurants", "commune": "Plougonvelin", "nom": "La Balise", "attendu": {"visible": true, "saisonnier": true}, "raison": "Restaurant ouvert à la belle saison seulement."},
-  {"categorie": "commerces", "commune": "Plougonvelin", "nom": "Lagadec, Vins et Boissons", "attendu": {"visible": false}, "raison": "Inscrit au registre à son nom depuis avril 2026, mais la boutique n'a pas encore ouvert : le registre prouve la société, pas l'ouverture."}
+  {"categorie": "commerces", "commune": "Plougonvelin", "nom": "Lagadec, Vins et Boissons", "attendu": {"visible": true}, "raison": "Inscrit au registre à son nom depuis avril 2026 ; on le croyait pas encore ouvert le 11 novembre 2026, il a ouvert la semaine suivante : le montrer était juste."}
 ]

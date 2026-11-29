@@ -143,10 +143,10 @@ def test_every_terrain_case_is_in_the_set_with_its_answer():
         assert by_id[case_id]["attendu"] == item["attendu"], case_id
 
 
-def test_lagadec_is_expected_hidden():
-    """Lagadec, au registre à son nom mais pas encore ouvert, ne doit pas être montré : le registre prouve la société, pas l'ouverture."""
+def test_lagadec_is_expected_shown():
+    """Lagadec, inscrit au registre à son nom, devait être montré : on le croyait fermé le 11 novembre 2026, il a ouvert la semaine suivante."""
     case = next(case for case in _cases() if case["id"] == "commerces/plougonvelin/lagadec_vins_et_boissons")
-    assert case["attendu"] == {"visible": False}
+    assert case["attendu"] == {"visible": True}
 
 
 # --- Aucune donnée personnelle ---

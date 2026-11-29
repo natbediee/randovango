@@ -149,11 +149,11 @@
   "version_consignes": 4,
   "vu_dans": "final",
   "attendu": {
-   "visible": false
+   "visible": true
   },
   "source": {
    "type": "terrain",
-   "raison": "Inscrit au registre à son nom depuis avril 2026, mais la boutique n'a pas encore ouvert : le registre prouve la société, pas l'ouverture."
+   "raison": "Inscrit au registre à son nom depuis avril 2026 ; on le croyait pas encore ouvert le 11 novembre 2026, il a ouvert la semaine suivante : le montrer était juste."
   }
  },
  {

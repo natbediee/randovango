@@ -97,7 +97,7 @@ def test_a_terrain_case_takes_the_latest_passage_even_without_the_place():
 
 
 def test_a_terrain_case_beats_a_decision_on_the_same_place():
-    """Un cas terrain l'emporte sur une décision du même lieu : Lagadec n'a pas encore ouvert, quoi qu'en dise une validation."""
+    """Un cas terrain l'emporte sur une décision du même lieu : ce qui est connu sur place passe avant la supervision."""
     traces = {"commerces": [("Plougonvelin_20261113_091711.json",
                              _trace("Plougonvelin", final=[_row("Lagadec, Vins et Boissons", "1 rue de Bertheaume, 29217 Plougonvelin")]))]}
     places = [{"categorie": "commerces", "nom": "Lagadec, Vins et Boissons", "adresse": "1 rue de Bertheaume, 29217 Plougonvelin",
