@@ -168,6 +168,18 @@ def failures_to_resume(chains: tuple, since: datetime) -> list:
                      ORDER BY p.finished_at""", (FAILED, *chains, since))
 
 
+def interrupted_to_resume(reason: str, since: datetime) -> list:
+    """
+    Les passages en échec dont la raison commence par `reason` (coupés par un redémarrage, issue #397), de toutes
+    chaînes et de toutes origines, finis depuis `since`, que personne n'a encore repris : ceux que la file reprend
+    seule. Du plus ancien au plus récent, avec ce qu'il faut pour compter les reprises déjà faites (resumed_from).
+    """
+    return _read("""SELECT p.passage_id, p.chain, p.city_id, p.resumed_from, p.finished_at FROM passages p
+                    WHERE p.status = %s AND p.error LIKE CONCAT(%s, '%%') AND p.finished_at >= %s
+                      AND NOT EXISTS (SELECT 1 FROM passages r WHERE r.resumed_from = p.passage_id)
+                    ORDER BY p.finished_at""", (FAILED, reason, since))
+
+
 def resumed_by(passage_id: str) -> str | None:
     """Le passage qui reprend celui-ci (sa colonne resumed_from le désigne), ou None s'il n'a pas été repris."""
     rows = _read("SELECT passage_id FROM passages WHERE resumed_from = %s", (passage_id,))
