@@ -57,6 +57,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
+    environment:
+      # L'API recharge son code dès qu'un fichier change (uvicorn --reload) : elle ne fait donc plus tourner la file
+      # des passages, qu'un git pull couperait en route. C'est le service passage_worker, plus bas, qui la fait.
+      # Ce réglage passe avant celui du .env (load_dotenv n'écrase pas).
+      PASSAGE_QUEUE_ENABLED: "0"
     volumes:
       - ./backend:/usr/src/app
       - ./.env:/usr/src/.env
@@ -74,6 +79,32 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    depends_on:
+      mongo:
+        condition: service_healthy
+      db_randovango:
+        condition: service_healthy
+
+  # Le travailleur de la file des passages (backend/passage_worker.py) : il fait partir les passages des agents, à
+  # part de l'API. Même image et mêmes dossiers que le backend, mais sans --reload : un git pull ne coupe plus les
+  # passages en cours. Pour qu'il prenne le code mis à jour : docker compose restart passage_worker (un passage coupé
+  # par cette relance est repris seul, sans repayer ses parties finies).
+  passage_worker:
+    container_name: passage_worker
+    init: true
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["python", "passage_worker.py"]
+    volumes:
+      - ./backend:/usr/src/app
+      - ./.env:/usr/src/.env
+      - ./data:/usr/src/data
+      - ./storage:/usr/src/storage
+      - ./logs:/usr/src/logs
+    networks:
+      - randovango
+    restart: always
     depends_on:
       mongo:
         condition: service_healthy

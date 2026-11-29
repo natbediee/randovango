@@ -23,17 +23,25 @@ attendent ; les fils gratuits continuent. Une partie coupée en route par une li
 en file (services/agents_pause.py) : à l'heure de retour donnée par le fournisseur, son fil la reprend, sans repayer ce
 qui est fait.
 
+UN PASSAGE COUPÉ PAR UN REDÉMARRAGE REPREND SEUL (issue #397)
+Un passage coupé en route (le travailleur de la file relancé, la machine éteinte) n'a pas échoué de lui-même : la file
+le marque « interrompu », puis le reprend aussitôt, qu'il soit gratuit ou payant, sans attendre un clic de l'admin
+(resume_interrupted_passages). La reprise ne refait que ses parties pas finies : rien de fini n'est repayé.
+
 LES PARTIES GRATUITES SE REPRENNENT SEULES (issues #316 et #344)
 Un OSM, des carburants, un FINESS ou une source des spots de l'ETL en échec est repris par la file un quart d'heure
 plus tard, deux fois au plus (resume_failed_free_chains), par un fil à part. Un échec sur une partie payante (les
 agents des spots, les pépites, les services), lui, attend toujours l'admin : une reprise coûte.
 
 COMMENT
-Les fils sont lancés au démarrage de l'API (start_worker). Chacun regarde sa file toutes les minutes, et tout de suite
-quand on le réveille (wake) : l'ETL vient d'y mettre une ville, l'admin a repris un passage, ou une autre étape vient
-de finir une ville. Le budget du lendemain, ou un budget relevé par l'admin, est donc vu au plus tard une minute après.
-La file est la table passages elle-même : après un redémarrage du serveur, les passages en file y sont toujours, et
-les fils repartent d'eux. Pas besoin d'un outil de plus (Celery, Redis).
+Les fils sont lancés par le travailleur de la file (backend/passage_worker.py, start_worker), un programme à part de
+l'API : un redémarrage de l'API (uvicorn --reload après un git pull) ne les coupe plus (issue #397). Chacun regarde sa
+file toutes les 15 secondes, et tout de suite quand on le réveille (wake) depuis le même programme : une autre étape
+vient de finir une ville. Un réveil demandé par l'API (l'ETL vient de mettre une ville en file, l'admin a repris un
+passage) ne traverse pas jusqu'au travailleur : le passage part au plus tard 15 secondes après. Le budget du lendemain,
+ou un budget relevé par l'admin, est vu dans le même délai.
+La file est la table passages elle-même : après un redémarrage, les passages en file y sont toujours, et les fils
+repartent d'eux. Pas besoin d'un outil de plus (Celery, Redis).
 """
 import threading
 from datetime import datetime, timedelta
@@ -44,7 +52,9 @@ from utils.logger_util import LoggerUtil
 
 logger = LoggerUtil.get_logger("passages")
 
-CHECK_SECONDS = 60          # le temps entre deux regards sur une file, quand personne ne la réveille
+# Le temps entre deux regards sur une file, quand personne ne la réveille. Court, parce que l'API, dans un autre
+# programme, ne peut pas réveiller les fils : c'est le délai maximal entre un clic sur « Lancer » et le départ.
+CHECK_SECONDS = 15
 
 # La reprise seule des chaînes gratuites (issue #316). Un échec d'OSM, des carburants ou de FINESS vient presque
 # toujours d'une panne passagère (OpenStreetMap saturé, fichier de 52 Mo coupé en route) : la file le reprend elle-même,
@@ -61,6 +71,9 @@ RESUMES = "reprises"            # le nom du fil qui reprend les chaînes gratuit
 # Un réveil par fil : posé par wake(), il fait regarder la file sans attendre la fin de la minute.
 _wakes = {key: threading.Event() for key in [*passage_steps.STEPS_BY_KEY, RESUMES]}
 _workers = []               # les fils de fond, une fois lancés
+# La dernière raison d'attente écrite au journal, par étape payante : la file regarde toutes les 15 secondes, et
+# chaque regard ne réécrit pas « attend : budget atteint » (log_wait).
+_last_waits = {}
 
 
 def why_waiting(passage_id: str) -> str | None:
@@ -89,8 +102,8 @@ def next_for(step: Step) -> str | None:
     """
     if step.paid:
         reason = passage_service.paid_wait()
+        log_wait(step, reason)
         if reason:
-            logger.info(f"[file {step.key}] attend : {reason}")
             return None
     for row in passage_store.queued_next_parts():
         if row["next_part"] is None or passage_steps.step_for(row["chain"], row["next_part"]) is not step:
@@ -98,6 +111,16 @@ def next_for(step: Step) -> str | None:
         if is_ready(step, row):
             return row["passage_id"]
     return None
+
+
+def log_wait(step: Step, reason: str | None) -> None:
+    """
+    Écrit au journal pourquoi une étape payante attend (limite des agents, budget), seulement quand la raison change :
+    une même attente d'une nuit entière ne fait qu'une ligne. None : l'étape n'attend plus.
+    """
+    if reason and _last_waits.get(step.key) != reason:
+        logger.info(f"[file {step.key}] attend : {reason}")
+    _last_waits[step.key] = reason
 
 
 def run_step_once(step: Step) -> bool:
@@ -117,7 +140,7 @@ def run_step_once(step: Step) -> bool:
 
 def work_on_step(step: Step) -> None:
     """
-    Le travail du fil d'une étape : faire partir ses passages tant qu'il y en a un prêt, puis attendre une minute ou un
+    Le travail du fil d'une étape : faire partir ses passages tant qu'il y en a un prêt, puis attendre 15 secondes ou un
     réveil. Une erreur (base injoignable un instant) est notée dans le journal et n'arrête pas le fil.
     """
     while True:
@@ -193,11 +216,42 @@ def resume_failed_free_chains(now: datetime | None = None) -> list:
     return resumed
 
 
+# --- La reprise seule des passages coupés par un redémarrage (issue #397) ---
+
+def can_resume_interrupted(failure: dict) -> bool:
+    """
+    Un passage coupé que la file reprend seule : d'une chaîne que ce code connaît, avec moins de MAX_AUTO_RESUMES
+    reprises derrière lui (un passage qui ferait tomber le programme à chaque essai ne tourne pas sans fin), et sans
+    autre passage de la même chaîne déjà en file ou en cours sur la ville (il referait la même chose).
+    """
+    if failure["chain"] not in passage_service.CHAINS:
+        return False
+    if resumes_before(failure) >= MAX_AUTO_RESUMES:
+        return False
+    return not passage_store.active_ids(failure["chain"], failure["city_id"])
+
+
+def resume_interrupted_passages(now: datetime | None = None) -> list:
+    """
+    Reprend les passages coupés par un redémarrage qui peuvent l'être (can_resume_interrupted), payants compris : le
+    28 novembre 2026, 18 passages coupés par des git pull ont attendu un clic sur « Reprendre ». Chaque reprise est un
+    nouveau passage en file, qui ne refait que les parties pas finies. Rend leurs identifiants.
+    """
+    now = now or datetime.now()
+    since = now - timedelta(hours=AUTO_RESUME_HOURS)
+    resumed = []
+    for failure in passage_store.interrupted_to_resume(passage_service.INTERRUPTED, since):
+        if not can_resume_interrupted(failure):
+            continue
+        resumed.append(passage_service.resume_interrupted(failure["passage_id"]))
+    return resumed
+
+
 def work_on_resumes() -> None:
     """
-    Le travail du fil des reprises : marquer « interrompu » les passages coupés (#344), reprendre les parties
-    gratuites en échec qui peuvent l'être, réveiller les étapes s'il en a repris, puis attendre une minute. Un seul fil
-    le fait : deux fils pourraient reprendre le même échec.
+    Le travail du fil des reprises : marquer « interrompu » les passages coupés (#344) et les reprendre aussitôt (#397),
+    reprendre les parties gratuites en échec qui peuvent l'être, réveiller les étapes s'il en a repris, puis attendre.
+    Un seul fil le fait : deux fils pourraient reprendre le même échec.
     Au démarrage, il ferme aussi les parties « à faire » des passages repris avant #295 (close_finished_resumes).
     """
     close_finished_resumes()
@@ -206,7 +260,8 @@ def work_on_resumes() -> None:
             cut = passage_service.mark_cut_passages()
             if cut:
                 logger.info(f"[file] {len(cut)} passage(s) coupé(s) marqué(s) interrompu(s) : {', '.join(cut)}")
-            if resume_failed_free_chains():
+            # Les coupés d'abord : sinon un OSM coupé serait repris un quart d'heure plus tard, comme une panne.
+            if resume_interrupted_passages() + resume_failed_free_chains():
                 wake()
         except Exception:
             logger.exception("[file] erreur en reprenant les échecs : nouvel essai au prochain tour")
