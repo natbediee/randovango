@@ -25,9 +25,10 @@ class _Store:
     def __init__(self):
         self.passages, self.parts, self.calls, self.items = {}, {}, {}, []
 
-    def insert_passage(self, passage_id, chain, city_id, origin, parts, resumed_from=None, status=passage_store.QUEUED):
+    def insert_passage(self, passage_id, chain, city_id, origin, parts, resumed_from=None, status=passage_store.QUEUED,
+                       requested_at=None):
         self.passages[passage_id] = {"passage_id": passage_id, "chain": chain, "city_id": city_id, "origin": origin,
-                                     "status": status, "requested_at": datetime(2026, 11, 19, 10),
+                                     "status": status, "requested_at": requested_at or datetime(2026, 11, 19, 10),
                                      "started_at": None, "finished_at": None, "error": None,
                                      "resumed_from": resumed_from, "city_name": CITY["name"], "city_commune": CITY["commune"]}
         self.parts[passage_id] = [{"part": part, "position": n, "status": passage_store.TO_DO, "step": None,
@@ -73,7 +74,8 @@ class _Store:
         # Comme la requête : les demandes admin d'abord, puis l'ETL ; dans chaque groupe, l'ordre où les passages ont
         # été demandés (un dictionnaire garde l'ordre d'écriture, et sorted garde l'ordre des égaux).
         queued = [(key, row) for key, row in self.passages.items() if row["status"] == passage_store.QUEUED]
-        queued = sorted(queued, key=lambda item: item[1]["origin"] not in passage_store.PRIORITY_ORIGINS)
+        queued = sorted(queued, key=lambda item: (item[1]["origin"] not in passage_store.PRIORITY_ORIGINS,
+                                                  item[1]["requested_at"]))
         return [{"passage_id": key, "chain": row["chain"], "city_id": row["city_id"],
                  "next_part": next((part["part"] for part in self.parts[key] if part["status"] == passage_store.TO_DO),
                                    None)}
@@ -1589,6 +1591,16 @@ def test_cut_spots_do_not_read_their_source_again(store, spots):
     _cut(store, "spots", done=["source"], running="harmonisation", origin="etl")
     [resumed] = passage_queue.resume_interrupted_passages(AFTER_CUT)
     assert [row["part"] for row in store.parts[resumed]] == ["harmonisation", "ouvertures", "verification"]
+
+
+def test_a_cut_passage_keeps_its_place_in_the_queue(store, chain):
+    """Services coupés : leur reprise part avant les villes arrivées après eux, pas derrière (Cabrières-d'Avignon derrière 47 villes, 29 novembre 2026)."""
+    cut = _cut(store, "services", done=["restaurants"], running="commerces", origin="etl")
+    store.passages[cut]["requested_at"] = datetime(2026, 11, 19, 9)
+    later = passage_service.create_passage("services", 13, ["restaurants"], origin="etl")
+    [resumed] = passage_queue.resume_interrupted_passages(AFTER_CUT)
+    assert store.passages[resumed]["requested_at"] == datetime(2026, 11, 19, 9)
+    assert passage_queue.next_for(step("services")) == resumed != later
 
 
 def test_a_cut_paid_passage_is_resumed_even_when_the_budget_is_reached(store, chain):
