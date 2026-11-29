@@ -212,8 +212,8 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
 - Un passage resté « en cours » alors que plus rien ne le fait tourner (serveur redémarré, programme arrêté) est
   marqué « interrompu » par la file elle-même, au tour suivant, puis repris aussitôt, payant ou gratuit, sans clic de
   l'administratrice : il n'a pas échoué de lui-même. La reprise garde son origine (une demande de la supervision reste
-  prioritaire), ne refait que ses parties pas finies, et attend le budget en file comme tout passage payant. Elle
-  n'est pas faite s'il a déjà été repris deux fois, ou si la même chaîne est déjà en file ou en cours sur la ville. La
+  prioritaire) et sa place dans la file (elle repart avant les villes arrivées après le passage coupé), ne refait
+  que ses parties pas finies, et attend le budget en file comme tout passage payant. Elle n'est pas faite s'il a déjà été repris deux fois, ou si la même chaîne est déjà en file ou en cours sur la ville. La
   supervision le dit dans le champ `repris_apres_redemarrage` de la reprise. Un passage qui tourne tient un verrou MySQL à son identifiant
   (`randovango_passage_<identifiant>`) : « en cours » sans ce verrou tenu, il est coupé. Le verrou de la chaîne ne
   suffit pas à le dire, car les services, la source des spots et les agents des spots en ont un seul pour toutes les

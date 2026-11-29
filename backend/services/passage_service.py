@@ -683,15 +683,19 @@ def resume_interrupted(passage_id: str) -> str:
     """
     La reprise d'un passage coupé par un redémarrage, faite par la file elle-même (#397), et son identifiant. Comme
     une reprise de l'admin (resume_passage), c'est un nouveau passage qui ne refait que les parties pas finies : une
-    partie finie, déjà payée, n'est jamais refaite. Deux différences :
+    partie finie, déjà payée, n'est jamais refaite. Trois différences :
     - il garde l'origine du passage coupé : une demande de la supervision reste prioritaire dans son étape ;
+    - il garde son heure de demande, donc sa place dans la file : il repart avant les villes arrivées après lui. Sans
+      cela, les services de Cabrières-d'Avignon, coupés le 29 novembre 2026, repartaient derrière 47 villes en file,
+      soit 7 à 8 heures plus tard ;
     - le budget n'est pas regardé ici : la reprise entre en file, et la file la retient tant que le budget est
       atteint, comme tout passage payant.
     """
     passage = passage_store.load_passage(passage_id)
     left = [row["part"] for row in passage_store.load_parts(passage_id) if row["status"] != DONE]
     resumed = new_passage_id()
-    passage_store.insert_passage(resumed, passage["chain"], passage["city_id"], passage["origin"], left, passage_id)
+    passage_store.insert_passage(resumed, passage["chain"], passage["city_id"], passage["origin"], left, passage_id,
+                                 requested_at=passage["requested_at"])
     # Les parties jamais commencées du passage coupé passent à « reprise » : c'est la reprise qui les fait (#295).
     passage_store.close_resumed_parts()
     logger.info(f"[passages] {resumed} reprend seul {passage_id}, coupé par un redémarrage : {left}")
