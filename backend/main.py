@@ -124,9 +124,12 @@ else:
 def passage_queue_enabled() -> bool:
     """
     Dit si cette API doit faire tourner la file des passages. Non pendant les tests (ENV=test) : aucun thread ne doit y
-    lire la base. Non quand PASSAGE_QUEUE_ENABLED vaut « 0 » : c'est le cas d'un backend de branche
-    (docker-compose.branche.yml), qui partage la base commune et ne doit pas prendre les passages du backend principal
-    pour les faire tourner avec le code de sa branche. Le backend principal ne pose pas ce réglage : il garde sa file.
+    lire la base. Non quand PASSAGE_QUEUE_ENABLED vaut « 0 », ce qui est le cas de deux backends :
+    - le backend principal en local (docker-compose.yml) : il tourne avec --reload, et un git pull coupait ses passages
+      en route (18 passages le 28 novembre 2026). C'est le travailleur à part (passage_worker.py) qui fait la file ;
+    - un backend de branche (docker-compose.branche.yml), qui partage la base commune et ne doit pas prendre les
+      passages du principal pour les faire tourner avec le code de sa branche.
+    Sans ce réglage, l'API fait tourner la file elle-même : utile pour un serveur sans --reload et sans travailleur.
     """
     if os.getenv("ENV", "dev") == "test":
         return False
