@@ -14,6 +14,7 @@ PICTO_LABELS = {
     "partly_cloudy": "éclaircies",
     "cloud": "couvert",
     "fog": "brouillard",
+    "drizzle": "crachin",
     "rain": "pluie",
     "snow": "neige",
     "storm": "orage",
@@ -39,6 +40,24 @@ def meteo_code_to_picto(code):
         return 'storm'
     else:
         return 'indisponible'
+
+
+# Le crachin breton : la météo donne un code de bruine ou de pluie faible pour toute la journée
+# dès qu'il bruine une heure. Mesure en base (29 novembre 2026) : sur 9 300 jours « pluie »,
+# 3 300 n'ont pas 2 mm d'eau sur la journée, dont 2 200 jours de bruine légère sous 1 mm.
+# Ces jours-là, on peut encore aller voir la pointe Saint-Mathieu, avec un ciré.
+LIGHT_RAIN_CODES = {51, 53, 55, 61, 80}   # bruine, pluie faible, averses faibles
+DRIZZLE_MAX_MM = 2                        # en dessous, sur la journée, c'est du crachin
+
+
+def day_picto(code, precipitation_mm):
+    """
+    Comme meteo_code_to_picto, mais avec la quantité d'eau de la journée : une bruine ou une
+    pluie faible de moins de 2 mm devient "drizzle" (crachin), qui n'empêche pas de sortir.
+    """
+    if code in LIGHT_RAIN_CODES and (precipitation_mm or 0) < DRIZZLE_MAX_MM:
+        return "drizzle"
+    return meteo_code_to_picto(code)
 
 
 def sunset_time(day: date, latitude: float, longitude: float) -> time:
