@@ -62,3 +62,36 @@ def test_the_reopening_is_compared_to_the_night_of_the_trip() -> None:
 def test_a_corrected_text_is_split_into_sentences() -> None:
     assert supervision.corrected_sentences("Barre de 2 m.\n\n  Pas de services. \n") == ["Barre de 2 m.", "Pas de services."]
     assert supervision.corrected_sentences("") == []     # plus rien à signaler
+
+
+# Le rangement des spots par ville de l'appli (issue #409) : la ville la plus proche n'est plus cherchée qu'une fois.
+RANKING_CITIES = [
+    {"id": 1, "name": "Le Conquet", "commune": "Le Conquet", "latitude": 48.36, "longitude": -4.77},
+    {"id": 2, "name": "Plougonvelin", "commune": "Plougonvelin", "latitude": 48.34, "longitude": -4.72},
+    {"id": 3, "name": "Trézien", "commune": "Plouarzel", "latitude": 48.43, "longitude": -4.77},
+    {"id": 4, "name": "Brest", "commune": "Brest", "latitude": 48.39, "longitude": -4.49},
+]
+
+
+def old_spot_city(spot: dict, cities: list) -> dict | None:
+    """L'ancienne règle, telle qu'elle était écrite : on demande à in_city, ville après ville, si le spot y est."""
+    from services.supervision.services_edit import in_city
+    town = supervision.spot_town(spot)
+    return next((city for city in cities
+                 if in_city(town, spot.get("latitude"), spot.get("longitude"), city, cities)), None)
+
+
+def test_a_spot_takes_the_same_city_as_before_the_speed_up() -> None:
+    """Chaque spot se range dans la même ville qu'avant (commune de l'adresse, lieu-dit Trézien, sans commune, sans position)."""
+    spots = [
+        {"address": "Rue du Port, 29217 Le Conquet", "latitude": 48.34, "longitude": -4.72},
+        {"address": "Kerhornou, 29810 Plouarzel", "latitude": 48.43, "longitude": -4.77},
+        {"address": "Port, 29730 Guilvinec", "latitude": 47.8, "longitude": -4.28},
+        {"address": None, "city_label": "Brest", "latitude": 48.34, "longitude": -4.72},
+        {"address": None, "city_label": None, "latitude": 48.35, "longitude": -4.71},
+        {"address": None, "city_label": None, "latitude": 48.40, "longitude": -4.50},
+        {"address": None, "city_label": None, "latitude": None, "longitude": None},
+    ]
+    found = [supervision.spot_city(spot, RANKING_CITIES) for spot in spots]
+    assert found == [old_spot_city(spot, RANKING_CITIES) for spot in spots]
+    assert [city["id"] if city else None for city in found] == [1, 3, None, 4, 2, 4, None]

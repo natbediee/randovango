@@ -103,11 +103,19 @@ def in_city(town: str | None, latitude, longitude, city: dict, cities: list) -> 
     """
     if town:
         return town_key(town) in {town_key(city["name"]), town_key(city_commune(city))}
+    nearest = nearest_city(latitude, longitude, cities)
+    return nearest is not None and nearest["id"] == city["id"]
+
+
+def nearest_city(latitude, longitude, cities: list) -> dict | None:
+    """
+    La ville de l'appli la plus proche à vol d'oiseau, None sans position. À égalité de distance, la première de la
+    liste : c'est ce que fait min.
+    """
     if latitude is None or longitude is None:
-        return False
-    nearest = min(cities, key=lambda other: haversine_distance_km(float(latitude), float(longitude),
-                                                                  other["latitude"], other["longitude"]))
-    return nearest["id"] == city["id"]
+        return None
+    return min(cities, key=lambda other: haversine_distance_km(float(latitude), float(longitude),
+                                                               other["latitude"], other["longitude"]))
 
 
 def address_towns(cursor, cities: list) -> tuple:
