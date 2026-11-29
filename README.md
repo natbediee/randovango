@@ -155,7 +155,8 @@ pas. Pour que les agents prennent le code mis à jour, relancer le travailleur a
 ```bash
 docker compose restart passage_worker
 ```
-Un passage coupé par cette relance est repris seul, sans refaire ce qu'il avait fini.
+Un passage coupé par cette relance est repris seul, sans refaire ce qu'il avait fini. La procédure complète (mise en
+route, vérifications, essai sans rien payer) est dans le [guide d'exploitation](docs/exploitation.md).
 
 ### Tester une branche à côté du projet principal
 
