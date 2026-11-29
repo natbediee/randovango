@@ -3,7 +3,7 @@
 // viennent du signal enregistré, cette page n'envoie que le choix. Seule exception : la fiche complète
 // (supervision_fiche.js), corrigée par l'admin et contrôlée par l'API (services_edit.decide_sheet).
 
-const TABS = { fermetures: 'Doute sur le nom', liens: 'Liens', saison: 'Saison', doublons: 'Doublons', confirmer: 'À confirmer' };
+const TABS = { fermetures: 'Doute sur le nom', liens: 'Liens', saison: 'Saisonnalité', doublons: 'Doublons', confirmer: 'À confirmer' };
 // Hors du filtre : la règle tranche tous les liens morts, seule une décision annulée en ramène un, visible dans « Tous ».
 const HIDDEN_TABS = { morts: 'Liens morts' };
 
