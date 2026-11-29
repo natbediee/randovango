@@ -51,12 +51,24 @@ def service_reviews(file: str, service: str | None = None, city: str | None = No
 
 
 @router.get("/reviews/summary", summary="How many decisions are left, queue by queue.")
-def get_summary(ville: int | None = None, commune: str | None = None, _admin=Depends(require_admin)):
+def get_summary(ville: int | None = None, commune: str | None = None, listes: bool = True,
+                _admin=Depends(require_admin)):
     """
     Le bilan : combien il reste à trancher, file par file, et les notes données aux propositions des agents.
     Un seul filtre : une ville de l'appli (son identifiant) ou une commune d'adresse. Une ville inconnue est refusée (422).
+    listes=false : sans les listes de la recherche de ville (without_lists), dont l'accueil n'a pas besoin.
     """
     try:
-        return summary.get_summary(ville, commune or None)
+        data = summary.get_summary(ville, commune or None)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
+    return data if listes else without_lists(data)
+
+
+# Les listes de la recherche de ville du bilan : environ 175 villes et 120 communes, que seule la page Bilan affiche.
+CITY_SEARCH_LISTS = ("cities", "towns")
+
+
+def without_lists(data: dict) -> dict:
+    """Le bilan sans les listes de la recherche de ville (CITY_SEARCH_LISTS) : tout le reste est rendu tel quel."""
+    return {key: value for key, value in data.items() if key not in CITY_SEARCH_LISTS}

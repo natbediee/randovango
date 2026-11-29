@@ -1,0 +1,1221 @@
+{
+ "commune": "Plougonvelin",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "MADEMOISELLE TOMATES",
+    "adresse": "580 ROUTE DE ROLEA 29217 PLOUGONVELIN",
+    "activite": "47.21Z",
+    "position": [
+     48.356893969,
+     -4.719217986
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-06-22)",
+    "actif_depuis": "2024-03-15"
+   },
+   {
+    "nom": "LE CAP'OUEST",
+    "adresse": "131 RUE SAINT YVES 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.345040138,
+     -4.70459631
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-06-11)",
+    "actif_depuis": "2021-03-18"
+   },
+   {
+    "nom": "L'UNIVERS",
+    "adresse": "PLACE DE L'EGLISE 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.340878567,
+     -4.720139104
+    ],
+    "actif_depuis": "2017-06-15"
+   },
+   {
+    "nom": "BOULANGERIE PATISSERIE LAOT",
+    "adresse": "16 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "10.71C",
+    "position": [
+     48.340666611,
+     -4.719412699
+    ],
+    "derniere_annonce": "Ventes et cessions (2015-04-17)",
+    "actif_depuis": "2015-03-11"
+   },
+   {
+    "nom": "SRB (SERVICE DE REMPLACEMENT BOUCHER )",
+    "adresse": "4 B RUE SAINT MATHIEU 29217 PLOUGONVELIN",
+    "activite": "47.22Z",
+    "position": [
+     48.339733287609,
+     -4.72147829089639
+    ],
+    "actif_depuis": "2026-02-01"
+   },
+   {
+    "nom": "AU RDV DES 4 SAISONS",
+    "adresse": "6 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "47.21Z",
+    "position": [
+     48.341228939,
+     -4.71861442
+    ],
+    "actif_depuis": "2016-04-01"
+   },
+   {
+    "nom": null,
+    "adresse": "37 RUE DE BERTHEAUME 29217 PLOUGONVELIN",
+    "activite": "47.25Z",
+    "position": [
+     48.339556051,
+     -4.715968838
+    ],
+    "actif_depuis": "2001-12-07"
+   },
+   {
+    "nom": "LA CABANE",
+    "adresse": "1 BOULEVARD DE LA CORNICHE 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.345363959,
+     -4.704319074
+    ],
+    "actif_depuis": "2023-12-08"
+   },
+   {
+    "nom": "FEUILLANGE",
+    "adresse": "BOULEVARD DE LA MER 29217 PLOUGONVELIN",
+    "activite": "10.71C",
+    "position": [
+     48.345942988,
+     -4.705422941
+    ],
+    "derniere_annonce": "Ventes et cessions (2010-02-21)",
+    "actif_depuis": "2010-01-12"
+   },
+   {
+    "nom": "LAGADEC, VINS ET BOISSONS",
+    "adresse": "1 RUE DE BERTHEAUME 29217 PLOUGONVELIN",
+    "activite": "47.25Z",
+    "position": [
+     48.3401543259327,
+     -4.72029305219398
+    ],
+    "actif_depuis": "2026-04-22"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "CACHET DE LA POSTE",
+    "adresse": "4 RUE PEN AR BED 29217 PLOUGONVELIN",
+    "activite": "56.30Z",
+    "position": [
+     48.341370794,
+     -4.718408154
+    ],
+    "ferme_le": "2025-01-12"
+   }
+  ],
+  "radies": []
+ },
+ "preuves": [
+  {
+   "nom": "Boulangerie Pâtisserie de la Plage",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": "2 Boulevard de la Mer, 29217 Plougonvelin"
+  },
+  {
+   "nom": "Les Brebis d'Iroise",
+   "numero": 2,
+   "preuve_url": "https://www.agriculteurs-de-bretagne.bzh/temoignage/morgane-jan-et-thomas-quelen/",
+   "type_preuve": "guide",
+   "preuve_citation": "Nous avons un élevage de Brebis à Plougonvelin (29) qui se nomme Les Brebis d’Iroise",
+   "preuve_date": null,
+   "lien": "https://www.agriculteurs-de-bretagne.bzh/temoignage/morgane-jan-et-thomas-quelen/",
+   "type_lien": "guide",
+   "adresse": "Ty Baol, 29217 Plougonvelin"
+  },
+  {
+   "nom": "Le Sans Souci",
+   "numero": 3,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Le 13",
+   "numero": 4,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  }
+ ],
+ "final": [
+  {
+   "nom": "Marché de Plougonvelin",
+   "genre": "marché hebdomadaire",
+   "categorie": "marche",
+   "adresse": "Parking du Trez-Hir, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Marché hebdomadaire de la commune, au Trez-Hir, ouvert toute l'année, avec notamment les légumes bio du Potager de Saint-Mathieu.",
+   "lien": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Le dimanche matin, toute l'année.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "citation": "Le dimanche matin, toute l'année.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.epiciersdefrance.org/annuaire/epicerie-lepicerie-de-plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.epiciersdefrance.org/annuaire/epicerie-lepicerie-de-plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "citation": "Le dimanche matin, toute l'année",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "type_page": "office_tourisme",
+     "citation": "Le dimanche matin, toute l'année.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "verdict": "page_de_liste",
+     "citation": "Le dimanche matin, toute l'année.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.epiciersdefrance.org/annuaire/epicerie-lepicerie-de-plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.epiciersdefrance.org/annuaire/epicerie-lepicerie-de-plougonvelin",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "verdict": "ok",
+     "citation": "Le dimanche matin, toute l'année.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "verdict": "ok",
+     "citation": "Le dimanche matin, toute l'année.",
+     "citation_trouvee": true,
+     "date_page": null,
+     "porte_sur": "jours"
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "dimanche matin",
+     "citation": "Le dimanche matin, toute l'année.",
+     "page": "https://www.iroise-bretagne.bzh/commerce/le-marche-de-plougonvelin/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": "dimanche matin",
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Potager de Saint-Mathieu",
+   "genre": "maraîcher bio, vente à la ferme",
+   "categorie": "producteur",
+   "adresse": "Kerveur, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Ferme maraîchère bio près de la pointe Saint-Mathieu qui cultive une trentaine de légumes sous serre et en plein champ, vendus directement à la ferme et sur les marchés.",
+   "lien": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "vendus directement du producteur au consommateur",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "citation": "vendus directement du producteur au consommateur",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "citation": "vendus directement du producteur au consommateur",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "citation": "une grande variété de légumes de saison labellisés Agriculture Biologique",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/le-potager-de-saint-mathieu/",
+     "verdict": "ok",
+     "citation": "vendus directement du producteur au consommateur",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Maison du Phare",
+   "genre": "boulangerie-épicerie",
+   "categorie": "boulangerie",
+   "adresse": "1 Rue Antre Kear, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie et épicerie bretonne à la pointe Saint-Mathieu, près de l'hostellerie, qui prépare des sandwichs avec des farines bretonnes et des produits locaux.",
+   "lien": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "la première boulangerie de la pointe",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+     "type_page": "office_tourisme",
+     "citation": "la première boulangerie de la pointe",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/la-maison-du-phare/",
+     "verdict": "ok",
+     "citation": "la première boulangerie de la pointe",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Biscuiterie de la Pointe Saint-Mathieu",
+   "genre": "biscuiterie, épicerie fine bretonne",
+   "categorie": "epicerie",
+   "adresse": "Lieu-dit Le Lannou, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Biscuiterie artisanale qui fait des galettes, des palets, du kouign-amann et des gâteaux bretons, et vend des produits d'épicerie fine bretonne, du cidre, de la bière, des caramels et des terrines.",
+   "lien": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "citation": "Une halte à la Biscuiterie de la Pointe Saint-Mathieu s’impose",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/biscuiterie-de-la-pointe-saint-mathieu/",
+     "verdict": "ok",
+     "citation": "Une halte à la Biscuiterie de la Pointe Saint-Mathieu s’impose",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Boulangerie Laot",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "16 Rue Pen ar Bed, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie du bourg, rue Pen ar Bed.",
+   "lien": "https://www.myboulange.fr/29/plougonvelin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plougonvelin",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2015-03-11",
+   "au_registre": true
+  },
+  {
+   "nom": "Boulangerie Pâtisserie de la Plage",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "2 Boulevard de la Mer, 29217 Plougonvelin",
+   "ancien_nom": "Fournil de la Plage",
+   "pourquoi": "Boulangerie-pâtisserie face à la plage du Trez-Hir, boulevard de la Mer.",
+   "lien": "https://www.myboulange.fr/29/plougonvelin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.myboulange.fr/29/plougonvelin",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/boulangerie-patisserie-de-la-plage_180527/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.myboulange.fr/29/plougonvelin",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/plougonvelin",
+     "verdict": "a_valider_nom"
+    },
+    {
+     "url": "https://restoranking.fr/r/boulangerie-patisserie-de-la-plage_180527/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/boulangerie-patisserie-de-la-plage_180527/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Au Rdv des 4 Saisons",
+   "genre": "épicerie de village, fruits et légumes",
+   "categorie": "epicerie",
+   "adresse": "6 Rue Pen ar Bed, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Petite épicerie du bourg qui vend des fruits et légumes, de la viande et des œufs bio, des fromages, de la crèmerie et de l'épicerie.",
+   "lien": "https://www.airbnb.com/things-to-do/places/2833294",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.airbnb.com/things-to-do/places/2833294",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/2833294",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/2833294",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://fr.mappy.com/poi/574a28119191b04b3be4f0c8",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/574a28119191b04b3be4f0c8",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/2833294",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.airbnb.com/things-to-do/places/2833294",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/574a28119191b04b3be4f0c8",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2016-04-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Boucherie Leonetti-Degavre",
+   "genre": "boucherie",
+   "categorie": "producteur",
+   "adresse": "4 B Rue Saint Mathieu, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Boucherie de la rue Saint-Mathieu.",
+   "lien": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.annuaire-mairie.fr/commercants-plougonvelin.html",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "Autre nom actif à l'adresse : SRB (Service de remplacement boucher), actif depuis le 2026-02-01 au 4 B rue Saint Mathieu, sans page montrant que la boucherie porte toujours le nom Leonetti-Degavre.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : SRB (SERVICE DE REMPLACEMENT BOUCHER ) (47.22Z, depuis 2026-02-01)"
+  },
+  {
+   "nom": "Mademoiselle Tomates",
+   "genre": "producteur de tomates",
+   "categorie": "producteur",
+   "adresse": "580 Route de Roléa, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Exploitation maraîchère qui cultive des tomates sous serre, route de Roléa.",
+   "lien": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+   "type_lien": "agregateur",
+   "preuve_url": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://candidat.francetravail.fr/offres/recherche/detail/3413690",
+     "verdict": "lien_mort"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2024-03-15",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : MADEMOISELLE TOMATES (47.21Z, depuis 2024-03-15)"
+  },
+  {
+   "nom": "À Table !",
+   "genre": "traiteur et épicerie fine",
+   "categorie": "epicerie",
+   "adresse": "9 Rue Pen ar Bed, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Traiteur et épicerie fine du bourg avec plats à emporter faits maison, épices, huiles, thés et vins.",
+   "lien": "https://atableplougonvelin.com/",
+   "type_lien": "site",
+   "preuve_url": "https://atableplougonvelin.com/",
+   "type_preuve": "site",
+   "preuve_citation": "Tous nos produits sont faits maison !",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://atableplougonvelin.com/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://atableplougonvelin.com/",
+     "type_page": "site",
+     "citation": "Tous nos produits sont faits maison !",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://atableplougonvelin.com/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://atableplougonvelin.com/",
+     "verdict": "ok",
+     "citation": "Tous nos produits sont faits maison !",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Cave de Keruzas",
+   "genre": "caviste",
+   "categorie": "epicerie",
+   "adresse": "37 Rue de Bertheaume, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Cave à vins et spiritueux avec conseils et dégustations de vins, bières et champagnes.",
+   "lien": "https://www.airbnb.com/things-to-do/places/2828124",
+   "type_lien": "agregateur",
+   "preuve_url": "https://trouver-ouvert.fr/plougonvelin/la-cave-de-keruzas-101018",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/2828124",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://trouver-ouvert.fr/plougonvelin/la-cave-de-keruzas-101018",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.airbnb.com/things-to-do/places/2828124",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.airbnb.com/things-to-do/places/2828124",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://trouver-ouvert.fr/plougonvelin/la-cave-de-keruzas-101018",
+     "type_page": "agregateur",
+     "statut": 403,
+     "final": "https://trouver-ouvert.fr/plougonvelin/la-cave-de-keruzas-101018",
+     "verdict": "page_illisible",
+     "erreur": null
+    },
+    {
+     "url": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.villepratique.fr/cavistes/le-conquet-29217",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Les Brebis d'Iroise",
+   "genre": "produits fermiers",
+   "categorie": "producteur",
+   "adresse": "Ty Baol, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Magasin de produits fermiers au lieu-dit Ty Baol.",
+   "lien": "https://www.boulangeries-patisseries.fr/epicerie/29190-plougonvelin/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.boulangeries-patisseries.fr/epicerie/29190-plougonvelin/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.boulangeries-patisseries.fr/epicerie/29190-plougonvelin/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.boulangeries-patisseries.fr/epicerie/29190-plougonvelin/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.boulangeries-patisseries.fr/epicerie/29190-plougonvelin/",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://www.boulangeries-patisseries.fr/404.php",
+     "verdict": "lien_mort"
+    },
+    {
+     "url": "https://www.agriculteurs-de-bretagne.bzh/temoignage/morgane-jan-et-thomas-quelen/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.agriculteurs-de-bretagne.bzh/temoignage/morgane-jan-et-thomas-quelen/",
+     "verdict": "nom_absent",
+     "citation": "Nous avons un élevage de Brebis à Plougonvelin (29) qui se nomme Les Brebis d’Iroise",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "L'Univers",
+   "genre": "bar-tabac presse",
+   "categorie": "cafe",
+   "adresse": "Place de l'Église, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac du bourg, place de l'Église, avec presse, jeux et boissons à emporter.",
+   "lien": "https://www.facebook.com/p/LUnivers-100069736309595/",
+   "type_lien": "facebook",
+   "preuve_url": "https://www.facebook.com/p/LUnivers-100069736309595/",
+   "type_preuve": "facebook",
+   "preuve_citation": "Bar-Tabac-FDJ-PMU-Presse- Boissons à emporter-Relais Poste-Relais Pick Up-Articles fumeurs",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.facebook.com/p/LUnivers-100069736309595/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://www.facebook.com/p/LUnivers-100069736309595/",
+     "type_page": "facebook",
+     "citation": "Bar-Tabac-FDJ-PMU-Presse- Boissons à emporter-Relais Poste-Relais Pick Up-Articles fumeurs",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.facebook.com/p/LUnivers-100069736309595/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/p/LUnivers-100069736309595/",
+     "verdict": "a_valider_social",
+     "erreur": null,
+     "citation": "Bar-Tabac-FDJ-PMU-Presse- Boissons à emporter-Relais Poste-Relais Pick Up-Articles fumeurs",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2017-06-15",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : L'UNIVERS (56.30Z, depuis 2017-06-15)"
+  },
+  {
+   "nom": "Le Cap'Ouest",
+   "genre": "bar-tabac",
+   "categorie": "cafe",
+   "adresse": "131 Rue Saint-Yves, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac du quartier du Trez Hir, avec presse.",
+   "lien": "https://www.facebook.com/lecapouest29/",
+   "type_lien": "facebook",
+   "preuve_url": "https://www.montabac.fr/29217-tabac-le-cap-ouest",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Services : Bar, Presse",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.facebook.com/lecapouest29/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://www.montabac.fr/29217-tabac-le-cap-ouest",
+     "type_page": "agregateur",
+     "citation": "Services : Bar, Presse",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.facebook.com/lecapouest29/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/lecapouest29/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    },
+    {
+     "url": "https://www.montabac.fr/29217-tabac-le-cap-ouest",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.montabac.fr/29217-tabac-le-cap-ouest",
+     "verdict": "ok",
+     "citation": "Services : Bar, Presse",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2021-03-18",
+   "au_registre": true
+  },
+  {
+   "nom": "La Cabane",
+   "genre": "bar-restaurant de plage",
+   "categorie": "cafe",
+   "adresse": "1 Boulevard de la Corniche, 29217 Plougonvelin",
+   "ancien_nom": "Ananas Café",
+   "pourquoi": "Bar-restaurant au bord de la plage du Trez Hir, les pieds dans l'eau, avec cuisine maison.",
+   "lien": "https://www.lacabaneplougonvelin.com/",
+   "type_lien": "site",
+   "preuve_url": "https://www.lacabaneplougonvelin.com/",
+   "type_preuve": "site",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.lacabaneplougonvelin.com/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.lacabaneplougonvelin.com/",
+     "type_page": "site",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.lacabaneplougonvelin.com/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.lacabaneplougonvelin.com/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2023-12-08",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Sans Souci",
+   "genre": "café de plage",
+   "categorie": "cafe",
+   "adresse": null,
+   "ancien_nom": null,
+   "pourquoi": "Café installé sur la plage du Trez Hir.",
+   "lien": "https://www.facebook.com/p/Caf%C3%A9-Le-Sans-Souci-plage-du-Trez-Hir-100068196525525/",
+   "type_lien": "facebook",
+   "preuve_url": "https://www.facebook.com/p/Caf%C3%A9-Le-Sans-Souci-plage-du-Trez-Hir-100068196525525/",
+   "type_preuve": "facebook",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.facebook.com/p/Caf%C3%A9-Le-Sans-Souci-plage-du-Trez-Hir-100068196525525/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://www.facebook.com/p/Caf%C3%A9-Le-Sans-Souci-plage-du-Trez-Hir-100068196525525/",
+     "type_page": "facebook",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.facebook.com/p/Caf%C3%A9-Le-Sans-Souci-plage-du-Trez-Hir-100068196525525/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/p/Caf%C3%A9-Le-Sans-Souci-plage-du-Trez-Hir-100068196525525/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Balise",
+   "genre": "cabane de plage, verre et tapas",
+   "categorie": "cafe",
+   "adresse": "Boulevard de la Mer, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Cabane de plage face au Trez Hir, avec terrasse, où l'on prend un verre et des tapas maison.",
+   "lien": "https://oumangerenbretagne.fr/2026/07/20/la-balise-restaurant-de-plage-a-plougonvelin/",
+   "type_lien": "guide",
+   "preuve_url": "https://oumangerenbretagne.fr/2026/07/20/la-balise-restaurant-de-plage-a-plougonvelin/",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": "2026-07-20",
+   "pages_vues": [
+    {
+     "url": "https://oumangerenbretagne.fr/2026/07/20/la-balise-restaurant-de-plage-a-plougonvelin/",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://oumangerenbretagne.fr/2026/07/20/la-balise-restaurant-de-plage-a-plougonvelin/",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": "2026-07-20"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://oumangerenbretagne.fr/2026/07/20/la-balise-restaurant-de-plage-a-plougonvelin/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://oumangerenbretagne.fr/2026/07/20/la-balise-restaurant-de-plage-a-plougonvelin/",
+     "verdict": "ok",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-07-20"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le 13",
+   "genre": "bar-restaurant",
+   "categorie": "cafe",
+   "adresse": "6 boulevard de la Mer, 29217 Plougonvelin",
+   "ancien_nom": null,
+   "pourquoi": "Bar-restaurant du front de mer du Trez Hir, avec terrasse et cocktails comme le mojito.",
+   "lien": "https://lacarte.menu/restaurants/plougonvelin/bar-restaurant-le-13",
+   "type_lien": "agregateur",
+   "preuve_url": "https://lacarte.menu/restaurants/plougonvelin/bar-restaurant-le-13",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://lacarte.menu/restaurants/plougonvelin/bar-restaurant-le-13",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://lacarte.menu/restaurants/plougonvelin/bar-restaurant-le-13",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://lacarte.menu/restaurants/plougonvelin/bar-restaurant-le-13",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://lacarte.menu/restaurants/plougonvelin/bar-restaurant-le-13",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  }
+ ]
+}

@@ -1,0 +1,5293 @@
+{
+ "commune": "Douarnenez",
+ "version": 12,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "COMPASS GROUP FRANCE",
+    "adresse": "VOIE FLORENCE ARTHAUD 29100 DOUARNENEZ",
+    "activite": "56.29A",
+    "position": [
+     48.0919571376169,
+     -4.325061822606
+    ],
+    "actif_depuis": "2026-05-01"
+   },
+   {
+    "nom": "SOGERES",
+    "adresse": "DOMYTIS LES GREEMENTS D'OR 21 RUE MONTE AU CIEL 29100 DOUARNENEZ",
+    "activite": "56.29A",
+    "position": [
+     48.0920373532833,
+     -4.32570473282369
+    ],
+    "actif_depuis": "2016-01-01"
+   },
+   {
+    "nom": "RESTECO ENSEMBLE SCOLAIRE LAMENNAIS DOUARNENEZ",
+    "adresse": "ENS. SCOLAIRE STE ELISABETH ST BLAISE 16 RUE LAMENNAIS 29100 DOUARNENEZ",
+    "activite": "56.29B",
+    "position": [
+     48.0902645281418,
+     -4.3272782679788
+    ],
+    "actif_depuis": "2015-09-01"
+   },
+   {
+    "nom": "BOC'HALLES DZ",
+    "adresse": "52 RUE AR VERET 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.09048703,
+     -4.337357115
+    ],
+    "actif_depuis": "2020-12-16"
+   },
+   {
+    "nom": "SAS BOC'HALLES DZ",
+    "adresse": "4 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0931280292845,
+     -4.32867146550368
+    ],
+    "actif_depuis": "2021-02-17"
+   },
+   {
+    "nom": "MAMIE MALINE",
+    "adresse": "1 IMPASSE EOLE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.087099067,
+     -4.304015782
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-05-07)",
+    "actif_depuis": "2011-10-01"
+   },
+   {
+    "nom": "A FLEUR D'EAU",
+    "adresse": "25 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0953942362085,
+     -4.3247734653986
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-07-27)",
+    "actif_depuis": "2025-05-15"
+   },
+   {
+    "nom": "SOUS LE VENT",
+    "adresse": "17 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.094076358,
+     -4.324453663
+    ],
+    "actif_depuis": "2024-05-17"
+   },
+   {
+    "nom": "EDELYA RESTAURANT",
+    "adresse": "62 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0936093197137,
+     -4.32426200204192
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-04-15)",
+    "actif_depuis": "2025-04-04"
+   },
+   {
+    "nom": "SOCIETE HOTELIERE DU LABER",
+    "adresse": "28 RUE DU COULINEC 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.1005045722792,
+     -4.34908562043373
+    ],
+    "actif_depuis": "2022-07-27"
+   },
+   {
+    "nom": "[NON-DIFFUSIBLE]",
+    "adresse": "[NON-DIFFUSIBLE]",
+    "activite": "56.30Z",
+    "actif_depuis": "2024-11-01"
+   },
+   {
+    "nom": "CAFE DE LA POINTE",
+    "adresse": "55 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.098063442,
+     -4.340390076
+    ],
+    "actif_depuis": "2023-12-16"
+   },
+   {
+    "nom": "PESKET",
+    "adresse": "28 QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090383034,
+     -4.332473998
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-06-10)",
+    "actif_depuis": "2021-06-18"
+   },
+   {
+    "nom": "L'ABRI DU PONT",
+    "adresse": "34 RUE DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0929970373414,
+     -4.3328724480411
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-06-10)",
+    "actif_depuis": "2025-03-05"
+   },
+   {
+    "nom": "CARGO",
+    "adresse": "18 PLACE EDOUARD VAILLANT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093563377204,
+     -4.33007261717249
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-11-24)",
+    "actif_depuis": "2024-11-08"
+   },
+   {
+    "nom": "LE FLIMIOU",
+    "adresse": "3 BOULEVARD JEAN RICHEPIN 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.096313736,
+     -4.327914765
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-08-28)",
+    "actif_depuis": "2021-05-20"
+   },
+   {
+    "nom": "LE POURQUOI PAS",
+    "adresse": "15 QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0914394746419,
+     -4.33264998839786
+    ],
+    "actif_depuis": "2024-11-22"
+   },
+   {
+    "nom": "LE COSMO",
+    "adresse": "15 B QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.091439475,
+     -4.332649988
+    ],
+    "actif_depuis": "2018-06-15"
+   },
+   {
+    "nom": "L'EFFET MER",
+    "adresse": "1 RUE GRIVART 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093632759,
+     -4.325031501
+    ],
+    "actif_depuis": "2018-06-15"
+   },
+   {
+    "nom": "L'ATHANOR",
+    "adresse": "1 RUE HENRI BARBUSSE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0943571963511,
+     -4.32969057271104
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-03-17)",
+    "actif_depuis": "2026-02-13"
+   },
+   {
+    "nom": "BREIZH SARDIN - POP",
+    "adresse": "42 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.1015766063082,
+     -4.35257880529641
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-04-10)",
+    "actif_depuis": "2026-03-07"
+   },
+   {
+    "nom": "LE DZ",
+    "adresse": "39 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.100856973,
+     -4.352640345
+    ],
+    "derniere_annonce": "Ventes et cessions (2023-03-26)",
+    "actif_depuis": "2023-03-01"
+   },
+   {
+    "nom": "L'OPTIMIST'E",
+    "adresse": "QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.091483023,
+     -4.332713913
+    ],
+    "actif_depuis": "2022-11-30"
+   },
+   {
+    "nom": "CAFE DES HALLES",
+    "adresse": "3 PLACE DES HALLES 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.09395014,
+     -4.326942638
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-02-01)",
+    "actif_depuis": "2023-12-30"
+   },
+   {
+    "nom": "AU GOUTER BRETON",
+    "adresse": "36 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.091404758,
+     -4.327552649
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-06-30)",
+    "actif_depuis": "2021-05-19"
+   },
+   {
+    "nom": null,
+    "adresse": "57 RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.09064815,
+     -4.331082574
+    ],
+    "actif_depuis": "2016-01-01"
+   },
+   {
+    "nom": "PLATINO TACOS",
+    "adresse": "51 RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090993068,
+     -4.331377371
+    ],
+    "actif_depuis": "2021-06-21"
+   },
+   {
+    "nom": "VELVET",
+    "adresse": "BAT 2C 2 C ALLEE AR VAENEG 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0876538742884,
+     -4.34940543555081
+    ],
+    "actif_depuis": "2025-04-10"
+   },
+   {
+    "nom": "TY GAMALOU",
+    "adresse": "27 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.095485392,
+     -4.324669565
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-02-25)",
+    "actif_depuis": "2022-01-04"
+   },
+   {
+    "nom": "LA CAPITAINERIE",
+    "adresse": "65 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.098376277,
+     -4.339780079
+    ],
+    "actif_depuis": "2021-02-09"
+   },
+   {
+    "nom": "CHATAIGNIER IMMOBILIER",
+    "adresse": "7 ALLEE DES CHATAIGNIERS 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.087562904,
+     -4.351135821
+    ],
+    "actif_depuis": "2003-10-01"
+   },
+   {
+    "nom": null,
+    "adresse": "38 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.101449275,
+     -4.352577202
+    ],
+    "actif_depuis": "2003-06-16"
+   },
+   {
+    "nom": "LA MARINE",
+    "adresse": "3 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.096359937,
+     -4.344219784
+    ],
+    "actif_depuis": "2014-05-15"
+   },
+   {
+    "nom": "L'AMUSE-LOUCHE",
+    "adresse": "49 BOULEVARD CAMILLE REAUD 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0929938494498,
+     -4.33336965821533
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-06-10)",
+    "actif_depuis": "2022-03-21"
+   },
+   {
+    "nom": null,
+    "adresse": "1 RUE DESIRE LUCAS 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.085363284,
+     -4.32996119
+    ],
+    "actif_depuis": "2024-04-05"
+   },
+   {
+    "nom": "LES DOCKS",
+    "adresse": "2 BOULEVARD JEAN RICHEPIN 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.097579407,
+     -4.33323607
+    ],
+    "derniere_annonce": "Ventes et cessions (2013-06-18)",
+    "actif_depuis": "2013-02-18"
+   },
+   {
+    "nom": "TY MAD",
+    "adresse": "3 RUE SAINT JEAN 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.100403022,
+     -4.346964239
+    ],
+    "actif_depuis": "2001-08-10"
+   },
+   {
+    "nom": "LE CHAMOUETTE",
+    "adresse": "37 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.097629082,
+     -4.342214928
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-06-07)",
+    "actif_depuis": "2024-04-24"
+   },
+   {
+    "nom": "FAR'A CREPES",
+    "adresse": "7 IMPASSE DU GOLVEZ 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.095030032,
+     -4.350261755
+    ],
+    "actif_depuis": "2015-04-18"
+   },
+   {
+    "nom": "LE RALLYE",
+    "adresse": "1 PLACE JEAN GOUILL 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0866781520324,
+     -4.32249564908763
+    ],
+    "actif_depuis": "1989-06-09"
+   },
+   {
+    "nom": "LES COPAINS D'ABORD",
+    "adresse": "25 PLACE DU PERE MAUNOIR 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.087047989,
+     -4.316981777
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-06-08)",
+    "actif_depuis": "2017-04-26"
+   },
+   {
+    "nom": "SOC HOTELIERE DU LEYDE",
+    "adresse": "TREBOUL RUE DES PROFESSEURS CURIE 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.101305119,
+     -4.350908307
+    ],
+    "actif_depuis": "1990-04-01"
+   },
+   {
+    "nom": "CHEZ JEANINE",
+    "adresse": "15 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093977148,
+     -4.3245041
+    ],
+    "derniere_annonce": "Ventes et cessions (2017-04-14)",
+    "actif_depuis": "2016-12-30"
+   },
+   {
+    "nom": "LE PETIT QUAI",
+    "adresse": "49 B RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0936858745274,
+     -4.32439674232858
+    ],
+    "derniere_annonce": "Ventes et cessions (2018-05-18)",
+    "actif_depuis": "2018-03-22"
+   },
+   {
+    "nom": "BARRE A TRIBORD",
+    "adresse": "11 QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.091641455,
+     -4.332892015
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-01-24)",
+    "actif_depuis": "2023-10-24"
+   },
+   {
+    "nom": "SNC NSDM",
+    "adresse": "3 RUE JEAN BART 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0934097510093,
+     -4.32904354689658
+    ],
+    "derniere_annonce": "Ventes et cessions (2025-10-09)",
+    "actif_depuis": "2025-04-22"
+   },
+   {
+    "nom": "TI KREOL",
+    "adresse": "30 RUE CHARLES PEGUY 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.086530913,
+     -4.311916709
+    ],
+    "actif_depuis": "2018-11-01"
+   },
+   {
+    "nom": "BUNCHY CITY",
+    "adresse": "6 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0931765201909,
+     -4.32858080375557
+    ],
+    "actif_depuis": "2025-10-13"
+   },
+   {
+    "nom": "QUAI  29",
+    "adresse": "11 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0938943272,
+     -4.3243582365706
+    ],
+    "actif_depuis": "2010-04-14"
+   },
+   {
+    "nom": "LES HERBES FOLLES",
+    "adresse": "15 RUE VOLTAIRE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.093571039,
+     -4.328210674
+    ],
+    "actif_depuis": "2023-08-14"
+   },
+   {
+    "nom": "DZ FOOD",
+    "adresse": "17 B RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.092473879864,
+     -4.32829782107624
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-03-17)",
+    "actif_depuis": "2026-01-13"
+   },
+   {
+    "nom": "LA GRIELLA",
+    "adresse": "1 RUE SAINT GUENOLE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.098195564,
+     -4.340086284
+    ],
+    "actif_depuis": "2012-03-02"
+   },
+   {
+    "nom": "FROMENTINE ET SARRAZIN",
+    "adresse": "2 AVENUE DE LA GARE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.096123872,
+     -4.344488846
+    ],
+    "actif_depuis": "2020-09-01"
+   },
+   {
+    "nom": "O'DELICES RESTAURANT",
+    "adresse": "53 RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090934747,
+     -4.331175014
+    ],
+    "actif_depuis": "2018-06-26"
+   },
+   {
+    "nom": "LA PAUSE BURGER",
+    "adresse": "5 RUE LOUIS PASTEUR 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090114837,
+     -4.330533628
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-10-30)",
+    "actif_depuis": "2015-05-01"
+   },
+   {
+    "nom": "L'EXPRESS",
+    "adresse": "49 RUE DU COMMANDANT FERNAND 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090910834,
+     -4.341181463
+    ],
+    "actif_depuis": "2021-01-04"
+   },
+   {
+    "nom": null,
+    "adresse": "3 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.09327557,
+     -4.328253264
+    ],
+    "derniere_annonce": "Jugement de faillite personnelle (2017-12-29)",
+    "actif_depuis": "2013-01-21"
+   },
+   {
+    "nom": "LA SANDWICHERIE",
+    "adresse": "42 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.1015766063082,
+     -4.35257880529641
+    ],
+    "actif_depuis": "2021-05-18"
+   },
+   {
+    "nom": null,
+    "adresse": "TREBOUL 15 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.096783065,
+     -4.343123575
+    ],
+    "derniere_annonce": "Jugement de clôture pour extinction du passif (2014-05-31)",
+    "actif_depuis": "1999-01-08"
+   },
+   {
+    "nom": "AUX LOUPS DES MERS",
+    "adresse": "33 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.095774421,
+     -4.324628757
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-11-17)",
+    "actif_depuis": "2020-12-23"
+   },
+   {
+    "nom": null,
+    "adresse": "5 RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.092837387,
+     -4.329207651
+    ],
+    "actif_depuis": "2001-06-01"
+   },
+   {
+    "nom": "LE BRISE GLACE",
+    "adresse": "45 BOULEVARD CAMILLE REAUD 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0930648509464,
+     -4.33356137761995
+    ],
+    "actif_depuis": "2015-04-01"
+   },
+   {
+    "nom": "BLEUENN KAFE",
+    "adresse": "6 RUE JEAN BARRE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.092774837,
+     -4.330239585
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-06-10)",
+    "actif_depuis": "1900-01-01"
+   },
+   {
+    "nom": null,
+    "adresse": "41 BOULEVARD CAMILLE REAUD 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093416762,
+     -4.333712157
+    ],
+    "actif_depuis": "2003-06-01"
+   },
+   {
+    "nom": "CAFE ENEZ",
+    "adresse": "5 PLACE DES HALLES 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093982036,
+     -4.326884743
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-07-31)",
+    "actif_depuis": "2024-04-24"
+   },
+   {
+    "nom": "LA CUISINE DE LAYA",
+    "adresse": "70 RUE DU MENHIR 29100 DOUARNENEZ",
+    "activite": "56.21Z",
+    "position": [
+     48.0845598620791,
+     -4.34050231196861
+    ],
+    "actif_depuis": "2025-10-22"
+   },
+   {
+    "nom": "MERCURE BAR",
+    "adresse": "15 B RUE DES PROFESSEURS CURIE 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.1012535741806,
+     -4.35079318166266
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-11-14)",
+    "actif_depuis": "2017-08-11"
+   },
+   {
+    "nom": "PETITS PLAISIRS",
+    "adresse": "BATIMENT A 2EME ETAGE DROITE APPARTE 3 RUE DESIRE LUCAS 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0854645170299,
+     -4.32920898981833
+    ],
+    "actif_depuis": "2025-05-05"
+   },
+   {
+    "nom": "LA CREP'RIT",
+    "adresse": "6 RUE EUGENE KERIVEL 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0937181774343,
+     -4.32718426950193
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-01-25)",
+    "actif_depuis": "2023-12-11"
+   },
+   {
+    "nom": "TRIPES CLUB",
+    "adresse": "CHEZ CHARLOTTE LENOIR 22 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.09326841,
+     -4.327280976
+    ],
+    "actif_depuis": "2024-02-05"
+   },
+   {
+    "nom": "DARUMA DELI",
+    "adresse": "LES HALLES 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.093590054,
+     -4.326891001
+    ],
+    "actif_depuis": "2018-08-15"
+   },
+   {
+    "nom": "SARL L.B.R",
+    "adresse": "7 RUE D'ESTIENNE D'ORVES 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.095497043,
+     -4.330078273
+    ],
+    "actif_depuis": "1995-05-31"
+   },
+   {
+    "nom": "LA CALE",
+    "adresse": "17 RUE DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.095093905,
+     -4.325208786
+    ],
+    "actif_depuis": "2019-10-07"
+   },
+   {
+    "nom": "LES FILETS BLEUS",
+    "adresse": "17 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.09407597507564,
+     -4.324454014547154
+    ],
+    "actif_depuis": "2026-10-01"
+   },
+   {
+    "nom": "LA NAPOLI'DZ",
+    "adresse": "31 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.09739503640218,
+     -4.342430049668791
+    ],
+    "actif_depuis": "2026-10-22"
+   },
+   {
+    "nom": "REUZ'KITCHEN",
+    "adresse": "46 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.21Z",
+    "position": [
+     48.091114959,
+     -4.327031757
+    ],
+    "actif_depuis": "2021-01-01"
+   },
+   {
+    "nom": "RESTAURANT CHEZ SOFIA",
+    "adresse": "5 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0964064,
+     -4.344115491
+    ],
+    "actif_depuis": "2021-02-15"
+   },
+   {
+    "nom": "AN IFERN",
+    "adresse": "51 BOULEVARD CAMILLE REAUD 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.092831626,
+     -4.333331996
+    ],
+    "actif_depuis": "2021-01-04"
+   },
+   {
+    "nom": "GIBOULEES",
+    "adresse": "17 RUE DES PLOMARCH 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0927894106262,
+     -4.3265708776967
+    ],
+    "actif_depuis": "2026-08-01"
+   },
+   {
+    "nom": "FRACAS PIZZA",
+    "adresse": "10 RUE HERVE QUEMENER 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0869207359669,
+     -4.3295233455244
+    ],
+    "actif_depuis": "2026-04-03"
+   },
+   {
+    "nom": "LE TEMPESTAIRE",
+    "adresse": "23 RUE DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0951349277365,
+     -4.3247535680034
+    ],
+    "actif_depuis": "2026-01-01"
+   },
+   {
+    "nom": "UTILISATEURS RESTAURANT INTERENTREPRISES",
+    "adresse": "ZONE INDUSTRIELLE DE LANNUGAT 29100 DOUARNENEZ",
+    "activite": "56.29B",
+    "position": [
+     48.078240023,
+     -4.293506023
+    ],
+    "actif_depuis": "2002-01-01"
+   },
+   {
+    "nom": "V AND B",
+    "adresse": "1 IMPASSE DE PENN AR CREAC H 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.082166296,
+     -4.332860412
+    ],
+    "actif_depuis": "2016-12-01"
+   },
+   {
+    "nom": "MA PIZZERIA",
+    "adresse": "86 AVENUE DE LA GARE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.092966564,
+     -4.33809554
+    ],
+    "derniere_annonce": "Ventes et cessions (2023-07-05)",
+    "actif_depuis": "2023-03-24"
+   },
+   {
+    "nom": "LE SON DES FLACONS",
+    "adresse": "27 RUE VOLTAIRE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093914467,
+     -4.32758441
+    ],
+    "derniere_annonce": "Ventes et cessions (2023-03-10)",
+    "actif_depuis": "2022-11-07"
+   },
+   {
+    "nom": "LA CANTINE D'OMNOI",
+    "adresse": "79 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0898288212741,
+     -4.32535179979461
+    ],
+    "actif_depuis": "2025-02-14"
+   },
+   {
+    "nom": "LA MOUSSETTE",
+    "adresse": "23 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.095296272,
+     -4.324766202
+    ],
+    "actif_depuis": "2023-05-09"
+   },
+   {
+    "nom": "AR-MEN",
+    "adresse": "11 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0938943272,
+     -4.3243582365706
+    ],
+    "derniere_annonce": "Dépôt de l'état des créances (2026-07-24)",
+    "actif_depuis": "2022-08-01"
+   },
+   {
+    "nom": "LE VINTAGE",
+    "adresse": "2 RUE DU GUET 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0966747762231,
+     -4.33520398606459
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-08-09)",
+    "actif_depuis": "2022-06-20"
+   },
+   {
+    "nom": "CREPERIE DES HALLES DZ",
+    "adresse": "LES HALLES 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.093590054,
+     -4.326891001
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-12-20)",
+    "actif_depuis": "2022-09-29"
+   },
+   {
+    "nom": "L'ANTARES",
+    "adresse": "TREBOUL 15 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.096783065,
+     -4.343123575
+    ],
+    "derniere_annonce": "Ventes et cessions (2015-04-22)",
+    "actif_depuis": "2015-02-24"
+   },
+   {
+    "nom": null,
+    "adresse": "TREBOUL 7 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.096401915,
+     -4.343874857
+    ],
+    "actif_depuis": "2004-07-01"
+   },
+   {
+    "nom": "EL PUEBLO DEL PAPITO",
+    "adresse": "58 RUE PIERRE BROSSOLETTE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.095651683,
+     -4.349483604
+    ],
+    "actif_depuis": "2014-07-01"
+   },
+   {
+    "nom": "AUBERGE DE KERVEOC'H",
+    "adresse": "42 ROUTE DE KERVEOC H 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.074540773,
+     -4.290121504
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-11-30)",
+    "actif_depuis": "2022-10-24"
+   },
+   {
+    "nom": "LA CONSERVERIE.DZ",
+    "adresse": "7 PLACE DE L'ENFER 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0928733928429,
+     -4.3326727372932
+    ],
+    "actif_depuis": "2025-05-19"
+   },
+   {
+    "nom": "AU CAFE DE FLO",
+    "adresse": "59 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.090429835,
+     -4.326206815
+    ],
+    "actif_depuis": "2023-07-04"
+   },
+   {
+    "nom": "AMBULANT",
+    "adresse": "1 RUE DE LA MARINE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0949259929071,
+     -4.32704716650872
+    ],
+    "actif_depuis": "2018-08-01"
+   },
+   {
+    "nom": "BISTROT DE LA MOUETTE",
+    "adresse": "29 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0955682829585,
+     -4.32471277889366
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-11-30)",
+    "actif_depuis": "2024-11-05"
+   },
+   {
+    "nom": null,
+    "adresse": "69 RUE LOUIS PASTEUR 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.087403974,
+     -4.329947853
+    ],
+    "actif_depuis": "1995-05-16"
+   },
+   {
+    "nom": "LE SON DES FLACONS",
+    "adresse": "29 RUE VOLTAIRE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0939406045543,
+     -4.32745799374718
+    ],
+    "actif_depuis": "2025-10-17"
+   },
+   {
+    "nom": "MCDONALD'S",
+    "adresse": "1 ALLEE AR VAENEG 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.088991535,
+     -4.347831703
+    ],
+    "actif_depuis": "2010-11-29"
+   },
+   {
+    "nom": "AUPRES DE MA CREPE",
+    "adresse": "42 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093396331,
+     -4.326127797
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-06-07)",
+    "actif_depuis": "2024-03-28"
+   },
+   {
+    "nom": "TY PORT RHU",
+    "adresse": "7 PLACE DE L'ENFER 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0928733928429,
+     -4.3326727372932
+    ],
+    "actif_depuis": "2011-03-17"
+   },
+   {
+    "nom": "L'EFFET BOEUF",
+    "adresse": "1 RUE DES PEUPLIERS 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.101096505,
+     -4.350881253
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-06-29)",
+    "actif_depuis": "2022-04-26"
+   },
+   {
+    "nom": "LE BIGORNEAU AMOUREUX",
+    "adresse": "2 BOULEVARD JEAN RICHEPIN 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.097579407,
+     -4.33323607
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-05-25)",
+    "actif_depuis": "2022-03-07"
+   },
+   {
+    "nom": "LA FABRIK A CREPES",
+    "adresse": "4 B PLACE EDOUARD VAILLANT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093047609,
+     -4.330203026
+    ],
+    "derniere_annonce": "Ventes et cessions (2021-06-24)",
+    "actif_depuis": "2021-03-23"
+   },
+   {
+    "nom": "LE RESKEBYL",
+    "adresse": "64 B RUE DU COMMANDANT FERNAND 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.090205171,
+     -4.343844585
+    ],
+    "derniere_annonce": "Ventes et cessions (2016-06-12)",
+    "actif_depuis": "2016-04-20"
+   },
+   {
+    "nom": null,
+    "adresse": "9 PLACE DES HALLES 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.09388032,
+     -4.326714396
+    ],
+    "actif_depuis": "2007-01-04"
+   },
+   {
+    "nom": "TY HIRO",
+    "adresse": "27 B QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.097278291,
+     -4.342701705
+    ],
+    "derniere_annonce": "Ventes et cessions (2023-03-10)",
+    "actif_depuis": "2022-11-08"
+   },
+   {
+    "nom": "LE PAVE",
+    "adresse": "9 RUE VOLTAIRE 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0934349388124,
+     -4.32846570165428
+    ],
+    "actif_depuis": "2024-04-12"
+   },
+   {
+    "nom": "ZANANDE",
+    "adresse": "25 RUE DES PROFESSEURS CURIE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.101637818,
+     -4.351918059
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-04-04)",
+    "actif_depuis": "2024-01-12"
+   },
+   {
+    "nom": "L'ESCARGOT",
+    "adresse": "13 CHEMIN DU MOULIN DE KERGUESTEN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.074192308,
+     -4.326643498
+    ],
+    "actif_depuis": "2024-06-01"
+   },
+   {
+    "nom": "LODINELLE",
+    "adresse": "55 RUE LAENNEC 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.086897287,
+     -4.323274812
+    ],
+    "actif_depuis": "2022-11-22"
+   },
+   {
+    "nom": "LE TEMPS D'UNE CREPE",
+    "adresse": "4 IMPASSE DU CAPITAINE COOK 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0784938717481,
+     -4.32254135545787
+    ],
+    "actif_depuis": "2025-06-01"
+   },
+   {
+    "nom": "MARINE",
+    "adresse": "4 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.092947285,
+     -4.328793126
+    ],
+    "actif_depuis": "2007-02-23"
+   },
+   {
+    "nom": "S.C.HG",
+    "adresse": "99 AVENUE DE LA GARE 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.0915795392974,
+     -4.33611422855904
+    ],
+    "derniere_annonce": "Ventes et cessions (2018-06-20)",
+    "actif_depuis": "2018-03-25"
+   },
+   {
+    "nom": "CORNIC PUB",
+    "adresse": "43 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.10156402,
+     -4.353050197
+    ],
+    "actif_depuis": "2023-06-29"
+   },
+   {
+    "nom": "ELOLI",
+    "adresse": "17 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093406716,
+     -4.327403658
+    ],
+    "derniere_annonce": "Ventes et cessions (2018-02-25)",
+    "actif_depuis": "2017-12-21"
+   },
+   {
+    "nom": "TUDY CAFE",
+    "adresse": "3 PLACE DES HALLES 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.09395014,
+     -4.326942638
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-02-01)",
+    "actif_depuis": "2017-03-15"
+   },
+   {
+    "nom": "BM RESTAURANT",
+    "adresse": "109 ROUTE DU RIS 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0917133546962,
+     -4.2974841597128
+    ],
+    "actif_depuis": "2025-05-05"
+   },
+   {
+    "nom": "BANANA BOAT",
+    "adresse": "47 QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.088412712,
+     -4.331501395
+    ],
+    "actif_depuis": "1993-12-10"
+   },
+   {
+    "nom": "GUS BURGER",
+    "adresse": "17 BOULEVARD CAMILLE REAUD 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.094527963,
+     -4.334528371
+    ],
+    "actif_depuis": "2023-12-15"
+   },
+   {
+    "nom": "CLOS DU TREIZ",
+    "adresse": "91 AVENUE DE LA GARE 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.0921003426012,
+     -4.33637821924293
+    ],
+    "derniere_annonce": "Dépôt de l'état des créances (2023-07-30)",
+    "actif_depuis": "2010-06-09"
+   },
+   {
+    "nom": "LE BRETAGNE",
+    "adresse": "23 RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.09212119,
+     -4.330866414
+    ],
+    "derniere_annonce": "Ventes et cessions (2011-07-06)",
+    "actif_depuis": "2011-02-09"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "RESTECO-ECOLE ST ANGES DOUARNENEZ",
+    "adresse": "ECOLE LES SAINTS ANGES 10 RUE LAMENNAIS 29100 DOUARNENEZ",
+    "activite": "56.29B",
+    "position": [
+     48.089974151,
+     -4.328450878
+    ],
+    "ferme_le": "2021-08-31"
+   },
+   {
+    "nom": "SUSHIMAN",
+    "adresse": "INTERMARCHE DOUARNENEZ ROUTE DU DREVERZ 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.074488978,
+     -4.307676995
+    ],
+    "ferme_le": "2022-12-13"
+   },
+   {
+    "nom": "TACOS D OR",
+    "adresse": "62 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090163458,
+     -4.326014691
+    ],
+    "ferme_le": "2023-10-05"
+   },
+   {
+    "nom": "SOCIETE HOTELIERE DU LABER",
+    "adresse": "TREBOUL 17 RUE DES PROFESSEURS CURIE 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.101305119,
+     -4.350908307
+    ],
+    "ferme_le": "2022-07-27"
+   },
+   {
+    "nom": "TSOVOO",
+    "adresse": "INTERMARCHE DOUARNENEZ ROUTE DU DREVERZ 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.074488978,
+     -4.307676995
+    ],
+    "ferme_le": "2021-04-07"
+   },
+   {
+    "nom": "LES HERBES FOLLES",
+    "adresse": "17 B RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.092473879864,
+     -4.32829782107624
+    ],
+    "ferme_le": "2023-02-14"
+   },
+   {
+    "nom": "SORHENN",
+    "adresse": "5 RUE EUGENE POTTIER 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0947799561902,
+     -4.32928790021236
+    ],
+    "ferme_le": "2024-10-17"
+   },
+   {
+    "nom": "LE BIGORNEAU AMOUREUX",
+    "adresse": "2 BOULEVARD JEAN RICHEPIN 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.097579407,
+     -4.33323607
+    ],
+    "ferme_le": "2023-07-12"
+   },
+   {
+    "nom": "LA CANTINE MUTINE",
+    "adresse": "44 RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.091309067,
+     -4.331614194
+    ],
+    "ferme_le": "2024-12-12"
+   },
+   {
+    "nom": "BAR LE NEPTUNE",
+    "adresse": "19 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.095136446,
+     -4.324753855
+    ],
+    "ferme_le": "2021-07-05"
+   },
+   {
+    "nom": "AUTOUR DU POT",
+    "adresse": "6 RUE TREIZ AN DOURIC 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.098802591,
+     -4.344532673
+    ],
+    "ferme_le": "2021-02-15"
+   },
+   {
+    "nom": "LE FUMOIR DE L'ENFER",
+    "adresse": "QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.091483023,
+     -4.332713913
+    ],
+    "ferme_le": "2022-11-30"
+   },
+   {
+    "nom": "LA MAISON",
+    "adresse": "49 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093685875,
+     -4.324396742
+    ],
+    "ferme_le": "2024-06-30"
+   },
+   {
+    "nom": "AU REGAL",
+    "adresse": "25 RUE DES PROFESSEURS CURIE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.101637818,
+     -4.351918059
+    ],
+    "ferme_le": "2024-02-21"
+   },
+   {
+    "nom": "LA FEE DEL YS",
+    "adresse": "6 RUE EUGENE KERIVEL 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0937181774343,
+     -4.32718426950193
+    ],
+    "ferme_le": "2024-08-26"
+   },
+   {
+    "nom": "SARL CHEZ MAXIME",
+    "adresse": "27 B QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.097278291,
+     -4.342701705
+    ],
+    "ferme_le": "2026-07-03"
+   },
+   {
+    "nom": "A FLEUR D'EAU",
+    "adresse": "25 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0953942362085,
+     -4.3247734653986
+    ],
+    "ferme_le": "2025-07-01"
+   },
+   {
+    "nom": "AUBERGE DE KERVEOC'H",
+    "adresse": "42 ROUTE DE KERVEOC H 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.074540773,
+     -4.290121504
+    ],
+    "ferme_le": "2022-11-01"
+   },
+   {
+    "nom": "LIVINGSTONE",
+    "adresse": "17 B RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.092473879864,
+     -4.32829782107624
+    ],
+    "ferme_le": "2026-02-17"
+   },
+   {
+    "nom": "CREPERIE DES ROCHES BLANCHES",
+    "adresse": "5 RTE DES ROCHES BLANCHES 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.102236617,
+     -4.353594639
+    ],
+    "ferme_le": "2022-09-26"
+   },
+   {
+    "nom": "EURL DAMIEN BELBEOCH",
+    "adresse": "42 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093396331,
+     -4.326127797
+    ],
+    "ferme_le": "2024-08-31"
+   },
+   {
+    "nom": "CHEZ MAMIE SUZ'",
+    "adresse": "93 AVENUE DE LA GARE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0918887669588,
+     -4.33630014453469
+    ],
+    "ferme_le": "2026-09-25"
+   },
+   {
+    "nom": "DZ PASTA",
+    "adresse": "42 B RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0914938048988,
+     -4.33169513646011
+    ],
+    "ferme_le": "2022-07-01"
+   },
+   {
+    "nom": "T & D",
+    "adresse": "INTERMARCHE DE DOUARNENEZ ROUTE DU DREVERZ 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.074488978,
+     -4.307676995
+    ],
+    "ferme_le": "2024-10-16"
+   },
+   {
+    "nom": "DA FRANCO",
+    "adresse": "18 PLACE EDOUARD VAILLANT 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.093563377204,
+     -4.33007261717249
+    ],
+    "ferme_le": "2024-11-08"
+   },
+   {
+    "nom": "LES EMBRUNS",
+    "adresse": "49 BD CAMILLE REAUD 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.092993849,
+     -4.333369658
+    ],
+    "ferme_le": "2022-05-24"
+   },
+   {
+    "nom": "L'ESQUISSE",
+    "adresse": "1 RUE JEANNE D'ARC 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.097341577,
+     -4.343253951
+    ],
+    "ferme_le": "2025-06-05"
+   },
+   {
+    "nom": "L EXPRESS",
+    "adresse": "49 RUE DU COMMANDANT FERNAND 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090910834,
+     -4.341181463
+    ],
+    "ferme_le": "2021-01-15"
+   },
+   {
+    "nom": "CREPERIE ROZ AVEL",
+    "adresse": "4 B PLACE EDOUARD VAILLANT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093047609,
+     -4.330203026
+    ],
+    "ferme_le": "2021-05-27"
+   },
+   {
+    "nom": "BUNCHY CITY",
+    "adresse": "6 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0931765201909,
+     -4.32858080375557
+    ],
+    "ferme_le": "2024-11-25"
+   },
+   {
+    "nom": "LA FREGATE",
+    "adresse": "42 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.1015766063082,
+     -4.35257880529641
+    ],
+    "ferme_le": "2026-03-07"
+   },
+   {
+    "nom": "L'EFFET BOEUF",
+    "adresse": "1 RUE DES PEUPLIERS 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.101096505,
+     -4.350881253
+    ],
+    "ferme_le": "2022-10-31"
+   },
+   {
+    "nom": "EURL L'ABRI",
+    "adresse": "1 RUE JEANNE D ARC 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.097341577,
+     -4.343253951
+    ],
+    "ferme_le": "2023-09-14"
+   },
+   {
+    "nom": "LE PARADIS",
+    "adresse": "59 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.090429835,
+     -4.326206815
+    ],
+    "ferme_le": "2023-06-21"
+   },
+   {
+    "nom": "MAC KEBAB",
+    "adresse": "20 RUE EUGENE KERIVEL 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.093161898,
+     -4.327017961
+    ],
+    "ferme_le": "2021-12-31"
+   },
+   {
+    "nom": "LE POULLIG",
+    "adresse": "5 PLACE DES HALLES 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.093982036,
+     -4.326884743
+    ],
+    "ferme_le": "2024-06-20"
+   },
+   {
+    "nom": "L'ABRI DU PONT",
+    "adresse": "QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090572943,
+     -4.332189596
+    ],
+    "ferme_le": "2025-03-05"
+   },
+   {
+    "nom": "GAEILEEN TRAITEUR",
+    "adresse": "2 RUE DES KORRIGANS 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.090848232,
+     -4.340823636
+    ],
+    "ferme_le": "2021-10-25"
+   },
+   {
+    "nom": "[NON-DIFFUSIBLE]",
+    "adresse": "[NON-DIFFUSIBLE]",
+    "activite": "56.30Z",
+    "ferme_le": "2024-05-17"
+   },
+   {
+    "nom": "[NON-DIFFUSIBLE]",
+    "adresse": "[NON-DIFFUSIBLE]",
+    "activite": "56.10A",
+    "ferme_le": "2026-10-30"
+   },
+   {
+    "nom": "FARO",
+    "adresse": "55 QUAI DE L'YSER 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.098063442,
+     -4.340390076
+    ],
+    "ferme_le": "2023-12-31"
+   },
+   {
+    "nom": "LA KRAMPOUZIENNE",
+    "adresse": "CS 60007 75 RUE AR VERET 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0888003276307,
+     -4.33660614041402
+    ],
+    "ferme_le": "2024-12-31"
+   },
+   {
+    "nom": "LISETTE & MARGUERITE",
+    "adresse": "BATIMENT B1 26 RUE ERNEST RENAN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.096385817831,
+     -4.33197154318858
+    ],
+    "ferme_le": "2025-12-31"
+   },
+   {
+    "nom": "LE VINTAGE",
+    "adresse": "2 RUE DU GUET 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0966747762231,
+     -4.33520398606459
+    ],
+    "ferme_le": "2022-06-30"
+   },
+   {
+    "nom": "CREPERIE DES HALLES",
+    "adresse": "LES HALLES 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.093590054,
+     -4.326891001
+    ],
+    "ferme_le": "2022-09-30"
+   },
+   {
+    "nom": "SARL ATHANOR",
+    "adresse": "1 RUE HENRI BARBUSSE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0943571963511,
+     -4.32969057271104
+    ],
+    "ferme_le": "2025-07-15"
+   },
+   {
+    "nom": "BUN BROTHER'S",
+    "adresse": "31 RUE YAN DARGENT 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0865995859811,
+     -4.32765904358916
+    ],
+    "ferme_le": "2026-03-31"
+   },
+   {
+    "nom": "MA PIZZERIA",
+    "adresse": "86 AVENUE DE LA GARE 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.092966564,
+     -4.33809554
+    ],
+    "ferme_le": "2023-10-31"
+   },
+   {
+    "nom": "LE CHAR'LO",
+    "adresse": "42 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.1015766063082,
+     -4.35257880529641
+    ],
+    "ferme_le": "2025-05-16"
+   },
+   {
+    "nom": "AUX LOUPS DES MERS",
+    "adresse": "33 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.093741734,
+     -4.324358902
+    ],
+    "ferme_le": "2021-01-31"
+   },
+   {
+    "nom": "GOURMAND'YS",
+    "adresse": "62 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0936093197137,
+     -4.32426200204192
+    ],
+    "ferme_le": "2025-03-31"
+   },
+   {
+    "nom": "[NON-DIFFUSIBLE]",
+    "adresse": "[NON-DIFFUSIBLE]",
+    "activite": "56.21Z",
+    "ferme_le": "2025-07-01"
+   },
+   {
+    "nom": "ELIOR ENTREPRISES",
+    "adresse": "ZONE INDUSTRIELLE ZONE INDUSTRIELLE DE LANNUGAT 29100 DOUARNENEZ",
+    "activite": "56.29B",
+    "position": [
+     48.078240023,
+     -4.293506023
+    ],
+    "ferme_le": "2023-10-01"
+   },
+   {
+    "nom": "LE MARINIER",
+    "adresse": "12 RUE JEAN JAURES 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.092510952,
+     -4.328442466
+    ],
+    "ferme_le": "2025-06-11"
+   },
+   {
+    "nom": "L'ARRET DES CARS",
+    "adresse": "6 RUE JEAN BARRE 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.092774837,
+     -4.330239585
+    ],
+    "ferme_le": "2022-04-19"
+   },
+   {
+    "nom": "CHARLY MOUSTACHE",
+    "adresse": "42 B RUE DUGUAY TROUIN 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0914938048988,
+     -4.33169513646011
+    ],
+    "ferme_le": "2026-01-30"
+   },
+   {
+    "nom": "SARL BEGR",
+    "adresse": "42 RUE DES SABLES BLANCS 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.1015766063082,
+     -4.35257880529641
+    ],
+    "ferme_le": "2026-03-20"
+   },
+   {
+    "nom": "LA FLEUR DE BLE NOIR - CHEZ NADINE",
+    "adresse": "27 RUE VOLTAIRE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093914467,
+     -4.32758441
+    ],
+    "ferme_le": "2025-07-22"
+   },
+   {
+    "nom": "MARVIN29",
+    "adresse": "3 RUE DU PERE MAUNOIR 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.0868586352622,
+     -4.3192242617134
+    ],
+    "ferme_le": "2024-11-02"
+   },
+   {
+    "nom": "IFS CAEN HOTELLERIE",
+    "adresse": "28 RUE DU COULINEC 29100 DOUARNENEZ",
+    "activite": "55.10Z",
+    "position": [
+     48.1005045722792,
+     -4.34908562043373
+    ],
+    "ferme_le": "2024-08-19"
+   },
+   {
+    "nom": "LA TRINQUETTE",
+    "adresse": "29 QUAI DU GRAND PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0955682829585,
+     -4.32471277889366
+    ],
+    "ferme_le": "2024-11-05"
+   },
+   {
+    "nom": "AR BARADOZ",
+    "adresse": "11 QUAI DU PETIT PORT 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.0938943272,
+     -4.3243582365706
+    ],
+    "ferme_le": "2025-09-23"
+   },
+   {
+    "nom": "TREIZOUR RESTAURATION",
+    "adresse": "44 ROUTE DU RIS 29100 DOUARNENEZ",
+    "activite": "56.21Z",
+    "position": [
+     48.0901705257046,
+     -4.2996714386452
+    ],
+    "ferme_le": "2023-12-31"
+   },
+   {
+    "nom": "LE FLIMIOU",
+    "adresse": "3 BD RICHEPIN 29100 DOUARNENEZ",
+    "activite": "56.30Z",
+    "position": [
+     48.096313736,
+     -4.327914765
+    ],
+    "ferme_le": "2022-04-19"
+   }
+  ],
+  "radies": [
+   {
+    "nom": "RESTAURANT L'ETAGE",
+    "adresse": "15 B RUE DES PROFESSEURS CURIE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.1012535741806,
+     -4.35079318166266
+    ],
+    "radie_le": "2015-10-21"
+   },
+   {
+    "nom": "RESTAURANT L'ETAGE",
+    "adresse": "1 RUE DES PEUPLIERS 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.101096505,
+     -4.350881253
+    ],
+    "radie_le": "2015-10-21"
+   },
+   {
+    "nom": null,
+    "adresse": "49 RUE ANATOLE FRANCE 29100 DOUARNENEZ",
+    "activite": "56.10A",
+    "position": [
+     48.093685875,
+     -4.324396742
+    ],
+    "radie_le": "2019-07-16"
+   },
+   {
+    "nom": "LA RIA",
+    "adresse": "15 B QUAI DU PORT RHU 29100 DOUARNENEZ",
+    "activite": "56.10C",
+    "position": [
+     48.091439475,
+     -4.332649988
+    ],
+    "radie_le": "2018-09-28"
+   }
+  ]
+ },
+ "zones": [
+  {
+   "zone": {
+    "latitude": 48.1058,
+    "longitude": -4.373,
+    "repere": "Chemin des Roches Blanches, 29100 Douarnenez"
+   },
+   "preuves": [
+    {
+     "nom": "Le Mercure",
+     "numero": 1,
+     "preuve_url": null,
+     "type_preuve": null,
+     "preuve_citation": null,
+     "preuve_date": null,
+     "lien": null,
+     "type_lien": null,
+     "adresse": "15 bis rue des Professeurs Curie, 29100 Douarnenez"
+    },
+    {
+     "nom": "L'Alplage Bar Terrasse",
+     "numero": 2,
+     "preuve_url": null,
+     "type_preuve": null,
+     "preuve_citation": null,
+     "preuve_date": null,
+     "lien": null,
+     "type_lien": null,
+     "adresse": "5 route des Roches Blanches, 29100 Douarnenez"
+    },
+    {
+     "nom": "Bar-restaurant du camping de Trézulien",
+     "numero": 3,
+     "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/camping-de-trezulien-douarnenez-fr-1961640/",
+     "type_preuve": "office_tourisme",
+     "preuve_citation": "d’un bar et d’un dépôt de pain",
+     "preuve_date": null,
+     "lien": "https://www.camping-trezulien.com",
+     "type_lien": "site",
+     "adresse": "14 route de Trézulien, 29100 Douarnenez"
+    }
+   ]
+  },
+  {
+   "zone": {
+    "latitude": 48.0927,
+    "longitude": -4.3522,
+    "repere": "Impasse du Golvez, 29100 Douarnenez"
+   },
+   "preuves": [
+    {
+     "nom": "Café de la Pointe",
+     "numero": 1,
+     "preuve_url": "https://douarnenez-tourisme.co.uk/touristic_sheet/cafe-de-la-pointe-douarnenez-en-3484232/",
+     "type_preuve": "office_tourisme",
+     "preuve_citation": "Located on the Marina in Tréboul, our restaurant offers a traditional cuisine",
+     "preuve_date": null,
+     "lien": "https://douarnenez-tourisme.co.uk/touristic_sheet/cafe-de-la-pointe-douarnenez-en-3484232/",
+     "type_lien": "office_tourisme",
+     "adresse": "55 Quai de l'Yser, 29100 Douarnenez"
+    },
+    {
+     "nom": "Le Bris Glace",
+     "numero": 2,
+     "preuve_url": null,
+     "type_preuve": null,
+     "preuve_citation": null,
+     "preuve_date": null,
+     "lien": null,
+     "type_lien": null,
+     "adresse": "45 boulevard Camille Réaud, 29100 Douarnenez"
+    },
+    {
+     "nom": "Café Mercure",
+     "numero": 3,
+     "preuve_url": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-mercure-douarnenez-en-6353320/",
+     "type_preuve": "office_tourisme",
+     "preuve_citation": "15 Bis rue des Professeurs Curie, 29100 Douarnenez",
+     "preuve_date": null,
+     "lien": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-mercure-douarnenez-en-6353320/",
+     "type_lien": "office_tourisme",
+     "adresse": "15 bis rue des Professeurs Curie, 29100 Douarnenez"
+    },
+    {
+     "nom": "An Ifern",
+     "numero": 4,
+     "preuve_url": "https://douarnenez-tourisme.co.uk/touristic_sheet/an-ifern-douarnenez-en-4868222/",
+     "type_preuve": "office_tourisme",
+     "preuve_citation": "51 Boulevard Camille Réaud, 29100 Douarnenez",
+     "preuve_date": null,
+     "lien": "https://douarnenez-tourisme.co.uk/touristic_sheet/an-ifern-douarnenez-en-4868222/",
+     "type_lien": "office_tourisme",
+     "adresse": "51 Boulevard Camille Réaud, 29100 Douarnenez"
+    },
+    {
+     "nom": "L'Alplage",
+     "numero": 5,
+     "preuve_url": null,
+     "type_preuve": null,
+     "preuve_citation": null,
+     "preuve_date": null,
+     "lien": null,
+     "type_lien": null,
+     "adresse": "5 route des Roches Blanches, 29100 Douarnenez"
+    }
+   ]
+  },
+  {
+   "zone": {
+    "latitude": 48.0872,
+    "longitude": -4.3315,
+    "repere": "Boulevard du Général de Gaulle, 29100 Douarnenez"
+   },
+   "preuves": [
+    {
+     "nom": "Le Brise Glace",
+     "numero": 1,
+     "preuve_url": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-brise-glace-douarnenez-en-2685517/",
+     "type_preuve": "office_tourisme",
+     "preuve_citation": "Overlooking the boats of the Port-Musée, a sunny terrace and cosy room .",
+     "preuve_date": "2026-04",
+     "lien": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-brise-glace-douarnenez-en-2685517/",
+     "type_lien": "office_tourisme",
+     "adresse": "45 Boulevard Camille Réaud, 29100 Douarnenez"
+    },
+    {
+     "nom": "Le Clos de Vallombreuse",
+     "numero": 2,
+     "preuve_url": "https://www.closvallombreuse.com/",
+     "type_preuve": "site",
+     "preuve_citation": "Arriver au Clos de Vallombreuse, et déjà le régal !",
+     "preuve_date": null,
+     "lien": "https://www.closvallombreuse.com/",
+     "type_lien": "site",
+     "adresse": "7 Rue d'Estienne d'Orves, 29100 Douarnenez"
+    }
+   ]
+  },
+  {
+   "zone": {
+    "latitude": 48.0886,
+    "longitude": -4.3086,
+    "repere": "59 Route du Ris, 29100 Douarnenez"
+   },
+   "preuves": [
+    {
+     "nom": "Crêperie du Sallé",
+     "numero": 1,
+     "preuve_url": "https://douarnenez-tourisme.co.uk/touristic_sheet/creperie-du-salle-douarnenez-en-2685537/",
+     "type_preuve": "office_tourisme",
+     "preuve_citation": "On Rosmeur Port with a seaview terrace and Breton décor, discover our crêpes made from fresh ingredients.",
+     "preuve_date": "2026-02",
+     "lien": "https://douarnenez-tourisme.co.uk/touristic_sheet/creperie-du-salle-douarnenez-en-2685537/",
+     "type_lien": "office_tourisme",
+     "adresse": "7 quai du Petit Port, 29100 Douarnenez"
+    },
+    {
+     "nom": "La Moussette",
+     "numero": 2,
+     "preuve_url": null,
+     "type_preuve": null,
+     "preuve_citation": null,
+     "preuve_date": null,
+     "lien": null,
+     "type_lien": null,
+     "adresse": "23 Quai du Grand Port, 29100 Douarnenez"
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "nom": "Café-comptoir du camping Huttopia Douarnenez",
+   "genre": "café-bar et pizzas de camping",
+   "categorie": "bistrot",
+   "adresse": "69 avenue du Bois d'Isis, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Café-bar avec terrasse en bois dans le camping du Bois d'Isis à Tréboul : boissons, glaces, planches à partager et pizzas maison au Food Corner, pendant la saison du camping.",
+   "lien": "https://europe.huttopia.com/en/site/douarnenez/",
+   "type_lien": "site",
+   "preuve_url": "https://europe.huttopia.com/en/site/douarnenez/",
+   "type_preuve": "site",
+   "preuve_citation": "Enjoy a drink, savour an ice cream or share a platter on the campsite's wooden terrace.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://europe.huttopia.com/en/site/douarnenez/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://europe.huttopia.com/en/site/douarnenez/",
+     "type_page": "site",
+     "citation": "Enjoy a drink, savour an ice cream or share a platter on the campsite's wooden terrace.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://europe.huttopia.com/en/site/douarnenez/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://europe.huttopia.com/en/site/douarnenez/",
+     "verdict": "ok",
+     "citation": "Enjoy a drink, savour an ice cream or share a platter on the campsite's wooden terrace.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [
+    {
+     "champ": "saison",
+     "valeur": "avril à septembre",
+     "citation": "Ouverture 30/04/2027 > 26/09/2027",
+     "page": "https://europe.huttopia.com/site/douarnenez/",
+     "type_page": "site"
+    }
+   ],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Table de Ty Mad",
+   "genre": "restaurant d'hôtel, cuisine bio de saison",
+   "categorie": "gastronomique",
+   "adresse": "3 rue Saint-Jean, Tréboul, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant panoramique de l'hôtel Ty Mad, entre deux plages au-dessus de Saint-Jean, qui sert une cuisine fraîche et légère faite surtout de produits bio, avec une carte de vins bio.",
+   "lien": "https://douarnenez-tourisme.com/offres/hotel-restaurant-ty-mad-douarnenez-fr-2675630/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://douarnenez-tourisme.com/offres/hotel-restaurant-ty-mad-douarnenez-fr-2675630/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Cuisine à partir de produits majoritairement bio.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://douarnenez-tourisme.com/offres/hotel-restaurant-ty-mad-douarnenez-fr-2675630/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://douarnenez-tourisme.com/offres/hotel-restaurant-ty-mad-douarnenez-fr-2675630/",
+     "type_page": "office_tourisme",
+     "citation": "Cuisine à partir de produits majoritairement bio.",
+     "date_page": null
+    },
+    {
+     "url": "https://spinach.guide/venues/la-table-de-ty-mad-43372/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://spinach.guide/venues/la-table-de-ty-mad-43372/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://douarnenez-tourisme.com/offres/hotel-restaurant-ty-mad-douarnenez-fr-2675630/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.com/offres/hotel-restaurant-ty-mad-douarnenez-fr-2675630/",
+     "verdict": "ok",
+     "citation": "Cuisine à partir de produits majoritairement bio.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://spinach.guide/venues/la-table-de-ty-mad-43372/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://spinach.guide/venues/la-table-de-ty-mad-43372/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "L'Aromatik",
+   "genre": "restaurant de la thalasso, cuisine créative",
+   "categorie": "traditionnel",
+   "adresse": "Rue des Professeurs Curie, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de la thalasso Valdys face à la baie, avec une terrasse panoramique et des menus créatifs aux accents bretons (algues, légumes du marché), ouvert tous les jours.",
+   "lien": "https://www.locronan-tourisme.bzh/en/?p=898767",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.locronan-tourisme.bzh/en/?p=898767",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.locronan-tourisme.bzh/en/?p=898767",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.locronan-tourisme.bzh/en/?p=898767",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.destination-paysbigouden.com/en/offers/laromatik-douarnenez-en-5772862",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.destination-paysbigouden.com/en/offers/laromatik-douarnenez-en-5772862",
+     "type_page": "office_tourisme",
+     "citation": "A refined, creative menu, featuring Brittany with an international flavour.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.locronan-tourisme.bzh/en/?p=898767",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.locronan-tourisme.bzh/en/restaurants/restaurant-laromatik/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.destination-paysbigouden.com/en/offers/laromatik-douarnenez-en-5772862",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.destination-paysbigouden.com/en/stay/where-to-eat-and-drink/restaurants/laromatik-douarnenez-en-5772862/",
+     "verdict": "page_de_liste",
+     "citation": "A refined, creative menu, featuring Brittany with an international flavour.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le DZ",
+   "genre": "restaurant-brasserie d'hôtel, fruits de mer",
+   "categorie": "poisson",
+   "adresse": "39 rue des Sables Blancs, 29100 Douarnenez",
+   "ancien_nom": "La Régate",
+   "pourquoi": "Restaurant-brasserie de l'Hôtel des Sables Blancs, près de la plage, qui sert une cuisine traditionnelle faite maison et des plateaux de fruits de mer sur réservation.",
+   "lien": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Produits frais et faits maison.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur",
+     "citation": "Produits frais et faits maison.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8831803/restaurant-le-dz",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8831803/restaurant-le-dz",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2025-06-05"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "verdict": "ok",
+     "citation": "Produits frais et faits maison.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8831803/restaurant-le-dz",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025-06-05"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2023-03-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Crêperie Au Régal",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "25 rue des Professeurs Curie, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie face à la plage des Sables Blancs, tenue par Gwen et Olivier, qui sert des crêpes traditionnelles préparées avec des produits frais et locaux.",
+   "lien": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/r/creperie-au-regal_271928/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-au-regal_271928/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-au-regal_271928/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-au-regal_271928/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2026-09-11"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-au-regal_271928/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/creperie-au-regal_271928/",
+     "verdict": "ok",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-09-11"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "L'Effet Bœuf",
+   "genre": "restaurant de viande, bœuf maturé",
+   "categorie": "traditionnel",
+   "adresse": "1 rue des Peupliers, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant consacré au bœuf maturé, à environ 50 m de la plage des Sables Blancs, avec des frites maison, un plat végétarien et un menu du midi en semaine.",
+   "lien": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/l-effet-boeuf-10238179",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/l-effet-boeuf-10238179",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/restaurant-francais-24/l-effet-boeuf-196201",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/restaurant-francais-24/l-effet-boeuf-196201",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://arpavilhon.com/bonnes-adresses-douarnenez/",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/l-effet-boeuf-10238179",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/l-effet-boeuf-10238179",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/restaurant-francais-24/l-effet-boeuf-196201",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "La Griella",
+   "genre": "pizzeria",
+   "categorie": "pizzeria",
+   "adresse": "1 rue Saint-Guénolé, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Pizzeria de Tréboul, à deux pas de la plage des Sables Blancs, qui sert des pizzas généreuses.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/2052837/la-griella",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.au-magasin.fr/29100-douarnenez/pizzeria-la-griella-309949.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2052837/la-griella",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/pizzeria-la-griella-309949.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2052837/la-griella",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/pizzeria-la-griella-309949.html",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2012-03-02",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Char'Lo Bistrot",
+   "genre": "bistrot de cuisine du marché",
+   "categorie": "bistrot",
+   "adresse": "42 rue des Sables Blancs, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Un bistrot face à la plage des Sables Blancs, qui sert des plats de tradition française revisités. La carte change avec le marché et met en avant des légumes de saison locaux.",
+   "lien": "https://www.tourismebretagne.com/selon-mes-envies/gastronomie/balades-gourmandes/classiques-bretons-et-saveurs-modernes-en-cornouaille/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/selon-mes-envies/gastronomie/balades-gourmandes/classiques-bretons-et-saveurs-modernes-en-cornouaille/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Face à la plage des Sables Blancs, à Douarnenez, appréciez un plat de tradition française, version moderne, au Char’Lo Bistrot.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/gastronomie/balades-gourmandes/classiques-bretons-et-saveurs-modernes-en-cornouaille/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/gastronomie/balades-gourmandes/classiques-bretons-et-saveurs-modernes-en-cornouaille/",
+     "type_page": "office_tourisme",
+     "citation": "Face à la plage des Sables Blancs, à Douarnenez, appréciez un plat de tradition française, version moderne, au Char’Lo Bistrot.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.tourismebretagne.com/selon-mes-envies/gastronomie/balades-gourmandes/classiques-bretons-et-saveurs-modernes-en-cornouaille/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/selon-mes-envies/gastronomie/balades-gourmandes/classiques-bretons-et-saveurs-modernes-en-cornouaille/",
+     "verdict": "page_de_liste",
+     "citation": "Face à la plage des Sables Blancs, à Douarnenez, appréciez un plat de tradition française, version moderne, au Char’Lo Bistrot.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Le Mercure",
+   "genre": "bar avec planches et petite restauration",
+   "categorie": "bistrot",
+   "adresse": "15 bis rue des Professeurs Curie, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Un bar près de la plage des Sables Blancs à Tréboul, avec terrasse, bière pression, planches de fromages et de charcuterie, et un coin billard et fléchettes.",
+   "lien": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/le-mercure-9825867",
+   "type_lien": "agregateur",
+   "preuve_url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/le-mercure-9825867",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/le-mercure-9825867",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/le-mercure-9825867",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/le-mercure-9825867",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/le-mercure-9825867",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "L'Alplage Bar Terrasse",
+   "genre": "bar terrasse éphémère avec planches",
+   "categorie": "bistrot",
+   "adresse": "5 route des Roches Blanches, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bar éphémère ouvert en saison les jours de beau temps, avec cocktails et planches de charcuteries et fromages de montagne face à la baie de Douarnenez.",
+   "lien": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "type_page": "agregateur",
+     "statut": null,
+     "final": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "verdict": "page_illisible",
+     "erreur": "ConnectionError"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Bar-restaurant du camping de Trézulien",
+   "genre": "bar et snack de camping",
+   "categorie": "bistrot",
+   "adresse": "14 route de Trézulien, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Camping de Tréboul ouvert d'avril à septembre, avec restaurant et bar au bord de la piscine.",
+   "lien": "https://www.campercontact.com/en/md/58213",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.campercontact.com/en/md/58213",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.campercontact.com/en/md/58213",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.campercontact.com/en/md/58213",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.campercontact.com/en/md/58213",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.campercontact.com/en/md/58213",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.camping-trezulien.com",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.camping-trezulien.com/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/camping-de-trezulien-douarnenez-fr-1961640/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/camping-de-trezulien-douarnenez-fr-1961640/",
+     "verdict": "ok",
+     "citation": "d’un bar et d’un dépôt de pain",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "La Conserverie.dz",
+   "genre": "restaurant",
+   "categorie": "traditionnel",
+   "adresse": "7 place de l'Enfer, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de la place de l'Enfer, près du Port-musée.",
+   "lien": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-05-19",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Optimist'e",
+   "genre": "bar à tapas, poisson fumé",
+   "categorie": "bistrot",
+   "adresse": "24 quai du Port Rhu, 29100 Douarnenez",
+   "ancien_nom": "Le Fumoir de l'Enfer",
+   "pourquoi": "Adresse au cadre vintage face au Port-Rhu, avec une carte tournée vers les tapas et une partie de poissons fumés.",
+   "lien": "https://mapstr.com/place/TLpZ87QQuf",
+   "type_lien": "agregateur",
+   "preuve_url": "https://mapstr.com/place/TLpZ87QQuf",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur",
+     "citation": "anciennement connu sous le nom de Fumoir de l'Enfer",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://mapstr.com/place/TLpZ87QQuf",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": "anciennement connu sous le nom de Fumoir de l'Enfer",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-11-30",
+   "au_registre": true
+  },
+  {
+   "nom": "Pesket",
+   "genre": "produits de la mer, cuisine rapide",
+   "categorie": "poisson",
+   "adresse": "28 quai du Port Rhu, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Produits de la mer sur le quai du Port-Rhu, avec bar, terrasse, vue sur l'eau, menu enfant et vente à emporter.",
+   "lien": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme",
+     "citation": "Opening periods: 4 April 2026 to 31 December 2026",
+     "date_page": "2026"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/pesket-douarnenez-fr-6112717/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/pesket-douarnenez-fr-6112717/",
+     "type_page": "office_tourisme",
+     "citation": "Installé dans une petite cabane en bois, l'équipe de Pesket fait dans la street food version marine.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/pesket-douarnenez-en-6112717/",
+     "verdict": "ok",
+     "citation": "Opening periods: 4 April 2026 to 31 December 2026",
+     "citation_trouvee": false,
+     "date_page": "2026"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/pesket-douarnenez-fr-6112717/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/pesket-douarnenez-fr-6112717/",
+     "verdict": "ok",
+     "citation": "Installé dans une petite cabane en bois, l'équipe de Pesket fait dans la street food version marine.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2021-06-18",
+   "au_registre": true
+  },
+  {
+   "nom": "La Capitainerie",
+   "genre": "poisson et fruits de mer, vue sur le port",
+   "categorie": "poisson",
+   "adresse": "65 quai de l'Yser, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de poisson et de moules sur le port de Tréboul, avec une terrasse abritée face au port.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/restaurant-francais-24/la-capitainerie-189631",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.lacapi.fr/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.lacapi.fr/",
+     "type_page": "site",
+     "citation": "On est ouvert d'avril à fin septembre.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050031/la-capitainerie",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/restaurant-francais-24/la-capitainerie-189631",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.lacapi.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.lacapi.fr/",
+     "verdict": "ok",
+     "citation": "On est ouvert d'avril à fin septembre.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.lacapi.fr/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.lacapi.fr/",
+     "verdict": "ok",
+     "citation": "On est ouvert d'avril à fin septembre.",
+     "citation_trouvee": true,
+     "date_page": null,
+     "porte_sur": "saison"
+    }
+   ],
+   "details": [
+    {
+     "champ": "saison",
+     "valeur": "avril à septembre",
+     "citation": "On est ouvert d'avril à fin septembre.",
+     "page": "https://www.lacapi.fr/",
+     "type_page": "site"
+    }
+   ],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": true,
+   "mois_ouverture": "avril à septembre",
+   "distinction": null,
+   "registre_depuis": "2021-02-09",
+   "au_registre": true
+  },
+  {
+   "nom": "Ty Hiro",
+   "genre": "cuisine japonaise",
+   "categorie": "traditionnel",
+   "adresse": "27 bis quai de l'Yser, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Petit restaurant japonais du port de Tréboul, avec une carte qui change souvent.",
+   "lien": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+   "type_lien": "agregateur",
+   "preuve_url": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://wanderlog.com/place/details/7818949/restaurant-ty-hiro",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-11-08",
+   "au_registre": true
+  },
+  {
+   "nom": "Café de la Pointe",
+   "genre": "café-restaurant de port",
+   "categorie": "bistrot",
+   "adresse": "55 quai de l'Yser, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Café-restaurant sur le port de Tréboul, avec poisson du jour, moules, viandes, desserts maison et terrasse.",
+   "lien": "https://lacarte.menu/restaurants/douarnenez/cafe-pointe",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/r/cafe-pointe_158948",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/cafe-pointe",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/cafe-pointe_158948",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/cafe-pointe_158948",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/cafe-pointe",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://lacarte.menu/restaurants/douarnenez/cafe-pointe",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://restoranking.fr/r/cafe-pointe_158948",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/cafe-pointe_158948/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://douarnenez-tourisme.co.uk/touristic_sheet/cafe-de-la-pointe-douarnenez-en-3484232/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.co.uk/touristic_sheet/cafe-de-la-pointe-douarnenez-en-3484232/",
+     "verdict": "ok",
+     "citation": "Located on the Marina in Tréboul, our restaurant offers a traditional cuisine",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2023-12-16",
+   "au_registre": false
+  },
+  {
+   "nom": "Crêperie du Quai",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "27 quai de l'Yser, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie à petits prix au bord du port de plaisance de Tréboul.",
+   "lien": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+   "type_lien": "agregateur",
+   "preuve_url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-quai-3735274",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Ty Mad",
+   "genre": "restaurant d'hôtel, cuisine bio et locale",
+   "categorie": "traditionnel",
+   "adresse": "3 rue Saint-Jean, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant d'hôtel installé dans un ancien presbytère de Tréboul, avec une vue panoramique et une cuisine de produits frais, locaux et bio.",
+   "lien": "https://www.brittanytourism.com/offers/hotel-restaurant-ty-mad-douarnenez-en-1984245",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.brittanytourism.com/offers/hotel-restaurant-ty-mad-douarnenez-en-1984245",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "type_page": "office_tourisme",
+     "citation": "Du 1er janvier au 11 novembre 2026",
+     "date_page": "2026"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.brittanytourism.com/offers/hotel-restaurant-ty-mad-douarnenez-en-1984245",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.brittanytourism.com/plan-my-holiday/where-to-stay/all-accommodation/hotel-restaurant-ty-mad-douarnenez-en-1984245/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-dormir/tous-les-hebergements/hotel-restaurant-ty-mad-douarnenez-fr-1984245/",
+     "verdict": "ok",
+     "citation": "Du 1er janvier au 11 novembre 2026",
+     "citation_trouvee": false,
+     "date_page": "2026"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2001-08-10",
+   "au_registre": false
+  },
+  {
+   "nom": "Fromentine et Sarrasin",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "2 avenue de la Gare, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie de l'avenue de la Gare, près du port de Tréboul, ouverte le midi et le soir.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/7981407/fromentine-et-sarrasin",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.au-magasin.fr/29100-douarnenez/creperie-fromentine-et-sarrasin-douarnenez-309990.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/7981407/fromentine-et-sarrasin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/creperie-fromentine-et-sarrasin-douarnenez-309990.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/creperie-fromentine-et-sarrasin-douarnenez-309990.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/creperie-fromentine-et-sarrasin-douarnenez-309990.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/7981407/fromentine-et-sarrasin",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/creperie-fromentine-et-sarrasin-douarnenez-309990.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/7981407/fromentine-et-sarrasin",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/creperie-fromentine-et-sarrasin-douarnenez-309990.html",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "El Pueblo del Papito",
+   "genre": "restaurant",
+   "categorie": "traditionnel",
+   "adresse": "58 rue Pierre Brossolette, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de la rue Pierre Brossolette, à quelques minutes à pied des quais.",
+   "lien": "https://www.france-voyage.com/restaurants-guide/restaurant-douarnenez-232981.htm",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.france-voyage.com/restaurants-guide/restaurant-douarnenez-232981.htm",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.france-voyage.com/restaurants-guide/restaurant-douarnenez-232981.htm",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.france-voyage.com/restaurants-guide/restaurant-douarnenez-232981.htm",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.france-voyage.com/restaurants-guide/restaurant-douarnenez-232981.htm",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2014-07-01",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Amuse-Louche",
+   "genre": "cuisine bretonne maison",
+   "categorie": "traditionnel",
+   "adresse": "49 boulevard Camille Réaud, 29100 Douarnenez",
+   "ancien_nom": "Les Embruns",
+   "pourquoi": "Cuisine bretonne faite maison avec des produits de la région, servie dans l'une des plus vieilles maisons de la ville, près du Port-Rhu, avec une carte écrite à la main, des cocktails et une terrasse.",
+   "lien": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_lien": "guide",
+   "preuve_url": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/bistro-bar-16/l-amuse-louche-244923",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/bistro-bar-16/l-amuse-louche-244923",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "verdict": "page_de_liste"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/bistro-bar-16/l-amuse-louche-244923",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-03-21",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Bris Glace",
+   "genre": "crêperie, glacier",
+   "categorie": "creperie",
+   "adresse": "45 boulevard Camille Réaud, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie près du Port-Rhu qui sert des crêpes et galettes, des omelettes, des paninis, des glaces et des pâtisseries maison, avec une terrasse au soleil.",
+   "lien": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_lien": "guide",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/2052534/le-bris-glace",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2052534/le-bris-glace",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2052534/le-bris-glace",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Café Mercure",
+   "genre": "bar-rhumerie-brasserie",
+   "categorie": "bistrot",
+   "adresse": "15 bis rue des Professeurs Curie, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bar lounge et brasserie avec une carte de rhums, près de la plage de Tréboul.",
+   "lien": "https://www.au-magasin.fr/29100-douarnenez/cafe-mercure-bar-rhumerie-brasserie-309987.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/poi/56f720849191b05f683f4bd9",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/cafe-mercure-bar-rhumerie-brasserie-309987.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/56f720849191b05f683f4bd9",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.au-magasin.fr/29100-douarnenez/cafe-mercure-bar-rhumerie-brasserie-309987.html",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/56f720849191b05f683f4bd9",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-mercure-douarnenez-en-6353320/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-mercure-douarnenez-en-6353320/",
+     "verdict": "ok",
+     "citation": "15 Bis rue des Professeurs Curie, 29100 Douarnenez",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Vintage",
+   "genre": "café-pizzeria",
+   "categorie": "bistrot",
+   "adresse": "2 rue du Guet, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Café au décor vintage qui sert des pizzas, avec vue sur le port de plaisance de Tréboul.",
+   "lien": "https://wanderlog.com/list/geoCategory/313262/lunch",
+   "type_lien": "agregateur",
+   "preuve_url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-06-20",
+   "au_registre": true
+  },
+  {
+   "nom": "An Ifern",
+   "genre": "bar-tabac-restaurant",
+   "categorie": "bistrot",
+   "adresse": "51 boulevard Camille Réaud, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bar-tabac qui fait aussi restaurant, près du Port-Rhu.",
+   "lien": "https://wanderlog.com/list/geoCategory/313262/lunch",
+   "type_lien": "agregateur",
+   "preuve_url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://wanderlog.com/list/geoCategory/313262/lunch",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://douarnenez-tourisme.co.uk/touristic_sheet/an-ifern-douarnenez-en-4868222/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.co.uk/touristic_sheet/an-ifern-douarnenez-en-4868222/",
+     "verdict": "ok",
+     "citation": "51 Boulevard Camille Réaud, 29100 Douarnenez",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2021-01-04",
+   "au_registre": false
+  },
+  {
+   "nom": "L'Abri du Pont",
+   "genre": "petite restauration du midi",
+   "categorie": "bistrot",
+   "adresse": "34 quai du Port Rhu, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Petite adresse du midi sur le quai du Port-Rhu, face aux bateaux : sardines grillées, moules-frites, burgers et salades.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/2051089/l-abri-du-pont",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/2051089/l-abri-du-pont",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051089/l-abri-du-pont",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051089/l-abri-du-pont",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051089/l-abri-du-pont",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-03-05",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Alplage",
+   "genre": "bar éphémère en terrasse, planches apéritives",
+   "categorie": "plage",
+   "adresse": "5 route des Roches Blanches, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bar éphémère de Tréboul, ouvert en saison les jours de beau temps, avec une terrasse qui donne sur la baie. On y boit des cocktails et l'on y mange des planches de charcuterie et de fromages.",
+   "lien": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+   "type_lien": "site",
+   "preuve_url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+   "type_preuve": "site",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "type_page": "site",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "type_page": "site",
+     "statut": null,
+     "final": "https://douarnenezenvie.bzh/commerce/lalplage-bar-terrasse-treboul/",
+     "verdict": "page_illisible",
+     "erreur": "ConnectionError"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "L'Insolite",
+   "genre": "cuisine moderne de la mer, restaurant de l'Hôtel de France",
+   "categorie": "gastronomique",
+   "adresse": "4 rue Jean-Jaurès, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de l'Hôtel de France, au centre-ville, qui sert une cuisine actuelle tournée vers les produits de la mer.",
+   "lien": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+   "type_lien": "site",
+   "preuve_url": "https://www.enprimeurclub.com/restaurants/linsolite-douarnenez-restaurant",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.enprimeurclub.com/restaurants/linsolite-douarnenez-restaurant",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "type_page": "site"
+    },
+    {
+     "url": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "type_page": "site",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "type_page": "site"
+    },
+    {
+     "url": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "type_page": "site",
+     "citation": "Gourmet restaurant in a beautiful late-19th-century building",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.logishotels.com/en/restaurant/logis-hotel-de-france-rest-linsolite-744",
+     "verdict": "ok",
+     "citation": "Gourmet restaurant in a beautiful late-19th-century building",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.enprimeurclub.com/restaurants/linsolite-douarnenez-restaurant",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.enprimeurclub.com/restaurants/linsolite-douarnenez-restaurant",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Les Filets Bleus",
+   "genre": "bistrot et bar à vins sur le port",
+   "categorie": "bistrot",
+   "adresse": "17 quai du Petit Port, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bistrot du port du Rosmeur avec vue sur la mer. Cuisine maison sans viande, végétarienne ou de la mer, aux touches asiatiques : plat du jour le midi, assiettes à partager le soir.",
+   "lien": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Une très belle cuisine locavore et inventive à savourer en admirant la vue !",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+     "type_page": "office_tourisme",
+     "citation": "Une très belle cuisine locavore et inventive à savourer en admirant la vue !",
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+     "type_page": "office_tourisme",
+     "citation": "cuisine 100% fait-maison avec un twist asiatique",
+     "date_page": null
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/les-filets-bleus-douarnenez-en-5381380",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/les-filets-bleus-douarnenez-en-5381380",
+     "type_page": "office_tourisme",
+     "citation": "The Douarnen institution has found its successor!",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/les-filets-bleus-douarnenez-fr-5381380/",
+     "verdict": "ok",
+     "citation": "Une très belle cuisine locavore et inventive à savourer en admirant la vue !",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/les-filets-bleus-douarnenez-en-5381380",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.brittanytourism.com/plan-my-holiday/where-to-eat/restaurants/les-filets-bleus-douarnenez-en-5381380/",
+     "verdict": "ok",
+     "citation": "The Douarnen institution has found its successor!",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2026-10-01",
+   "au_registre": true
+  },
+  {
+   "nom": "Café Enez",
+   "genre": "café-restaurant",
+   "categorie": "bistrot",
+   "adresse": "5 place des Halles, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Café-restaurant ouvert en continu sur la place des Halles, avec terrasse. Plats du midi à base de produits locaux, pâtisseries l'après-midi et assiettes à partager le soir.",
+   "lien": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Arrêt obligatoire dans ce repaire aussi rassembleur que gourmand",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "type_page": "office_tourisme",
+     "citation": "Arrêt obligatoire dans ce repaire aussi rassembleur que gourmand",
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://lefooding.com/restaurants/cafe-enez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/cafe-enez-douarnenez-fr-5565639/",
+     "verdict": "ok",
+     "citation": "Arrêt obligatoire dans ce repaire aussi rassembleur que gourmand",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://lefooding.com/restaurants/cafe-enez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://lefooding.com/restaurants/cafe-enez",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2024-04-24",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Son des Flacons",
+   "genre": "bistrot, vins naturels",
+   "categorie": "bistrot",
+   "adresse": "29 rue Voltaire, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bistrot coloré près des Halles qui cuisine des produits locaux avec des influences asiatiques, et propose une carte de vins bio et naturels. Terrasse et plats végétariens.",
+   "lien": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "A deux pas des Halles, leur bistrot coloré et convivial ne désemplit guère.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme",
+     "citation": "A deux pas des Halles, leur bistrot coloré et convivial ne désemplit guère.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/ou-manger/restaurants/le-son-des-flacons-douarnenez-fr-6394016/",
+     "verdict": "ok",
+     "citation": "A deux pas des Halles, leur bistrot coloré et convivial ne désemplit guère.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-11-07",
+   "au_registre": true
+  },
+  {
+   "nom": "A Fleur d'Eau",
+   "genre": "restaurant de poisson sur le port",
+   "categorie": "poisson",
+   "adresse": "25 quai du Grand Port, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant du port du Rosmeur avec terrasse chauffée face à la mer. On y sert surtout du poisson, avec des produits locaux.",
+   "lien": "https://www.restaurant-douarnenez.com/",
+   "type_lien": "site",
+   "preuve_url": "https://www.restaurant-douarnenez.com/",
+   "type_preuve": "site",
+   "preuve_citation": "L'objectif est de faire du local",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.restaurant-douarnenez.com/",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.restaurant-douarnenez.com/",
+     "type_page": "site",
+     "citation": "L'objectif est de faire du local",
+     "date_page": null
+    }
+   ],
+   "dit_ferme": {
+    "nom": "A Fleur d'Eau",
+    "adresse": "25 quai du Grand Port, 29100 Douarnenez",
+    "raison": "Le registre indique une fermeture le 2025-07-01, et une page d'annuaire le marque fermé.",
+    "ferme": true,
+    "page": "https://www.bottin.fr/annuaire/restaurant-a-douarnenez-29046.htm"
+   },
+   "pages": [
+    {
+     "url": "https://www.restaurant-douarnenez.com/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.restaurant-douarnenez.com/",
+     "verdict": "ok",
+     "citation": "L'objectif est de faire du local",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": "Le registre indique que l'enseigne A Fleur d'Eau du 25 quai du Grand Port a été fermée le 2025-07-01, sans établissement actif du même nom à cette adresse. Pourtant, le site du restaurant le présente toujours comme ouvert 7 jours sur 7, avec un nouvel exploitant installé depuis mai 2025.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-05-15",
+   "au_registre": true
+  },
+  {
+   "nom": "Chez Jeanine",
+   "genre": "bistrot de port, cuisine maison",
+   "categorie": "bistrot",
+   "adresse": "15 quai du Petit Port, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bistrot du port du Rosmeur avec terrasse sur le quai. Cuisine maison aux influences locales et d'ailleurs, cocktails.",
+   "lien": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_lien": "guide",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/2050900/chez-jeanine",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050900/chez-jeanine",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050900/chez-jeanine",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "verdict": "page_de_liste"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2050900/chez-jeanine",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2016-12-30",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Brise Glace",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "45 boulevard Camille Réaud, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie de Port-Rhu qui sert crêpes sucrées et salées, omelettes, paninis et glaces, avec une terrasse au soleil face au Port-musée.",
+   "lien": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_lien": "guide",
+   "preuve_url": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "verdict": "page_de_liste"
+    },
+    {
+     "url": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-brise-glace-douarnenez-en-2685517/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.co.uk/touristic_sheet/le-brise-glace-douarnenez-en-2685517/",
+     "verdict": "ok",
+     "citation": "Overlooking the boats of the Port-Musée, a sunny terrace and cosy room .",
+     "citation_trouvee": true,
+     "date_page": "2026-04"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2015-04-01",
+   "au_registre": false
+  },
+  {
+   "nom": "Au Goûter Breton",
+   "genre": "crêperie et épicerie",
+   "categorie": "creperie",
+   "adresse": "36 rue Jean Jaurès, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie du centre-ville qui sert galettes de blé noir, crêpes et cidre, avec une carte qui change selon les saisons. Terrasse.",
+   "lien": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "dit_ferme": {
+    "nom": "Crêperie Au Goûter Breton",
+    "adresse": "36 rue Jean Jaurès, 29100 Douarnenez",
+    "raison": "Une page d'annuaire la marque fermée définitivement.",
+    "ferme": true,
+    "page": "https://wanderlog.com/place/details/2733704/crêperie-au-goûter-breton"
+   },
+   "pages": [
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/au-gouter-breton-262513",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2021-05-19",
+   "au_registre": true
+  },
+  {
+   "nom": "L'Athanor",
+   "genre": "cuisine espagnole",
+   "categorie": "traditionnel",
+   "adresse": "1 rue Henri Barbusse, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant espagnol du centre-ville qui sert des spécialités de la mer comme la zarzuela et des grillades de poisson. Paella à emporter.",
+   "lien": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_lien": "guide",
+   "preuve_url": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.locronan-tourisme.bzh/en/?p=539685",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.locronan-tourisme.bzh/en/?p=539685",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "verdict": "page_de_liste"
+    },
+    {
+     "url": "https://www.locronan-tourisme.bzh/en/?p=539685",
+     "type_page": "office_tourisme",
+     "statut": 404,
+     "final": "https://www.locronan-tourisme.bzh/en/?p=539685",
+     "verdict": "lien_mort"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2026-02-13",
+   "au_registre": true
+  },
+  {
+   "nom": "Les Herbes Folles",
+   "genre": "restaurant de cuisine de saison",
+   "categorie": "traditionnel",
+   "adresse": "15 rue Voltaire, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant du centre-ville dont la cuisine suit les saisons, avec une option végétalienne qui change chaque jour.",
+   "lien": "https://spinach.guide/venues/les-herbes-folles-44827/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.happycow.net/europe/france/douarnenez/print",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://spinach.guide/venues/les-herbes-folles-44827/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.happycow.net/europe/france/douarnenez/print",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://spinach.guide/venues/les-herbes-folles-44827/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://spinach.guide/venues/les-herbes-folles-44827/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://spinach.guide/venues/les-herbes-folles-44827/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.happycow.net/europe/france/douarnenez/print",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://spinach.guide/venues/les-herbes-folles-44827/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://spinach.guide/venues/les-herbes-folles-44827/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.happycow.net/europe/france/douarnenez/print",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.happycow.net/europe/france/douarnenez/print",
+     "verdict": "page_illisible",
+     "erreur": "page presque vide"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2023-08-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Cargo",
+   "genre": "pizzeria",
+   "categorie": "pizzeria",
+   "adresse": "18 place Edouard Vaillant, 29100 Douarnenez",
+   "ancien_nom": "Da Franco",
+   "pourquoi": "Pizzeria du centre de Douarnenez, sur la place Edouard Vaillant.",
+   "lien": "https://jetsetterguide.com/cruise-port/douarnenez",
+   "type_lien": "agregateur",
+   "preuve_url": "https://jetsetterguide.com/cruise-port/douarnenez",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://jetsetterguide.com/cruise-port/douarnenez",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://jetsetterguide.com/cruise-port/douarnenez",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://jetsetterguide.com/cruise-port/douarnenez",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://jetsetterguide.com/cruise-port/douarnenez",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2024-11-08",
+   "au_registre": true
+  },
+  {
+   "nom": "Edelya",
+   "genre": "poisson, fruits de mer, plateaux",
+   "categorie": "poisson",
+   "adresse": "62 rue Anatole France, 29100 Douarnenez",
+   "ancien_nom": "Le Bord'eau",
+   "pourquoi": "Restaurant traditionnel au-dessus du port du Rosmeur, avec des plats maison et des plateaux de fruits de mer sur place ou à emporter (sur commande).",
+   "lien": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_lien": "guide",
+   "preuve_url": "https://de.wikivoyage.org/wiki/Douarnenez",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://de.wikivoyage.org/wiki/Douarnenez",
+     "verdict": "page_de_liste"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-04-04",
+   "au_registre": true
+  },
+  {
+   "nom": "Lodinelle",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "55 rue Laënnec, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie de quartier qui sert le midi, sur place ou à emporter, et accueille les enfants.",
+   "lien": "https://www.atly.com/gluten-free/location/Lodinelle-Cr%C3%AAperie-Douarnenez",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/8832552/crêperie-lodinelle",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.atly.com/gluten-free/location/Lodinelle-Cr%C3%AAperie-Douarnenez",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8832552/crêperie-lodinelle",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.atly.com/gluten-free/location/Lodinelle-Cr%C3%AAperie-Douarnenez",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8832552/crêperie-lodinelle",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-11-22",
+   "au_registre": true
+  },
+  {
+   "nom": "La Fabrik à Crêpes",
+   "genre": "crêperie, galettes, glaces",
+   "categorie": "creperie",
+   "adresse": "4 B place Edouard Vaillant, 29100 Douarnenez",
+   "ancien_nom": "Crêperie Roz Avel",
+   "pourquoi": "Crêperie du centre au cadre cosy : galettes de sarrasin, crêpes de froment et coupes glacées.",
+   "lien": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+     "type_page": "agregateur",
+     "citation": "galettes de sarrasin et crêpes de froment",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/la-fabrik-a-crepes-262516",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": "galettes de sarrasin et crêpes de froment",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2021-03-23",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Clos de Vallombreuse",
+   "genre": "restaurant d'hôtel, cuisine bistronomique",
+   "categorie": "gastronomique",
+   "adresse": "7 rue d'Estienne d'Orves, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant d'une maison de maître en centre-ville, avec une cuisine bistronomique faite de produits du Finistère.",
+   "lien": "https://ryo.co/fr/articles/france/douarnenez/visiter-douarnenez-alentours/",
+   "type_lien": "guide",
+   "preuve_url": "https://ryo.co/fr/articles/france/douarnenez/visiter-douarnenez-alentours/",
+   "type_preuve": "guide",
+   "preuve_citation": "l'établissement le plus élégant de la ville",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://ryo.co/fr/articles/france/douarnenez/visiter-douarnenez-alentours/",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://ryo.co/fr/articles/france/douarnenez/visiter-douarnenez-alentours/",
+     "type_page": "guide",
+     "citation": "l'établissement le plus élégant de la ville",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://ryo.co/fr/articles/france/douarnenez/visiter-douarnenez-alentours/",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://ryo.co/fr/articles/france/douarnenez/visiter-douarnenez-alentours/",
+     "verdict": "page_de_liste",
+     "citation": "l'établissement le plus élégant de la ville",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.closvallombreuse.com/",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.closvallombreuse.com/",
+     "verdict": "ok",
+     "citation": "Arriver au Clos de Vallombreuse, et déjà le régal !",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Lannig",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "17 rue Anatole France, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Petite crêperie du centre-ville qui sert galettes et crêpes. La salle est petite.",
+   "lien": "https://lacarte.menu/restaurants/douarnenez/lannig",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.koifaire.com/bretagne/douarnenez-29100/restaurants/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/lannig",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/douarnenez-29100/restaurants/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/lannig",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://lacarte.menu/restaurants/douarnenez/lannig",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/douarnenez-29100/restaurants/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.koifaire.com/bretagne/douarnenez-29100/restaurants/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "La Pidz'",
+   "genre": "pizzeria",
+   "categorie": "pizzeria",
+   "adresse": "5 rue Duguay Trouin, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Petite pizzeria du centre-ville avec une terrasse, qui sert aussi des pizzas à emporter.",
+   "lien": "https://www.koifaire.com/bretagne/la,pidz,-11925.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.koifaire.com/bretagne/la,pidz,-11925.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.koifaire.com/bretagne/la,pidz,-11925.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/la,pidz,-11925.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.koifaire.com/bretagne/la,pidz,-11925.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.koifaire.com/bretagne/la,pidz,-11925.html",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Quai 29",
+   "genre": "poisson et fruits de mer, terrasse sur le port",
+   "categorie": "poisson",
+   "adresse": "11 Quai du Petit Port, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de poisson et fruits de mer avec terrasse face au port du Rosmeur, carte courte et plats à la plancha.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/2051151/quai-29",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/2051151/quai-29",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051151/quai-29",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051151/quai-29",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051151/quai-29",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.cylex-locale.fr/entreprises/quai-29-14792196.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/quai-29",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/quai-29",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/2051151/quai-29",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.cylex-locale.fr/entreprises/quai-29-14792196.html",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://lacarte.menu/restaurants/douarnenez/quai-29",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://lacarte.menu/restaurants/douarnenez/quai-29",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2010-04-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Crêperie du Sallé",
+   "genre": "crêperie, terrasse vue mer",
+   "categorie": "creperie",
+   "adresse": "7 Quai du Petit Port, 29100 Douarnenez",
+   "ancien_nom": "Chez Nadine",
+   "pourquoi": "Crêperie au port du Rosmeur avec terrasse vue mer et décor breton, galettes et crêpes aux produits locaux.",
+   "lien": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-salle-3389279",
+   "type_lien": "agregateur",
+   "preuve_url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-salle-3389279",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-salle-3389279",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-salle-3389279",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-du-salle_127796/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-du-salle_127796/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/creperie-du-salle-262512",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/creperie-du-salle-262512",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-salle-3389279",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/creperie-du-salle-3389279",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://restoranking.fr/r/creperie-du-salle_127796/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/creperie-du-salle_127796/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.eat-list.fr/douarnenez-29100/creperie-19/creperie-du-salle-262512",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://douarnenez-tourisme.co.uk/touristic_sheet/creperie-du-salle-douarnenez-en-2685537/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.co.uk/touristic_sheet/creperie-du-salle-douarnenez-en-2685537/",
+     "verdict": "ok",
+     "citation": "On Rosmeur Port with a seaview terrace and Breton décor, discover our crêpes made from fresh ingredients.",
+     "citation_trouvee": true,
+     "date_page": "2026-02"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Bistrot de la Cale",
+   "genre": "bar-restaurant, ambiance pub",
+   "categorie": "bistrot",
+   "adresse": "17 Rue du Grand Port, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Bar-restaurant près du port à l'ambiance de pub irlandais, avec moules, sardines, poisson et crêpes, et soirées musicales.",
+   "lien": "https://restoranking.fr/r/le-bistrot-de-la-cale_112160",
+   "type_lien": "agregateur",
+   "preuve_url": "https://restoranking.fr/r/le-bistrot-de-la-cale_112160",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Very nice bar, close to the port with a warm welcome",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/r/le-bistrot-de-la-cale_112160",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://restoranking.fr/r/le-bistrot-de-la-cale_112160",
+     "type_page": "agregateur",
+     "citation": "Very nice bar, close to the port with a warm welcome",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/r/le-bistrot-de-la-cale_112160",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/le-bistrot-de-la-cale_112160/",
+     "verdict": "ok",
+     "citation": "Very nice bar, close to the port with a warm welcome",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Bistrot de la Mouette",
+   "genre": "bistrot sur le quai",
+   "categorie": "bistrot",
+   "adresse": "29 Quai du Grand Port, 29100 Douarnenez",
+   "ancien_nom": "La Trinquette",
+   "pourquoi": "Bistrot sur le quai du Grand Port, au port du Rosmeur.",
+   "lien": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+   "type_lien": "agregateur",
+   "preuve_url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://tripaligner.com/countries/france-18/destinations/quimper-12821/places/la-trinquette-1495444",
+     "verdict": "a_valider_nom"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2024-11-05",
+   "au_registre": true
+  },
+  {
+   "nom": "Auberge de Kerveoc'h",
+   "genre": "auberge, cuisine du marché à l'ardoise",
+   "categorie": "traditionnel",
+   "adresse": "42 Route de Kerveoc'h, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Hôtel-restaurant dans une ancienne ferme rénovée près de la baie, cuisine de la mer et des produits régionaux servie à l'ardoise et renouvelée chaque jour.",
+   "lien": "https://auberge-kerveoch.com",
+   "type_lien": "site",
+   "preuve_url": "https://auberge-kerveoch.com",
+   "type_preuve": "site",
+   "preuve_citation": "Nos plats sont servis à l'ardoise.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://auberge-kerveoch.com",
+     "type_page": "site"
+    },
+    {
+     "url": "https://auberge-kerveoch.com",
+     "type_page": "site",
+     "citation": "Nos plats sont servis à l'ardoise.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://auberge-kerveoch.com",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://www.auberge-kerveoch.com/",
+     "verdict": "ok",
+     "citation": "Nos plats sont servis à l'ardoise.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2022-10-24",
+   "au_registre": false
+  },
+  {
+   "nom": "La Moussette",
+   "genre": "bistrot de port, carte courte et inventive",
+   "categorie": "bistrot",
+   "adresse": "23 Quai du Grand Port, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant du quai du Grand Port qui propose une carte courte et changeante de produits frais, avec une terrasse face au port.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/8839210/la-moussette",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/8839210/la-moussette",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2025-06-05",
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8839210/la-moussette",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8839210/la-moussette",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2025-06-05"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/8839210/la-moussette",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025-06-05"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2023-05-09",
+   "au_registre": false
+  },
+  {
+   "nom": "L'Effet Mer",
+   "genre": "viandes grillées au brasero",
+   "categorie": "traditionnel",
+   "adresse": "1 Rue Grivart, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant tourné vers la viande rouge grillée au brasero, servie avec des frites maison, avec terrasse.",
+   "lien": "https://www.sluurpy.fr/douarnenez/restaurant/7977565/l-effet-mer",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.sluurpy.fr/douarnenez/restaurant/7977565/l-effet-mer",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2025-06-05",
+   "pages_vues": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/7977565/l-effet-mer",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/7977565/l-effet-mer",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2025-06-05"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.sluurpy.fr/douarnenez/restaurant/7977565/l-effet-mer",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2025-06-05"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2018-06-15",
+   "au_registre": true
+  },
+  {
+   "nom": "Belle Maria",
+   "genre": "poissons, crustacés et homard grillé",
+   "categorie": "poisson",
+   "adresse": "109 Route du Ris, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant en bord de baie, route du Ris, tourné vers les poissons et coquillages, avec homard grillé au charbon et viviers.",
+   "lien": "https://lefooding.com/restaurants/belle-maria",
+   "type_lien": "guide",
+   "preuve_url": "https://lefooding.com/restaurants/belle-maria",
+   "type_preuve": "guide",
+   "preuve_citation": null,
+   "preuve_date": "2026-09-28",
+   "pages_vues": [
+    {
+     "url": "https://lefooding.com/restaurants/belle-maria",
+     "type_page": "guide"
+    },
+    {
+     "url": "https://lefooding.com/restaurants/belle-maria",
+     "type_page": "guide",
+     "citation": null,
+     "date_page": "2026-09-28"
+    },
+    {
+     "url": "https://douarnenez-tourisme.com/offres/belle-maria-douarnenez-fr-6370706/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://douarnenez-tourisme.com/offres/belle-maria-douarnenez-fr-6370706/",
+     "type_page": "office_tourisme",
+     "citation": "Période d'ouverture : du 18 mai au 31 décembre 2026.",
+     "date_page": "2026"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://lefooding.com/restaurants/belle-maria",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://lefooding.com/restaurants/belle-maria",
+     "verdict": "ok",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-09-28"
+    },
+    {
+     "url": "https://douarnenez-tourisme.com/offres/belle-maria-douarnenez-fr-6370706/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.com/offres/belle-maria-douarnenez-fr-6370706/",
+     "verdict": "ok",
+     "citation": "Période d'ouverture : du 18 mai au 31 décembre 2026.",
+     "citation_trouvee": false,
+     "date_page": "2026"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Crêperie Digor Kalon",
+   "genre": "crêperie en caravane sur la plage",
+   "categorie": "creperie",
+   "adresse": "109 Plage du Ris, 29100 Douarnenez",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie installée dans une caravane sur la plage du Ris d'avril à septembre, qui sert des crêpes sucrées et salées faites maison, surtout avec des produits bio et locaux, à de petites tables en terrasse face à la baie.",
+   "lien": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Ouvert chaque année d'avril à septembre ; du 15 juin au 30 août 2026, fermé le lundi seulement.",
+   "preuve_date": "2026",
+   "pages_vues": [
+    {
+     "url": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "type_page": "office_tourisme",
+     "citation": "Ouvert chaque année d'avril à septembre ; du 15 juin au 30 août 2026, fermé le lundi seulement.",
+     "date_page": "2026"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "verdict": "ok",
+     "citation": "Ouvert chaque année d'avril à septembre ; du 15 juin au 30 août 2026, fermé le lundi seulement.",
+     "citation_trouvee": false,
+     "date_page": "2026"
+    },
+    {
+     "url": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "verdict": "ok",
+     "citation": "installée toute la belle saison à la plage du Ris, face à la baie, les pieds dans l'eau",
+     "citation_trouvee": true,
+     "date_page": "2026",
+     "porte_sur": "saison"
+    }
+   ],
+   "details": [
+    {
+     "champ": "saison",
+     "valeur": null,
+     "citation": "installée toute la belle saison à la plage du Ris, face à la baie, les pieds dans l'eau",
+     "page": "https://douarnenez-tourisme.com/offres/creperie-digor-kalon-douarnenez-fr-5510657/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": true,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null,
+   "au_registre": true
+  }
+ ]
+}

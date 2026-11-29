@@ -1,0 +1,1493 @@
+{
+ "commune": "Ploudalmézeau",
+ "version": 2,
+ "registre": {
+  "actifs": [
+   {
+    "nom": "BOULANGERIE PATISSERIE LES ABERS",
+    "adresse": "28 RUE HENRI PROVOSTIC 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.541280942,
+     -4.659109417
+    ],
+    "actif_depuis": "2014-07-23"
+   },
+   {
+    "nom": "LE PAIN DES ABERS",
+    "adresse": "SECTEUR DE PORTSALL 8 SQUARE DE L'ABERIC 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.555081235,
+     -4.699675511
+    ],
+    "actif_depuis": "2023-06-29"
+   },
+   {
+    "nom": "LE TALARMOR",
+    "adresse": "BAR AL LAN 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.551459467,
+     -4.698607378
+    ],
+    "actif_depuis": "2015-01-01"
+   },
+   {
+    "nom": "PORTSALL BEACH",
+    "adresse": "48 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.55753800721223,
+     -4.702475039518073
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-10-20)",
+    "actif_depuis": "2026-06-25"
+   },
+   {
+    "nom": "BLACKTARK",
+    "adresse": "1 RUE DU VIADUC 29830 PLOUDALMEZEAU",
+    "activite": "47.11C",
+    "position": [
+     48.55126099,
+     -4.698694947
+    ],
+    "derniere_annonce": "Ventes et cessions (2018-05-02)",
+    "actif_depuis": "2023-01-19"
+   },
+   {
+    "nom": "LE NEUF",
+    "adresse": "9 RUE DE BREST 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540711541,
+     -4.658067245
+    ],
+    "actif_depuis": "2022-01-14"
+   },
+   {
+    "nom": "AU BON PANIER BRETON",
+    "adresse": "3 RUE HENRI PROVOSTIC 29830 PLOUDALMEZEAU",
+    "activite": "10.13B",
+    "position": [
+     48.5415930385279,
+     -4.65826431343422
+    ],
+    "actif_depuis": "2007-08-16"
+   },
+   {
+    "nom": null,
+    "adresse": "9 RUE DE BREST 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540711541,
+     -4.658067245
+    ],
+    "actif_depuis": "2002-07-26"
+   },
+   {
+    "nom": "LE KRUKEN",
+    "adresse": "52 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.5577441126042,
+     -4.70303671375629
+    ],
+    "derniere_annonce": "Ventes et cessions (2022-05-02)",
+    "actif_depuis": "2022-02-24"
+   },
+   {
+    "nom": "BOULANGERIE LANSONNEUR",
+    "adresse": "9 RUE HENRI PROVOSTIC 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.541732825,
+     -4.658912532
+    ],
+    "derniere_annonce": "Ventes et cessions (2015-08-23)",
+    "actif_depuis": "2015-07-10"
+   },
+   {
+    "nom": "CHEZ RUFUS",
+    "adresse": "8 RUE MONSEIGNEUR RAOUL 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540966448,
+     -4.660369153
+    ],
+    "derniere_annonce": "Jugement d'ouverture de liquidation judiciaire (2026-03-17)",
+    "actif_depuis": "2023-04-06"
+   },
+   {
+    "nom": "O'DONNEIL IRISH PUB",
+    "adresse": "PORTSALL 32 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.5575257040402,
+     -4.70027786677729
+    ],
+    "derniere_annonce": "Ventes et cessions (2016-09-20)",
+    "actif_depuis": "2016-07-04"
+   },
+   {
+    "nom": "TY-FROMETON",
+    "adresse": "4 RUE AUGUSTE CAROF 29830 PLOUDALMEZEAU",
+    "activite": "47.29Z",
+    "position": [
+     48.5418670182623,
+     -4.65946401206086
+    ],
+    "derniere_annonce": "Ventes et cessions (2026-08-31)",
+    "actif_depuis": "2026-07-03"
+   },
+   {
+    "nom": "PECHERIE PORTSALLAISE",
+    "adresse": "PORTSALL SQUARE DE L'ABERIC 29830 PLOUDALMEZEAU",
+    "activite": "47.23Z",
+    "position": [
+     48.555309454,
+     -4.699917724
+    ],
+    "derniere_annonce": "Ventes et cessions (2009-09-20)",
+    "actif_depuis": "2009-05-14"
+   },
+   {
+    "nom": null,
+    "adresse": "1 RUE DES MURS 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.541262573,
+     -4.656560682
+    ],
+    "actif_depuis": "2005-04-01"
+   },
+   {
+    "nom": "SOCIETE REVEILLE",
+    "adresse": "4 RUE JULES FORTIN 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.5417673008387,
+     -4.65822641861294
+    ],
+    "derniere_annonce": "Ventes et cessions (2024-11-12)",
+    "actif_depuis": "2024-09-25"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "BOULANGERIE PATISSERIE LES ABERS",
+    "adresse": "32 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.5575257040402,
+     -4.70027786677729
+    ],
+    "ferme_le": "2023-06-29"
+   },
+   {
+    "nom": "BLACKTARK",
+    "adresse": "4 B RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "47.11B",
+    "position": [
+     48.5519608811332,
+     -4.69877225101285
+    ],
+    "ferme_le": "2023-01-19"
+   },
+   {
+    "nom": "LE GWITAL",
+    "adresse": "8 RUE MONSEIGNEUR RAOUL 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.540966448,
+     -4.660369153
+    ],
+    "ferme_le": "2023-05-03"
+   },
+   {
+    "nom": "EURL MAGE",
+    "adresse": "4 RUE JULES FORTIN 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.5417673008387,
+     -4.65822641861294
+    ],
+    "ferme_le": "2024-10-24"
+   },
+   {
+    "nom": "PBL",
+    "adresse": "52 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "56.30Z",
+    "position": [
+     48.5577441126042,
+     -4.70303671375629
+    ],
+    "ferme_le": "2022-04-15"
+   },
+   {
+    "nom": "CHARCUTERIE MARREC",
+    "adresse": "13 RUE YVES TALARMAIN 29830 PLOUDALMEZEAU",
+    "activite": "10.13B",
+    "position": [
+     48.540331857,
+     -4.654848793
+    ],
+    "ferme_le": "2022-06-06"
+   },
+   {
+    "nom": "LAIT MOBILE",
+    "adresse": "4 RUE AUGUSTE CAROF 29830 PLOUDALMEZEAU",
+    "activite": "47.29Z",
+    "position": [
+     48.5418670182623,
+     -4.65946401206086
+    ],
+    "ferme_le": "2026-07-16"
+   }
+  ],
+  "radies": [
+   {
+    "nom": null,
+    "adresse": "13 RUE YVES TALARMAIN 29830 PLOUDALMEZEAU",
+    "activite": "10.13B",
+    "position": [
+     48.540331857,
+     -4.654848793
+    ],
+    "radie_le": "2018-12-13"
+   },
+   {
+    "nom": null,
+    "adresse": "PORTSALL 32 RUE DU PORT 29830 PLOUDALMEZEAU",
+    "activite": "10.71C",
+    "position": [
+     48.5575257040402,
+     -4.70027786677729
+    ],
+    "radie_le": "2014-10-29"
+   }
+  ]
+ },
+ "preuves": [
+  {
+   "nom": "Marché de Ploudalmézeau",
+   "numero": 1,
+   "preuve_url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Le vendredi matin jusqu'à 13h toute l'année.",
+   "preuve_date": null,
+   "lien": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+   "type_lien": "office_tourisme",
+   "adresse": "Place du Général de Gaulle, 29830 Ploudalmézeau"
+  },
+  {
+   "nom": "Marché nocturne de Portsall",
+   "numero": 2,
+   "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2026-08",
+   "lien": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+   "type_lien": "office_tourisme",
+   "adresse": "Port de Portsall, Rue du Port, 29830 Ploudalmézeau"
+  },
+  {
+   "nom": "Les Caves Adam",
+   "numero": 3,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Ferme Raguenes",
+   "numero": 4,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Aux Thés d'Arwen",
+   "numero": 5,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Glenn Café",
+   "a_relire": "preuve : l'agent n'a pas répondu à temps"
+  }
+ ],
+ "final": [
+  {
+   "nom": "Marché de Ploudalmézeau",
+   "genre": "marché hebdomadaire",
+   "categorie": "marche",
+   "adresse": "Place du Général de Gaulle, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Marché de plein air du bourg, place du Général de Gaulle.",
+   "lien": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Ce marché a lieu toute l'année le vendredi de 7h à 13h",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "type_page": "agregateur",
+     "citation": "Ce marché a lieu toute l'année le vendredi de 7h à 13h",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "citation": "Le vendredi matin jusqu'à 13h toute l'année.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "type_page": "agregateur",
+     "citation": "Ce marché a lieu toute l'année le vendredi de 7h à 13h",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "verdict": "ok",
+     "citation": "Ce marché a lieu toute l'année le vendredi de 7h à 13h",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "verdict": "page_de_liste",
+     "citation": "Le vendredi matin jusqu'à 13h toute l'année.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "vendredi matin",
+     "citation": "Ce marché a lieu toute l'année le vendredi de 7h à 13h.",
+     "page": "https://www.jours-de-marche.fr/29830-ploudalmezeau/",
+     "type_page": "guide"
+    },
+    {
+     "champ": "jours",
+     "valeur": "vendredi matin",
+     "citation": "Le vendredi matin jusqu'à 13h toute l'année.",
+     "page": "https://www.iroise-bretagne.bzh/sorganiser/plaisirs-gourmands/les-marches/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Marché nocturne de Portsall",
+   "genre": "marché nocturne estival",
+   "categorie": "marche",
+   "adresse": "Rue du Port, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Marché d'été en soirée sur le port de Portsall, qui réunit artisans, producteurs locaux et créateurs.",
+   "lien": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": "2026-08-12",
+   "pages_vues": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": "2026-08-12"
+    },
+    {
+     "url": "https://unidivers.fr/event/marche-nocturne-de-portsall-ploudalmezeau-finistere-2026-08-12/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://unidivers.fr/event/marche-nocturne-de-portsall-ploudalmezeau-finistere-2026-08-12/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2026-08-12"
+    },
+    {
+     "url": "https://unidivers.fr/event/marche-nocturne-de-portsall-ploudalmezeau-finistere-2026-08-12/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387341/",
+     "type_page": "office_tourisme",
+     "citation": "un rendez-vous estival convivial",
+     "date_page": "2026-08-12"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387341/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387341/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/",
+     "verdict": "nom_absent",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-08-12"
+    },
+    {
+     "url": "https://unidivers.fr/event/marche-nocturne-de-portsall-ploudalmezeau-finistere-2026-08-12/",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://unidivers.fr/event/marche-nocturne-de-portsall-ploudalmezeau-finistere-2026-08-12/",
+     "verdict": "lien_mort",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-08-12"
+    },
+    {
+     "url": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387341/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/",
+     "verdict": "nom_absent",
+     "citation": "un rendez-vous estival convivial",
+     "citation_trouvee": false,
+     "date_page": "2026-08-12"
+    }
+   ],
+   "details": [
+    {
+     "champ": "jours",
+     "valeur": "mercredi soir",
+     "citation": "Mercredi 12 août de 17:00 à 22:00",
+     "page": "https://www.tourismebretagne.com/preparer-mon-sejour/agenda/marche-nocturne-de-portsall-ploudalmezeau-fr-6387340/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Boulangerie des Abers",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "28 rue Henri Provostic, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie du bourg, rue Henri Provostic.",
+   "lien": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/panierboulangerie-27442",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/panierboulangerie-27442",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/panierboulangerie-27442",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/panierboulangerie-27442",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/27442",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/27442",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/27442",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.118000.fr/v_ploudalmezeau_29/c_boulangerie-et-patisserie",
+     "type_page": "agregateur",
+     "citation": "Boulangerie des Abers: 28R Rue Henri Provostic, 29830 Ploudalmézeau",
+     "date_page": null
+    }
+   ],
+   "dit_ferme": {
+    "nom": "Boulangerie Pâtisserie Les Abers",
+    "adresse": "32 rue du Port, Portsall, 29830 Ploudalmézeau",
+    "raison": "Établissement fermé en 2023 ; la boulangerie du port est désormais au square de l'Aberic.",
+    "ferme": true,
+    "page": null
+   },
+   "pages": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/panierboulangerie-27442",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/panierboulangerie-27442",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/27442",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabersploudalmezeaupanierboulangerie/bakedgoods/27442",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.118000.fr/v_ploudalmezeau_29/c_boulangerie-et-patisserie",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.118000.fr/v_ploudalmezeau_29/c_boulangerie-et-patisserie",
+     "verdict": "ok",
+     "citation": "Boulangerie des Abers: 28R Rue Henri Provostic, 29830 Ploudalmézeau",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2014-07-23",
+   "au_registre": true
+  },
+  {
+   "nom": "Le Pain des Abers",
+   "genre": "boulangerie",
+   "categorie": "boulangerie",
+   "adresse": "8 square de l'Aberic, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": "Boulangerie des Abers Portsall",
+   "pourquoi": "Boulangerie de Portsall, square de l'Aberic, près du port.",
+   "lien": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabers-portsallpanierboulangerie/bakedgoods/513084",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabers-portsallpanierboulangerie/bakedgoods/513084",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabers-portsallpanierboulangerie/bakedgoods/513084",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabers-portsallpanierboulangerie/bakedgoods/513084",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-des-abers-313149",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-des-abers-313149",
+     "type_page": "agregateur",
+     "citation": "Grâce à une cuisson continue tout au long de la journée garantissant la fraîcheur",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/pain-des-abers-porspoder/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/pain-des-abers-porspoder/",
+     "type_page": "office_tourisme",
+     "citation": "This service is available at our three sites: Porspoder, Portsall and Ploudalmézeau (bourg).",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/pain-des-abers-porspoder/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabers-portsallpanierboulangerie/bakedgoods/513084",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/boulangeriedesabers-portsallpanierboulangerie/bakedgoods/513084",
+     "verdict": "a_valider_nom"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-des-abers-313149",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-des-abers-313149",
+     "verdict": "nom_absent",
+     "citation": "Grâce à une cuisson continue tout au long de la journée garantissant la fraîcheur",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/pain-des-abers-porspoder/",
+     "type_page": "office_tourisme",
+     "statut": 404,
+     "final": "https://www.iroise-bretagne.bzh/en/commerce/pain-des-abers-porspoder/",
+     "verdict": "lien_mort",
+     "citation": "This service is available at our three sites: Porspoder, Portsall and Ploudalmézeau (bourg).",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/getting-organized/gourmet-pleasures/restaurants/",
+     "verdict": "a_valider_nom"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2023-06-29",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LE PAIN DES ABERS (10.71C, depuis 2023-06-29)"
+  },
+  {
+   "nom": "Le Fournil de Ploudal",
+   "genre": "boulangerie",
+   "categorie": "boulangerie",
+   "adresse": "4 rue Jules Fortin, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie du bourg, rue Jules Fortin.",
+   "lien": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/le-fournil-de-ploudal-267187",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/le-fournil-de-ploudal-267187",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/fournildeploudalpaniersurprise15/bakedgoods/78801596024297184",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/le-fournil-de-ploudal-267187",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/ploudalmezeau/le-fournil-de-ploudal-267187",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Boulangerie Lansonneur",
+   "genre": "boulangerie-pâtisserie",
+   "categorie": "boulangerie",
+   "adresse": "9 rue Henri Provostic, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Boulangerie-pâtisserie du bourg, rue Henri Provostic.",
+   "lien": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-lansonneur-267186",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-lansonneur-267186",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/ploudalmezeau",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-lansonneur-267186",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.myboulange.fr/29/ploudalmezeau/boulangerie-patisserie-lansonneur-267186",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2015-07-10",
+   "au_registre": true
+  },
+  {
+   "nom": "Au Bon Panier Breton",
+   "genre": "boucherie-charcuterie",
+   "categorie": "producteur",
+   "adresse": "3 rue Henri Provostic, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Boucherie-charcuterie du bourg, rue Henri Provostic.",
+   "lien": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.justacote.com/porspoder-29840/boucherie-charcuterie/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/porspoder-29840/boucherie-charcuterie/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.justacote.com/porspoder-29840/boucherie-charcuterie/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.justacote.com/porspoder-29840/boucherie-charcuterie/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "verdict": "nom_absent"
+    },
+    {
+     "url": "https://www.justacote.com/porspoder-29840/boucherie-charcuterie/",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2007-08-16",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : AU BON PANIER BRETON (10.13B, depuis 2007-08-16)"
+  },
+  {
+   "nom": "La Pêcherie Portsallaise",
+   "genre": "poissonnerie",
+   "categorie": "producteur",
+   "adresse": "Square de l'Aberic, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Poissonnerie de Portsall travaillant avec les pêcheurs locaux : poisson frais, fruits de mer, fruits et légumes régionaux et épicerie fine.",
+   "lien": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur",
+     "citation": "Cette épicerie spécialisée vous propose un large choix de poissons fraîchement pêchés dans les eaux environnantes.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.koifaire.com/bretagne/pa,cherie,portsallaise-47267.html",
+     "verdict": "ok",
+     "citation": "Cette épicerie spécialisée vous propose un large choix de poissons fraîchement pêchés dans les eaux environnantes.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2009-05-14",
+   "au_registre": true
+  },
+  {
+   "nom": "Carrefour Express Portsall",
+   "genre": "supérette",
+   "categorie": "epicerie",
+   "adresse": "1 rue du Viaduc, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Supérette d'alimentation générale à Portsall.",
+   "lien": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.toogoodtogo.com/fr/find/ploudalmezeau/carrefourexpress-portsallpaniermixte/groceries/32735",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  },
+  {
+   "nom": "Les Caves Adam",
+   "genre": "caviste",
+   "categorie": "epicerie",
+   "adresse": "2 avenue de Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Cave de la maison Adam, négociant en boissons depuis 1936, qui produit aussi la bière Mutine de la Brasserie des Abers.",
+   "lien": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "La gamme Mutine se caractérise par sa méthode de fabrication traditionnelle",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+     "type_page": "office_tourisme",
+     "citation": "La gamme Mutine se caractérise par sa méthode de fabrication traditionnelle",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+     "type_page": "office_tourisme",
+     "citation": "bière de haute fermentation",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/commerce/la-brasserie-des-abers/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/commerce/la-brasserie-des-abers/",
+     "verdict": "nom_absent",
+     "citation": "La gamme Mutine se caractérise par sa méthode de fabrication traditionnelle",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Lait Mobile",
+   "genre": "crèmerie-fromagerie",
+   "categorie": "producteur",
+   "adresse": "4 rue Auguste Carof, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Crèmerie-fromagerie proposant fromages, produits laitiers et épicerie fine.",
+   "lien": "https://www.facebook.com/laitmobile/",
+   "type_lien": "facebook",
+   "preuve_url": "https://bonfromager.fr/29/ploudalmezeau/lait-mobile-607",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Du fromage toute l'année en bord de mer !",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.facebook.com/laitmobile/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://bonfromager.fr/29/ploudalmezeau/lait-mobile-607",
+     "type_page": "agregateur",
+     "citation": "Du fromage toute l'année en bord de mer !",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.facebook.com/laitmobile/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/laitmobile/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    },
+    {
+     "url": "https://bonfromager.fr/29/ploudalmezeau/lait-mobile-607",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://bonfromager.fr/29/ploudalmezeau/lait-mobile-607",
+     "verdict": "lien_mort",
+     "citation": "Du fromage toute l'année en bord de mer !",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": "Enseigne LAIT MOBILE fermée le 2026-07-16 ; autre nom actif à l'adresse : TY-FROMETON (actif depuis 2026-07-03, vente de fonds le 2026-08-31), et aucune page ne montre que le lieu s'appelle toujours Lait Mobile.",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : TY-FROMETON (47.29Z, depuis 2026-07-03)"
+  },
+  {
+   "nom": "Ferme Raguenes",
+   "genre": "ferme laitière, vente directe de viande",
+   "categorie": "producteur",
+   "adresse": "Lestrehone, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Ferme laitière tenue par deux frères, qui vend en direct de la viande de bœuf, de génisse et de veau.",
+   "lien": "https://www.alentoor.fr/ploudalmezeau/alimentation/vente-ferme",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/ploudalmezeau/alimentation/vente-ferme",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation/vente-ferme",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation/vente-ferme",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation/vente-ferme",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/ploudalmezeau/alimentation/vente-ferme",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Aux Thés d'Arwen",
+   "genre": "épicerie spécialisée thés et tisanes",
+   "categorie": "epicerie",
+   "adresse": "3 rue Jules Fortin, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Épicerie spécialisée dans les thés et tisanes, avec du thé en vrac et des produits bretons.",
+   "lien": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Épicerie spécialisée dans le thé et les tisanes.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur",
+     "citation": "Épicerie spécialisée dans le thé et les tisanes.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.alentoor.fr/ploudalmezeau/alimentation",
+     "verdict": "nom_absent",
+     "citation": "Épicerie spécialisée dans le thé et les tisanes.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Neuf",
+   "genre": "bar-tabac-brasserie",
+   "categorie": "cafe",
+   "adresse": "9 rue de Brest, 29830 Ploudalmézeau",
+   "ancien_nom": "Le Triskell",
+   "pourquoi": "Bar-tabac du bourg de Ploudalmézeau, face à la mairie et à la poste.",
+   "lien": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/sorganiser/plaisirs-gourmands/restaurants/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/getting-organized/gourmet-pleasures/restaurants/",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2022-01-14",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LE NEUF (56.30Z, depuis 2022-01-14); sans nom (56.30Z, depuis 2002-07-26)"
+  },
+  {
+   "nom": "Le Kraken",
+   "genre": "bar du port",
+   "categorie": "cafe",
+   "adresse": "52 rue du Port, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": "Les Cols des Mousses",
+   "pourquoi": "Bar sur le port de Portsall, avec une terrasse face à la mer et un choix de bières.",
+   "lien": "https://www.facebook.com/lekrakenportsall/",
+   "type_lien": "facebook",
+   "preuve_url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.facebook.com/lekrakenportsall/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.facebook.com/lekrakenportsall/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/lekrakenportsall/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    },
+    {
+     "url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : LE KRUKEN (56.30Z, depuis 2022-02-24)"
+  },
+  {
+   "nom": "O'Donneil Irish Pub",
+   "genre": "pub irlandais",
+   "categorie": "cafe",
+   "adresse": "32 rue du Port, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Pub irlandais sur le port de Portsall.",
+   "lien": "https://fr.mappy.com/poi/510f1b7884ae421aaa086a9a",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/poi/510f1b7884ae421aaa086a9a",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://fr.mappy.com/poi/510f1b7884ae421aaa086a9a",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/poi/510f1b7884ae421aaa086a9a",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://fr.mappy.com/poi/510f1b7884ae421aaa086a9a",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": "2016-07-04",
+   "au_registre": true,
+   "a_relire": "registre seul : aucune page ne cite ce nom, au registre : O'DONNEIL IRISH PUB (56.30Z, depuis 2016-07-04)"
+  },
+  {
+   "nom": "Glenn Café",
+   "genre": "café-brasserie",
+   "categorie": "cafe",
+   "adresse": "34 rue du Port, Portsall, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Café-brasserie sur le port de Portsall.",
+   "lien": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.eat-list.fr/ploudalmezeau-29830/brasserie-6/glenn-cafe-portsall-182551",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "a_relire": "preuve : l'agent n'a pas répondu à temps",
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": false
+  },
+  {
+   "nom": "Le Galion",
+   "genre": "bar-brasserie",
+   "categorie": "cafe",
+   "adresse": "1 rue des Murs, 29830 Ploudalmézeau",
+   "ancien_nom": null,
+   "pourquoi": "Bar-brasserie du centre de Ploudalmézeau.",
+   "lien": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.koifaire.com/bretagne/le,galion-10339.html",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://fr.mappy.com/activite/cafes-bars/29830-ploudalmezeau",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    }
+   ],
+   "details": [],
+   "pas_un_commerce": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "jours": null,
+   "registre_depuis": null,
+   "au_registre": true
+  }
+ ]
+}

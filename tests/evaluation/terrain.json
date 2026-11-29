@@ -1,0 +1,11 @@
+[
+  {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "Ar Dagenta", "attendu": {"visible": true}, "raison": "Restaurant ouvert, connu sur le terrain."},
+  {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "Les Boucaniers", "attendu": {"visible": true}, "raison": "Restaurant ouvert, connu sur le terrain ; Laer-Mor est son ancien nom."},
+  {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "La Corniche", "attendu": {"visible": true}, "raison": "Le restaurant de l'hôtel Sainte-Barbe : c'est lui qu'on montre."},
+  {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "Sainte-Barbe", "attendu": {"visible": false}, "raison": "L'hôtel, pas un restaurant : sa table est La Corniche."},
+  {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "La Vinotière", "attendu": {"visible": false}, "raison": "Pas un restaurant."},
+  {"categorie": "restaurants", "commune": "Le Conquet", "passage": "Lochrist", "nom": "Café Konk", "attendu": {"visible": true}, "raison": "Le lieu ouvert au 18 rue Saint-Christophe."},
+  {"categorie": "restaurants", "commune": "Plougonvelin", "nom": "Riboul", "attendu": {"visible": true}, "raison": "Restaurant ouvert, connu sur le terrain."},
+  {"categorie": "restaurants", "commune": "Plougonvelin", "nom": "La Balise", "attendu": {"visible": true, "saisonnier": true}, "raison": "Restaurant ouvert à la belle saison seulement."},
+  {"categorie": "commerces", "commune": "Plougonvelin", "nom": "Lagadec, Vins et Boissons", "attendu": {"visible": true}, "raison": "Inscrit au registre à son nom depuis avril 2026 ; on le croyait pas encore ouvert le 11 novembre 2026, il a ouvert la semaine suivante : le montrer était juste."}
+]
