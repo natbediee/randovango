@@ -210,15 +210,23 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
   quart d'heure plus tard, deux fois au plus, sauf si la même chaîne est déjà en file ou en cours sur la ville, ou si
   cette partie a été refaite depuis. Un échec sur une partie payante attend toujours l'administratrice.
 - Un passage resté « en cours » alors que plus rien ne le fait tourner (serveur redémarré, programme arrêté) est
-  marqué « interrompu » par la file elle-même, chaque minute : sur une partie gratuite, il est ensuite repris seul, et
-  les étapes de sa ville repartent. Un passage qui tourne tient un verrou MySQL à son identifiant
+  marqué « interrompu » par la file elle-même, au tour suivant, puis repris aussitôt, payant ou gratuit, sans clic de
+  l'administratrice : il n'a pas échoué de lui-même. La reprise garde son origine (une demande de la supervision reste
+  prioritaire), ne refait que ses parties pas finies, et attend le budget en file comme tout passage payant. Elle
+  n'est pas faite s'il a déjà été repris deux fois, ou si la même chaîne est déjà en file ou en cours sur la ville. La
+  supervision le dit dans le champ `repris_apres_redemarrage` de la reprise. Un passage qui tourne tient un verrou MySQL à son identifiant
   (`randovango_passage_<identifiant>`) : « en cours » sans ce verrou tenu, il est coupé. Le verrou de la chaîne ne
   suffit pas à le dire, car les services, la source des spots et les agents des spots en ont un seul pour toutes les
   villes : un passage coupé paraîtrait tourner tant qu'une autre ville tient ce verrou.
-- Seul le backend principal fait tourner la file. Un backend de branche (`docker-compose.branche.yml`) partage la
-  base commune mais ne lance aucun thread (`PASSAGE_QUEUE_ENABLED=0`) : il ne prend pas les passages pour les faire avec
-  le code de sa branche, et ne marque pas « interrompus » ceux que le principal fait tourner. Une ville ajoutée depuis
-  une branche entre en file et part depuis le backend principal.
+- La file tourne dans un programme à part de l'API, le travailleur des passages (`backend/passage_worker.py`, conteneur
+  `passage_worker`). L'API tourne en local avec `uvicorn --reload` : un `git pull` qui change un fichier Python la
+  redémarre, et coupait les passages quand la file tournait chez elle. Le travailleur n'a pas de rechargement
+  automatique : il garde le code chargé à son démarrage, et prend le code mis à jour quand on le relance
+  (`docker compose restart passage_worker`). L'API ne lance donc aucun fil (`PASSAGE_QUEUE_ENABLED=0` dans
+  `docker-compose.yml`) ; un passage qu'elle demande part au plus tard 15 secondes après, au prochain regard de la file.
+- Un backend de branche (`docker-compose.branche.yml`) partage la base commune mais ne lance aucun fil non plus : il
+  ne prend pas les passages pour les faire avec le code de sa branche. Une ville ajoutée depuis une branche entre en
+  file et part depuis le travailleur du projet principal.
 
 ## Le coût en euros et le budget
 

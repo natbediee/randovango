@@ -98,6 +98,14 @@ class _Store:
                 if row["status"] == passage_store.FAILED and row["origin"] == "etl" and row["chain"] in chains
                 and row["finished_at"] and row["finished_at"] >= since and self.resumed_by(key) is None]
 
+    def interrupted_to_resume(self, reason, since):
+        # Comme la requête : les échecs dont la raison commence ainsi, toutes chaînes et origines, pas encore repris.
+        return [{"passage_id": key, "chain": row["chain"], "city_id": row["city_id"],
+                 "resumed_from": row["resumed_from"], "finished_at": row["finished_at"]}
+                for key, row in self.passages.items()
+                if row["status"] == passage_store.FAILED and (row["error"] or "").startswith(reason)
+                and row["finished_at"] and row["finished_at"] >= since and self.resumed_by(key) is None]
+
     def active_ids(self, chain, city_id):
         # Comme la requête : les passages de la chaîne sur la ville, en file, en attente ou en cours.
         return [key for key, row in self.passages.items() if row["chain"] == chain and row["city_id"] == city_id
@@ -157,7 +165,7 @@ def store(monkeypatch):
     fake = _Store()
     for name in ("insert_passage", "set_passage_status", "set_part", "load_passage", "load_parts", "load_calls",
                  "passage_ids", "recent_ids", "resumed_by", "close_resumed_parts", "queued_next_parts", "pending_part", "running_ids", "active_ids", "open_parts", "finished_parts",
-                 "failures_to_resume",
+                 "failures_to_resume", "interrupted_to_resume",
                  "load_items", "count_items", "passages_of_item"):
         monkeypatch.setattr(passage_store, name, getattr(fake, name))
     monkeypatch.setattr(passage_service.service_store, "load_cities", lambda: [CITY, OTHER])
@@ -1530,9 +1538,10 @@ def test_the_final_state_is_written_under_the_lock(store, monkeypatch):
 
 
 def test_the_resumes_worker_marks_the_cut_passages_first(store, monkeypatch):
-    """À chaque tour, le fil des reprises marque d'abord les passages coupés, puis reprend les échecs gratuits."""
+    """À chaque tour, le fil des reprises marque d'abord les passages coupés, les reprend, puis reprend les échecs gratuits."""
     turns = []
     monkeypatch.setattr(passage_service, "mark_cut_passages", lambda: turns.append("coupés") or [])
+    monkeypatch.setattr(passage_queue, "resume_interrupted_passages", lambda: turns.append("coupés repris") or [])
     monkeypatch.setattr(passage_queue, "resume_failed_free_chains", lambda: turns.append("reprises") or [])
 
     def stop_after_one_turn(seconds):
@@ -1540,7 +1549,101 @@ def test_the_resumes_worker_marks_the_cut_passages_first(store, monkeypatch):
     monkeypatch.setattr(passage_queue._wakes[passage_queue.RESUMES], "wait", stop_after_one_turn)
     with pytest.raises(SystemExit):
         passage_queue.work_on_resumes()
-    assert turns == ["coupés", "reprises"]
+    assert turns == ["coupés", "coupés repris", "reprises"]
+
+
+# --- Un passage coupé par un redémarrage reprend seul (services/passage_queue.py, issue #397) ---
+
+CUT_AT = datetime(2026, 11, 28, 19, 57)     # le git pull du 28 novembre 2026 qui a coupé le dernier passage
+AFTER_CUT = CUT_AT + timedelta(minutes=1)
+
+
+def _cut(store, chain_key, done, running, origin="supervision"):
+    """
+    Un passage resté « en cours » sur Guidel alors que plus rien ne le fait tourner : les parties `done` finies, la
+    partie `running` coupée en route. Puis la file le voit et le marque interrompu, comme au tour qui suit le redémarrage.
+    """
+    passage_id = passage_service.create_passage(chain_key, 12, origin=origin)
+    store.set_passage_status(passage_id, "en_cours")
+    for part in done:
+        store.set_part(passage_id, part, "fini")
+    store.set_part(passage_id, running, "en_cours")
+    assert passage_service.mark_cut_passages() == [passage_id]
+    store.passages[passage_id]["finished_at"] = CUT_AT
+    return passage_id
+
+
+def test_cut_services_are_resumed_alone_without_their_finished_categories(store, chain):
+    """Services de la supervision coupés par un git pull pendant les commerces : repris seuls, sans les restaurants déjà payés (28 novembre 2026)."""
+    cut = _cut(store, "services", done=["restaurants"], running="commerces")
+    [resumed] = passage_queue.resume_interrupted_passages(AFTER_CUT)
+    assert store.passages[resumed]["resumed_from"] == cut and store.passages[resumed]["origin"] == "supervision"
+    assert [row["part"] for row in store.parts[resumed]] == ["commerces", "supermarches", "laveries"]
+    assert passage_queue.run_step_once(step("services")) is True
+    assert [key for key, _, _ in chain["ran"]] == ["commerces", "supermarches", "laveries"]
+    assert store.passages[resumed]["status"] == "fini"
+
+
+def test_cut_spots_do_not_read_their_source_again(store, spots):
+    """Spots coupés par un git pull pendant l'harmonisation : la reprise ne relit pas la source, finie (28 novembre 2026)."""
+    _cut(store, "spots", done=["source"], running="harmonisation", origin="etl")
+    [resumed] = passage_queue.resume_interrupted_passages(AFTER_CUT)
+    assert [row["part"] for row in store.parts[resumed]] == ["harmonisation", "ouvertures", "verification"]
+
+
+def test_a_cut_paid_passage_is_resumed_even_when_the_budget_is_reached(store, chain):
+    """Budget atteint : un passage de la supervision coupé est quand même repris, et sa reprise attend le budget en file."""
+    _cut(store, "services", done=[], running="restaurants")
+    store.budget_reason = "budget du jour atteint"
+    [resumed] = passage_queue.resume_interrupted_passages(AFTER_CUT)
+    assert store.passages[resumed]["status"] == "en_file"
+    assert passage_queue.next_for(step("services")) is None and chain["ran"] == []
+
+
+def test_a_passage_cut_before_the_issue_is_recognised(store, chain):
+    """Un passage coupé avant #397, à la raison finie par « : à reprendre », est reconnu comme coupé par un redémarrage."""
+    cut = _cut(store, "services", done=[], running="restaurants")
+    store.passages[cut]["error"] = "passage interrompu (le serveur a redémarré pendant qu'il tournait) : à reprendre"
+    assert len(passage_queue.resume_interrupted_passages(AFTER_CUT)) == 1
+
+
+def test_a_real_failure_is_not_taken_for_a_cut(store, chain):
+    """Services en échec parce qu'un agent a mis trop de temps : ce n'est pas une coupure, l'échec payant attend l'admin."""
+    chain["fail"]["restaurants"] = LLMTimeout("délai dépassé")
+    failed = passage_service.create_passage("services", 12, ["restaurants"])
+    passage_service.run_passage(failed)
+    store.passages[failed]["finished_at"] = CUT_AT
+    assert passage_queue.resume_interrupted_passages(AFTER_CUT) == []
+
+
+def test_a_passage_cut_three_times_waits_for_the_admin(store, chain):
+    """Un passage coupé encore après deux reprises seules n'est plus repris : il ferait peut-être tomber le programme à chaque essai."""
+    first = _cut(store, "services", done=[], running="restaurants")
+    second = _cut(store, "services", done=[], running="restaurants")
+    third = _cut(store, "services", done=[], running="restaurants")
+    store.passages[second]["resumed_from"], store.passages[third]["resumed_from"] = first, second
+    assert passage_queue.resume_interrupted_passages(AFTER_CUT) == []
+
+
+def test_a_cut_passage_is_not_resumed_while_its_chain_is_queued_on_the_city(store, chain):
+    """Services coupés alors que d'autres services de la ville sont déjà en file : la file ne les reprend pas, ils feraient la même chose."""
+    _cut(store, "services", done=[], running="restaurants")
+    passage_service.create_passage("services", 12, ["restaurants"], origin="etl")
+    assert passage_queue.resume_interrupted_passages(AFTER_CUT) == []
+
+
+def test_the_supervision_says_a_passage_was_resumed_after_a_restart(store, chain):
+    """La supervision dit qu'un passage reprend un passage coupé par un redémarrage, et pas une reprise faite par l'admin."""
+    cut = _cut(store, "services", done=[], running="restaurants")
+    [after_restart] = passage_queue.resume_interrupted_passages(AFTER_CUT)
+    state = passage_service.read_passage(after_restart)
+    assert state["repris_apres_redemarrage"] is True and state["reprise_de"] == cut
+    assert passage_service.read_passage(cut)["repris_par"] == after_restart
+    chain["fail"]["restaurants"] = LLMTimeout("délai dépassé")
+    failed = passage_service.create_passage("services", 13, ["restaurants"])
+    passage_service.run_passage(failed)
+    by_admin = passage_service.resume_passage(failed)
+    assert passage_service.read_passage(by_admin)["repris_apres_redemarrage"] is False
 
 
 # --- Les demandes faites depuis le front avec un compte admin passent devant l'ETL (issue #356) ---
