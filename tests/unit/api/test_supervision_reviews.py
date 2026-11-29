@@ -36,6 +36,14 @@ def test_the_summary_passes_the_city_or_the_town(client):
     assert client.get("/api/supervision/reviews/summary?commune=Guilvinec").json()["demande"] == [None, "Guilvinec"]
 
 
+def test_the_home_can_ask_the_summary_without_the_city_lists(monkeypatch, client):
+    """L'accueil demande le bilan sans les listes des villes et des communes (listes=false) ; la page Bilan les garde."""
+    full = {"a_decider": [], "cities": [{"id": 12}], "towns": [{"nom": "Guilvinec"}]}
+    monkeypatch.setattr(supervision_reviews.summary, "get_summary", lambda *args: full)
+    assert client.get("/api/supervision/reviews/summary?listes=false").json() == {"a_decider": []}
+    assert client.get("/api/supervision/reviews/summary").json() == full
+
+
 def test_an_unknown_city_in_the_summary_is_refused(monkeypatch, client):
     """Une ville qui n'existe pas est refusée (422), avec le motif du service."""
     def refuse(*args):
