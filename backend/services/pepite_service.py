@@ -684,11 +684,24 @@ SAME_PLACE_KM = 3
 SAME_GENERIC_PLACE_KM = 0.3
 
 
+def same_name(idea: dict, known: dict) -> bool:
+    """
+    Les deux idées portent-elles le même nom ? Pour deux lieux, le même champ « lieu » suffit :
+    l'agenda avait trouvé « Océanopolis et son pavillon tropical rénové », la recherche des lieux
+    « Océanopolis » (Brest, 29 novembre 2026), tous deux au lieu « Océanopolis ». Pas pour un
+    événement : dix séances au cinéma Le Dauphin ont le même lieu et sont dix idées différentes.
+    """
+    if name_key(known["nom"]) == name_key(idea["nom"]):
+        return True
+    place = name_key(idea.get("lieu"))
+    both_places = idea.get("categorie") == "lieu" and known.get("categorie") == "lieu"
+    return both_places and bool(place) and not is_generic(place) and place == name_key(known.get("lieu"))
+
+
 def same_place(idea: dict, existing: list) -> dict | None:
     """L'idée déjà en base qui désigne le même lieu que `idea`, ou None."""
-    key = name_key(idea["nom"])
-    max_km = SAME_GENERIC_PLACE_KM if is_generic(key) else SAME_PLACE_KM
-    return next((c for c in existing if name_key(c["nom"]) == key
+    max_km = SAME_GENERIC_PLACE_KM if is_generic(name_key(idea["nom"])) else SAME_PLACE_KM
+    return next((c for c in existing if same_name(idea, c)
                  and haversine_distance_km(c["latitude"], c["longitude"], idea["latitude"], idea["longitude"]) < max_km),
                 None)
 

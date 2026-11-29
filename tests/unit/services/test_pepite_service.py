@@ -31,6 +31,19 @@ def test_two_places_with_a_generic_name_must_be_very_close() -> None:
     assert pepite_service.same_place(idea(nom="Lavoir", latitude=48.25, longitude=-4.55), known) is None
 
 
+def test_a_museum_of_the_agenda_found_again_under_a_shorter_name_is_the_same_place() -> None:
+    """« Océanopolis » retrouvé par la recherche des lieux est le même lieu que « Océanopolis et son pavillon tropical rénové » de l'agenda (Brest, 29 novembre 2026)."""
+    known = [idea(id=4971, nom="Océanopolis et son pavillon tropical rénové", lieu="Océanopolis", categorie="lieu")]
+    assert pepite_service.same_place(idea(nom="Océanopolis", lieu="Océanopolis", categorie="lieu"), known)["id"] == 4971
+
+
+def test_two_events_at_the_same_venue_are_two_ideas() -> None:
+    """Deux séances au cinéma Le Dauphin de Plougonvelin ont le même lieu, mais sont deux pépites différentes."""
+    known = [idea(id=984, nom="Projection « Le Corset »", lieu="Cinéma Le Dauphin", categorie="evenement")]
+    again = idea(nom="Projection « Moulin »", lieu="Cinéma Le Dauphin", categorie="evenement")
+    assert pepite_service.same_place(again, known) is None
+
+
 def test_an_idea_on_the_site_of_another_day_is_not_a_new_outing() -> None:
     # Le Mémorial des marins (dimanche) et la pointe Saint-Mathieu sont à 74 m.
     memorial = {"latitude": 48.33072, "longitude": -4.77313}
