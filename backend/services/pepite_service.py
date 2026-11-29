@@ -254,6 +254,41 @@ def fits_weather(pepite: dict, weather_picto: str | None) -> bool:
     return not (pepite.get("exterieur") and weather_picto in BAD_WEATHER)
 
 
+# Genre d'une idée, lu dans son nom : sous la pluie, une section n'en garde qu'un de chaque.
+# Le 15 novembre 2026 à Plougonvelin, un dimanche de pluie, « À voir en toute saison » ne
+# proposait que deux églises. Une idée dont le nom n'a aucun de ces mots est seule de son genre.
+KIND_WORDS = {
+    "edifice_religieux": {"eglise", "chapelle", "cathedrale", "abbaye", "basilique", "calvaire", "oratoire"},
+    "musee": {"musee", "ecomusee"},
+    "atelier_galerie": {"atelier", "galerie"},
+    "cinema": {"cinema"},
+    "piscine": {"piscine", "aquatique"},
+}
+
+
+def idea_kind(pepite: dict) -> str:
+    """Le genre de l'idée d'après les mots de son nom (« Église Sainte-Croix » -> "edifice_religieux")."""
+    words = set(name_key(pepite["nom"]).split())
+    for kind, kind_words in KIND_WORDS.items():
+        if words & kind_words:
+            return kind
+    return f"idee_{pepite['id']}"   # genre inconnu : l'idée n'en écarte aucune autre
+
+
+def one_per_kind(ideas: list, taken_kinds: set = frozenset()) -> list:
+    """
+    Garde la première idée de chaque genre, dans l'ordre reçu (les plus proches d'abord).
+    `taken_kinds` : les genres déjà proposés dans la section, qu'on ne reprend pas.
+    """
+    seen, kept = set(taken_kinds), []
+    for idea in ideas:
+        kind = idea_kind(idea)
+        if kind not in seen:
+            seen.add(kind)
+            kept.append(idea)
+    return kept
+
+
 def distance_km(pepite: dict, points: list) -> float:
     """Distance au point de référence le plus proche (spot ou départ de la rando)."""
     return min(haversine_distance_km(lat, lon, pepite["latitude"], pepite["longitude"]) for lat, lon in points)
@@ -1002,7 +1037,11 @@ def _top_up(cursor, day: dict, proposed: set, section: str) -> int:
     program = program_elsewhere(cursor, day)
     ideas = [evaluate(c, day) for c in find_candidates(cursor, day)
              if c["id"] not in excluded and pepite_section(c) == section and not same_site_as(c, program)]
-    pool = sorted((i for i in ideas if i), key=lambda i: i["closeness"])[:POOL_SIZE]
+    pool = sorted((i for i in ideas if i), key=lambda i: i["closeness"])
+    if day["weather_picto"] in BAD_WEATHER:
+        # Sous la pluie, il reste surtout des idées à l'abri : on varie les genres (pas deux églises).
+        pool = one_per_kind(pool, {idea_kind(c) for c in in_section})
+    pool = pool[:POOL_SIZE]
     if not pool:
         return slots
 

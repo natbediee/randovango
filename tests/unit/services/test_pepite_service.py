@@ -119,6 +119,50 @@ def test_rain_rules_out_outdoor_ideas_only() -> None:
     assert pepite_service.fits_weather(idea(exterieur=1), None)
 
 
+def test_the_kind_of_an_idea_is_read_in_its_name() -> None:
+    """Le genre d'une pépite se lit dans son nom : églises et chapelles sont des édifices religieux (Plougonvelin, 15 novembre 2026)."""
+    assert pepite_service.idea_kind(idea(nom="Église Sainte-Croix et sa façade du XVe siècle")) == "edifice_religieux"
+    assert pepite_service.idea_kind(idea(nom="Chapelle Notre-Dame de Rocamadour")) == "edifice_religieux"
+    assert pepite_service.idea_kind(idea(nom="Musée Mémoires 39-45")) == "musee"
+    assert pepite_service.idea_kind(idea(id=5, nom="Fort de Bertheaume")) == "idee_5"
+
+
+def test_under_the_rain_a_section_keeps_one_idea_of_each_kind() -> None:
+    """Sous la pluie, une section ne garde que l'église la plus proche, pas deux (Sainte-Croix et Lamber, Plougonvelin, 15 novembre 2026)."""
+    ideas = [idea(id=1, nom="Église Sainte-Croix"), idea(id=2, nom="Église Saint-Pierre-aux-Liens de Lamber"),
+             idea(id=3, nom="Musée Mémoires 39-45"), idea(id=4, nom="Fort de Bertheaume"), idea(id=5, nom="Phare du Créac'h")]
+    assert [i["id"] for i in pepite_service.one_per_kind(ideas)] == [1, 3, 4, 5]
+
+
+def test_a_kind_already_proposed_in_the_section_is_not_taken_again() -> None:
+    """Une église déjà proposée dans la section écarte les autres églises et chapelles des places qui restent."""
+    ideas = [idea(id=2, nom="Chapelle de Lochrist"), idea(id=3, nom="Musée Mémoires 39-45")]
+    assert [i["id"] for i in pepite_service.one_per_kind(ideas, {"edifice_religieux"})] == [3]
+
+
+def test_on_a_rainy_day_vany_chooses_among_varied_ideas(monkeypatch) -> None:
+    """Un jour de pluie, Vany ne reçoit qu'une église parmi les idées possibles, et le musée voisin (Plougonvelin, 15 novembre 2026)."""
+    from agents import choose_pepites
+
+    received = []
+
+    def choose(day, pool, slots, already, program):
+        received.extend(i["id"] for i in pool)
+        return None
+
+    candidates = [idea(id=1, nom="Église Sainte-Croix", exterieur=0), idea(id=2, nom="Église de Lamber", exterieur=0),
+                  idea(id=3, nom="Musée Mémoires 39-45", exterieur=0)]
+    monkeypatch.setattr(choose_pepites, "choose_pepites", choose)
+    monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: [])
+    monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
+    monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: candidates)
+    monkeypatch.setattr(pepite_service, "evaluate", lambda candidate, day: candidate | {"closeness": candidate["id"]})
+
+    pepite_service._top_up(RecordingCursor(), dict(DAY, trip_day_id=7, weather_picto="rain"), set(), "saison")
+    assert received == [1, 3]
+
+
 def test_evaluate_rejects_far_or_ordinary_ideas() -> None:
     assert pepite_service.evaluate(idea(latitude=48.5), DAY, NOW) is None   # ~30 km
     assert pepite_service.evaluate(idea(note=5), DAY, NOW) is None
