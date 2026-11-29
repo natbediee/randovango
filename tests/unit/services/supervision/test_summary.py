@@ -186,3 +186,76 @@ def test_masked_services_without_trace_are_listed_for_the_guard() -> None:
     assert summary.masked_without_trace(cursor, None, "Plougonvelin") == [{"id": 32010, "nom": "L'Univers"}]
     assert cursor.params == ("poi", None, None)
     assert len(summary.masked_without_trace(UntracedCursor(rows), "Plougonvelin", None)) == 2
+
+
+# Les comptes de l'accueil (issue #383) : une tuile par type de problème, dans l'ordre de la maquette.
+def test_the_home_has_one_tile_per_problem_in_the_order_of_the_mockup() -> None:
+    """L'accueil reçoit ses neuf tuiles de spots et de services, dans l'ordre de la maquette validée."""
+    tiles = summary.home_tiles(build(), {}, 0, {})
+    assert [item["key"] for item in tiles] == ["retrait", "non_verifie", "confirmer", "doublons", "nom", "fermeture",
+                                               "sans_preuve", "liens", "saison"]
+    assert all(item["n"] == 0 for item in tiles)
+
+
+def test_approximate_pepites_are_counted_to_confirm_with_the_services() -> None:
+    """Les pépites à la position approximative (31 « base_partiel » au 28 novembre) s'ajoutent aux services à confirmer."""
+    groups = {("confirmer", 7): [], ("confirmer", 8): []}
+    tiles = {item["key"]: item for item in summary.home_tiles(build(groups=groups), groups, 31, {})}
+    assert tiles["confirmer"]["n"] == 33
+    assert tiles["confirmer"]["parts"] == [{"label": "Services", "n": 2}, {"label": "Pépites", "n": 31}]
+
+
+def test_a_name_doubt_and_a_closure_are_counted_apart() -> None:
+    """Un renommage d'OSM va dans « Doute sur le nom », une absence d'OSM dans « Fermeture ou absence », un lieu qui a les deux dans chacune."""
+    groups = {("fermetures", 1): [{"signal_type": "renommage_osm"}],
+              ("fermetures", 2): [{"signal_type": "absent_osm"}],
+              ("fermetures", 3): [{"signal_type": "renommage_osm"}, {"signal_type": "fermeture_agent"}],
+              ("liens", 4): [{"signal_type": "lien_osm"}]}
+    assert summary.closure_counts(groups) == (2, 2)
+
+
+def test_unproven_supermarkets_and_laundries_are_counted_apart() -> None:
+    """Les supermarchés et les laveries cachés faute de preuve forment la tuile « Sans preuve », chacun avec son nombre."""
+    unproven = {"supermarche": 370, "laverie": 216}
+    tiles = {item["key"]: item for item in summary.home_tiles(build(), {}, 0, unproven)}
+    assert tiles["sans_preuve"]["n"] == 586
+    assert tiles["sans_preuve"]["parts"] == [{"label": "Supermarchés", "n": 370}, {"label": "Laveries", "n": 216}]
+
+
+class RowsCursor:
+    """Un curseur qui rend les lignes données à chaque requête, et garde les requêtes et leurs paramètres."""
+    def __init__(self, rows):
+        self.rows, self.calls = rows, []
+
+    def execute(self, query, params=()):
+        self.calls.append((query, params))
+
+    def fetchall(self):
+        return self.rows
+
+
+def test_unproven_services_keep_the_chosen_town() -> None:
+    """Choisir Plougonvelin ne compte que les lieux sans preuve dont l'adresse est à Plougonvelin, sans le Leclerc de Guilers."""
+    rows = [{"id": 9659, "address": "Rue du Stade, 29217 Plougonvelin"},
+            {"id": 12, "address": "Route de Brest, 29820 Guilers"}]
+    cursor = RowsCursor(rows)
+    assert summary.unproven_services(cursor, None, "Plougonvelin") == {"supermarche": 1, "laverie": 1}
+    query, params = cursor.calls[0]
+    assert params[-3:] == ("supermarche", None, None)
+    assert summary.unproven_services(RowsCursor(rows), None, None) == {"supermarche": 2, "laverie": 2}
+
+
+def test_approximate_pepites_keep_the_chosen_commune() -> None:
+    """Les pépites à la position approximative se rangent par leur commune : Plougonvelin ne compte que les siennes."""
+    rows = [{"commune": "Plougonvelin"}, {"commune": "Le Conquet"}, {"commune": None}]
+    cursor = RowsCursor(rows)
+    assert summary.approximate_pepites(cursor, "plougonvelin") == 1
+    assert cursor.calls[0][1] == ("agent", "base_partiel")
+    assert summary.approximate_pepites(RowsCursor(rows), None) == 3
+
+
+def test_the_season_queue_is_called_seasonality_like_on_the_mockup() -> None:
+    """La file des saisons s'appelle « Saisonnalité » dans le bilan et sur sa tuile, comme sur la maquette de l'accueil."""
+    assert summary.SERVICE_TABS["saison"] == "Saisonnalité"
+    tiles = {item["key"]: item for item in summary.home_tiles(build(), {}, 0, {})}
+    assert tiles["saison"]["label"] == "Saisonnalité"
