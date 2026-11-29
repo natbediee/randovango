@@ -119,6 +119,11 @@ def test_rain_rules_out_outdoor_ideas_only() -> None:
     assert pepite_service.fits_weather(idea(exterieur=1), None)
 
 
+def test_drizzle_keeps_outdoor_ideas() -> None:
+    """Un jour de crachin, la pointe Saint-Mathieu et les plages restent proposées : seule la vraie pluie les retire."""
+    assert pepite_service.fits_weather(idea(exterieur=1), "drizzle")
+
+
 def test_the_kind_of_an_idea_is_read_in_its_name() -> None:
     """Le genre d'une pépite se lit dans son nom : églises et chapelles sont des édifices religieux (Plougonvelin, 15 novembre 2026)."""
     assert pepite_service.idea_kind(idea(nom="Église Sainte-Croix et sa façade du XVe siècle")) == "edifice_religieux"

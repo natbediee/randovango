@@ -73,7 +73,7 @@ from utils.display_utils import (HIKE_START_H, pepite_news_text, pepite_section,
                                  trail_tip_display)
 from utils.geo_utils import geocode_address_ban, get_bounding_box, haversine_distance_km
 from utils.logger_util import LoggerUtil
-from utils.meteo_utils import meteo_code_to_picto, sunset_time
+from utils.meteo_utils import day_picto, sunset_time
 from utils.paris_time import paris_today
 
 logger = LoggerUtil.get_logger("pepite_service")
@@ -108,7 +108,9 @@ TRAVEL_MARGIN_H = 0.25
 
 # Les prévisions météo ne sont fiables qu'à 7 jours.
 FORECAST_DAYS = 7
-BAD_WEATHER = {"rain", "storm", "snow"}   # pictos de utils/meteo_utils.py
+# Pictos de utils/meteo_utils.py. Le crachin ("drizzle") n'en fait pas partie : les idées en
+# extérieur restent possibles, et Vany sait qu'il bruine (agents/choose_pepites.py).
+BAD_WEATHER = {"rain", "storm", "snow"}
 
 # Classement : les idées les plus proches du spot ou de la rando d'abord. Un
 # événement (il n'a lieu que ce jour-là) compte comme s'il était 3 km plus près.
@@ -196,7 +198,8 @@ def load_day_context(cursor, plan_id: int, day_number: int) -> dict | None:
         )
         row = cursor.fetchone()
         if row:
-            day["weather_picto"] = meteo_code_to_picto(row["weather_code"])
+            # Le crachin ("drizzle") ne compte pas comme de la pluie (utils/meteo_utils.day_picto).
+            day["weather_picto"] = day_picto(row["weather_code"], row["precipitation_mm"])
             day["weather"] = row | {"picto": day["weather_picto"]}
     day["free_time_h"] = free_time_h(day["hike_duration_h"])
     day["sunset"] = sunset_time(day["day_date"], *day["points"][0])
