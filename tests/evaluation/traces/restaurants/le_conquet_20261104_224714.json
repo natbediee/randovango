@@ -1,0 +1,1244 @@
+{
+ "commune": "Le Conquet",
+ "version": 9,
+ "registre": {
+  "actifs": [
+   {
+    "nom": null,
+    "adresse": "9 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "56.10A",
+    "derniere_annonce": "Ventes et cessions (2025-04-25)",
+    "actif_depuis": "1999-05-06"
+   },
+   {
+    "nom": "LOUISE DE BRETAGNE",
+    "adresse": "6 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "56.10A",
+    "derniere_annonce": "Ventes et cessions (2019-02-22)",
+    "actif_depuis": "2010-10-07"
+   },
+   {
+    "nom": "CAFE KONK",
+    "adresse": "18 RUE SAINT CHRISTOPHE 29217 LE CONQUET",
+    "activite": "56.10A",
+    "derniere_annonce": "Ventes et cessions (2026-06-30)",
+    "actif_depuis": "2026-06-15"
+   },
+   {
+    "nom": "LES PANIERS DE MARIE.K",
+    "adresse": "PLACE CHARLES MINGUY 29217 LE CONQUET",
+    "activite": "56.21Z",
+    "actif_depuis": "2023-11-01"
+   },
+   {
+    "nom": "LES PANIERS DE MARIE.K",
+    "adresse": "13 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "56.21Z",
+    "actif_depuis": "2025-07-01"
+   },
+   {
+    "nom": "LA RIA",
+    "adresse": "1 PLACE LLANDEILO 29217 LE CONQUET",
+    "activite": "56.10A",
+    "derniere_annonce": "Ventes et cessions (2020-07-28)",
+    "actif_depuis": "2020-05-12"
+   },
+   {
+    "nom": "BREIZH SURF",
+    "adresse": "ROUTE DE KERMORVAN 29217 LE CONQUET",
+    "activite": "56.10C",
+    "derniere_annonce": "Ventes et cessions (2026-09-08)",
+    "actif_depuis": "2026-04-17"
+   },
+   {
+    "nom": "CANTINE EC D MICHEL LE NOBLETZ",
+    "adresse": "10 RUE LE GONIDEC 29217 LE CONQUET",
+    "activite": "56.29B",
+    "actif_depuis": "1900-01-01"
+   },
+   {
+    "nom": "AUBERGE DE KERINGAR",
+    "adresse": "KERINGAR LOCHRIST 29217 LE CONQUET",
+    "activite": "56.10A",
+    "actif_depuis": "2004-04-01"
+   },
+   {
+    "nom": "TMT 29",
+    "adresse": "5 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "actif_depuis": "2024-02-16"
+   },
+   {
+    "nom": "CHADI H",
+    "adresse": "POINTE SAINTE BARBE 29217 LE CONQUET",
+    "activite": "55.10Z",
+    "actif_depuis": "2019-04-25"
+   },
+   {
+    "nom": "LV",
+    "adresse": "19 RUE DU CHEMIN DES DAMES 29217 LE CONQUET",
+    "activite": "55.10Z",
+    "actif_depuis": "2025-05-19"
+   },
+   {
+    "nom": "JRT",
+    "adresse": "1 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "55.10Z",
+    "actif_depuis": "2008-05-01"
+   },
+   {
+    "nom": "SARL LE RELAIS DU VIEUX PORT",
+    "adresse": "1 QUAI DU DRELLACH 29217 LE CONQUET",
+    "activite": "56.10A",
+    "actif_depuis": "1992-06-15"
+   },
+   {
+    "nom": "MC'S GARDEN",
+    "adresse": "19 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "derniere_annonce": "Ventes et cessions (2024-03-26)",
+    "actif_depuis": "2024-01-18"
+   },
+   {
+    "nom": "AU BOUT DU MONDE",
+    "adresse": "PLACE LLANDEILO 29217 LE CONQUET",
+    "activite": "55.10Z",
+    "derniere_annonce": "Ventes et cessions (2020-12-20)",
+    "actif_depuis": "2020-05-18"
+   },
+   {
+    "nom": "L'AUBERGE DU SAOZ",
+    "adresse": "7 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "56.10A",
+    "actif_depuis": "2024-04-17"
+   },
+   {
+    "nom": null,
+    "adresse": "LES GALETS BLANCS PRESQU ILE DE KERMORVAN 29217 LE CONQUET",
+    "activite": "55.10Z",
+    "actif_depuis": "2008-06-01"
+   },
+   {
+    "nom": "BREIZH CREPIER",
+    "adresse": "53 RUE ROBERT SCHUMAN 29217 LE CONQUET",
+    "activite": "56.10C",
+    "actif_depuis": "2024-09-05"
+   },
+   {
+    "nom": "SURFING IROISE",
+    "adresse": "PRESQU ILE DE KERMORVAN ROUTE DE KERMORVAN 29217 LE CONQUET",
+    "activite": "56.10C",
+    "derniere_annonce": "Ventes et cessions (2026-09-08)",
+    "actif_depuis": "2020-07-02"
+   },
+   {
+    "nom": "SARL AR DAGENTA",
+    "adresse": "26 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "actif_depuis": "2000-06-26"
+   },
+   {
+    "nom": "LES BOUCANIERS",
+    "adresse": "3 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "56.10A",
+    "derniere_annonce": "Ventes et cessions (2025-04-29)",
+    "actif_depuis": "2025-04-01"
+   },
+   {
+    "nom": "LE HANGAR DU PECHEUR - RESTOMER",
+    "adresse": "7 RUE DE POUL CONQ 29217 LE CONQUET",
+    "activite": "56.10A",
+    "actif_depuis": "2011-07-18"
+   }
+  ],
+  "enseignes_fermees": [
+   {
+    "nom": "CREW LOUNGE",
+    "adresse": "18 RUE SAINT CHRISTOPHE 29217 LE CONQUET",
+    "activite": "56.10A",
+    "ferme_le": "2024-07-08"
+   },
+   {
+    "nom": "CREPERIE LAER - MOR",
+    "adresse": "3 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "56.10A",
+    "ferme_le": "2025-05-12"
+   },
+   {
+    "nom": "BREIZH CREPIER",
+    "adresse": "53 RUE ROBERT SCHUMAN 29217 LE CONQUET",
+    "activite": "56.10C",
+    "ferme_le": "2021-12-31"
+   },
+   {
+    "nom": "LA TAVERNE DE KERMORVAN",
+    "adresse": "18 RUE SAINT CHRISTOPHE 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "ferme_le": "2026-06-08"
+   },
+   {
+    "nom": "LE RIALTO",
+    "adresse": "7 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "56.10A",
+    "ferme_le": "2024-06-17"
+   },
+   {
+    "nom": "CHADI R",
+    "adresse": "POINTE SAINTE BARBE 29217 LE CONQUET",
+    "activite": "56.10A",
+    "ferme_le": "2024-10-11"
+   },
+   {
+    "nom": "LES PANIERS DE MARIE. K",
+    "adresse": "7 RUE PENN AR VALI 29217 LE CONQUET",
+    "activite": "56.10C",
+    "ferme_le": "2023-10-31"
+   },
+   {
+    "nom": "AU VIEUX LOGIS",
+    "adresse": "5 RUE PONCELIN 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "ferme_le": "2024-02-29"
+   },
+   {
+    "nom": "PEN AR BED",
+    "adresse": "RUE PIERRE CORNEILLE 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "ferme_le": "2023-01-19"
+   },
+   {
+    "nom": "PETER'S PUB",
+    "adresse": "19 RUE LIEUTENANT JOURDEN 29217 LE CONQUET",
+    "activite": "56.30Z",
+    "ferme_le": "2024-02-20"
+   }
+  ],
+  "radies": [
+   {
+    "nom": "LA TAVERNE",
+    "adresse": "18 RUE SAINT CHRISTOPHE 29217 LE CONQUET",
+    "activite": "56.10A",
+    "radie_le": "2011-04-28"
+   }
+  ]
+ },
+ "preuves": [
+  {
+   "nom": "Café Konk",
+   "numero": 1,
+   "preuve_url": null,
+   "type_preuve": null,
+   "preuve_citation": null,
+   "preuve_date": null,
+   "lien": null,
+   "type_lien": null,
+   "adresse": null
+  },
+  {
+   "nom": "Ar Dagenta",
+   "numero": 2,
+   "preuve_url": "https://restaurant-ar-dagenta-le-conquet.metro.rest/?lang=en",
+   "type_preuve": "site",
+   "preuve_citation": "Installé depuis 26 ans au cœur du Conquet, port de pêche breton, le restaurant Ar Dagenta vous invite",
+   "preuve_date": null,
+   "lien": "https://restaurant-ar-dagenta-le-conquet.metro.rest/?lang=en",
+   "type_lien": "site",
+   "adresse": "26 rue Lieutenant Jourden, 29217 Le Conquet"
+  },
+  {
+   "nom": "La Guinguette de Beauséjour",
+   "numero": 3,
+   "preuve_url": "https://www.jds.fr/brest/manifestations/festival/festival-polynesien-a-beausejour-1485630_A",
+   "type_preuve": "guide",
+   "preuve_citation": "Guinguette sur place.",
+   "preuve_date": "2026-08",
+   "lien": "https://www.jds.fr/brest/le-conquet/bar-cafe-et-salon-de-the/la-guinguette-de-beausejour-25829_L",
+   "type_lien": "guide",
+   "adresse": "Parc Beauséjour, Allée de Rêves de mer, 29217 Le Conquet"
+  },
+  {
+   "nom": "Snack du Camping Les Blancs Sablons",
+   "numero": 4,
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/hebergement/camping-les-blancs-sablons/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Bar",
+   "preuve_date": null,
+   "lien": "https://www.iroise-bretagne.bzh/en/hebergement/camping-les-blancs-sablons/",
+   "type_lien": "office_tourisme",
+   "adresse": "Route de Kermorvan, 29217 Le Conquet"
+  }
+ ],
+ "final": [
+  {
+   "nom": "L'Auberge du Saoz",
+   "genre": "bistrot bistronomique, produits de la mer",
+   "categorie": "bistrot",
+   "adresse": "7 rue du Lieutenant Jourden, 29217 Le Conquet",
+   "ancien_nom": "Les Korrigans",
+   "pourquoi": "Bistrot installé dans un manoir du XVe siècle, avec une terrasse dans une cour intérieure. La carte change selon la pêche de saison et un kig ha farz est servi le dimanche midi.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Closed from 16/11/26 to 4/12/26",
+   "preuve_date": "2026-11-16",
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "type_page": "office_tourisme",
+     "citation": "Closed from 16/11/26 to 4/12/26",
+     "date_page": "2026-11-16"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/les-korrigans/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/les-korrigans/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/les-korrigans/",
+     "type_page": "office_tourisme",
+     "citation": "Closed from 16 November to 4 December 2026",
+     "date_page": "2026"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "verdict": "ok",
+     "citation": "Closed from 16/11/26 to 4/12/26",
+     "citation_trouvee": true,
+     "date_page": "2026-11-16"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/les-korrigans/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "verdict": "ok",
+     "citation": "Closed from 16 November to 4 December 2026",
+     "citation_trouvee": false,
+     "date_page": "2026"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "verdict": "ok",
+     "citation": "listed in the Gault & Millau guide Bretagne 2026",
+     "citation_trouvee": true,
+     "date_page": "2026-11-16",
+     "porte_sur": "distinction"
+    }
+   ],
+   "details": [
+    {
+     "champ": "distinction",
+     "valeur": "Gault & Millau",
+     "citation": "listed in the Gault & Millau guide Bretagne 2026",
+     "page": "https://www.iroise-bretagne.bzh/en/restaurant/lauberge-du-saoz/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": "Gault & Millau",
+   "registre_depuis": "2024-04-17"
+  },
+  {
+   "nom": "Crêperie Les Boucaniers",
+   "genre": "crêperie",
+   "categorie": "creperie",
+   "adresse": "3 rue Poncelin, 29217 Le Conquet",
+   "ancien_nom": "Crêperie Laer-Mor",
+   "pourquoi": "Crêperie installée dans une maison du XVIe siècle au centre-bourg. Elle sert des crêpes de froment et de blé noir maison, des salades et des glaces, avec de la vente à emporter l'été.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "type_page": "office_tourisme",
+     "citation": "Closed for holidays from 16 November to 2 December inclusive.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-laer-mor/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-laer-mor/",
+     "type_page": "office_tourisme",
+     "citation": "Closed for holidays from 16 November to 2 December inclusive.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "verdict": "ok",
+     "citation": "Closed for holidays from 16 November to 2 December inclusive.",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-laer-mor/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/creperie-les-boucaniers/",
+     "verdict": "ok",
+     "citation": "Closed for holidays from 16 November to 2 December inclusive.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2025-04-01"
+  },
+  {
+   "nom": "Louise de Bretagne",
+   "genre": "crêperie et salon de thé",
+   "categorie": "creperie",
+   "adresse": "6 rue Poncelin, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Crêperie et salon de thé installés dans une maison du XVe siècle. On y sert des crêpes, des kouign-patates et des salades, ainsi qu'un goûter l'après-midi.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Open 2 January to 31 December 2026",
+   "preuve_date": "2026-01-02",
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme",
+     "citation": "Open 2 January to 31 December 2026",
+     "date_page": "2026-01-02"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme",
+     "citation": "From 02/01/2026 to 31/12/2026",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme",
+     "citation": "Open from 02/01/2026 to 31/12/2026.",
+     "date_page": "2026"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/louise-de-bretagne/",
+     "verdict": "ok",
+     "citation": "Open 2 January to 31 December 2026",
+     "citation_trouvee": false,
+     "date_page": "2026-01-02"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2010-10-07"
+  },
+  {
+   "nom": "L'Armen",
+   "genre": "cuisine traditionnelle et pizzas",
+   "categorie": "pizzeria",
+   "adresse": "9 rue du Lieutenant Jourden, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de cuisine traditionnelle et de pizzas, avec une terrasse de 50 places. Il est ouvert en saison, de juillet à fin septembre.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Closed from September 28.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme",
+     "citation": "Closed from September 28.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme",
+     "citation": "Closed from 28 September.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme",
+     "citation": "Closed from 28 September.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/larmen/",
+     "verdict": "ok",
+     "citation": "Closed from September 28.",
+     "citation_trouvee": false,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "Café Konk",
+   "genre": "bar-restaurant avec guinguette, fait maison",
+   "categorie": "bistrot",
+   "adresse": "18 rue Saint-Christophe, 29217 Le Conquet",
+   "ancien_nom": "Taverne de Kermorvan",
+   "pourquoi": "Bar et restaurant de produits frais, avec une guinguette à l'étage qui sert des tapas et accueille des concerts. Il est situé près du bourg et de l'embarcadère.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/taverne-de-kermorvan/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://restaurant.restaurants-de-france.fr/ville/le-conquet/",
+   "type_preuve": "agregateur",
+   "preuve_citation": "Café konk: 18 Rue Saint-Christophe, 29217 Le Conquet",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/taverne-de-kermorvan/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://restaurant.restaurants-de-france.fr/ville/le-conquet/",
+     "type_page": "agregateur",
+     "citation": "Café konk: 18 Rue Saint-Christophe, 29217 Le Conquet",
+     "date_page": null
+    },
+    {
+     "url": "https://www.facebook.com/TDK29127/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://www.leconquet.bzh/wp-content/uploads/2026/10/LCI-1628-ok.pdf",
+     "type_page": "mairie",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.facebook.com/TDK29127/",
+     "type_page": "facebook"
+    },
+    {
+     "url": "https://www.facebook.com/TDK29127/",
+     "type_page": "facebook",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/taverne-de-kermorvan/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/taverne-de-kermorvan/",
+     "verdict": "a_valider_nom"
+    },
+    {
+     "url": "https://restaurant.restaurants-de-france.fr/ville/le-conquet/",
+     "type_page": "agregateur",
+     "verdict": "agregateur",
+     "citation": "Café konk: 18 Rue Saint-Christophe, 29217 Le Conquet",
+     "citation_trouvee": true,
+     "date_page": null
+    },
+    {
+     "url": "https://www.facebook.com/TDK29127/",
+     "type_page": "facebook",
+     "statut": 400,
+     "final": "https://www.facebook.com/TDK29127/",
+     "verdict": "a_valider_social",
+     "erreur": null
+    },
+    {
+     "url": "https://www.leconquet.bzh/wp-content/uploads/2026/10/LCI-1628-ok.pdf",
+     "type_page": "mairie",
+     "statut": 200,
+     "final": "https://www.leconquet.bzh/wp-content/uploads/2026/10/LCI-1628-ok.pdf",
+     "verdict": "nom_absent"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2026-06-15"
+  },
+  {
+   "nom": "Le Relais du Vieux Port",
+   "genre": "restaurant de fruits de mer sur le port",
+   "categorie": "poisson",
+   "adresse": "1 quai du Drellac'h, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de fruits de mer avec une terrasse sur le port et la presqu'île de Kermorvan. On y sert du parmentier de crabe et des plateaux de fruits de mer, et l'adresse propose aussi des chambres.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/le-relais-du-vieux-port/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "Le Hangar du Pêcheur",
+   "genre": "poisson et cuisine bretonne revisitée",
+   "categorie": "poisson",
+   "adresse": "7 rue Poulconq, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant de produits de la mer installé dans un ancien hangar au bord de la ria. Il sert des plats bretons revisités, comme le pesket ha farz.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Open on 1 November 2026.",
+   "preuve_date": "2026-11-01",
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme",
+     "citation": "Open on 1 November 2026.",
+     "date_page": "2026-11-01"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/le-hangar-du-pecheur/",
+     "verdict": "ok",
+     "citation": "Open on 1 November 2026.",
+     "citation_trouvee": true,
+     "date_page": "2026-11-01"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "La Corniche",
+   "genre": "restaurant d'hôtel, cuisine iodée",
+   "categorie": "gastronomique",
+   "adresse": "Pointe Sainte-Barbe, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant du Sainte-Barbe Hôtel & Spa, tourné vers les produits de la mer, avec vue sur le port. Il est ouvert toute l'année et propose des menus de 42 à 62 €.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Open all year round, 7 days a week for lunch and dinner.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+     "type_page": "office_tourisme",
+     "citation": "Open all year round, 7 days a week for lunch and dinner.",
+     "date_page": null
+    },
+    {
+     "url": "https://mgallery.accor.com/en/hotels/B1K8/restaurants.html",
+     "type_page": "site"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+     "type_page": "office_tourisme",
+     "citation": "ALL YEAR ROUND: Open 7 days a week for lunch and dinner.",
+     "date_page": null
+    },
+    {
+     "url": "https://mgallery.accor.com/en/hotels/B1K8/restaurants.html",
+     "type_page": "site"
+    },
+    {
+     "url": "https://mgallery.accor.com/en/hotels/B1K8/restaurants.html",
+     "type_page": "site",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/sainte-barbe-hotel-spa/",
+     "verdict": "page_de_liste",
+     "citation": "Open all year round, 7 days a week for lunch and dinner.",
+     "citation_trouvee": false,
+     "date_page": null
+    },
+    {
+     "url": "https://mgallery.accor.com/en/hotels/B1K8/restaurants.html",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://mgallery.accor.com/en/hotels/B1K8/restaurants.html",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "Auberge de Keringar",
+   "genre": "auberge de cuisine bretonne",
+   "categorie": "traditionnel",
+   "adresse": "15 route de Kéringar, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Auberge située près de la pointe Saint-Mathieu, qui sert une cuisine bretonne traditionnelle. Le kig ha farz y est servi le mercredi et le samedi, la cotriade le vendredi, sur réservation de mars à novembre.",
+   "lien": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "Lunch and dinner by reservation only",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme",
+     "citation": "Lunch and dinner by reservation only",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme",
+     "citation": "Lunch and dinner by reservation only.",
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "verdict": "ok",
+     "citation": "Lunch and dinner by reservation only",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [
+    {
+     "champ": "saison",
+     "valeur": "mars à novembre",
+     "citation": "March to November: Lunch and dinner by reservation only",
+     "page": "https://www.iroise-bretagne.bzh/en/restaurant/auberge-de-keringar/",
+     "type_page": "office_tourisme"
+    }
+   ],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2004-04-01"
+  },
+  {
+   "nom": "La Ria",
+   "genre": "restauration simple, crêpes et sandwichs",
+   "categorie": "bistrot",
+   "adresse": "1 place de Llandeilo, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Adresse simple de la place centrale. Les avis citent des crêpes, des sandwichs, des salades et des moules.",
+   "lien": "https://restoranking.fr/r/la-ria_193095/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://uk.trip.com/travel-guide/foods/Le%20Conquet-51166-restaurant/La%20Ria-19309202",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://restoranking.fr/r/la-ria_193095/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://uk.trip.com/travel-guide/foods/Le%20Conquet-51166-restaurant/La%20Ria-19309202",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://restoranking.fr/r/la-ria_193095/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://uk.trip.com/travel-guide/foods/Le%20Conquet-51166-restaurant/La%20Ria-19309202",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-ria/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-ria/",
+     "type_page": "office_tourisme",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://restoranking.fr/r/la-ria_193095/",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://restoranking.fr/r/la-ria_193095/",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://uk.trip.com/travel-guide/foods/Le%20Conquet-51166-restaurant/La%20Ria-19309202",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/restaurant/la-ria/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/en/restaurant/la-ria/",
+     "verdict": "ok"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": "2020-05-12"
+  },
+  {
+   "nom": "Ar Dagenta",
+   "genre": "restaurant",
+   "categorie": "traditionnel",
+   "adresse": "26 rue du Lieutenant Jourden, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Restaurant du centre listé par des annuaires. Ses horaires sont à confirmer.",
+   "lien": "https://uk.trip.com/restaurant/le-conquet-51166-detail/ar-dagenta-19309199.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.le-site-de.com/ar-dagenta-sarl--conquet-le-_162893.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://uk.trip.com/restaurant/le-conquet-51166-detail/ar-dagenta-19309199.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.le-site-de.com/ar-dagenta-sarl--conquet-le-_162893.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://uk.trip.com/restaurant/le-conquet-51166-detail/ar-dagenta-19309199.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://uk.trip.com/restaurant/le-conquet-51166-detail/ar-dagenta-19309199.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    },
+    {
+     "url": "https://wanderlog.com/place/details/2756950",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/2756950",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://uk.trip.com/restaurant/le-conquet-51166-detail/ar-dagenta-19309199.html",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://www.le-site-de.com/ar-dagenta-sarl--conquet-le-_162893.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.le-site-de.com/ar-dagenta-sarl--conquet-le-_162893.html",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/2756950",
+     "type_page": "agregateur",
+     "verdict": "agregateur"
+    },
+    {
+     "url": "https://restaurant-ar-dagenta-le-conquet.metro.rest/?lang=en",
+     "type_page": "site",
+     "statut": 200,
+     "final": "https://restaurant-ar-dagenta-le-conquet.metro.rest/?lang=en",
+     "verdict": "ok",
+     "citation": "Installé depuis 26 ans au cœur du Conquet, port de pêche breton, le restaurant Ar Dagenta vous invite",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "Surfing Iroise Café-Shop",
+   "genre": "café-snack de l'école de surf, près des Blancs Sablons",
+   "categorie": "plage",
+   "adresse": "9 route de la Presqu'île de Kermorvan, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Café-snack de l'école de surf près de la plage des Blancs Sablons : bières locales, glaces, assiettes de fromage ou de charcuterie et menus végétariens.",
+   "lien": "https://www.iroise-bretagne.bzh/restaurant/surfing-iroise-cafe-shop/",
+   "type_lien": "office_tourisme",
+   "preuve_url": "https://www.iroise-bretagne.bzh/restaurant/surfing-iroise-cafe-shop/",
+   "type_preuve": "office_tourisme",
+   "preuve_citation": "JUILLET-AOÛT : 7j/7 de 9h00 à 19h00.",
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/surfing-iroise-cafe-shop/",
+     "type_page": "office_tourisme"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/surfing-iroise-cafe-shop/",
+     "type_page": "office_tourisme",
+     "citation": "JUILLET-AOÛT : 7j/7 de 9h00 à 19h00.",
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.iroise-bretagne.bzh/restaurant/surfing-iroise-cafe-shop/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/restaurant/surfing-iroise-cafe-shop/",
+     "verdict": "ok",
+     "citation": "JUILLET-AOÛT : 7j/7 de 9h00 à 19h00.",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "La Guinguette de Beauséjour",
+   "genre": "guinguette d'été avec concerts",
+   "categorie": "plage",
+   "adresse": "Parc de Beauséjour, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Guinguette d'été dans le parc du village vacances Beauséjour, avec des concerts gratuits en juillet-août 2026 et à manger et à boire sur place.",
+   "lien": "https://unidivers.fr/event/festival-polynesien-a-beausejour-le-conquet-finistere-2026-08-01/",
+   "type_lien": "agregateur",
+   "preuve_url": "https://unidivers.fr/event/festival-polynesien-a-beausejour-le-conquet-finistere-2026-08-01/",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": "2026-08-01",
+   "pages_vues": [
+    {
+     "url": "https://unidivers.fr/event/festival-polynesien-a-beausejour-le-conquet-finistere-2026-08-01/",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://unidivers.fr/event/festival-polynesien-a-beausejour-le-conquet-finistere-2026-08-01/",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": "2026-08-01"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://unidivers.fr/event/festival-polynesien-a-beausejour-le-conquet-finistere-2026-08-01/",
+     "type_page": "agregateur",
+     "statut": 404,
+     "final": "https://unidivers.fr/event/festival-polynesien-a-beausejour-le-conquet-finistere-2026-08-01/",
+     "verdict": "lien_mort",
+     "citation": null,
+     "citation_trouvee": null,
+     "date_page": "2026-08-01"
+    },
+    {
+     "url": "https://www.jds.fr/brest/le-conquet/bar-cafe-et-salon-de-the/la-guinguette-de-beausejour-25829_L",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.jds.fr/brest/le-conquet/bar-cafe-et-salon-de-the/la-guinguette-de-beausejour-25829_L",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.jds.fr/brest/manifestations/festival/festival-polynesien-a-beausejour-1485630_A",
+     "type_page": "guide",
+     "statut": 200,
+     "final": "https://www.jds.fr/brest/manifestations/festival/festival-polynesien-a-beausejour-1485630_A",
+     "verdict": "ok",
+     "citation": "Guinguette sur place.",
+     "citation_trouvee": true,
+     "date_page": "2026-08"
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  },
+  {
+   "nom": "Snack du Camping Les Blancs Sablons",
+   "genre": "bar et snack de camping",
+   "categorie": "plage",
+   "adresse": "Route de la Presqu'île de Kermorvan, 29217 Le Conquet",
+   "ancien_nom": null,
+   "pourquoi": "Le camping de la presqu'île de Kermorvan, ouvert d'avril à novembre, a un bar et un snack selon une fiche d'annuaire (une autre fiche les situe à 1,5 km : à vérifier).",
+   "lien": "https://www.toocamp.com/france/camping-les-blancs-sablons-c25743.html",
+   "type_lien": "agregateur",
+   "preuve_url": "https://www.toocamp.com/france/camping-les-blancs-sablons-c25743.html",
+   "type_preuve": "agregateur",
+   "preuve_citation": null,
+   "preuve_date": null,
+   "pages_vues": [
+    {
+     "url": "https://www.toocamp.com/france/camping-les-blancs-sablons-c25743.html",
+     "type_page": "agregateur"
+    },
+    {
+     "url": "https://www.toocamp.com/france/camping-les-blancs-sablons-c25743.html",
+     "type_page": "agregateur",
+     "citation": null,
+     "date_page": null
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.toocamp.com/france/camping-les-blancs-sablons-c25743.html",
+     "type_page": "agregateur",
+     "statut": 200,
+     "final": "https://www.toocamp.com/france/camping-les-blancs-sablons-c25743.html",
+     "verdict": "ok"
+    },
+    {
+     "url": "https://www.iroise-bretagne.bzh/en/hebergement/camping-les-blancs-sablons/",
+     "type_page": "office_tourisme",
+     "statut": 200,
+     "final": "https://www.iroise-bretagne.bzh/hebergement/camping-les-blancs-sablons/",
+     "verdict": "ok",
+     "citation": "Bar",
+     "citation_trouvee": true,
+     "date_page": null
+    }
+   ],
+   "details": [],
+   "pas_un_restaurant": false,
+   "alerte_registre": null,
+   "saisonnier": false,
+   "mois_ouverture": null,
+   "distinction": null,
+   "registre_depuis": null
+  }
+ ]
+}
