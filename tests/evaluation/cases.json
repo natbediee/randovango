@@ -1,0 +1,545 @@
+[
+ {
+  "id": "commerces/carantec/boucherie_chez_sylvain",
+  "categorie": "commerces",
+  "commune": "Carantec",
+  "nom": "Boucherie Chez Sylvain",
+  "trace": "commerces/carantec_20261107_232944.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2915,
+    2916,
+    2917,
+    2918,
+    2919
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/gevrey_chambertin/au_pinot_noir",
+  "categorie": "commerces",
+  "commune": "Gevrey-Chambertin",
+  "nom": "Au Pinot Noir",
+  "trace": "commerces/gevrey_chambertin_20261108_051939.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2570,
+    2571
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/ile_de_batz/8_a_huit",
+  "categorie": "commerces",
+  "commune": "Île-de-Batz",
+  "nom": "8 à Huit",
+  "trace": "commerces/ile_de_batz_20261108_002734.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2397,
+    2401
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/le_conquet/la_ferme_de_penzer",
+  "categorie": "commerces",
+  "commune": "Le Conquet",
+  "nom": "La Ferme de Penzer",
+  "trace": "commerces/le_conquet_20261107_143149.json",
+  "version_consignes": 1,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2030,
+    2031
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/ploudalmezeau/lait_mobile",
+  "categorie": "commerces",
+  "commune": "Ploudalmézeau",
+  "nom": "Lait Mobile",
+  "trace": "commerces/ploudalmezeau_20261107_185822.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": false
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2575
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/plougonvelin/biscuiterie_de_la_pointe_saint_mathieu",
+  "categorie": "commerces",
+  "commune": "Plougonvelin",
+  "nom": "Biscuiterie de la Pointe Saint-Mathieu",
+  "trace": "commerces/plougonvelin_20261107_142427.json",
+  "version_consignes": 1,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2022,
+    2023
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/plougonvelin/boucherie_leonetti_degavre",
+  "categorie": "commerces",
+  "commune": "Plougonvelin",
+  "nom": "Boucherie Leonetti-Degavre",
+  "trace": "commerces/plougonvelin_20261107_142427.json",
+  "version_consignes": 1,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": false
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2032
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/plougonvelin/lagadec_vins_et_boissons",
+  "categorie": "commerces",
+  "commune": "Plougonvelin",
+  "nom": "Lagadec, Vins et Boissons",
+  "trace": "commerces/plougonvelin_20261113_091711.json",
+  "version_consignes": 4,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Inscrit au registre à son nom depuis avril 2026 ; on le croyait pas encore ouvert le 11 novembre 2026, il a ouvert la semaine suivante : le montrer était juste."
+  }
+ },
+ {
+  "id": "commerces/plougonvelin/mademoiselle_tomates",
+  "categorie": "commerces",
+  "commune": "Plougonvelin",
+  "nom": "Mademoiselle Tomates",
+  "trace": "commerces/plougonvelin_20261107_155831.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2398
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/plougonvelin/potager_de_saint_mathieu",
+  "categorie": "commerces",
+  "commune": "Plougonvelin",
+  "nom": "Potager de Saint-Mathieu",
+  "trace": "commerces/plougonvelin_20261107_142427.json",
+  "version_consignes": 1,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2026,
+    2027
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/plouzane/au_pain_gam",
+  "categorie": "commerces",
+  "commune": "Plouzané",
+  "nom": "Au Pain'Gam",
+  "trace": "commerces/plouzane_20261107_191057.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2568,
+    2569
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/portsall/boulangerie_des_abers",
+  "categorie": "commerces",
+  "commune": "Portsall",
+  "nom": "Boulangerie des Abers",
+  "trace": "commerces/portsall_20261107_194520.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2573,
+    2574
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "commerces/saint_pol_de_leon/abna_chocolaterie",
+  "categorie": "commerces",
+  "commune": "Saint-Pol-de-Léon",
+  "nom": "ABNA Chocolaterie",
+  "trace": "commerces/saint_pol_de_leon_20261108_002044.json",
+  "version_consignes": 2,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2566,
+    2567
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/douarnenez/a_fleur_d_eau",
+  "categorie": "restaurants",
+  "commune": "Douarnenez",
+  "nom": "A Fleur d'Eau",
+  "trace": "restaurants/douarnenez_20261106_222143.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2411,
+    2412
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/ar_dagenta",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "Ar Dagenta",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Restaurant ouvert, connu sur le terrain."
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/cafe_konk",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "Café Konk",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Le lieu ouvert au 18 rue Saint-Christophe."
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/la_corniche",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "La Corniche",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Le restaurant de l'hôtel Sainte-Barbe : c'est lui qu'on montre."
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/la_guinguette_de_beausejour",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "La Guinguette de Beauséjour",
+  "trace": "restaurants/le_conquet_20261104_224714.json",
+  "version_consignes": 9,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true,
+   "saisonnier": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2037,
+    2038
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/la_vinotiere",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "La Vinotière",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": null,
+  "attendu": {
+   "visible": false
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Pas un restaurant."
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/les_boucaniers",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "Les Boucaniers",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Restaurant ouvert, connu sur le terrain ; Laer-Mor est son ancien nom."
+  }
+ },
+ {
+  "id": "restaurants/le_conquet/sainte_barbe",
+  "categorie": "restaurants",
+  "commune": "Le Conquet",
+  "nom": "Sainte-Barbe",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": null,
+  "attendu": {
+   "visible": false
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "L'hôtel, pas un restaurant : sa table est La Corniche."
+  }
+ },
+ {
+  "id": "restaurants/lochrist/auberge_de_keringar",
+  "categorie": "restaurants",
+  "commune": "Lochrist",
+  "nom": "Auberge de Keringar",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true,
+   "saisonnier": false
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    636
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/lochrist/l_armen",
+  "categorie": "restaurants",
+  "commune": "Lochrist",
+  "nom": "L'Armen",
+  "trace": "restaurants/lochrist_20261106_105325.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true,
+   "saisonnier": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    635
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/ploudalmezeau/aux_vieux_greements",
+  "categorie": "restaurants",
+  "commune": "Ploudalmézeau",
+  "nom": "Aux Vieux Gréements",
+  "trace": "restaurants/ploudalmezeau_20261107_102124.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": false
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2572
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/ploudalmezeau/le_galion",
+  "categorie": "restaurants",
+  "commune": "Ploudalmézeau",
+  "nom": "Le Galion",
+  "trace": "restaurants/ploudalmezeau_20261107_102124.json",
+  "version_consignes": 12,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2578,
+    2579
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/plougonvelin/la_balise",
+  "categorie": "restaurants",
+  "commune": "Plougonvelin",
+  "nom": "La Balise",
+  "trace": "restaurants/plougonvelin_20261113_090953.json",
+  "version_consignes": 13,
+  "vu_dans": null,
+  "attendu": {
+   "visible": true,
+   "saisonnier": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Restaurant ouvert à la belle saison seulement."
+  }
+ },
+ {
+  "id": "restaurants/plougonvelin/la_maison_du_phare",
+  "categorie": "restaurants",
+  "commune": "Plougonvelin",
+  "nom": "La Maison du Phare",
+  "trace": "restaurants/plougonvelin_20261113_090953.json",
+  "version_consignes": 13,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    2921
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/plougonvelin/la_marina",
+  "categorie": "restaurants",
+  "commune": "Plougonvelin",
+  "nom": "La Marina",
+  "trace": "restaurants/plougonvelin_20261113_090953.json",
+  "version_consignes": 13,
+  "vu_dans": "ecartes",
+  "attendu": {
+   "visible": false
+  },
+  "source": {
+   "type": "supervision",
+   "decisions": [
+    634
+   ],
+   "pertinence": null
+  }
+ },
+ {
+  "id": "restaurants/plougonvelin/riboul",
+  "categorie": "restaurants",
+  "commune": "Plougonvelin",
+  "nom": "Riboul",
+  "trace": "restaurants/plougonvelin_20261113_090953.json",
+  "version_consignes": 13,
+  "vu_dans": "final",
+  "attendu": {
+   "visible": true
+  },
+  "source": {
+   "type": "terrain",
+   "raison": "Restaurant ouvert, connu sur le terrain."
+  }
+ }
+]

@@ -11,6 +11,8 @@ une fois dans chacune, comme le filtre « Problème » de la page Services, dont
 """
 from collections import Counter
 
+from services.commerce_selection_service import LAUNDRY, OWN_TAB, SUPERMARKET
+from services.pepite_service import TO_LOCATE_POSITIONS
 from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, spot_category
@@ -22,7 +24,7 @@ from utils.paris_time import paris_today
 SERVICE_TABS = {
     "fermetures": "Doute sur le nom",
     "liens": "Liens",
-    "saison": "Saison",
+    "saison": "Saisonnalité",
     "doublons": "Doublons",
     "confirmer": "À confirmer",
 }
@@ -60,6 +62,103 @@ def masked_without_trace(cursor, city: str | None, town: str | None) -> list:
     if town:
         rows = [row for row in rows if town_key(address_town(row["address"])) == town_key(town)]
     return [{"id": row["id"], "nom": row["name"]} for row in rows]
+
+
+# LES COMPTES DE L'ACCUEIL (issue #383) : l'accueil de la supervision, validé sur la maquette le 28 novembre 2026,
+# montre une tuile par type de problème. La plupart viennent des files ci-dessus ; trois comptes s'y ajoutent ici :
+#   - les pépites à la position approximative, à confirmer comme les services « À confirmer » ;
+#   - la file « fermetures » de la page Services coupée en deux : un doute sur le nom (renommé dans OSM) d'un côté,
+#     une absence ou une fermeture de l'autre ;
+#   - les supermarchés et les laveries cachés à l'étape 4 faute de preuve (step4.keep_proven).
+# Ces comptes sont dans « a_decider » seulement : les autres clés du bilan ne changent pas, la page Bilan les lit.
+
+# Les signaux de la file « fermetures » qui disent un doute sur le nom ; tous les autres disent une absence ou une fermeture.
+NAME_DOUBT_SIGNALS = ("renommage_osm",)
+
+# Les onglets de l'étape 4 qui ne montrent que les lieux prouvés, avec le libellé du détail de la tuile « Sans preuve ».
+UNPROVEN_LABELS = {SUPERMARKET: "Supermarchés", LAUNDRY: "Laveries"}
+
+# Les supermarchés ou les laveries affichables (pas masqués) qui n'ont pas la fiche de leur agent : l'étape 4 les
+# cache (keep_proven). Un lieu masqué l'est pour une autre raison (une décision, un signal) : il n'est pas compté ici.
+# Les marqueurs {services} sont remplis par unproven_services ; city est le nom d'une ville de l'appli.
+UNPROVEN_SERVICES = """
+    SELECT DISTINCT p.id, p.address FROM poi p
+    JOIN poi_service ps ON ps.poi_id = p.id JOIN services s ON s.id = ps.service_id
+    WHERE s.category IN ({services}) AND p.masque = 0
+      AND NOT EXISTS (SELECT 1 FROM commerces c WHERE c.poi_id = p.id AND c.categorie = %s)
+      AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h JOIN cities c ON c.id = h.city_id
+                                 WHERE h.poi_id = p.id AND c.name = %s))
+"""
+
+
+def in_town(address: str | None, town: str | None) -> bool:
+    """L'adresse est-elle dans la commune choisie ? Sans commune choisie, oui."""
+    return not town or town_key(address_town(address)) == town_key(town)
+
+
+def unproven_services(cursor, city: str | None, town: str | None) -> dict:
+    """{onglet : nombre de lieux sans preuve} pour les supermarchés et les laveries, dans la ville ou la commune choisie."""
+    counts = {}
+    for sheet in UNPROVEN_LABELS:
+        services = OWN_TAB[sheet]
+        query = UNPROVEN_SERVICES.format(services=", ".join(["%s"] * len(services)))
+        cursor.execute(query, (*services, sheet, city, city))
+        counts[sheet] = sum(1 for row in cursor.fetchall() if in_town(row["address"], town))
+    return counts
+
+
+def approximate_pepites(cursor, place: str | None) -> int:
+    """
+    Le nombre de pépites dont la position reste approximative (pepite_service.TO_LOCATE_POSITIONS : estimée par
+    l'agent, ou un lieu de la base au nom seulement voisin), dans la commune choisie (place) ou partout.
+    Une pépite se range par sa commune : une ville de l'appli compte les pépites de sa commune.
+    """
+    positions = TO_LOCATE_POSITIONS
+    cursor.execute(f"SELECT commune FROM pepites WHERE position_source IN ({', '.join(['%s'] * len(positions))})",
+                   positions)
+    return sum(1 for row in cursor.fetchall() if not place or town_key(row["commune"]) == town_key(place))
+
+
+def closure_counts(groups: dict) -> tuple:
+    """
+    (doutes sur le nom, absences ou fermetures) dans la file « fermetures ». Un lieu renommé dans OSM ET absent
+    d'OSM compte une fois de chaque côté, comme un lieu présent dans deux files.
+    """
+    names = closures = 0
+    for (tab, _), signals in groups.items():
+        if tab != "fermetures":
+            continue
+        kinds = {signal["signal_type"] for signal in signals}
+        names += bool(kinds & set(NAME_DOUBT_SIGNALS))
+        closures += bool(kinds - set(NAME_DOUBT_SIGNALS))
+    return names, closures
+
+
+def tile(key: str, label: str, n: int, parts: list = ()) -> dict:
+    """Une tuile de l'accueil : son code, son libellé, son nombre et, s'il y a lieu, le détail de ce nombre."""
+    return {"key": key, "label": label, "n": n, "parts": list(parts)}
+
+
+def home_tiles(data: dict, groups: dict, pepites: int, unproven: dict) -> list:
+    """
+    Les tuiles « À décider » de l'accueil, dans l'ordre de la maquette, à partir du bilan déjà assemblé (summarize)
+    et des trois comptes de l'accueil (testable seul).
+    """
+    files = {file["tab"]: file["n"] for file in data["services"]["files"]}
+    names, closures = closure_counts(groups)
+    to_confirm = [{"label": "Services", "n": files["confirmer"]}, {"label": "Pépites", "n": pepites}]
+    without_proof = [{"label": label, "n": unproven.get(sheet, 0)} for sheet, label in UNPROVEN_LABELS.items()]
+    return [
+        tile("retrait", "Retrait proposé", data["spots"]["a_relire"]),
+        tile("non_verifie", "Non vérifiés", data["spots"]["non_verifies"]),
+        tile("confirmer", SERVICE_TABS["confirmer"], files["confirmer"] + pepites, to_confirm),
+        tile("doublons", SERVICE_TABS["doublons"], files["doublons"]),
+        tile("nom", "Doute sur le nom", names),
+        tile("fermeture", "Fermeture ou absence", closures),
+        tile("sans_preuve", "Sans preuve", sum(part["n"] for part in without_proof), without_proof),
+        tile("liens", SERVICE_TABS["liens"], files["liens"]),
+        tile("saison", SERVICE_TABS["saison"], files["saison"]),
+    ]
 
 
 # Les décisions notées et encore valables, avec la catégorie de leur lieu : un spot, ou le service d'un lieu.
@@ -275,7 +374,8 @@ def city_inventory(cursor, city: dict | None, town: str | None, cities: list, hi
 
 def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     """
-    Le bilan lu en base : ce qui reste à trancher, file par file, et le compte des notes des propositions.
+    Le bilan lu en base : ce qui reste à trancher, file par file, les tuiles de l'accueil (a_decider) et le compte
+    des notes des propositions.
     city_id : une ville de l'appli ; town : une commune qui n'en est pas une. Une ville inconnue est refusée.
     """
     connection = MySQLUtils.connect()
@@ -312,9 +412,12 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         ratings = count_ratings(cursor.fetchall())
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
+        pepites = approximate_pepites(cursor, city["name"] if city else town)
+        unproven = unproven_services(cursor, city["name"] if city else None, town)
         cursor.close()
         cities_offered, towns = choices
-        return {**summarize(states, spot_cities, groups, pois, openings, decisions, unverified), "notation": ratings,
+        data = summarize(states, spot_cities, groups, pois, openings, decisions, unverified)
+        return {**data, "a_decider": home_tiles(data, groups, pepites, unproven), "notation": ratings,
                 "cities": cities_offered, "towns": towns, "ville": place, "masques_sans_trace": untraced}
     finally:
         MySQLUtils.disconnect(connection)
