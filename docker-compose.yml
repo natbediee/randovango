@@ -139,7 +139,12 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./nginx/randovango.conf:/etc/nginx/conf.d/default.conf:ro
+      # On branche le dossier nginx/ entier, pas le fichier seul. Un fichier branché seul reste accroché à
+      # l'ancien fichier : git pull écrit un nouveau randovango.conf à sa place, et nginx ne voyait plus
+      # qu'un fichier supprimé (« No such file » au rechargement). Un dossier branché montre toujours son
+      # contenu actuel. nginx lit tous les .conf de conf.d, donc randovango.conf sous son vrai nom ;
+      # le default.conf de l'image (page « Welcome to nginx ») est caché par ce dossier, c'est voulu.
+      - ./nginx:/etc/nginx/conf.d:ro
     networks:
       - randovango
     depends_on:
