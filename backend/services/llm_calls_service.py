@@ -2,8 +2,11 @@
 Le bilan des appels d'agents, lu dans llm_calls (écrite par agents/llm_service.py).
 
 Source du futur tableau de monitorage et du calcul du modèle économique. Chaque bilan
-donne, par groupe : le nombre d'appels, les échecs, le coût en dollars, la durée et
-les tokens. Un appel raté compte aussi : il a consommé du quota.
+donne, par groupe : le nombre d'appels, les échecs, le coût en dollars, la durée, les
+tokens, les recherches web et les pages lues (#273). Un appel raté compte aussi : il a
+consommé du quota.
+
+En ligne de commande, depuis backend/ : python -m services.llm_calls_service agent
 
 Le coût en euros (#275) : calls_cost et run_cost_text convertissent les dollars en euros TTC estimés, au taux de la
 BCE, et disent ce que vaut le coût (dépense réelle par l'API, ou équivalent API pour l'abonnement).
@@ -33,8 +36,12 @@ TOTALS = """
     COALESCE(SUM(l.cost_usd), 0) AS cout_usd,
     COALESCE(SUM(l.duration_ms), 0) AS duree_ms,
     COALESCE(SUM(l.input_tokens), 0) AS tokens_entree,
-    COALESCE(SUM(l.output_tokens), 0) AS tokens_sortie
+    COALESCE(SUM(l.output_tokens), 0) AS tokens_sortie,
+    SUM(l.web_searches) AS recherches_web,
+    SUM(l.pages_read) AS pages_lues
 """
+# Recherches web et pages lues sans COALESCE (#273) : SUM saute les appels inconnus (NULL) ; un groupe dont tous les
+# appels sont inconnus reste vide, au lieu d'afficher 0, qui voudrait dire « aucune ».
 
 QUERIES = {
     "agent": f"""
@@ -81,7 +88,7 @@ QUERIES = {
 }
 
 PASSAGE_CALLS = """
-    SELECT l.called_at, l.agent, l.etape, l.status, l.duration_ms, l.cost_usd, l.web_searches, l.turns, l.error
+    SELECT l.called_at, l.agent, l.etape, l.status, l.duration_ms, l.cost_usd, l.web_searches, l.pages_read, l.turns, l.error
     FROM llm_calls l
     WHERE l.passage_id = %s
     ORDER BY l.called_at, l.id
@@ -96,7 +103,7 @@ def _dicts(cursor) -> list:
 def passage_calls(cursor, passage_id: str) -> list:
     """
     Tous les appels d'un passage, dans l'ordre : quel agent, à quelle étape (« zone 3 / 10, année 2 », « analyse »,
-    « preuves, lot 2 »), avec son statut, sa durée, son coût et ses recherches web. On y lit ce qui a été refait
+    « preuves, lot 2 »), avec son statut, sa durée, son coût, ses recherches web et ses pages lues. On y lit ce qui a été refait
     (« preuves, lot 1, lieu par lieu ») et ce qui a échoué.
     """
     cursor.execute(PASSAGE_CALLS, (passage_id,))
@@ -197,3 +204,20 @@ def run_cost_text(run: dict) -> str:
         return f"{seconds:.0f} s, {usd:.2f} $ ({nature} ; euros inconnus, aucun taux de la BCE)"
     eur = exchange_rate_service.usd_to_eur(usd, rate)
     return f"{seconds:.0f} s, {usd:.2f} $ ≈ {eur:.2f} € TTC ({nature} ; {exchange_rate_service.rate_label(rate)})"
+
+
+# --- En ligne de commande (#273) ---
+
+def report_text(rows: list) -> str:
+    """
+    Un bilan en texte, une ligne par groupe : chaque colonne sous la forme « nom : valeur », séparées par « | ».
+    Une valeur vide s'écrit « inconnu » : ce n'est pas 0.
+    """
+    return "\n".join(" | ".join(f"{name} : {'inconnu' if value is None else value}" for name, value in row.items())
+                     for row in rows)
+
+
+if __name__ == "__main__":
+    import sys
+    # Le bilan demandé (agent par défaut), lu dans la base et écrit à l'écran.
+    print(report_text(load_cost_report(sys.argv[1] if len(sys.argv) > 1 else "agent")))
