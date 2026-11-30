@@ -801,6 +801,9 @@ def init_database():
             # restaurants). city_id : la ville d'où la commune a été cherchée. found : ce qui a été retenu, 0 pour
             # « rien trouvé ». source_file : le fichier d'où vient la ligne, pour retrouver le détail.
             # La clé unique laisse relancer le remplissage sans doublon.
+            # PLUS LUE : ces mises à jour sont devenues des passages finis d'origine « ancien » (passage_store.PAST),
+            # que lisent la liste des mises à jour jamais lancées et l'ETL. La table reste déclarée tant qu'une branche
+            # partie de main avant ce changement peut encore la lire ; elle sera retirée ensuite.
             """
             CREATE TABLE IF NOT EXISTS past_runs (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
