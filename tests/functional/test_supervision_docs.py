@@ -17,7 +17,9 @@ SECTIONS = {
                                           # Issue #211 : le réglage des agents et leur budget.
                                           "/api/supervision/passages/reglage",
                                           # Issue #276 : les chaînes qu'on peut lancer, gratuites ou payantes.
-                                          "/api/supervision/passages/chaines"},
+                                          "/api/supervision/passages/chaines",
+                                          # Issue #382 : les mises à jour jamais lancées dans une ville.
+                                          "/api/supervision/passages/jamais-lancees"},
 }
 
 
