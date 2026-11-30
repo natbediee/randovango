@@ -8,8 +8,9 @@ from agents import llm_service
 from concurrent.futures import ThreadPoolExecutor
 
 from agents.llm_service import (ClaudeCodeLLMService, LLMService, LLMUnavailable, etape_courante, map_in_context,
-                                mesure_etape, mesure_objet, mesure_passage, new_passage_id, object_of_label, passage_courant)
-from services.llm_calls_service import QUERIES, cost_report, passage_calls
+                                mesure_etape, mesure_objet, mesure_passage, new_passage_id, object_of_label, passage_courant,
+                                usage_measures, web_measures)
+from services.llm_calls_service import PASSAGE_CALLS, QUERIES, cost_report, passage_calls, report_text
 
 # La vraie fonction d'écriture, prise avant que conftest ne la remplace dans chaque test.
 real_record_call = llm_service.record_call
@@ -147,6 +148,41 @@ def test_a_successful_cli_call_is_recorded_with_its_measures(monkeypatch, llm_ca
     assert (row["objet_type"], row["objet_id"]) == ("commune", 3)
 
 
+def tool_line(*names):
+    """Une ligne de la sortie du programme claude où l'agent appelle ces outils."""
+    blocks = [{"type": "tool_use", "name": name} for name in names]
+    return json.dumps({"type": "assistant", "message": {"content": blocks}})
+
+
+def test_a_cli_call_counts_its_searches_and_pages_from_its_tools(monkeypatch, llm_calls) -> None:
+    """Un appel par le programme claude compte ses recherches web et ses pages lues sur les outils WebSearch et WebFetch : avant #273, web_searches restait à 0 sur les 36 718 appels en base."""
+    usage = {"input_tokens": 900, "output_tokens": 200, "server_tool_use": {"web_search_requests": 0}}
+    stdout = "\n".join([tool_line("WebSearch", "WebFetch"), tool_line("WebSearch", "WebFetch", "WebFetch"),
+                        result_line(usage=usage)])
+    cli_service(monkeypatch, stdout=stdout).complete_json("sys", "user", SCHEMA)
+
+    [row] = llm_calls
+    assert (row["web_searches"], row["pages_read"]) == (2, 3)
+
+
+def test_web_measures_keep_the_larger_count() -> None:
+    """Une recherche comptée à la fois dans « usage » et dans les outils ne compte qu'une fois : on garde le plus grand des deux nombres."""
+    assert web_measures({"web_searches": 4, "pages_read": 0}, ["WebSearch", "WebFetch"]) == {"web_searches": 4, "pages_read": 1}
+
+
+def test_an_api_call_without_web_tools_counts_zero() -> None:
+    """Un appel par l'API sans outil web compte 0 recherche et 0 page, pas une case vide."""
+    measures = usage_measures(SimpleNamespace(input_tokens=1, server_tool_use=None))
+    assert (measures["web_searches"], measures["pages_read"]) == (0, 0)
+
+
+def test_an_api_call_reads_its_searches_and_pages_from_its_usage() -> None:
+    """Un appel par l'API lit ses recherches web et ses pages lues dans le bloc « usage » de la réponse."""
+    usage = {"server_tool_use": {"web_search_requests": 2, "web_fetch_requests": 5}}
+    measures = usage_measures(usage)
+    assert (measures["web_searches"], measures["pages_read"]) == (2, 5)
+
+
 def test_a_cli_timeout_is_recorded_as_delai(monkeypatch, llm_calls) -> None:
     """Un délai dépassé est enregistré avec le statut « delai »."""
     service = cli_service(monkeypatch, raises=subprocess.TimeoutExpired("claude", 1))
@@ -221,6 +257,27 @@ def test_cost_report_covers_the_five_reports() -> None:
     assert set(QUERIES) == {"agent", "jour", "voyage", "commune", "passage"}
     with pytest.raises(ValueError):
         cost_report(None, "mois")
+
+
+def test_every_report_counts_searches_and_pages() -> None:
+    """Chaque bilan (par agent, jour, voyage, commune, passage) donne les recherches web et les pages lues, comme le détail d'un passage."""
+    for query in QUERIES.values():
+        assert "AS recherches_web" in query and "AS pages_lues" in query
+    assert "l.web_searches" in PASSAGE_CALLS and "l.pages_read" in PASSAGE_CALLS
+
+
+def test_unknown_pages_are_not_shown_as_zero() -> None:
+    """Un agent dont les pages lues sont inconnues (vides en base) s'écrit « inconnu » dans le bilan, jamais 0, qui voudrait dire « aucune page »."""
+    assert "COALESCE(SUM(l.pages_read)" not in QUERIES["agent"]
+    assert report_text([{"agent": "verify_spots", "pages_lues": None}]) == "agent : verify_spots | pages_lues : inconnu"
+
+
+def test_a_report_is_written_one_line_per_group() -> None:
+    """Le bilan en ligne de commande écrit une ligne par agent, chaque nombre avec son nom."""
+    rows = [{"agent": "find_restaurants", "recherches_web": 12, "pages_lues": 30},
+            {"agent": "verify_spots", "recherches_web": 0, "pages_lues": 0}]
+    assert report_text(rows) == ("agent : find_restaurants | recherches_web : 12 | pages_lues : 30\n"
+                                 "agent : verify_spots | recherches_web : 0 | pages_lues : 0")
 
 
 def test_the_calls_of_a_passage_are_read_in_order() -> None:

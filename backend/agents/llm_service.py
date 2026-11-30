@@ -154,7 +154,7 @@ _current_object = contextvars.ContextVar("llm_object", default=(None, None))
 CALL_COLUMNS = ("called_at", "agent", "engine", "model", "effort", "duration_ms",
                 "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
                 "web_searches", "cost_usd", "turns", "tools", "status", "error", "objet_type", "objet_id",
-                "passage_id", "etape")
+                "passage_id", "etape", "pages_read")
 INSERT_CALL = (f"INSERT INTO llm_calls ({', '.join(CALL_COLUMNS)}) "
                f"VALUES ({', '.join(['%s'] * len(CALL_COLUMNS))})")
 
@@ -293,13 +293,39 @@ def _field(source, name: str):
 
 
 def usage_measures(usage) -> dict:
-    """Les tokens et recherches web d'un bloc "usage" : mêmes noms dans l'API et dans la CLI."""
+    """
+    Les tokens, recherches web et pages lues d'un bloc "usage" : mêmes noms dans l'API et dans la CLI. Les recherches
+    et les pages ne sont comptées là que pour les outils web propres à l'API (server_tool_use) ; sans ce bloc, l'appel
+    n'en a fait aucune, d'où 0 plutôt que vide (#273).
+    """
+    server_tools = _field(usage, "server_tool_use")
     return {
         "input_tokens": _field(usage, "input_tokens"),
         "output_tokens": _field(usage, "output_tokens"),
         "cache_read_tokens": _field(usage, "cache_read_input_tokens"),
         "cache_write_tokens": _field(usage, "cache_creation_input_tokens"),
-        "web_searches": _field(_field(usage, "server_tool_use"), "web_search_requests"),
+        "web_searches": _field(server_tools, "web_search_requests") or 0,
+        "pages_read": _field(server_tools, "web_fetch_requests") or 0,
+    }
+
+
+# POURQUOI COMPTER LES OUTILS (issue #273)
+# Avec le programme `claude`, chercher sur le web et lire une page sont des outils de l'agent, WebSearch et WebFetch :
+# ils ne paraissent que dans la liste des outils appelés, et le bloc "usage" laisse ses recherches web à zéro (vérifié
+# sur les 36 718 appels en base le 30 novembre 2026). On compte donc les outils. On garde le plus grand des deux
+# nombres : si un jour le programme remplit aussi "usage", la même recherche ne sera pas comptée deux fois.
+SEARCH_TOOL = "WebSearch"
+FETCH_TOOL = "WebFetch"
+
+
+def web_measures(measures: dict, tools: list) -> dict:
+    """
+    Les recherches web et les pages lues d'un appel : celles du bloc "usage" (measures) ou, si elles sont plus
+    nombreuses, les appels des outils WebSearch et WebFetch (tools, la liste des noms d'outils appelés).
+    """
+    return {
+        "web_searches": max(measures["web_searches"], tools.count(SEARCH_TOOL)),
+        "pages_read": max(measures["pages_read"], tools.count(FETCH_TOOL)),
     }
 
 
@@ -312,7 +338,7 @@ def build_call_row(agent: str | None, engine: str, model: str, effort: str | Non
         "called_at": called_at, "agent": agent, "engine": engine, "model": model, "effort": effort,
         "duration_ms": run.get("duration_ms"),
         **{name: run.get(name) for name in ("input_tokens", "output_tokens", "cache_read_tokens",
-                                             "cache_write_tokens", "web_searches", "cost_usd", "turns")},
+                                             "cache_write_tokens", "web_searches", "pages_read", "cost_usd", "turns")},
         "tools": json.dumps(tools) if tools is not None else None,
         "status": call_status(error),
         "error": str(error)[:255] if error is not None else None,
@@ -637,13 +663,15 @@ class ClaudeCodeLLMService:
         # 6. Garder quelques mesures de l'appel, avant de juger la réponse : un appel
         #    raté a aussi consommé. "total_cost_usd" est le prix qu'aurait coûté l'appel
         #    via l'API : avec l'abonnement, rien n'est facturé.
+        measures = usage_measures(answer.get("usage"))
         self.last_run = {
             "models": list(answer.get("modelUsage", {}).keys()),
             "duration_ms": answer.get("duration_ms"),
             "cost_usd": answer.get("total_cost_usd"),
             "turns": answer.get("num_turns"),
             "tools": tools_used,
-            **usage_measures(answer.get("usage")),
+            **measures,
+            **web_measures(measures, tools_used),   # recherches et pages : comptées sur les outils (#273)
         }
 
         if answer.get("is_error") or answer.get("structured_output") is None:

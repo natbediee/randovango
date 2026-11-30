@@ -180,7 +180,10 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   dix minutes au plus. Si MySQL annule malgré tout une écriture pour interblocage, elle est refaite, trois fois au
   plus ; le passage n'échoue plus pour cela. Les écritures du journal des passages passent sous le même verrou.
 - **Les mesures.** `llm_calls` garde chaque appel, réussi ou non : son coût en dollars, sa durée, ses tokens,
-  ses recherches web, son passage et son étape. C'est la source du suivi des coûts dans la supervision.
+  ses recherches web et ses pages lues, son passage et son étape. Avec le programme `claude`, chercher et lire une
+  page sont des outils de l'agent (WebSearch, WebFetch) : les deux nombres se comptent sur ses outils appelés. C'est
+  la source du suivi des coûts dans la supervision ; le bilan par agent se lit aussi en ligne de commande
+  (`python -m services.llm_calls_service agent`, depuis `backend/`).
 
 ## La file des passages
 

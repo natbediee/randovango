@@ -632,6 +632,10 @@ def init_database():
             # passage_id : le passage d'une commune par la chaîne des services (agents/find_services.py), le même pour
             # toutes ses catégories et tous ses appels ; etape : la place de l'appel dans le passage (« année 2 »,
             # « zone 3 / 10, analyse », « preuves, lot 2 »).
+            # web_searches et pages_read : les recherches web et les pages lues par l'appel, quel que soit le moteur.
+            # Vide (NULL) veut dire « inconnu » : un appel coupé avant sa réponse, ou un ancien appel que le rattrapage
+            # n'a pas encore relu. 0 veut dire « aucune ». pages_read est ajoutée en fin de table sur une base existante
+            # (add_missing_columns).
             """
             CREATE TABLE IF NOT EXISTS llm_calls (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -655,6 +659,7 @@ def init_database():
                 objet_id INT,
                 passage_id CHAR(32),
                 etape VARCHAR(80),
+                pages_read INT,
                 INDEX idx_llm_calls_date (called_at),
                 INDEX idx_llm_calls_agent (agent),
                 INDEX idx_llm_calls_objet (objet_type, objet_id),
