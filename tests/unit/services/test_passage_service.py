@@ -4,13 +4,14 @@ Les passages d'une chaîne d'agents lancés depuis la supervision (services/pass
 Aucune base ni aucun agent : la trace des passages est gardée dans un dictionnaire (_Store), et la chaîne des services
 est remplacée par une chaîne simulée, qui peut échouer sur la catégorie qu'on lui dit.
 """
+import dataclasses
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta
 
 import pytest
 
 from agents.find_services import PassageRunning
-from agents.llm_service import LLMLimitReached, LLMTimeout, LLMUnavailable, passage_courant
+from agents.llm_service import LLMLimitReached, LLMTimeout, LLMUnavailable, announce_call, passage_courant
 from services import agents_pause, passage_queue, passage_service, passage_steps, passage_store
 from services.passage_service import PassageConflict
 from utils.paris_time import PARIS
@@ -471,6 +472,77 @@ def test_the_saving_step_is_shown_though_no_agent_announces_it(store, chain):
     store.held.add(passage_id)  # le passage tient son verrou : il tourne vraiment
     part = passage_service.read_passage(passage_id)["categories"][0]
     assert (part["etape"], part["agent"]) == ("enregistrement", None)
+
+
+def chain_calling(monkeypatch, store, agents: list) -> list:
+    """
+    Remplace la chaîne des services par une chaîne dont chaque catégorie appelle ces agents dans l'ordre (seulement
+    leur début, comme llm_service). Rend la liste des étapes lues en base au début de chaque appel.
+    """
+    seen = []
+
+    def run_part(passage_id, key, city, resume, check_budget):
+        for agent in agents:
+            announce_call(agent.format(key=key))
+            seen.append(store.parts[passage_id][0]["step"])
+        return {"fiches": 1}
+
+    fake = dataclasses.replace(passage_service.CHAINS["services"], run_part=run_part)
+    monkeypatch.setitem(passage_service.CHAINS, "services", fake)
+    return seen
+
+
+def test_each_agent_that_starts_writes_the_step_of_its_category(store, chain, monkeypatch):
+    """Pendant un passage, l'étape d'une catégorie s'écrit en base dès que son agent commence : recherches, analyse, preuves (#416)."""
+    seen = chain_calling(monkeypatch, store, ["find_{key}", "find_{key}", "analyze_{key}", "prove_{key}", "prove_{key}"])
+    writes = []
+    monkeypatch.setattr(passage_store, "set_part", lambda *args, **kwargs: (writes.append(kwargs.get("step")),
+                                                                            store.set_part(*args, **kwargs)))
+    passage_id = passage_service.create_passage("services", 12, ["laveries"])
+    passage_service.run_passage(passage_id)
+    assert seen == ["recherches", "recherches", "analyse", "preuves", "preuves"]
+    # Une écriture par changement d'étape, pas une par appel ; la fin de la catégorie efface l'étape.
+    assert writes == ["recherches", "analyse", "preuves", None]
+
+
+def test_a_finished_or_waiting_category_shows_no_step(store, chain, monkeypatch):
+    """Une catégorie finie, à faire ou arrêtée par le budget n'affiche pas d'étape en cours, même si ses agents ont été appelés."""
+    passage_id = passage_service.create_passage("services", 12, ["restaurants", "commerces", "laveries"])
+    store.set_passage_status(passage_id, "en_cours")
+    store.set_part(passage_id, "restaurants", "fini", summary={"fiches": 5})
+    store.set_part(passage_id, "commerces", "a_faire", step="budget")
+    store.calls[passage_id] = [{"agent": "prove_restaurants", "etape": "preuves, lot 1", "status": "reussi", "cost_usd": 0.2, "called_at": CALLED_AT, "engine": "claude-code"},
+                               {"agent": "find_commerces", "etape": "", "status": "reussi", "cost_usd": 0.2, "called_at": CALLED_AT, "engine": "claude-code"}]
+    store.held.add(passage_id)  # le passage tient son verrou : il tourne vraiment
+    categories = passage_service.read_passage(passage_id)["categories"]
+    assert [(part["etat"], part["etape"], part["agent"]) for part in categories] == [
+        ("fini", None, None), ("a_faire", None, None), ("a_faire", None, None)]
+
+
+def test_the_step_read_in_base_wins_over_the_last_finished_call(store, chain):
+    """Au début des preuves, le dernier appel fini est celui de l'analyse : l'écran montre quand même « preuves », lue en base."""
+    passage_id = passage_service.create_passage("services", 12, ["laveries"])
+    store.set_passage_status(passage_id, "en_cours")
+    store.set_part(passage_id, "laveries", "en_cours", step="preuves")
+    store.calls[passage_id] = [{"agent": "analyze_laveries", "etape": "analyse", "status": "reussi", "cost_usd": 0.2, "called_at": CALLED_AT, "engine": "claude-code"}]
+    store.held.add(passage_id)  # le passage tient son verrou : il tourne vraiment
+    part = passage_service.read_passage(passage_id)["categories"][0]
+    assert (part["etape"], part["detail_etape"], part["agent"]) == ("preuves", None, "prove_laveries")
+
+
+def test_a_part_without_agent_starts_on_the_loading_step(store, chain, free, monkeypatch):
+    """Une partie sans agent (l'OSM d'une ville) écrit l'étape « chargement » en base dès qu'elle commence."""
+    seen = []
+
+    def run_part(passage_id, key, city, resume, check_budget):
+        seen.append(store.parts[passage_id][0]["step"])
+        return {"lieux": 3}
+
+    osm = dataclasses.replace(passage_service.CHAINS["osm"], run_part=run_part)
+    monkeypatch.setitem(passage_service.CHAINS, "osm", osm)
+    passage_id = passage_service.create_passage("osm", 12, None)
+    passage_service.run_passage(passage_id)
+    assert seen == ["chargement"]
 
 
 def test_a_running_passage_without_its_lock_is_shown_interrupted(store, chain):

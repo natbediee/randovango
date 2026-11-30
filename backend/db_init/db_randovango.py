@@ -708,8 +708,9 @@ def init_database():
             # 22. passage_parts : les parties d'un passage, dans l'ordre (position) ; pour la chaîne des services, une
             # catégorie (restaurants, commerces...). Son état (a_faire, en_cours, fini, echec) dit ce qu'une reprise
             # peut sauter sans repayer : l'enregistrement d'une catégorie n'appelle aucun agent, llm_calls ne le voit pas.
-            # step : l'étape notée par le code quand aucun agent ne l'annonce (« enregistrement ») ; les autres étapes se
-            # lisent dans llm_calls. summary : le bilan de l'enregistrement (services ajoutés, mis à jour...), en JSON.
+            # step : l'étape où en est la partie en cours (recherches, analyse, preuves, enregistrement...), écrite par le
+            # passage quand un agent commence ou quand le code enregistre (#416) ; « budget » pour une partie arrêtée en
+            # route. summary : le bilan de l'enregistrement (services ajoutés, mis à jour...), en JSON.
             # Une partie n'existe qu'avec son passage (clé étrangère) : elle s'efface avec lui (ON DELETE CASCADE).
             """
             CREATE TABLE IF NOT EXISTS passage_parts (
