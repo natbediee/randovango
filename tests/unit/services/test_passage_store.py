@@ -3,6 +3,7 @@ Les requêtes de la trace des passages (services/passage_store.py, issue #204), 
 lui demande et rend les lignes qu'on lui donne.
 """
 from contextlib import contextmanager
+from datetime import datetime
 
 import pytest
 
@@ -228,3 +229,14 @@ def test_closing_resumed_parts_goes_through_the_common_lock(deadlocked_base):
     deadlocked_base["base"].rowcount = 3
     assert passage_store.close_resumed_parts() == 3
     assert deadlocked_base["locks"] == ["la fermeture des parties des passages déjà repris"]
+
+
+def test_a_past_passage_is_written_already_finished_at_the_time_of_its_file(base):
+    """Une recherche d'avant les passages (Tréouergat, 6 novembre) s'écrit en passage « ancien », fini à l'heure de son fichier, avec son bilan."""
+    ran_at = datetime(2026, 11, 6, 15, 32, 28)
+    passage_store.insert_past_passage("p1", "services", 140, "restaurants", ran_at, {"fiches": 0})
+    (passage_sql, passage_values), (part_sql, part_values) = base.queries
+    assert passage_sql.startswith("INSERT INTO passages")
+    assert passage_values == ("p1", "services", 140, "ancien", "fini", ran_at, ran_at, ran_at)
+    assert part_sql.startswith("INSERT INTO passage_parts")
+    assert part_values == ("p1", "restaurants", "fini", ran_at, ran_at, '{"fiches": 0}')
