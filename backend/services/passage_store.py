@@ -69,6 +69,31 @@ def insert_passage(passage_id: str, chain: str, city_id: int, origin: str, parts
            f"les parties du nouveau passage {passage_id}")
 
 
+# L'origine d'un passage « ancien » : une mise à jour faite avant les passages (avant le 19 novembre 2026), relevée
+# après coup dans les fichiers des agents. Ces mises à jour ne laissaient en base que leurs nouveautés : une recherche
+# sans rien de nouveau paraissait jamais lancée (Tréouergat, aucun restaurant, cherché le 6 novembre 2026).
+# Un passage ancien est écrit déjà fini, à l'heure de son fichier. La file et les reprises ne le prennent jamais : elles
+# ne cherchent que des passages en file, en cours ou en échec. Les listes des derniers passages ne le montrent pas à
+# cause de sa date, antérieure au 19 novembre 2026, pas d'un filtre : elles gardent les plus récents (requested_at).
+# La liste des mises à jour jamais lancées et l'ETL, eux, le voient comme fait. Demandé, commencé et fini à la même
+# heure, il a une durée nulle : un écran qui afficherait la durée d'un passage mettrait « — » pour lui.
+PAST = "ancien"
+
+
+def insert_past_passage(passage_id: str, chain: str, city_id: int, part: str, ran_at: datetime, summary: dict) -> None:
+    """
+    Écrit un passage ancien, fini, d'une seule partie : demandé, commencé et fini à `ran_at`, avec son bilan (`summary`,
+    par exemple {"fiches": 0} pour « aucun service enregistré »). Voir PAST.
+    """
+    _write("""INSERT INTO passages (passage_id, chain, city_id, origin, status, requested_at, started_at, finished_at)
+              VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+           [(passage_id, chain, city_id, PAST, DONE, ran_at, ran_at, ran_at)], f"le passage ancien {passage_id}")
+    _write("""INSERT INTO passage_parts (passage_id, part, position, status, started_at, finished_at, summary)
+              VALUES (%s, %s, 1, %s, %s, %s, %s)""",
+           [(passage_id, part, DONE, ran_at, ran_at, json.dumps(summary, ensure_ascii=False))],
+           f"la partie du passage ancien {passage_id}")
+
+
 def set_passage_status(passage_id: str, status: str, error: str | None = None) -> None:
     """
     Change l'état d'un passage : son début est noté quand il passe en cours, sa fin quand il finit ou échoue. Un passage
