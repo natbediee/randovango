@@ -72,6 +72,8 @@ ACCESS = {
     ("PUT", "/api/supervision/passages/reglage"): ADMIN,
     # Les chaînes qu'on peut lancer, gratuites ou payantes (issue #276).
     ("GET", "/api/supervision/passages/chaines"): ADMIN,
+    # Les mises à jour jamais lancées dans une ville (issue #382).
+    ("GET", "/api/supervision/passages/jamais-lancees"): ADMIN,
 }
 
 # Les paramètres de chemin et de requête des routes, pour les appeler vraiment.

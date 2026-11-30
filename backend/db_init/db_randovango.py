@@ -708,8 +708,9 @@ def init_database():
             # 22. passage_parts : les parties d'un passage, dans l'ordre (position) ; pour la chaîne des services, une
             # catégorie (restaurants, commerces...). Son état (a_faire, en_cours, fini, echec) dit ce qu'une reprise
             # peut sauter sans repayer : l'enregistrement d'une catégorie n'appelle aucun agent, llm_calls ne le voit pas.
-            # step : l'étape notée par le code quand aucun agent ne l'annonce (« enregistrement ») ; les autres étapes se
-            # lisent dans llm_calls. summary : le bilan de l'enregistrement (services ajoutés, mis à jour...), en JSON.
+            # step : l'étape où en est la partie en cours (recherches, analyse, preuves, enregistrement...), écrite par le
+            # passage quand un agent commence ou quand le code enregistre (#416) ; « budget » pour une partie arrêtée en
+            # route. summary : le bilan de l'enregistrement (services ajoutés, mis à jour...), en JSON.
             # Une partie n'existe qu'avec son passage (clé étrangère) : elle s'efface avec lui (ON DELETE CASCADE).
             """
             CREATE TABLE IF NOT EXISTS passage_parts (
@@ -790,6 +791,30 @@ def init_database():
                 written_at DATETIME NOT NULL,
                 INDEX idx_passage_items_passage (passage_id),
                 INDEX idx_passage_items_item (item_type, item_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            """,
+            # 26. past_runs : les mises à jour faites avant les passages (#382), même celles qui n'ont rien trouvé.
+            # Avant les passages, la base ne notait que les nouveautés (histo_poi, histo_scrap) : une recherche sans
+            # rien de nouveau ne laissait aucune ligne, et la supervision la croyait jamais lancée (Tréouergat, aucun
+            # restaurant, cherchée le 6 novembre 2026). Les passages, eux, gardent leur bilan même vide : cette table
+            # ne sert qu'à l'ancien. chain et part : les clés des chaînes de services/passage_service.py (services,
+            # restaurants). city_id : la ville d'où la commune a été cherchée. found : ce qui a été retenu, 0 pour
+            # « rien trouvé ». source_file : le fichier d'où vient la ligne, pour retrouver le détail.
+            # La clé unique laisse relancer le remplissage sans doublon.
+            # PLUS LUE : ces mises à jour sont devenues des passages finis d'origine « ancien » (passage_store.PAST),
+            # que lisent la liste des mises à jour jamais lancées et l'ETL. La table reste déclarée tant qu'une branche
+            # partie de main avant ce changement peut encore la lire ; elle sera retirée ensuite.
+            """
+            CREATE TABLE IF NOT EXISTS past_runs (
+                id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                chain VARCHAR(30) NOT NULL,
+                part VARCHAR(30) NOT NULL,
+                city_id INT NOT NULL,
+                ran_at DATETIME NOT NULL,
+                found INT,
+                source_file VARCHAR(255),
+                UNIQUE KEY uq_past_runs (chain, part, city_id, ran_at),
+                INDEX idx_past_runs_city (city_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
         ]

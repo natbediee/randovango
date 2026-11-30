@@ -223,6 +223,42 @@ def etape_courante() -> str:
     return _current_step.get()
 
 
+# POURQUOI PRÉVENIR AU DÉBUT D'UN APPEL (issue #416)
+# La supervision montre l'étape où en est une catégorie : recherches, analyse, preuves. llm_calls ne voit un appel
+# qu'une fois fini : pendant les premières preuves, le dernier appel fini est encore celui de l'analyse. Le passage en
+# cours écoute donc le début de chaque appel (listen_to_calls) et écrit lui-même l'étape en base
+# (services/passage_service.py). Ce fichier ne sait rien des passages : il appelle seulement la fonction qu'on lui a
+# donnée, avec le nom de l'agent.
+_call_listener = contextvars.ContextVar("llm_call_listener", default=None)
+
+
+@contextmanager
+def listen_to_calls(listener):
+    """
+    Pendant le bloc, `listener(agent)` est appelé au début de chaque appel d'agent, avec le nom de l'agent. Les appels
+    faits en parallèle le gardent aussi (map_in_context copie le contexte).
+    """
+    token = _call_listener.set(listener)
+    try:
+        yield
+    finally:
+        _call_listener.reset(token)
+
+
+def announce_call(agent: str | None) -> None:
+    """
+    Prévient celui qui écoute (listen_to_calls) qu'un appel de cet agent commence. Ne lève jamais d'exception : une
+    étape qui n'a pas pu s'écrire ne doit pas faire échouer l'appel, seulement laisser un avertissement.
+    """
+    listener = _call_listener.get()
+    if listener is None:
+        return
+    try:
+        listener(agent)
+    except Exception as error:
+        logger.warning(f"[llm] début de l'appel de {agent} non signalé : {error}")
+
+
 def map_in_context(pool, function, items) -> list:
     """
     pool.map, en donnant à chaque fil le contexte de celui qui le lance. Un fil d'un ThreadPoolExecutor démarre avec un
@@ -386,6 +422,7 @@ class LLMService:
     def complete_json(self, system: str, user: str, schema: dict) -> dict:
         """Envoie une requête à Claude et renvoie sa réponse sous forme de dict Python."""
         client = self._get_client()
+        announce_call(self.agent)
         called_at, started = datetime.now(), time.monotonic()
         response, error = None, None
         try:
@@ -425,6 +462,7 @@ class LLMService:
 
     def submit_batch(self, requests: list) -> str:
         """Envoie le lot de requêtes et renvoie son identifiant (à noter pour la suite)."""
+        announce_call(self.agent)
         batch = self._get_client().messages.batches.create(requests=requests)
         logger.info(f"[llm] Lot {batch.id} envoyé ({len(requests)} requête(s))")
         return batch.id
@@ -546,6 +584,7 @@ class ClaudeCodeLLMService:
             command += ["--allowedTools", ",".join(allowed)]
 
         # 4 à 6 : l'appel lui-même, mesuré dans llm_calls quoi qu'il arrive.
+        announce_call(self.agent)
         called_at, started = datetime.now(), time.monotonic()
         self.last_run, error = {}, None
         try:

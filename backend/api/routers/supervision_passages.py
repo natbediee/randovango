@@ -8,13 +8,15 @@ l'écran relit son état. Les règles sont dans services/passage_service.py.
 
 Un lancement fait toujours une vraie mise à jour, payante : l'essai et le rejeu des règles restent des outils de la
 ligne de commande. Le budget des agents (issue #211, services/budget_service.py) se règle ici aussi, et un lancement
-est refusé quand il est atteint. Toutes les routes sont réservées aux admins (require_admin).
+est refusé quand il est atteint. Les mises à jour jamais lancées dans une ville (issue #382,
+services/never_run_service.py) se lisent ici, pour les lancer de l'accueil. Toutes les routes sont réservées aux
+admins (require_admin).
 """
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import require_admin
 from api.models.supervision import AgentSettingsRequest, PassageRequest
-from services import budget_service, passage_queue, passage_service
+from services import budget_service, never_run_service, passage_queue, passage_service
 from services.exchange_rate_service import RateUnavailable
 from services.passage_service import PassageConflict
 
@@ -72,8 +74,8 @@ def get_passages(limite: int = 20, objet: str | None = None, objet_id: int | Non
         raise HTTPException(status_code=422, detail=str(error))
 
 
-# Les routes des chaînes et du réglage sont déclarées avant /passages/{passage_id} : sinon « chaines » ou « reglage »
-# serait lu comme l'identifiant d'un passage.
+# Les routes des chaînes, du réglage et des mises à jour jamais lancées sont déclarées avant /passages/{passage_id} :
+# sinon « chaines », « reglage » ou « jamais-lancees » serait lu comme l'identifiant d'un passage.
 @router.get("/passages/chaines", summary="Les chaînes qu'on peut lancer sur une ville, gratuites ou payantes.")
 def get_chains(_admin=Depends(require_admin)):
     """
@@ -82,6 +84,23 @@ def get_chains(_admin=Depends(require_admin)):
     [{"chaine": "osm", "libelle": "Lieux d'OpenStreetMap", "payant": false, "categories": [{"cle": "osm", ...}]}, ...]
     """
     return passage_service.list_chains()
+
+
+@router.get("/passages/jamais-lancees",
+            summary="Les mises à jour jamais lancées, ville par ville, gratuites ou payantes, à lancer avec POST /passages.")
+def get_never_run(_admin=Depends(require_admin)):
+    """
+    Pour chaque ville qui en a, les mises à jour (parties des chaînes) qui n'y ont jamais tourné : ni dans un passage,
+    quel que soit son état, ni par une trace en base laissée avant les passages. Une ville absente n'a rien à lancer.
+    [{"ville": {"id": 140, "nom": "Penmarch", "commune": "Penmarch"}, "mises_a_jour": [{"chaine": "services",
+      "libelle_chaine": "Recherche des services", "cle": "supermarches", "libelle": "Recherche des supermarchés",
+      "payant": true}]}]
+    Pour en lancer une : POST /passages avec {"chaine": ..., "ville_id": ..., "categories": [cle]} ; une mise à jour
+    payante y est refusée (409) quand le budget des agents est atteint, comme tout lancement.
+    La recherche des services se fait par commune : elle n'est donnée qu'une fois, sur la ville qui porte son nom.
+    Un agent des spots n'est pas proposé dans une ville qui n'a aucun spot à lui donner.
+    """
+    return never_run_service.list_never_run()
 
 
 @router.get("/passages/reglage", summary="Le réglage des agents et le budget : réglé, dépensé, restant.")
