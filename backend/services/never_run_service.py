@@ -8,9 +8,15 @@ POST /passages, en envoyant la chaîne et la partie (« categories »).
 
 JAMAIS LANCÉE, C'EST QUOI
 Une partie est jamais lancée dans une ville quand elle n'y apparaît dans aucun passage (quel que soit son état : un
-passage en file ou en échec se voit déjà dans « villes_en_attente » de GET /passages) ET qu'aucune trace en base ne
-montre qu'elle y a tourné. Les traces comptent parce que beaucoup de villes ont été chargées avant les passages
-(octobre et novembre 2026) : leur OSM a bien tourné, sans passage pour le dire.
+passage en file ou en échec se voit déjà dans « villes_en_attente » de GET /passages), ni dans past_runs, ET qu'aucune
+trace en base ne montre qu'elle y a tourné. Les traces comptent parce que beaucoup de villes ont été chargées avant les
+passages (octobre et novembre 2026) : leur OSM a bien tourné, sans passage pour le dire.
+
+PAST_RUNS : L'ANCIEN QUI N'A RIEN LAISSÉ
+Avant les passages, la base ne notait que les nouveautés : une recherche qui ne trouvait rien de nouveau ne laissait
+aucune trace. La table past_runs garde ces mises à jour, relevées une fois dans les fichiers des agents des services
+(Tréouergat : aucun restaurant, le 6 novembre 2026 ; Brélès : un restaurant, déjà connu d'OSM). Un passage, lui, garde
+son bilan même vide : past_runs ne grandit plus.
 
 LES TRACES, PARTIE PAR PARTIE
     OSM, FINESS, carburants    des lieux de cette source rattachés à la ville (histo_poi)
@@ -79,6 +85,16 @@ def launched_parts() -> dict:
         for chain, part, city_id in cursor.fetchall():
             launched.setdefault((chain, part), set()).add(city_id)
     return launched
+
+
+def past_runs() -> dict:
+    """{(chaîne, partie) : les villes où elle a tourné avant les passages}, lues dans past_runs."""
+    runs = {}
+    with MySQLUtils.open_cursor() as (connection, cursor):
+        cursor.execute("SELECT DISTINCT chain, part, city_id FROM past_runs")
+        for chain, part, city_id in cursor.fetchall():
+            runs.setdefault((chain, part), set()).add(city_id)
+    return runs
 
 
 def cities_with_source(source_name: str) -> set:
@@ -218,14 +234,16 @@ def never_run(cities: list, done: dict, idle: dict) -> list:
 def list_never_run() -> list:
     """
     Ce que lit GET /passages/jamais-lancees : pour chaque ville qui en a, les mises à jour qui n'y ont jamais tourné.
-    Les passages, les traces et les villes sans rien à faire sont lus une fois, puis croisés ville par ville.
+    Les passages, les mises à jour d'avant les passages, les traces et les villes sans rien à faire sont lus une fois,
+    puis croisés ville par ville.
     """
     cities = service_store.load_cities()
     launched = launched_parts()
+    before = past_runs()
     done, idle = {}, {}
     for chain in passage_service.CHAINS.values():
         for part in chain.parts:
             key = (chain.key, part)
-            done[key] = launched.get(key, set()) | traced_cities(chain.key, part, cities)
+            done[key] = launched.get(key, set()) | before.get(key, set()) | traced_cities(chain.key, part, cities)
             idle[key] = idle_cities(chain.key, part, cities)
     return never_run(cities, done, idle)
