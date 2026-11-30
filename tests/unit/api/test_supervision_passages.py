@@ -235,3 +235,23 @@ def test_an_unknown_object_is_refused_with_its_reason(api):
     """Un objet d'un type inconnu est refusé (422), avec les types attendus."""
     response = api.client.get("/api/supervision/passages?objet=restaurant&objet_id=3")
     assert response.status_code == 422 and "service, spot, pepite" in response.json()["detail"]
+
+
+def test_the_never_run_updates_are_read_by_an_admin(api, monkeypatch):
+    """La route des mises à jour jamais lancées rend la liste du service, ville par ville (issue #382)."""
+    rows = [{"ville": {"id": 140, "nom": "Penmarch", "commune": "Penmarch"},
+             "mises_a_jour": [{"chaine": "services", "libelle_chaine": "Recherche des services", "cle": "supermarches",
+                               "libelle": "Recherche des supermarchés", "payant": True}]}]
+    monkeypatch.setattr(supervision_passages.never_run_service, "list_never_run", lambda: rows)
+    response = api.client.get("/api/supervision/passages/jamais-lancees")
+    assert response.status_code == 200 and response.json() == rows
+
+
+def test_a_never_run_update_is_launched_like_any_other(api):
+    """La recherche des supermarchés jamais faite à Penmarch se lance avec sa chaîne et sa clé ; budget atteint, elle est refusée (409)."""
+    body = {"chaine": "services", "ville_id": 140, "categories": ["supermarches"]}
+    assert api.client.post("/api/supervision/passages", json=body).status_code == 202
+    assert api.created == [("services", 140, ["supermarches"], "supervision")]
+    api.conflict = "Budget des agents atteint (plafond du jour atteint)."
+    response = api.client.post("/api/supervision/passages", json=body)
+    assert response.status_code == 409 and response.json()["detail"].startswith("Budget des agents atteint")
