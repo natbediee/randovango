@@ -464,10 +464,26 @@ def note_register_facts(category, rows: list, register: dict | None, commune: st
             row["a_relire"] = reason
 
 
+def read_zone_register(category, city: dict, register: dict, zone: dict, notices: dict) -> None:
+    """
+    Ajoute au registre d'une grande ville les lignes autour de cette zone, avant de la chercher. Lève RegisterUnavailable
+    si elles n'ont pas pu être lues : la zone n'est pas payée sans elles, et les zones finies restent dans le fichier
+    pour la reprise. Une zone déjà lue (passage repris) n'ajoute que ce qui manque.
+    """
+    part = api_registre.load_zone_register(city, category.register_activities, zone, ZONE_KM, notices)
+    if part is None:
+        raise RegisterUnavailable(f"{city_commune(city)} : registre illisible autour de « {zone['repere']} », la zone n'est pas cherchée sans lui")
+    api_registre.add_lines(register, part)
+    category.logger.info(f"[{category.key}] {city_commune(city)} : registre lu autour de « {zone['repere']} »,"
+                         f" {len(part['actifs'])} lignes actives")
+
+
 def search_commune(category, city: dict, resume: dict | None = None, check_budget=lambda: None) -> dict:
     """
-    La commune entière, ou zone par zone pour une grande ville. Lève LLMUnavailable si l'agent n'a pas pu répondre, et
-    RegisterUnavailable si le registre d'une grande ville n'a pas pu être lu (rien n'est alors payé).
+    La commune entière, ou zone par zone pour une grande ville (api_registre.is_crowded, puis is_big_city pour une
+    commune dont le registre n'a pas dit sa taille). Lève LLMUnavailable si l'agent n'a pas pu répondre, et
+    RegisterUnavailable si le registre d'une grande ville n'a pas pu être lu (la zone qui l'attendait n'est pas payée ;
+    les zones déjà finies restent dans le fichier, pour la reprise).
     `check_budget` est appelé avant chaque zone à payer : il lève une erreur quand le budget des agents est atteint
     (services/passage_service.py, #211). Le fichier garde alors les zones finies, et la reprise ne les repaie pas.
     Tous les appels portent l'identifiant du passage en cours (find_services.run_passage), ou un nouveau si la commune
@@ -480,10 +496,17 @@ def search_commune(category, city: dict, resume: dict | None = None, check_budge
     """
     name = city_commune(city)
     with mesure_passage(passage_courant() or new_passage_id()):
-        # Une commune à arrondissements est toujours cherchée par zones, et son registre lu autour d'elles seulement.
-        zones = commune_zones(city, service_store.commune_spots(name)) if city.get("insee") in api_registre.BOROUGHS else None
-        register = resume["registre"] if resume else api_registre.load_register(city, category.register_activities,
-                                                                                zones or (), ZONE_KM)
+        # Une grande ville (trop de sociétés au registre pour une seule recherche, ou des arrondissements) est cherchée
+        # par zones, et son registre lu zone par zone, juste avant de la chercher : Nice lisait le sien en entier
+        # pendant 1 h 30 avant la première recherche.
+        crowded = api_registre.is_crowded(city, category.register_activities, category.zone_from)
+        zones = commune_zones(city, service_store.commune_spots(name)) if crowded else None
+        if resume:
+            register = resume["registre"]
+        elif crowded:
+            register = api_registre.empty_register()
+        else:
+            register = api_registre.load_register(city, category.register_activities)
         if register is None and must_have_register(category, city):
             raise RegisterUnavailable(f"{name} : registre illisible, une grande ville n'est pas cherchée sans lui")
         if register is not None and category.notice_words and not resume:
@@ -502,7 +525,7 @@ def search_commune(category, city: dict, resume: dict | None = None, check_budge
                 paid = {json.dumps(part["zone"], sort_keys=True): part for part in (resume or {}).get("zones", [])
                         if part.get("final") is not None}
                 trace["zones"] = [paid.get(json.dumps(zone, sort_keys=True)) or {"zone": zone} for zone in zones]
-                answers = []
+                answers, notices = [], {}
                 for number, (zone, zone_trace) in enumerate(zip(zones, trace["zones"]), start=1):
                     if zone_trace.get("final") is not None:
                         category.logger.info(f"[{category.key}] {name} : zone {number} / {len(zones)} reprise du passage arrêté")
@@ -511,6 +534,8 @@ def search_commune(category, city: dict, resume: dict | None = None, check_budge
                     # Une grande ville coûte des dizaines de dollars : le budget est regardé avant chaque zone, pas
                     # seulement au départ (Rennes, essai du 19 novembre 2026).
                     check_budget()
+                    if crowded:
+                        read_zone_register(category, city, register, zone, notices)
                     with mesure_etape(f"zone {number} / {len(zones)}, "):
                         answers.append(search_zone(category, city, register, zone, zone_trace))
                 answer = merge_zones(category, answers)
