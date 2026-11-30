@@ -578,7 +578,7 @@ def test_a_city_with_boroughs_is_not_searched_without_its_register(monkeypatch, 
     agent = _ZoneAgent()
     _chain(monkeypatch, tmp_path, agent)
     monkeypatch.setattr(service_store, "commune_spots", lambda name: [])
-    monkeypatch.setattr(service_chain.api_registre, "load_register", lambda city, codes, *zones: None)
+    monkeypatch.setattr(service_chain.api_registre, "load_zone_register", lambda *args: None)
     with pytest.raises(service_chain.RegisterUnavailable):
         service_chain.search_commune(RESTAURANTS, MARSEILLE)
     assert agent.messages == []
@@ -631,18 +631,62 @@ def test_only_a_passage_stopped_on_the_way_can_be_resumed(monkeypatch, tmp_path)
     assert service_chain.interrupted_trace(RESTAURANTS, MARSEILLE) is None
 
 
+def _zone_register(asked, agent, latitude):
+    """Le registre d'une zone, qui note quelle zone est lue, à quel rayon, et combien de messages l'agent avait déjà reçus."""
+    def read(city, activities, zone, radius_km, notices):
+        asked.append((zone["repere"], radius_km, len(agent.messages)))
+        return {"actifs": [_line("NOUS", latitude)], "enseignes_fermees": [], "radies": []}
+    return read
+
+
 def test_a_city_with_boroughs_reads_its_register_around_its_zones_only(monkeypatch, tmp_path):
-    """Marseille est toujours cherchée par zones autour de ses spots, et son registre n'est demandé que pour ces zones, à 1,5 km : inutile de remonter tous les restaurants de la ville."""
-    asked = []
-    _chain(monkeypatch, tmp_path, _ZoneAgent())
+    """Marseille est toujours cherchée par zones autour de ses spots, et son registre n'est lu qu'autour de ces zones, à 1,5 km : inutile de remonter tous les restaurants de la ville."""
+    asked, agent = [], _ZoneAgent()
+    _chain(monkeypatch, tmp_path, agent)
     spots = [{"latitude": 43.24, "longitude": 5.37, "address": "Avenue de la Pointe Rouge, 13008 Marseille"},
              {"latitude": 43.36, "longitude": 5.31, "address": "Plage de l'Estaque, 13016 Marseille"}]
     monkeypatch.setattr(service_store, "commune_spots", lambda name: spots)
-    monkeypatch.setattr(service_chain.api_registre, "load_register",
-                        lambda city, codes, zones=(), radius_km=0: asked.append((len(zones), radius_km)) or {"actifs": [_line("NOUS", 43.24)]})
+    monkeypatch.setattr(service_chain.api_registre, "load_register", lambda *args: pytest.fail("Marseille n'est jamais lue en entier"))
+    monkeypatch.setattr(service_chain.api_registre, "load_zone_register", _zone_register(asked, agent, 43.24))
     service_chain.search_commune(RESTAURANTS, MARSEILLE)
-    assert asked == [(2, service_chain.ZONE_KM)] and len(_trace(tmp_path)["zones"]) == 2
+    assert [(repere, radius) for repere, radius, _ in asked] == [(spot["address"], service_chain.ZONE_KM) for spot in spots]
+    trace = _trace(tmp_path)
+    assert len(trace["zones"]) == 2 and len(trace["registre"]["actifs"]) == 1
 
+
+NICE = {"name": "Nice", "insee": "06088", "department": "Alpes-Maritimes", "latitude": 43.70, "longitude": 7.27}
+NICE_SPOTS = [{"latitude": 43.69, "longitude": 7.25, "address": "Promenade des Anglais, 06000 Nice"},
+              {"latitude": 43.72, "longitude": 7.29, "address": "Port Lympia, 06300 Nice"}]
+
+
+def test_a_crowded_city_starts_searching_after_reading_its_first_zone(monkeypatch, tmp_path):
+    """Nice, trop riche en sociétés pour une seule recherche, n'est lue qu'autour de ses spots, zone par zone : la première zone est cherchée avant que la seconde soit lue (il fallait 1 h 30 pour lire tout Nice avant la première recherche, 29 novembre 2026)."""
+    asked, agent = [], _ZoneAgent()
+    _chain(monkeypatch, tmp_path, agent)
+    monkeypatch.setattr(service_chain.api_registre, "is_crowded", lambda city, activities, cap: city["name"] == "Nice")
+    monkeypatch.setattr(service_store, "commune_spots", lambda name: NICE_SPOTS)
+    monkeypatch.setattr(service_chain.api_registre, "load_register", lambda *args: pytest.fail("Nice n'est jamais lue en entier"))
+    monkeypatch.setattr(service_chain.api_registre, "load_zone_register", _zone_register(asked, agent, 43.69))
+    service_chain.search_commune(RESTAURANTS, NICE)
+    (first, _, before_first), (second, _, before_second) = asked
+    assert (first, second) == (NICE_SPOTS[0]["address"], NICE_SPOTS[1]["address"])
+    assert before_first == 0 and before_second > 0
+
+
+def test_a_crowded_city_does_not_pay_a_zone_without_its_register(monkeypatch, tmp_path):
+    """Si le registre de Nice ne répond pas autour de sa seconde zone, celle-ci n'est pas payée, et la première, finie, reste dans le fichier pour la reprise."""
+    agent = _ZoneAgent()
+    _chain(monkeypatch, tmp_path, agent)
+    monkeypatch.setattr(service_chain.api_registre, "is_crowded", lambda city, activities, cap: True)
+    monkeypatch.setattr(service_store, "commune_spots", lambda name: NICE_SPOTS)
+    lines = {"actifs": [_line("NOUS", 43.69)], "enseignes_fermees": [], "radies": []}
+    monkeypatch.setattr(service_chain.api_registre, "load_zone_register",
+                        lambda city, activities, zone, radius_km, notices: lines if zone["repere"] == NICE_SPOTS[0]["address"] else None)
+    with pytest.raises(service_chain.RegisterUnavailable):
+        service_chain.search_commune(RESTAURANTS, NICE)
+    zones = _trace(tmp_path)["zones"]
+    assert zones[0]["final"] is not None and "final" not in zones[1]
+    assert not any(NICE_SPOTS[1]["address"] in message for message in agent.messages)
 
 
 def test_a_big_city_stops_before_the_next_zone_when_the_budget_is_reached(monkeypatch, tmp_path):

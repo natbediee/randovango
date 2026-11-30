@@ -64,7 +64,7 @@ def test_an_unreadable_register_does_not_stop_the_search(monkeypatch):
 
 
 def test_only_this_commune_and_these_activities_are_read(monkeypatch):
-    """Une société peut avoir des établissements ailleurs, ou une autre activité. Une annonce par société suffit."""
+    """Une société peut avoir des établissements ailleurs, ou une autre activité. Une société à deux établissements actifs n'est demandée qu'une fois au BODACC."""
     pages = {1: {"total_pages": 2, "results": [{"siren": "1", "nature_juridique": "5710", "nom_raison_sociale": "SARL A", "matching_etablissements": [
                  _place(commune="29190", liste_enseignes=["ICI"]),
                  _place(commune="29190", liste_enseignes=["AUSSI ICI"]),
@@ -77,7 +77,7 @@ def test_only_this_commune_and_these_activities_are_read(monkeypatch):
     monkeypatch.setattr(api_registre, "last_notice", lambda siren: notices.append(siren) or {})
     register = api_registre.read_register("29190")
     assert [line["nom"] for line in register["actifs"]] == ["ICI", "AUSSI ICI", None]
-    assert sorted(set(notices)) == ["1", "2"]
+    assert notices == ["1", "2"]
 
 
 def test_the_last_notice_gives_the_judgment(monkeypatch):
@@ -127,18 +127,26 @@ def test_a_known_insee_code_and_the_asked_activities_read_the_register(monkeypat
     assert asked == [("29177", ("47.24Z",))]
 
 
+def _read_zones(city, zones):
+    """Lit le registre d'une grande ville zone après zone, comme la chaîne des services, et rend le registre réuni."""
+    register, notices = api_registre.empty_register(), {}
+    for zone in zones:
+        api_registre.add_lines(register, api_registre.load_zone_register(city, api_registre.ACTIVITIES, zone, 1.5, notices))
+    return register
+
+
 def test_a_city_with_boroughs_is_read_around_its_zones(monkeypatch):
     """Le registre de Marseille est lu autour de chaque zone de recherche, à 1,5 km, et réuni : un établissement vu de deux zones voisines n'est gardé qu'une fois, et la ville entière (20 900 sociétés) n'est jamais lue."""
     asked = []
 
-    def read(code, activities, near=None):
+    def read(code, activities, near=None, notices=None):
         asked.append((code, near))
         return {"actifs": [{"nom": "CHEZ FONFON"}, {"nom": f"TABLE {near[0]}"}], "enseignes_fermees": [], "radies": []}
 
     monkeypatch.setattr(api_registre, "read_register", read)
     monkeypatch.setattr(api_registre, "near_radius", lambda zone, activities, radius_km: radius_km)
     zones = [{"latitude": 43.24, "longitude": 5.37, "repere": "A"}, {"latitude": 43.29, "longitude": 5.36, "repere": "B"}]
-    register = api_registre.load_register({"name": "Marseille", "insee": "13055", "latitude": 43.27, "longitude": 5.44}, zones=zones, radius_km=1.5)
+    register = _read_zones({"name": "Marseille", "insee": "13055", "latitude": 43.27, "longitude": 5.44}, zones)
     assert asked == [("13055", (43.24, 5.37, 1.5)), ("13055", (43.29, 5.36, 1.5))]
     assert [line["nom"] for line in register["actifs"]] == ["CHEZ FONFON", "TABLE 43.24", "TABLE 43.29"]
 
@@ -213,6 +221,98 @@ def test_paris_and_lyon_have_their_boroughs_too():
     """Paris (20 arrondissements) et Lyon (9) ont le même défaut que Marseille : leurs codes d'arrondissement sont connus."""
     assert api_registre.BOROUGHS["75056"][0] == "75101" and len(api_registre.BOROUGHS["75056"]) == 20
     assert api_registre.BOROUGHS["69123"] == tuple(f"6938{number}" for number in range(1, 10))
+
+
+# --- Une grande ville se reconnaît avant de lire son registre ---
+
+NICE = {"name": "Nice", "insee": "06088", "latitude": 43.70, "longitude": 7.27}
+PLOUGONVELIN = {"name": "Plougonvelin", "insee": "29190", "latitude": 48.34, "longitude": -4.72}
+
+
+def test_a_city_with_many_firms_is_crowded_after_a_single_question(monkeypatch):
+    """Nice, avec 4 901 sociétés actives aux codes des restaurants, est une grande ville dès la première question au registre, qui ne demande qu'une ligne."""
+    asked = []
+    monkeypatch.setattr(api_registre, "_get", lambda url, params: asked.append(params) or {"total_results": 4901})
+    assert api_registre.is_crowded(NICE, api_registre.ACTIVITIES, 100)
+    assert len(asked) == 1 and asked[0]["per_page"] == 1 and asked[0]["etat_administratif"] == "A"
+    assert asked[0]["code_commune"] == "06088"
+
+
+def test_a_small_commune_is_not_crowded(monkeypatch):
+    """Plougonvelin, avec 27 sociétés actives aux codes des restaurants, reste une petite commune : son registre sera lu en entier."""
+    monkeypatch.setattr(api_registre, "_get", lambda url, params: {"total_results": 27})
+    assert not api_registre.is_crowded(PLOUGONVELIN, api_registre.ACTIVITIES, 100)
+
+
+def test_a_city_with_boroughs_is_always_crowded(monkeypatch):
+    """Marseille est une grande ville sans même compter ses sociétés : ses arrondissements suffisent."""
+    monkeypatch.setattr(api_registre, "_get", lambda url, params: pytest.fail("Marseille n'a pas à être comptée"))
+    assert api_registre.is_crowded({"name": "Marseille", "insee": "13055"}, api_registre.ACTIVITIES, 100)
+
+
+def test_a_register_that_does_not_say_its_size_keeps_the_old_way(monkeypatch):
+    """Si le registre ne dit pas combien la commune a de sociétés, elle n'est pas jugée grande d'avance : elle est lue en entier, comme avant."""
+    def broken(url, params):
+        raise api_registre.requests.ConnectionError("hors ligne")
+
+    monkeypatch.setattr(api_registre, "_get", broken)
+    assert not api_registre.is_crowded(NICE, api_registre.ACTIVITIES, 100)
+
+
+def test_a_big_city_without_boroughs_is_read_around_its_zones(monkeypatch):
+    """Nice est lue autour de ses zones, comme Marseille, et jamais en entier."""
+    asked = []
+
+    def read(code, activities, near=None, notices=None):
+        asked.append((code, near))
+        return _register()
+
+    monkeypatch.setattr(api_registre, "read_register", read)
+    monkeypatch.setattr(api_registre, "near_radius", lambda zone, activities, radius_km: radius_km)
+    zones = [{"latitude": 43.69, "longitude": 7.25, "repere": "A"}, {"latitude": 43.72, "longitude": 7.29, "repere": "B"}]
+    _read_zones(NICE, zones)
+    assert asked == [("06088", (43.69, 7.25, 1.5)), ("06088", (43.72, 7.29, 1.5))]
+
+
+def test_a_firm_seen_from_two_zones_is_asked_once_to_the_notices(monkeypatch):
+    """Une société dont les établissements tombent dans deux zones voisines de Nice n'est demandée qu'une fois au BODACC pendant la lecture de la commune."""
+    firm = {"siren": "1", "nature_juridique": "5710", "nom_raison_sociale": "SARL A", "matching_etablissements": [
+        _place(siret="11", commune="06088", liste_enseignes=["ICI"]), _place(siret="12", commune="06088", liste_enseignes=["LA"])]}
+    notices = []
+    monkeypatch.setattr(api_registre, "_get", lambda url, params: {"total_pages": 1, "results": [firm]})
+    monkeypatch.setattr(api_registre, "last_notice", lambda siren: notices.append(siren) or {})
+    monkeypatch.setattr(api_registre, "near_radius", lambda zone, activities, radius_km: radius_km)
+    zones = [{"latitude": 43.69, "longitude": 7.25, "repere": "A"}, {"latitude": 43.72, "longitude": 7.29, "repere": "B"}]
+    register = _read_zones(NICE, zones)
+    assert [line["nom"] for line in register["actifs"]] == ["ICI", "LA"]
+    assert notices == ["1"]
+
+
+def test_an_unreadable_zone_gives_no_register(monkeypatch):
+    """Si le registre ne répond pas autour d'une zone, sa lecture rend None : la chaîne des services ne paie pas cette zone sans lui."""
+    def broken(url, params):
+        raise api_registre.requests.ConnectionError("hors ligne")
+
+    monkeypatch.setattr(api_registre, "_get", broken)
+    zone = {"latitude": 43.69, "longitude": 7.25, "repere": "A"}
+    assert api_registre.load_zone_register(NICE, api_registre.ACTIVITIES, zone, 1.5, {}) is None
+
+
+def test_a_refused_notice_keeps_the_rest_of_the_register(monkeypatch):
+    """Si le BODACC refuse la demande d'une société, le registre de la commune est gardé, et seule cette société reste sans annonce (nuit du 29 au 30 novembre 2026, 58 villes qui perdaient tout leur registre)."""
+    firms = [{"siren": "1", "nature_juridique": "5710", "matching_etablissements": [_place(siret="11", commune="29190", liste_enseignes=["REFUSEE"])]},
+             {"siren": "2", "nature_juridique": "5710", "matching_etablissements": [_place(siret="21", commune="29190", liste_enseignes=["RADIEE"])]}]
+
+    def notice(siren):
+        if siren == "1":
+            raise api_registre.requests.HTTPError("429 pour le BODACC")
+        return {"famille": "Radiations", "date": "2023-02-24", "jugement": None}
+
+    monkeypatch.setattr(api_registre, "_get", lambda url, params: {"total_pages": 1, "results": firms})
+    monkeypatch.setattr(api_registre, "last_notice", notice)
+    register = api_registre.load_register(PLOUGONVELIN)
+    assert [line["nom"] for line in register["actifs"]] == ["REFUSEE"]
+    assert [line["nom"] for line in register["radies"]] == ["RADIEE"]
 
 
 # --- Un appel qui échoue est repris ---
