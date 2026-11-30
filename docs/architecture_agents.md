@@ -227,6 +227,13 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
 - Un backend de branche (`docker-compose.branche.yml`) partage la base commune mais ne lance aucun fil non plus : il
   ne prend pas les passages pour les faire avec le code de sa branche. Une ville ajoutée depuis une branche entre en
   file et part depuis le travailleur du projet principal.
+- **Les mises à jour jamais lancées.** `GET /api/supervision/passages/jamais-lancees` donne, ville par ville, les
+  parties des chaînes qui n'y ont jamais tourné, gratuites ou payantes (`services/never_run_service.py`). Une partie
+  compte comme lancée si un passage l'a demandée, ou si une trace en base montre qu'elle a tourné avant les passages :
+  des lieux rattachés à la ville (OSM, FINESS, carburants, agents des services), des spots lus, ce que chaque agent des
+  spots écrit sur un spot, une recherche des lieux de Vany faite près de la ville. La recherche des services n'est
+  donnée qu'une fois par commune, et un agent des spots n'est pas proposé là où aucun spot n'a de quoi l'occuper.
+  L'administratrice la lance avec `POST /api/supervision/passages`, retenue par le budget comme tout lancement.
 
 ## Le coût en euros et le budget
 
