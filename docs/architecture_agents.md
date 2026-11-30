@@ -266,3 +266,49 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
   au démarrage du conteneur de l'API : on le change avant un gros envoi, pas pendant un passage.
 - **Sans aucun taux.** Si le site de la BCE n'a jamais pu être lu, la dépense ne peut pas se compter en euros : les
   passages payants attendent, un changement de montant est refusé (503), et les coûts gardent leurs seuls dollars.
+
+## Les versions des consignes
+
+Chaque agent qui garde une trace de son travail a un numéro de version de ses consignes (`PROMPT_VERSION` dans son
+fichier, ou `prompt_version` dans la catégorie d'un service), augmenté à chaque modification. Chaque recherche,
+service, spot ou pépite garde en base la version qui l'a fait.
+
+**Une nouvelle version s'applique d'abord à ce qui arrive** : les nouvelles villes, les nouveaux spots, les prochains
+voyages. Ce qui a été fait avant garde son ancienne version et reste montré. Le reprendre est un choix de
+l'administratrice : comment le faire est dans [exploitation.md](exploitation.md#lancer-un-rattrapage-des-agents-sans-mauvaise-surprise).
+
+| Agent | La version gardée dans | Ce que le code relance seul après une nouvelle version |
+|---|---|---|
+| Lieux de Vany (`discover_places`) | `pepite_recherches.prompt_version` | la recherche de la zone, au prochain voyage qui choisit la ville (étape 1) ou un spot (étape 3), et au prochain passage de la chaîne des pépites de la ville |
+| Agenda de Vany (`find_pepites`) | `pepite_recherches.prompt_version` | la recherche de l'agenda, au prochain voyage qui choisit la ville |
+| Position des pépites (`locate_pepites`) | `pepites.located_version` | les lieux à la position approximative de la zone, après chaque recherche des lieux |
+| Choix des pépites du jour (`choose_pepites`) | nulle part | rien : la nouvelle version sert au prochain jour préparé |
+| Services : restaurants, commerces, supermarchés, laveries (`find_services`) | `prompt_version` de chaque service | rien |
+| Liens des commerces (`find_service_links`) | `poi_checks` (source `agent`), champ `version` | rien |
+| Harmonisation des spots (`harmonize_spots`) | `spots.prompt_version` | rien : la chaîne des spots d'une ville ne traite que les spots jamais harmonisés |
+| Vérification des spots (`verify_spots`) | `spot_verifications.prompt_version` | rien : la chaîne des spots d'une ville ne vérifie que les spots jamais vérifiés |
+
+- **Pourquoi les recherches de Vany sont relancées seules.** Les pépites se cherchent à la demande d'un voyage. Au
+  choix d'une ville, le code regarde si une recherche récente couvre déjà la zone : à moins de 5 km, de moins d'un an
+  pour les lieux (30 jours pour l'agenda), et faite avec la version d'aujourd'hui. Une recherche faite avec une
+  ancienne version ne compte pas : Vany est rappelée, de l'ordre d'un dollar, pour qu'une amélioration des consignes
+  arrive tout de suite chez le voyageur.
+- **Ce qui est déjà connu n'est pas refait.** Vany reçoit la liste des pépites déjà connues de la zone, à ne pas
+  reproposer : elle cherche seulement ce qui manque (en version 10, les musées pour les jours de pluie). Les pépites
+  déjà en base ne sont ni cherchées de nouveau, ni modifiées, et gardent leur ancienne version. Une pépite reproposée
+  malgré tout est mise à jour, jamais créée en double.
+- **Pourquoi les services ne sont pas relancés seuls.** Ils sont préparés à l'avance par la chaîne d'une commune, et
+  le voyageur lit ce qui est en base : aucun voyage ne déclenche leur recherche. Une commune coûte aussi bien plus
+  qu'une recherche de Vany (recherche, relecture, preuves lot par lot, zones d'une grande ville). Relancer une commune
+  fait retravailler tous ses agents ; ils reçoivent les services déjà en base, et un service connu est mis à jour,
+  jamais créé en double.
+- **L'harmonisation entraîne la vérification.** Un spot vérifié avant sa dernière harmonisation est à vérifier de
+  nouveau : reprendre l'harmonisation des spots rend aussi à reprendre leur vérification.
+- **Un passage des services arrêté en route ne reprend pas sous une nouvelle version.** La reprise à partir du fichier
+  du passage (`--reprendre`, et la reprise de la supervision pour une grande ville) n'accepte qu'un fichier fait avec
+  les consignes d'aujourd'hui : sinon, la commune repart du début, et ses agents sont payés de nouveau. `--rejouer`
+  ne rejoue un fichier fait avec d'anciennes consignes qu'avec `--essai`, sans rien écrire.
+- **Les mises à jour jamais lancées ne regardent pas la version.** `GET /api/supervision/passages/jamais-lancees`
+  compte comme lancée une partie qui a tourné une fois, avec n'importe quelle version.
+- **Les rattrapages en ligne de commande ne regardent pas le budget.** Le plafond du jour et l'enveloppe du mois ne
+  retiennent que les passages de la file ; un agent lancé à la main s'arrête à la fin de sa liste ou à sa limite.
