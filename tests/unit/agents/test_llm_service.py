@@ -213,3 +213,55 @@ def test_too_many_api_calls_raise_a_limit() -> None:
     service.client = SimpleNamespace(messages=Busy())
     with pytest.raises(LLMLimitReached):
         service.complete_json("sys", "user", SCHEMA)
+
+
+# --- Le début de chaque appel, signalé au passage en cours (issue #416) ---
+
+class RecordingMessages(FakeMessages):
+    """Les messages du SDK simulés, qui notent ce que l'écoute avait déjà reçu au moment de l'appel."""
+    def __init__(self, reply, heard):
+        super().__init__(reply)
+        self.heard, self.heard_before_call = heard, None
+
+    def create(self, **kwargs):
+        self.heard_before_call = list(self.heard)
+        return super().create(**kwargs)
+
+
+def test_an_agent_call_is_announced_before_it_starts() -> None:
+    """Un appel d'agent prévient le passage qui l'écoute avant de partir : l'étape s'écrit sans attendre la réponse."""
+    from agents.llm_service import listen_to_calls
+    heard = []
+    service = LLMService("modele-test", api_key="test", agent="prove_laveries")
+    service.client = SimpleNamespace(messages=RecordingMessages(response('{"ok": true}'), heard))
+    with listen_to_calls(heard.append):
+        service.complete_json("sys", "user", SCHEMA)
+    assert service.client.messages.heard_before_call == ["prove_laveries"]
+
+
+def test_a_call_outside_any_listening_announces_nothing() -> None:
+    """Hors d'un passage (un essai en ligne de commande), personne n'écoute : l'appel part sans rien signaler."""
+    from agents.llm_service import announce_call
+    announce_call("find_restaurants")
+
+
+def test_a_listener_that_fails_does_not_stop_the_call() -> None:
+    """Une étape qui ne peut pas s'écrire (base injoignable) laisse un avertissement, mais l'appel de l'agent part quand même."""
+    from agents.llm_service import listen_to_calls
+
+    def broken(agent):
+        raise RuntimeError("base injoignable")
+
+    service = build(response('{"ok": true}'))
+    with listen_to_calls(broken):
+        assert service.complete_json("sys", "user", SCHEMA) == {"ok": True}
+
+
+def test_parallel_calls_keep_the_listening() -> None:
+    """Les recherches lancées ensemble, chacune dans son fil, préviennent aussi le passage qui les écoute."""
+    from concurrent.futures import ThreadPoolExecutor
+    from agents.llm_service import announce_call, listen_to_calls, map_in_context
+    heard = []
+    with listen_to_calls(heard.append), ThreadPoolExecutor(max_workers=2) as pool:
+        map_in_context(pool, announce_call, ["find_restaurants", "find_restaurants"])
+    assert heard == ["find_restaurants", "find_restaurants"]

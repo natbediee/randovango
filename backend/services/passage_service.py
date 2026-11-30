@@ -5,8 +5,9 @@ UN PASSAGE EN TROIS TEMPS
     1. create_passage écrit la demande : la chaîne, la ville, les catégories, l'origine. Le passage est « en file ».
     2. run_passage le fait tourner, en tâche de fond : il prend le verrou de la chaîne, puis passe les catégories l'une
        après l'autre, en notant l'état de chacune (en cours, fini, échec, et la raison d'un échec).
-    3. read_passage assemble ce que la supervision affiche : la trace (passage_store) et, pour le coût et l'étape de
-       chaque catégorie, les appels d'agents lus dans llm_calls sous le même identifiant.
+    3. read_passage assemble ce que la supervision affiche : la trace (passage_store), avec l'étape de chaque catégorie
+       écrite en base pendant le passage (#416), et, pour son coût, les appels d'agents lus dans llm_calls sous le même
+       identifiant.
 La route de la supervision fait 1 puis 2 (api/routers/supervision_passages.py). Le lancement à la fin de l'ETL d'une
 nouvelle ville (#211) appellera les mêmes fonctions, avec l'origine « etl ».
 
@@ -39,7 +40,8 @@ from typing import Callable
 
 from agents import find_services
 from agents.find_services import PassageRunning
-from agents.llm_service import LLMLimitReached, LLMRefused, LLMTimeout, mesure_passage, new_passage_id
+from agents.llm_service import (LLMLimitReached, LLMRefused, LLMTimeout, listen_to_calls, mesure_passage,
+                                new_passage_id)
 from agents.service_chain import RegisterUnavailable, interrupted_trace, latest_traces
 from services import (agents_pause, budget_service, etl_chains, llm_calls_service, passage_steps, passage_store,
                       pepite_chain, service_store, spot_chain)
@@ -398,10 +400,12 @@ def run_parts(passage_id: str, chain: Chain, city: dict, resume: bool, parts: li
         for row in parts_to_run(passage_id, parts):
             part = row["part"]
             stop_if_over_budget(chain, part)
-            passage_store.set_part(passage_id, part, RUNNING)
+            passage_store.set_part(passage_id, part, RUNNING, step=first_step(chain, part))
             # Une partie arrêtée par le budget ou le quota reprend son fichier : rien de fait n'est repayé.
-            summary = chain.run_part(passage_id, part, city, resume or row["step"] == PAUSED,
-                                     lambda: stop_if_over_budget(chain, part))
+            # Chaque agent qui commence écrit son étape en base, pour la supervision (#416).
+            with listen_to_calls(step_writer(passage_id, chain, part)):
+                summary = chain.run_part(passage_id, part, city, resume or row["step"] == PAUSED,
+                                         lambda: stop_if_over_budget(chain, part))
             passage_store.set_part(passage_id, part, DONE, summary=summary)
         if parts_to_run(passage_id, None):
             passage_store.set_passage_status(passage_id, QUEUED)
@@ -426,6 +430,37 @@ def run_parts(passage_id: str, chain: Chain, city: dict, resume: bool, parts: li
         if part:
             passage_store.set_part(passage_id, part, FAILED, error=reason)
         passage_store.set_passage_status(passage_id, FAILED, reason)
+
+
+def first_step(chain: Chain, part: str) -> str:
+    """
+    L'étape d'une partie qui commence : celle de son premier agent (les recherches, pour une catégorie de services), ou
+    le chargement pour une partie sans agent (OSM, FINESS, carburants, la source des spots).
+    """
+    steps = chain.steps_of(part)
+    return next(iter(steps.values())) if steps else LOADING
+
+
+def step_writer(passage_id: str, chain: Chain, part: str):
+    """
+    La fonction qui écrit en base l'étape de la partie quand un de ses agents commence un appel (issue #416) :
+    llm_service.listen_to_calls l'appelle avec le nom de l'agent. Elle n'écrit que quand l'étape change : vingt lots
+    de preuves ne font qu'une écriture. Un agent d'une autre partie (il n'y en a pas aujourd'hui) est ignoré.
+    """
+    steps = chain.steps_of(part)
+    last_step = first_step(chain, part)
+
+    def write_step(agent: str | None) -> None:
+        # Les appels d'une même étape partent parfois ensemble, chacun dans son fil : deux fils peuvent écrire la même
+        # étape en même temps. C'est sans danger, la même valeur est écrite deux fois.
+        nonlocal last_step
+        step = steps.get(agent)
+        if step is None or step == last_step:
+            return
+        last_step = step
+        passage_store.set_part(passage_id, part, RUNNING, step=step)
+
+    return write_step
 
 
 def pause_part(passage_id: str, part: str) -> None:
@@ -784,25 +819,37 @@ def summary_text(summary: dict | None) -> str | None:
     return " ; ".join(pieces) + "."
 
 
+def agent_of_step(steps: dict, step: str) -> str | None:
+    """L'agent qui fait cette étape ({agent : étape}) ; None pour une étape sans agent (enregistrement, chargement)."""
+    return next((agent for agent, name in steps.items() if name == step), None)
+
+
 def part_state(chain: Chain, part: dict, calls: list, resumed_by: str | None = None) -> dict:
     """
     Ce que l'écran montre d'une catégorie : son état, son étape, son coût, son bilan ou la raison de son échec.
-    L'étape vient du dernier appel de ses agents (recherches, analyse, preuves), sauf l'enregistrement, noté par le code.
+    L'étape est lue en base (passage_parts.step) : le passage l'écrit quand un agent commence (recherches, analyse,
+    preuves) et quand le code enregistre (#416). Une catégorie finie ou à faire n'a pas d'étape en cours.
     Une catégorie « reprise » montre le passage qui l'a refaite (refaite_par, #295) : `resumed_by`, la reprise du passage.
     """
     steps = chain.steps_of(part["part"])
     mine = [call for call in calls if call["agent"] in steps]
     last = mine[-1] if mine else None
+    agent = last["agent"] if last else None
     if part["status"] in (TO_DO, DONE, RESUMED):
-        step, detail = None, None
+        step, detail, agent = None, None, None
     elif part["step"]:
-        step, detail = part["step"], None
+        # Le détail (zone, lot) vient du dernier appel fini, seulement s'il est de cette étape : au début des preuves,
+        # le dernier appel fini est encore celui de l'analyse.
+        step = part["step"]
+        detail = last["etape"] if last and steps.get(last["agent"]) == step else None
+        agent = agent_of_step(steps, step)
     else:
-        # Une chaîne sans agent (OSM, FINESS, carburants) n'a qu'une étape : le chargement.
+        # Sans étape en base : une catégorie en échec (l'échec efface l'étape) ou passée avant #416. L'étape se déduit
+        # alors du dernier appel fini de ses agents ; une chaîne sans agent n'a qu'une étape, le chargement.
         step = steps[last["agent"]] if last else ("recherches" if steps else LOADING)
         detail = last["etape"] if last else None
     return {"cle": part["part"], "libelle": chain.parts.get(part["part"], part["part"]), "payant": part_is_paid(chain, part["part"]), "etat": part["status"],
-            "etape": step, "detail_etape": detail, "agent": last["agent"] if last and step != SAVING else None,
+            "etape": step, "detail_etape": detail, "agent": agent,
             **call_totals(mine), "bilan": part["summary"], "bilan_texte": summary_text(part["summary"]),
             "raison_echec": part["error"], "refaite_par": resumed_by if part["status"] == RESUMED else None,
             "debut": to_paris(part["started_at"]), "fin": to_paris(part["finished_at"])}
