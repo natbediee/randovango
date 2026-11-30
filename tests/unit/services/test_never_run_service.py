@@ -78,15 +78,16 @@ def test_a_spot_agent_with_nothing_to_do_is_not_proposed():
 
 
 def test_the_list_joins_passages_and_traces(monkeypatch):
-    """Une partie demandée dans un passage ou laissée en trace en base compte comme lancée ; les autres sont données."""
+    """Une partie demandée dans un passage, ancien compris, ou laissée en trace en base compte comme lancée."""
     monkeypatch.setattr(never_run_service.service_store, "load_cities", lambda: [PENMARCH])
-    monkeypatch.setattr(never_run_service, "launched_parts", lambda: {("osm", "osm"): {140}})
+    # Un passage ancien (finess) compte comme les autres : launched_parts lit tous les passages.
+    monkeypatch.setattr(never_run_service, "launched_parts", lambda: {("osm", "osm"): {140}, ("finess", "finess"): {140}})
     traced = {part: {140} for part in ALL_PARTS if part not in [("osm", "osm"), ("finess", "finess"),
                                                                 ("carburants", "carburants")]}
     monkeypatch.setattr(never_run_service, "traced_cities", lambda chain, part, cities: traced.get((chain, part), set()))
     monkeypatch.setattr(never_run_service, "idle_cities", lambda chain, part, cities: set())
     rows = never_run_service.list_never_run()
-    assert keys_of(rows[0]) == [("finess", "finess"), ("carburants", "carburants")]
+    assert keys_of(rows[0]) == [("carburants", "carburants")]
 
 
 def test_a_services_trace_is_an_agent_call_or_a_place_it_found(monkeypatch):

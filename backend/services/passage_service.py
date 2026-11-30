@@ -57,6 +57,8 @@ logger = LoggerUtil.get_logger("passages")
 # Qui a demandé le passage : l'administratrice depuis la supervision ; une rando envoyée par un compte admin depuis la
 # page d'ajout (#356) ; ou l'ETL d'une nouvelle ville (#211), pour un envoi en masse ou un compte contributeur.
 # Les deux premières passent devant l'ETL dans leur étape (passage_store.PRIORITY_ORIGINS).
+# Une quatrième origine, « ancien » (passage_store.PAST), ne se demande pas : c'est une mise à jour d'avant les passages,
+# écrite déjà finie. Elle n'est donc pas dans cette liste, qui dit les origines qu'on peut lancer.
 ORIGINS = ("supervision", "ajout", "etl")
 SAVING = "enregistrement"            # l'étape de l'enregistrement, que le code note lui-même : elle n'appelle aucun agent
 PAUSED = "budget"                    # l'étape d'une catégorie arrêtée en route par le budget : elle reprendra son fichier

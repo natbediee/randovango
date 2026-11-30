@@ -12,6 +12,12 @@ passage en file ou en échec se voit déjà dans « villes_en_attente » de GET 
 montre qu'elle y a tourné. Les traces comptent parce que beaucoup de villes ont été chargées avant les passages
 (octobre et novembre 2026) : leur OSM a bien tourné, sans passage pour le dire.
 
+LES PASSAGES « ANCIENS »
+Avant les passages, la base ne notait que les nouveautés : une recherche qui ne trouvait rien de nouveau ne laissait
+aucune trace. Les recherches des services d'avant les passages ont donc été relevées une fois dans les fichiers de
+leurs agents, et écrites en passages finis d'origine « ancien » (passage_store.PAST) : Tréouergat, aucun restaurant,
+le 6 novembre 2026 ; Brélès, un restaurant déjà connu d'OSM. Ce sont des passages comme les autres pour ce fichier.
+
 LES TRACES, PARTIE PAR PARTIE
     OSM, FINESS, carburants    des lieux de cette source rattachés à la ville (histo_poi)
                                pour les carburants, aussi la date de lecture des stations (cities.osm_stations_read_at)
@@ -218,7 +224,8 @@ def never_run(cities: list, done: dict, idle: dict) -> list:
 def list_never_run() -> list:
     """
     Ce que lit GET /passages/jamais-lancees : pour chaque ville qui en a, les mises à jour qui n'y ont jamais tourné.
-    Les passages, les traces et les villes sans rien à faire sont lus une fois, puis croisés ville par ville.
+    Les passages (anciens compris), les traces et les villes sans rien à faire sont lus une fois, puis croisés ville
+    par ville.
     """
     cities = service_store.load_cities()
     launched = launched_parts()

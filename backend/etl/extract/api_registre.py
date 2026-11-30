@@ -30,6 +30,20 @@ Au centre, une zone de 1,5 km en compte encore 7 100, alors que l'agent n'en lit
 spot : le rayon de lecture y est réduit de moitié tant qu'il reste plus de NEAR_CAP sociétés (near_radius). Un lieu
 trouvé plus loin dans la zone n'a alors pas sa ligne du registre : sa preuve est cherchée sur le web.
 
+LES AUTRES GRANDES VILLES AUSSI, DÈS LA PREMIÈRE QUESTION (is_crowded)
+Avant, une ville n'était jugée grande qu'après la lecture de tout son registre. Nice (29 novembre 2026) : 4 901 sociétés
+actives aux codes des restaurants, une annonce du BODACC demandée pour chacune, 1 h 30 avant le premier appel d'un agent,
+et toute la file des services en attente. Une seule question au registre donne ce nombre (active_firms) : au-delà de ce
+qu'une recherche peut prendre, la ville est lue autour de ses zones, comme Paris, Lyon et Marseille. Chaque zone est
+lue juste avant d'être cherchée (load_zone_register) : les recherches commencent après quelques minutes. Pour juger ses
+lieux, une zone voit le registre des zones déjà lues ; un lieu inscrit dans une zone pas encore lue n'a pas sa ligne,
+et sa preuve est cherchée sur le web.
+
+UNE SOCIÉTÉ N'EST DEMANDÉE QU'UNE FOIS AU BODACC
+Une société a souvent plusieurs établissements dans la commune, ou dans deux zones voisines : sa dernière annonce est
+gardée pendant toute la lecture de la commune (notices), et jamais redemandée. Si le BODACC ne la donne pas, la
+société reste dans le registre sans annonce : seule cette annonce manque (known_notice).
+
 UN APPEL QUI ÉCHOUE EST REPRIS
 Le registre d'une grande ville, ce sont des milliers d'appels (une annonce du BODACC par société) : un seul échec
 faisait abandonner tout le registre. Un appel sans réponse, ou refusé pour le moment (429, 5xx), est repris après une
@@ -151,20 +165,39 @@ def add_establishment(register: dict, establishment: dict, firm: dict, notice: d
     register["actifs"].append({**line, "actif_depuis": establishment.get("date_creation")})
 
 
-def read_register(code: str, activities: tuple = ACTIVITIES, near: tuple | None = None) -> dict:
+def read_register(code: str, activities: tuple = ACTIVITIES, near: tuple | None = None, notices: dict | None = None) -> dict:
     """
     Le registre d'une commune pour ces codes d'activité (ceux des restaurants par défaut).
     `near` : (latitude, longitude, rayon en km), pour ne lire que les établissements de la commune autour de ce point.
+    `notices` : les dernières annonces déjà lues, par SIREN ; load_register le passe d'une zone à l'autre.
     """
     register = {"actifs": [], "enseignes_fermees": [], "radies": []}
     oldest_closure = str(time.gmtime().tm_year - CLOSED_YEARS_KEPT)
-    notices = {}
+    notices = {} if notices is None else notices
     for firm, establishment in commune_establishments(code, activities, near):
         notice = {}
         if establishment.get("etat_administratif") == "A":
-            notice = notices.setdefault(firm["siren"], last_notice(firm["siren"]))
+            notice = known_notice(notices, firm["siren"])
         add_establishment(register, establishment, firm, notice, oldest_closure)
     return register
+
+
+def known_notice(notices: dict, siren: str) -> dict:
+    """
+    La dernière annonce de la société, demandée au BODACC la première fois seulement, puis gardée dans `notices`.
+    Piège : notices.setdefault(siren, last_notice(siren)) appelait le BODACC à chaque fois, même pour une réponse déjà
+    gardée, car Python calcule la valeur avant de regarder si la clé existe.
+    Si le BODACC refuse la demande ou ne répond pas, même après ses reprises, la société reste sans annonce : le reste
+    du registre est gardé. Nuit du 29 au 30 novembre 2026 : un seul refus faisait perdre tout le registre de la commune,
+    et ses services sans page acceptée étaient écartés (58 villes).
+    """
+    if siren not in notices:
+        try:
+            notices[siren] = last_notice(siren)
+        except (requests.RequestException, ValueError, KeyError) as error:
+            logger.warning(f"[registre] annonce du BODACC illisible pour la société {siren} ({error}) : gardée sans annonce")
+            notices[siren] = {}
+    return notices[siren]
 
 
 def _search(url: str, params: dict) -> list:
@@ -246,34 +279,79 @@ def near_radius(zone: dict, activities: tuple, radius_km: float) -> float:
     return radius_km
 
 
-def load_register(city: dict, activities: tuple = ACTIVITIES, zones: list | tuple = (), radius_km: float = 0) -> dict | None:
+def active_firms(code: str, activities: tuple) -> int:
     """
-    Le registre de la commune, ou None s'il n'a pas pu être lu : la recherche se passe alors de lui.
-    Une commune à arrondissements (BOROUGHS) est lue autour de chacune de ses zones de recherche, à radius_km ou moins
-    si la zone est très dense (near_radius), puis réunie : un établissement vu de deux zones voisines n'est gardé qu'une fois.
+    Le nombre de sociétés actives de la commune pour ces codes d'activité, en une seule question (une ligne demandée,
+    le total lu). C'est un ordre de grandeur des lignes actives du registre : une société à deux établissements compte
+    une fois, et une société radiée au BODACC compte encore.
+    """
+    found = _get(SIRENE_URL, {"code_commune": ",".join(BOROUGHS.get(code, (code,))), "activite_principale": ",".join(activities),
+                              "etat_administratif": "A", "per_page": 1, "page": 1, "minimal": "true"})
+    return found.get("total_results", 0)
+
+
+def is_crowded(city: dict, activities: tuple, cap: int) -> bool:
+    """
+    La commune a-t-elle plus de `cap` sociétés actives au registre ? Elle est alors lue et cherchée autour de ses
+    zones, sans lire tout son registre (Nice, 29 novembre 2026). Une commune à arrondissements l'est toujours.
+    Si le registre ne répond pas, la commune est traitée comme avant, en lisant son registre entier.
+    """
+    try:
+        code = city.get("insee") or commune_code(city["latitude"], city["longitude"])
+        return bool(code) and (code in BOROUGHS or active_firms(code, activities) > cap)
+    except (requests.RequestException, ValueError, KeyError) as error:
+        logger.warning(f"[registre] {city['name']} : taille du registre inconnue ({error})")
+        return False
+
+
+def empty_register() -> dict:
+    """Un registre sans ligne : celui d'une grande ville, avant la lecture de sa première zone."""
+    return {"actifs": [], "enseignes_fermees": [], "radies": []}
+
+
+def load_register(city: dict, activities: tuple = ACTIVITIES) -> dict | None:
+    """Le registre entier de la commune, ou None s'il n'a pas pu être lu : la recherche se passe alors de lui."""
+    try:
+        code = city.get("insee") or commune_code(city["latitude"], city["longitude"])
+        return read_register(code, activities) if code else None
+    except (requests.RequestException, ValueError, KeyError) as error:
+        logger.warning(f"[registre] {city['name']} : registre illisible ({error})")
+        return None
+
+
+def load_zone_register(city: dict, activities: tuple, zone: dict, radius_km: float, notices: dict) -> dict | None:
+    """
+    Le registre d'une grande ville autour d'une de ses zones, à radius_km ou moins si la zone est très dense
+    (near_radius), ou None s'il n'a pas pu être lu. La chaîne des services le lit juste avant de chercher la zone :
+    les recherches de Nice commencent après la lecture d'une zone, pas des onze.
+    `notices` : les annonces du BODACC déjà lues dans les zones d'avant, pour ne pas les redemander.
     """
     try:
         code = city.get("insee") or commune_code(city["latitude"], city["longitude"])
         if not code:
             return None
-        if code not in BOROUGHS:
-            return read_register(code, activities)
-        merged, seen = {"actifs": [], "enseignes_fermees": [], "radies": []}, set()
-        for zone in zones:
-            radius = near_radius(zone, activities, radius_km)
-            if radius < radius_km:
-                logger.info(f"[registre] {city['name']} : autour de « {zone.get('repere')} », lu à {round(radius * 1000)} m"
-                            f" au lieu de {round(radius_km * 1000)} m")
-            for kind, lines in read_register(code, activities, (zone["latitude"], zone["longitude"], radius)).items():
-                for line in lines:
-                    key = json.dumps(line, sort_keys=True, ensure_ascii=False)
-                    if key not in seen:
-                        seen.add(key)
-                        merged[kind].append(line)
-        return merged
+        radius = near_radius(zone, activities, radius_km)
+        if radius < radius_km:
+            logger.info(f"[registre] {city['name']} : autour de « {zone.get('repere')} », lu à {round(radius * 1000)} m"
+                        f" au lieu de {round(radius_km * 1000)} m")
+        return read_register(code, activities, (zone["latitude"], zone["longitude"], radius), notices)
     except (requests.RequestException, ValueError, KeyError) as error:
-        logger.warning(f"[registre] {city['name']} : registre illisible ({error})")
+        logger.warning(f"[registre] {city['name']} : registre illisible autour de « {zone.get('repere')} » ({error})")
         return None
+
+
+def add_lines(register: dict, part: dict) -> None:
+    """
+    Ajoute au registre de la ville les lignes d'une zone qu'il n'a pas encore : un établissement vu de deux zones
+    voisines n'y est gardé qu'une fois.
+    """
+    for kind, lines in part.items():
+        known = {json.dumps(line, sort_keys=True, ensure_ascii=False) for line in register.setdefault(kind, [])}
+        for line in lines:
+            key = json.dumps(line, sort_keys=True, ensure_ascii=False)
+            if key not in known:
+                known.add(key)
+                register[kind].append(line)
 
 
 # --- Les annonces du BODACC qui déclarent une activité (load_notices) ---
