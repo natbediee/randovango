@@ -37,7 +37,7 @@ def post_passage(body: PassageRequest, _admin=Depends(require_admin)):
     Écrit le passage demandé et réveille la file, qui le fait partir au tour de son étape ; répond tout de suite par son
     état (« en_file »), avec son identifiant (passage_id), à relire ensuite avec GET /passages/{passage_id}.
     {"chaine": "services", "ville_id": 12, "categories": ["restaurants", "laveries"]}
-    Les chaînes et leurs catégories se lisent dans GET /passages/chaines : {"chaine": "osm", "ville_id": 12} relance OSM.
+    Les chaînes et leurs catégories se lisent dans GET /passages/chains : {"chaine": "osm", "ville_id": 12} relance OSM.
     Une chaîne, une ville ou une catégorie inconnue est refusée (422). Si la même chaîne est déjà en file ou en cours
     sur cette ville, le lancement est refusé (409) avec un message qui nomme ce passage ; une autre ville ne le
     retient pas.
@@ -75,8 +75,8 @@ def get_passages(limite: int = 20, objet: str | None = None, objet_id: int | Non
 
 
 # Les routes des chaînes, du réglage et des mises à jour jamais lancées sont déclarées avant /passages/{passage_id} :
-# sinon « chaines », « reglage » ou « jamais-lancees » serait lu comme l'identifiant d'un passage.
-@router.get("/passages/chaines", summary="Les chaînes qu'on peut lancer sur une ville, gratuites ou payantes.")
+# sinon « chains », « settings » ou « never-run » serait lu comme l'identifiant d'un passage.
+@router.get("/passages/chains", summary="Les chaînes qu'on peut lancer sur une ville, gratuites ou payantes.")
 def get_chains(_admin=Depends(require_admin)):
     """
     Chaque chaîne, avec sa clé à envoyer dans « chaine » de POST /passages, son libellé, si elle est payante (des agents,
@@ -86,7 +86,7 @@ def get_chains(_admin=Depends(require_admin)):
     return passage_service.list_chains()
 
 
-@router.get("/passages/jamais-lancees",
+@router.get("/passages/never-run",
             summary="Les mises à jour jamais lancées, ville par ville, gratuites ou payantes, à lancer avec POST /passages.")
 def get_never_run(_admin=Depends(require_admin)):
     """
@@ -103,7 +103,7 @@ def get_never_run(_admin=Depends(require_admin)):
     return never_run_service.list_never_run()
 
 
-@router.get("/passages/reglage", summary="Le réglage des agents et le budget : réglé, dépensé, restant.")
+@router.get("/passages/settings", summary="Le réglage des agents et le budget : réglé, dépensé, restant.")
 def get_settings(_admin=Depends(require_admin)):
     """
     Ce que montre le panneau « Budget du jour » de l'espace Agents : la mise à jour automatique à la fin de l'ETL
@@ -117,13 +117,13 @@ def get_settings(_admin=Depends(require_admin)):
     return budget_service.budget_state()
 
 
-@router.put("/passages/reglage", responses={422: {"description": "Un montant négatif, ou des montants qui ne vont pas ensemble."},
+@router.put("/passages/settings", responses={422: {"description": "Un montant négatif, ou des montants qui ne vont pas ensemble."},
                                             503: {"description": "Aucun taux de la BCE connu : les euros ne peuvent pas être convertis."}},
             summary="Change le réglage des agents : mise à jour automatique, enveloppe, plafond, part de Vany.")
 def put_settings(body: AgentSettingsRequest, admin=Depends(require_admin)):
     """
     Seuls les champs envoyés changent ; le changement vaut tout de suite, sans redémarrer l'application. L'ancien
-    réglage reste en base, avec le nom de l'admin qui l'a changé. Répond par le nouvel état, comme GET /passages/reglage.
+    réglage reste en base, avec le nom de l'admin qui l'a changé. Répond par le nouvel état, comme GET /passages/settings.
     {"services_apres_etl": false} ou {"plafond_du_jour_eur": 5, "raison": "test du budget atteint"}
     Les montants sont en euros TTC. Un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois sont
     refusés (422). Sans aucun taux de la BCE connu, rien n'est écrit (503).
@@ -158,7 +158,7 @@ def get_passage(passage_id: str, _admin=Depends(require_admin)):
     return passage
 
 
-@router.post("/passages/{passage_id}/reprise", status_code=202, responses=NOT_FOUND | CONFLICT,
+@router.post("/passages/{passage_id}/resume", status_code=202, responses=NOT_FOUND | CONFLICT,
              summary="Relance une ville non faite : reprend un échec sans repayer, ou lance une ville en attente.")
 def post_resume(passage_id: str, _admin=Depends(require_admin)):
     """

@@ -66,14 +66,14 @@ ACCESS = {
     ("POST", "/api/supervision/passages"): ADMIN,
     ("GET", "/api/supervision/passages"): ADMIN,
     ("GET", "/api/supervision/passages/{passage_id}"): ADMIN,
-    ("POST", "/api/supervision/passages/{passage_id}/reprise"): ADMIN,
+    ("POST", "/api/supervision/passages/{passage_id}/resume"): ADMIN,
     # Le réglage des agents et leur budget (issue #211).
-    ("GET", "/api/supervision/passages/reglage"): ADMIN,
-    ("PUT", "/api/supervision/passages/reglage"): ADMIN,
+    ("GET", "/api/supervision/passages/settings"): ADMIN,
+    ("PUT", "/api/supervision/passages/settings"): ADMIN,
     # Les chaînes qu'on peut lancer, gratuites ou payantes (issue #276).
-    ("GET", "/api/supervision/passages/chaines"): ADMIN,
+    ("GET", "/api/supervision/passages/chains"): ADMIN,
     # Les mises à jour jamais lancées dans une ville (issue #382).
-    ("GET", "/api/supervision/passages/jamais-lancees"): ADMIN,
+    ("GET", "/api/supervision/passages/never-run"): ADMIN,
 }
 
 # Les paramètres de chemin et de requête des routes, pour les appeler vraiment.
