@@ -39,6 +39,10 @@ Ce que le compose de préproduction change par rapport au poste de développemen
 Sur la machine :
 - Docker et son extension compose (`docker compose version` répond) ;
 - environ 10 Go libres (images et bases).
+- un processeur Intel ou AMD (`uname -m` répond `x86_64`) : les images sont construites pour lui seulement.
+  C'est le cas de la plupart des serveurs loués ; à vérifier au choix de l'offre, car certaines sont en ARM.
+  Sur un Mac à puce Apple (`arm64`), Docker Desktop les fait tourner en émulation, plus lentement : avant
+  l'étape 4, `export DOCKER_DEFAULT_PLATFORM=linux/amd64`.
 
 Depuis le poste de développement :
 - le fichier `docker-compose.preprod.yml` et le modèle `.env.preprod.example`, pris à la version livrée ;
@@ -201,6 +205,7 @@ docker compose up -d --no-deps passage_worker
 | --- | --- | --- |
 | `indiquer la version à livrer` | `VERSION` n'est pas donnée | étape 3.3 |
 | `manifest unknown` au téléchargement | cette version n'a pas été publiée | vérifier les versions dans les « Packages » du dépôt GitHub |
+| `no matching manifest for linux/arm64` au téléchargement | processeur ARM (Mac à puce Apple, serveur ARM) | section 2 : `export DOCKER_DEFAULT_PLATFORM=linux/amd64`, puis reprendre l'étape 4.1 |
 | L'API redémarre en boucle, `JWT_SECRET` dans son journal | secret vide ou trop court | étape 3.2, puis `docker compose up -d` |
 | `Access denied` en 5.1 ou 5.2 | `.env` changé après le premier démarrage des bases | sur une machine neuve seulement, `docker compose down -v` efface les bases, puis reprendre à 4.2 (**jamais sur une machine qui a de vraies données**) |
 | La connexion ne tient pas (retour à la page de connexion) | site ouvert en HTTP ailleurs que sur `localhost`, ou dans Safari | étape 6.4 |
