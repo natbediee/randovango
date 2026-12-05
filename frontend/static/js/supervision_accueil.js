@@ -1,7 +1,7 @@
 // Supervision (admin) : l'accueil. En arrivant, l'admin voit où agir : ce qui est à relancer, ce qui attend une
 // décision, et ce qui a tourné. La page ne fait que lire et lancer : les règles (budget, file des passages, comptes du
-// bilan) sont côté API. Routes : GET /passages, GET /passages/jamais-lancees, GET /passages/reglage,
-// GET /reviews/summary?listes=false, POST /passages et POST /passages/{passage_id}/reprise.
+// bilan) sont côté API. Routes : GET /passages, GET /passages/never-run, GET /passages/settings,
+// GET /reviews/summary?listes=false, POST /passages et POST /passages/{passage_id}/resume.
 
 const RECENT_SHOWN = 5;   // les derniers passages montrés dans « Ce qui a tourné »
 
@@ -70,7 +70,7 @@ function unfinishedParts(passage) {
 // Le bouton d'un passage non fait : « Reprendre » un échec, « Lancer » une ville en attente de l'admin. Un passage
 // déjà en file partira seul, à son tour : il n'a pas de bouton.
 function passageButton(passage) {
-    const resume = `/passages/${encodeURIComponent(passage.passage_id)}/reprise`;
+    const resume = `/passages/${encodeURIComponent(passage.passage_id)}/resume`;
     if (passage.etat === 'echec') return actionButton('Reprendre', resume);
     if (passage.etat === 'en_attente') return actionButton('Lancer', resume);
     return '<span class="muted">en file</span>';
@@ -198,8 +198,8 @@ async function load() {
         showMessage('');
         const [passages, neverRun, settings, summary] = await Promise.all([
             supervisionCall('/passages?limite=20'),
-            supervisionCall('/passages/jamais-lancees'),
-            supervisionCall('/passages/reglage'),
+            supervisionCall('/passages/never-run'),
+            supervisionCall('/passages/settings'),
             supervisionCall('/reviews/summary?listes=false'),
         ]);
         renderBudget(settings);
