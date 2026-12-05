@@ -61,7 +61,8 @@
             chat: "{{ url_for('chat') }}",
             contributorLogin: "{{ url_for('contributor_login') }}",
             contributor: "{{ url_for('contributor_dashboard') }}",
-            supervision: "{{ url_for('supervision_bilan') }}",  // l'entrée de la supervision : le Bilan
+            supervision: "{{ url_for('supervision_home') }}",  // l'entrée de la supervision : l'Accueil
+            supervisionSpots: "{{ url_for('supervision') }}",  // la page des spots à trancher
             supervisionServices: "{{ url_for('supervision_services') }}",
             supervisionModifier: "{{ url_for('supervision_modifier') }}",
             contributorAddHike: "{{ url_for('contributor_add_hike') }}",

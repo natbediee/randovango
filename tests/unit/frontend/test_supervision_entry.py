@@ -1,25 +1,23 @@
 """
-L'entrée de la supervision mène au Bilan (carte #186) : il résume ce qui reste à trancher et mène à chaque file.
-Rendu par le vrai front Flask, comme test_free_limit_page.py.
+L'entrée de la supervision mène à l'Accueil (issue #394) : il dit ce qui est à relancer, à décider, et ce qui a
+tourné. Avant lui, on entrait par le Bilan (carte #186). Rendu par le vrai front Flask, comme test_free_limit_page.py.
 """
-# pytest met le dossier de ce test dans le chemin d'import (pas de __init__.py) : on importe le fichier voisin par
-# son nom. « tests.unit… » ne marchait qu'en lançant « python -m pytest », pas « pytest » comme la CI.
-from test_free_limit_page import load_front
+from tests.unit.frontend.test_free_limit_page import load_front
 
 
-def test_the_supervision_button_opens_the_summary():
-    """Le bouton « Supervision » du tableau de bord contributeur ouvre le Bilan, pas la page des spots."""
+def test_the_supervision_button_opens_the_home():
+    """Le bouton « Supervision » du tableau de bord contributeur ouvre l'Accueil de la supervision."""
     page = load_front().test_client().get("/contributor").get_data(as_text=True)
-    assert 'href="/supervision/bilan" class="btn btn--dark btn--sm" data-admin-only' in page
+    assert 'href="/supervision/accueil" class="btn btn--dark btn--sm" data-admin-only' in page
 
 
-def test_the_supervision_address_of_the_app_is_the_summary():
-    """L'adresse « supervision » que connaissent les scripts de l'appli (APP_URLS) est celle du Bilan."""
+def test_the_supervision_address_of_the_app_is_the_home():
+    """L'adresse « supervision » que connaissent les scripts de l'appli (APP_URLS) est celle de l'Accueil."""
     page = load_front().test_client().get("/contributor").get_data(as_text=True)
-    assert 'supervision: "/supervision/bilan"' in page
+    assert 'supervision: "/supervision/accueil"' in page
 
 
-def test_the_app_knows_the_address_of_modifier():
-    """La page Services renvoie vers Modifier quand une ville n'a plus rien à relire : l'appli connaît son adresse."""
+def test_the_spots_page_keeps_its_own_address():
+    """La page des spots à trancher garde son adresse dans APP_URLS, pour les tuiles et les liens qui y mènent."""
     page = load_front().test_client().get("/contributor").get_data(as_text=True)
-    assert 'supervisionModifier: "/supervision/modifier"' in page
+    assert 'supervisionSpots: "/supervision"' in page
