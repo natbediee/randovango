@@ -1,4 +1,4 @@
-// Supervision (admin) : ce que les quatre pages (Spots, Services, Modifier, Bilan) font de la même façon.
+// Supervision (admin) : ce que les pages (Accueil, Spots, Services, Modifier, Bilan) font de la même façon.
 // Chargé avant le script de chaque page. Avant ce fichier, chaque page avait sa copie de ces fonctions,
 // avec des messages d'erreur un peu différents d'une page à l'autre (carte #186).
 // La sécurité est côté API : ces pages ne font que renvoyer à la connexion quand l'API refuse.
@@ -33,8 +33,9 @@ async function supervisionCall(path, options = {}) {
     });
     if (response.status === 401) throw new Error('Ta session a expiré : reconnecte-toi, rien n\'a été enregistré.');
     if (response.status === 403) throw new Error('Cette page est réservée aux comptes admin.');
-    // 404 : le lieu ou la décision n'existe plus ; 422 : demande refusée (par exemple une décision déjà annulée).
-    if (response.status === 404 || response.status === 422) throw new Error(await refusalMessage(response));
+    // 404 : le lieu ou la décision n'existe plus ; 422 : demande refusée (par exemple une décision déjà annulée) ;
+    // 409 : un lancement refusé (budget atteint, chaîne déjà demandée sur la ville), le message dit pourquoi.
+    if ([404, 409, 422].includes(response.status)) throw new Error(await refusalMessage(response));
     if (!response.ok) throw new Error(`Erreur du serveur (HTTP ${response.status}) : rien n'a été enregistré.`);
     return response.json();
 }
