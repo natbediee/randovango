@@ -438,20 +438,38 @@ def must_have_register(category, city: dict) -> bool:
     return bool(last and last.get("zones"))
 
 
-def interrupted_trace(category, city: dict) -> dict | None:
+def interrupted_trace(category, city: dict, resumed: tuple = ()) -> dict | None:
     """
     Le fichier du dernier passage de cette commune, s'il s'est arrêté en route : avec les consignes d'aujourd'hui,
     sans résultat final. Rien si le dernier passage est allé au bout.
     Avant #415, seule une grande ville cherchée par zones se reprenait. Une petite commune se reprend aussi désormais :
     ses recherches, son analyse et ses lots de preuves déjà payés sont dans son fichier.
+
+    UNE CATÉGORIE FINIE, MAIS PAS ENREGISTRÉE
+    `resumed` : les identifiants du passage repris et de ceux qu'il reprenait lui-même (passage_service). Un fichier
+    fini qui porte l'un d'eux est repris lui aussi : le passage a été coupé pendant l'enregistrement, après le dernier
+    agent, et rien n'est encore en base. L'enregistrement peut attendre jusqu'à 10 minutes le verrou d'écriture : sans
+    cela, la reprise repayait toute la catégorie. Un fichier fini d'un autre passage, lui, a déjà été enregistré.
     """
     last = None
     for path in sorted(category.trace_dir.glob("*.json"), key=lambda path: path.stem.rsplit("_", 2)[-2:]):
         trace = json.loads(path.read_text())
         if trace.get("commune") == city_commune(city):
             last = trace
-    stopped = last and last.get("final") is None and last.get("version") == category.prompt_version
-    return last if stopped else None
+    if not last or last.get("version") != category.prompt_version:
+        return None
+    unsaved = last.get("final") is not None and last.get("passage") in resumed
+    return last if last.get("final") is None or unsaved else None
+
+
+def finished_answer(category, trace: dict) -> dict:
+    """
+    La réponse d'un fichier fini mais pas enregistré (interrupted_trace), telle que l'enregistrement l'attend : ses
+    lieux, et ses lieux écartés (ceux de la commune, ou ceux de chaque zone d'une grande ville). Aucun agent n'est appelé.
+    """
+    parts = trace.get("zones") or [trace]
+    return {category.key: copy.deepcopy(trace["final"]),
+            "ecartes": [row for part in parts for row in part.get("ecartes", [])]}
 
 
 def paid_searches(category, done: dict) -> dict:
@@ -589,6 +607,10 @@ def search_commune(category, city: dict, resume: dict | None = None, check_budge
     aussi (#415) : le fichier les a gardés au fil du passage (trace_keeper).
     """
     name = city_commune(city)
+    if resume and resume.get("final") is not None:
+        # Coupé pendant l'enregistrement : tout est payé, il ne reste qu'à enregistrer (interrupted_trace).
+        category.logger.info(f"[{category.key}] {name} : finie par le passage arrêté, reste à l'enregistrer")
+        return finished_answer(category, resume)
     with mesure_passage(passage_courant() or new_passage_id()):
         # Une grande ville (trop de sociétés au registre pour une seule recherche, ou des arrondissements) est cherchée
         # par zones, et son registre lu zone par zone, juste avant de la chercher : Nice lisait le sien en entier

@@ -708,6 +708,26 @@ def test_a_small_commune_stopped_on_the_way_can_be_resumed(monkeypatch, tmp_path
 
 
 
+
+def test_a_category_cut_while_saving_is_only_saved_again(monkeypatch, tmp_path):
+    """Une catégorie coupée pendant l'enregistrement, après le dernier agent : la reprise reprend ses lieux sans rappeler aucun agent (le verrou d'écriture peut faire attendre 10 minutes)."""
+    _chain(monkeypatch, tmp_path, _Agent())
+    first = service_chain.search_commune(RESTAURANTS, CITY)
+    finished = _trace(tmp_path)
+    stopped = service_chain.interrupted_trace(RESTAURANTS, CITY, (finished["passage"],))
+    again = _CountingAgent()
+    monkeypatch.setattr(service_chain, "make_llm_service", lambda name: again)
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == [] and answer["restaurants"] == first["restaurants"]
+
+
+def test_a_finished_file_of_another_passage_is_not_resumed(monkeypatch, tmp_path):
+    """Le fichier fini d'un passage que la reprise ne reprend pas a déjà été enregistré : il n'est pas repris, la catégorie est cherchée à nouveau."""
+    _chain(monkeypatch, tmp_path, _Agent())
+    service_chain.search_commune(RESTAURANTS, CITY)
+    assert service_chain.interrupted_trace(RESTAURANTS, CITY, ("un autre passage",)) is None
+    assert service_chain.interrupted_trace(RESTAURANTS, CITY) is None
+
 def test_a_zone_cut_on_the_way_keeps_its_paid_searches(monkeypatch, tmp_path):
     """Une grande ville coupée pendant l'analyse de sa seconde zone : la reprise ne repaie ni la première zone ni les recherches de la seconde."""
     _two_zones(monkeypatch, tmp_path, _ZoneAgent())

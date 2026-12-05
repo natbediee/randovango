@@ -108,14 +108,29 @@ SERVICE_LABELS = {"restaurants": "Recherche des restaurants", "commerces": "Rech
 def run_service_category(passage_id: str, key: str, city: dict, resume: bool, check_budget) -> dict:
     """
     Une catégorie de la chaîne des services : ses trois agents cherchent, analysent et prouvent, puis le code enregistre.
-    En reprise, le fichier d'un passage arrêté en route est repris : ses zones finies ne sont pas repayées.
+    En reprise, le fichier d'un passage arrêté en route est repris : ce qu'il avait payé ne l'est pas une seconde fois.
+    Une catégorie coupée pendant son enregistrement est seulement enregistrée (interrupted_trace).
     `check_budget` arrête la recherche d'une grande ville entre deux zones quand le budget est atteint.
     """
     category = SERVICE_CATEGORIES[key]
-    stopped = interrupted_trace(category, city) if resume else None
+    stopped = interrupted_trace(category, city, resumed_passages(passage_id)) if resume else None
     return find_services.search_and_save(
         category, city, stopped=stopped,
         before_saving=lambda: passage_store.set_part(passage_id, key, RUNNING, step=SAVING), check_budget=check_budget)
+
+
+def resumed_passages(passage_id: str) -> tuple:
+    """
+    Ce passage et ceux qu'il reprend, du plus proche au plus ancien (resumed_from) : les seuls dont un fichier fini peut
+    encore attendre son enregistrement. Le passage lui-même en fait partie, car une catégorie arrêtée par le budget
+    reprend sous le même identifiant.
+    """
+    ids, source = [], passage_id
+    while source and source not in ids:
+        ids.append(source)
+        passage = passage_store.load_passage(source)
+        source = passage["resumed_from"] if passage else None
+    return tuple(ids)
 
 
 def service_steps(key: str) -> dict:

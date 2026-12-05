@@ -589,9 +589,11 @@ def test_a_failure_reason_is_translated_when_known(error, reason):
 # --- La vraie chaîne des services ---
 
 def test_a_service_category_resumes_from_its_stopped_file_and_notes_the_saving_step(monkeypatch):
-    """En reprise, une catégorie repart du fichier du passage arrêté, et l'étape « enregistrement » est notée avant d'écrire."""
+    """En reprise, une catégorie repart du fichier du passage arrêté, qu'elle cherche parmi les passages repris, et l'étape « enregistrement » est notée avant d'écrire."""
     seen, steps = {}, []
-    monkeypatch.setattr(passage_service, "interrupted_trace", lambda category, city: {"zones": ["finie"]})
+    monkeypatch.setattr(passage_store, "load_passage", lambda passage_id: {"resumed_from": "p0" if passage_id == "p1" else None})
+    monkeypatch.setattr(passage_service, "interrupted_trace",
+                        lambda category, city, resumed: {"zones": ["finie"]} if resumed == ("p1", "p0") else None)
 
     def search_and_save(category, city, stopped=None, before_saving=None, check_budget=None):
         seen.update(category=category.key, stopped=stopped)
@@ -1774,6 +1776,14 @@ def test_a_resume_of_a_resume_counts_what_the_first_passage_paid(store, chain):
     assert resume["gardes"]["etapes"] == ["année 2", "année 1"] and resume["refaits"]["appels"] == 0
 
 
+
+
+def test_a_resume_knows_every_passage_it_resumes(store, chain):
+    """Une reprise de reprise connaît tous les passages repris, jusqu'au premier : un fichier fini de l'un d'eux attend peut-être encore son enregistrement."""
+    _passage(store, "premier", "echec")
+    _passage(store, "second", "echec", resumed_from="premier")
+    _passage(store, "troisieme", "en_cours", resumed_from="second")
+    assert passage_service.resumed_passages("troisieme") == ("troisieme", "second", "premier")
 
 # --- Les demandes faites depuis le front avec un compte admin passent devant l'ETL (issue #356) ---
 
