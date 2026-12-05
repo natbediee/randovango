@@ -1730,6 +1730,51 @@ def test_the_supervision_says_a_passage_was_resumed_after_a_restart(store, chain
     assert passage_service.read_passage(by_admin)["repris_apres_redemarrage"] is False
 
 
+# --- Ce qu'une reprise a gardé et ce qu'elle a refait (issue #415) ---
+
+def _paid(agent, step, usd, status="reussi"):
+    """Un appel de llm_calls, payé à cette étape."""
+    return {"agent": agent, "etape": step, "status": status, "cost_usd": usd, "called_at": CALLED_AT, "engine": "claude-code"}
+
+
+def _passage(store, passage_id, status, resumed_from=None, calls=()):
+    """Un passage des restaurants de Guidel, dans cet état, qui reprend peut-être un autre, avec ses appels."""
+    store.insert_passage(passage_id, "services", 12, "supervision", ["restaurants"], resumed_from, status)
+    store.calls[passage_id] = list(calls)
+
+
+def test_a_resume_says_what_it_kept_and_what_it_paid_again(store, chain):
+    """La reprise d'une catégorie coupée dit ce qu'elle a gardé du passage repris et ce qu'elle a refait, avec les étapes et leur coût (Digne-les-Bains, 28 novembre 2026)."""
+    _passage(store, "coupe", "echec", calls=[_paid("find_restaurants", "zone 1 / 2, année 1", 0.1),
+                                             _paid("analyze_restaurants", "zone 1 / 2, analyse", 0.06),
+                                             _paid("find_restaurants", "zone 2 / 2, année 1", 0.12)])
+    _passage(store, "reprise", "fini", resumed_from="coupe", calls=[_paid("find_restaurants", "zone 2 / 2, année 1", 0.11),
+                                                                    _paid("analyze_restaurants", "zone 2 / 2, analyse", 0.07)])
+    resume = passage_service.read_passage("reprise")["categories"][0]["reprise"]
+    assert resume["gardes"] == {"appels": 2, "cout_usd": 0.16, "etapes": ["zone 1 / 2, année 1", "zone 1 / 2, analyse"]}
+    assert resume["refaits"] == {"appels": 1, "cout_usd": 0.12, "etapes": ["zone 2 / 2, année 1"]}
+    assert resume["texte"] == "Reprise : 2 appels gardés (0.16 $) du passage repris, 1 appel refait (0.12 $)."
+
+
+def test_a_passage_that_resumes_nothing_says_nothing_about_a_resume(store, chain):
+    """Un passage qui ne reprend rien, ou une reprise d'un passage qui n'avait rien payé dans la catégorie, ne dit rien de la reprise."""
+    _passage(store, "seul", "fini", calls=[_paid("find_restaurants", "année 1", 0.1)])
+    _passage(store, "rien_paye", "echec", calls=[_paid("find_restaurants", "année 1", 0.1, status="delai")])
+    _passage(store, "reprise", "fini", resumed_from="rien_paye")
+    assert passage_service.read_passage("seul")["categories"][0]["reprise"] is None
+    assert passage_service.read_passage("reprise")["categories"][0]["reprise"] is None
+
+
+def test_a_resume_of_a_resume_counts_what_the_first_passage_paid(store, chain):
+    """Une reprise de reprise remonte jusqu'au premier passage : ce qu'il avait payé et que personne n'a rappelé est gardé, compté une fois."""
+    _passage(store, "premier", "echec", calls=[_paid("find_restaurants", "année 1", 0.1)])
+    _passage(store, "second", "echec", resumed_from="premier", calls=[_paid("find_restaurants", "année 2", 0.2)])
+    _passage(store, "troisieme", "fini", resumed_from="second", calls=[_paid("analyze_restaurants", "analyse", 0.05)])
+    resume = passage_service.read_passage("troisieme")["categories"][0]["reprise"]
+    assert resume["gardes"]["etapes"] == ["année 2", "année 1"] and resume["refaits"]["appels"] == 0
+
+
+
 # --- Les demandes faites depuis le front avec un compte admin passent devant l'ETL (issue #356) ---
 
 def _etl_then_admin(store, origin="supervision"):
