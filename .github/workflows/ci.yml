@@ -1,11 +1,26 @@
 name: CI
 
+# Déclencheurs :
+# - une PR : les tests, puis la construction des images, sans les publier (on vérifie qu'elles se construisent) ;
+# - une fusion sur main : les tests, puis les images publiées sous l'étiquette « main » ;
+# - une étiquette de version (v1.0.0) : les tests, les images publiées sous « 1.0.0 » et « latest », et la note de
+#   version sur GitHub, qui liste les PR fusionnées depuis la version précédente (le journal des versions) ;
+# - une étiquette de version d'essai (v1.0.0-rc.1), même posée sur une branche : les tests et les images publiées
+#   sous ce numéro seulement, pour essayer une livraison avant de fusionner ;
+# - un lancement à la main (onglet Actions) : comme une fusion sur main, pour republier sans rien changer ;
+# - chaque nuit : les tests seulement.
 on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
   schedule:
     - cron: "0 2 * * *"
+
+# Par défaut, la chaîne ne fait que lire le dépôt. Les jobs qui publient demandent plus, un par un.
+permissions:
+  contents: read
 
 jobs:
   lint-and-unit-tests:
@@ -34,6 +49,89 @@ jobs:
 
       - name: Tests fonctionnels
         run: pytest tests/functional --cov=backend --cov-append --cov-report=term-missing
+
+  # Construit les trois images de la préproduction (docs/livraison.md), après des tests verts, et les publie dans le
+  # registre de GitHub (ghcr.io) sauf pour une PR. Aucun secret n'entre dans une image : le .dockerignore écarte les
+  # .env, et la chaîne n'en a pas. Elle se connecte au registre avec le jeton que GitHub lui donne pour ce lancement.
+  images:
+    name: Image ${{ matrix.image }}
+    needs: lint-and-unit-tests
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: backend
+            dockerfile: Dockerfile.backend
+          - image: frontend
+            dockerfile: Dockerfile.frontend
+          - image: nginx
+            dockerfile: Dockerfile.nginx
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Connexion au registre de GitHub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Les étiquettes de l'image : la version (1.0.0) et « latest » pour une étiquette v1.0.0 ; « main » pour une
+      # fusion ; et toujours sha-<commit>, pour retrouver le code exact d'une image. Une version d'essai (v1.0.0-rc.1,
+      # avec un tiret) n'a que son numéro : elle ne devient jamais « latest ».
+      - name: Étiquettes de l'image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/randovango-${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-') }}
+            type=ref,event=branch
+            type=sha
+
+      - name: Construction et publication
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Les couches déjà construites sont gardées d'un lancement à l'autre : l'image du backend (Chromium,
+          # WeasyPrint) ne se reconstruit pas entièrement à chaque fois.
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  # Pour une étiquette de version seulement : la note de version sur GitHub (onglet Releases), écrite par GitHub à
+  # partir des PR fusionnées depuis la version précédente. C'est le journal de ce que contient chaque livraison.
+  # Pas de note pour une version d'essai (avec un tiret, v1.0.0-rc.1) : elle ne livre rien aux voyageurs.
+  release:
+    name: Note de version
+    needs: images
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Créer la note de version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "Randovango $GITHUB_REF_NAME" --generate-notes
 
   nightly-integration-placeholder:
     name: Nightly Integration Placeholder
