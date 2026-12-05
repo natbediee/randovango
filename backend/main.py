@@ -158,3 +158,24 @@ def start_passage_queue():
     from services import passage_queue
     passage_queue.start_worker()
 
+
+
+# Temps laissé aux recherches de pépites pour finir quand l'API s'arrête. Le conteneur de préproduction attend un peu
+# plus longtemps avant de couper le programme (stop_grace_period dans docker-compose.preprod.yml).
+SHUTDOWN_WAIT_SECONDS = 600
+
+
+@app.on_event("shutdown")
+def finish_pepite_searches():
+    """
+    À l'arrêt du serveur (un déploiement, un redémarrage), attend la fin des recherches de pépites en cours.
+    Le serveur a déjà fini les requêtes en cours (un envoi de randos, un carnet PDF) et n'en accepte plus de
+    nouvelles ; restent les recherches de Vany, lancées en tâche de fond, que l'arrêt couperait au milieu.
+    """
+    from services import pepite_service
+    if pepite_service.running_background_tasks() == 0:
+        return
+    logger.info("[arrêt] recherches de pépites en cours : l'API attend qu'elles finissent avant de s'arrêter")
+    left = pepite_service.wait_for_background_tasks(SHUTDOWN_WAIT_SECONDS)
+    if left:
+        logger.warning(f"[arrêt] {left} recherche(s) de pépites encore en cours après {SHUTDOWN_WAIT_SECONDS} s : coupée(s)")
