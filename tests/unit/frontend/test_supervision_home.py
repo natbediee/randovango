@@ -8,7 +8,7 @@ from pathlib import Path
 
 from services.passage_store import PAST
 from services.supervision import summary
-from tests.unit.frontend.test_free_limit_page import load_front
+from test_free_limit_page import load_front
 
 HOME_JS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js" / "supervision_accueil.js"
 SUPERVISION_PAGES = ("/supervision/accueil", "/supervision", "/supervision/services", "/supervision/bilan",
