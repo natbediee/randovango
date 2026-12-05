@@ -23,7 +23,9 @@ des pépites d'une ville (services/pepite_chain.py), payante. Toujours sans nouv
 
 REPRENDRE SANS REPAYER
 Un passage en échec garde ce qui est fini. resume_passage en crée un nouveau, qui ne refait que les catégories non
-finies ; une grande ville cherchée par zones reprend en plus les zones finies de son fichier (service_chain).
+finies. Dans la catégorie interrompue, il reprend de son fichier ce qui était payé (#415, service_chain) : les zones
+finies d'une grande ville, puis les recherches, l'analyse et les lots de preuves. La supervision dit, catégorie par
+catégorie, ce que la reprise a gardé et ce qu'elle a refait (resume_state).
 Le passage en échec reste tel quel, trace fidèle de ce qui s'est passé : la reprise le désigne (resumed_from), et lui
 connaît sa reprise (repris_par). Un passage ne se reprend qu'une fois : si la reprise échoue, c'est elle qu'on reprend.
 Un passage coupé par un redémarrage est repris par la file elle-même (resume_interrupted, #397) ; sa reprise le dit à
@@ -106,14 +108,29 @@ SERVICE_LABELS = {"restaurants": "Recherche des restaurants", "commerces": "Rech
 def run_service_category(passage_id: str, key: str, city: dict, resume: bool, check_budget) -> dict:
     """
     Une catégorie de la chaîne des services : ses trois agents cherchent, analysent et prouvent, puis le code enregistre.
-    En reprise, le fichier d'un passage arrêté en route est repris : ses zones finies ne sont pas repayées.
+    En reprise, le fichier d'un passage arrêté en route est repris : ce qu'il avait payé ne l'est pas une seconde fois.
+    Une catégorie coupée pendant son enregistrement est seulement enregistrée (interrupted_trace).
     `check_budget` arrête la recherche d'une grande ville entre deux zones quand le budget est atteint.
     """
     category = SERVICE_CATEGORIES[key]
-    stopped = interrupted_trace(category, city) if resume else None
+    stopped = interrupted_trace(category, city, resumed_passages(passage_id)) if resume else None
     return find_services.search_and_save(
         category, city, stopped=stopped,
         before_saving=lambda: passage_store.set_part(passage_id, key, RUNNING, step=SAVING), check_budget=check_budget)
+
+
+def resumed_passages(passage_id: str) -> tuple:
+    """
+    Ce passage et ceux qu'il reprend, du plus proche au plus ancien (resumed_from) : les seuls dont un fichier fini peut
+    encore attendre son enregistrement. Le passage lui-même en fait partie, car une catégorie arrêtée par le budget
+    reprend sous le même identifiant.
+    """
+    ids, source = [], passage_id
+    while source and source not in ids:
+        ids.append(source)
+        passage = passage_store.load_passage(source)
+        source = passage["resumed_from"] if passage else None
+    return tuple(ids)
 
 
 def service_steps(key: str) -> dict:
@@ -826,12 +843,68 @@ def agent_of_step(steps: dict, step: str) -> str | None:
     return next((agent for agent, name in steps.items() if name == step), None)
 
 
-def part_state(chain: Chain, part: dict, calls: list, resumed_by: str | None = None) -> dict:
+def step_key(call: dict) -> tuple:
+    """Une étape payée, d'un passage à l'autre : l'agent et son étape (« zone 3 / 9, année 2 », « preuves, lot 1 »)."""
+    return call["agent"], call["etape"]
+
+
+def earlier_calls(passage: dict) -> list:
+    """
+    Les appels réussis des passages que celui-ci reprend (#415), du plus proche au plus ancien : une reprise de reprise
+    remonte jusqu'au premier, car le fichier d'une reprise garde aussi ce que la précédente avait gardé. Une étape payée
+    par deux de ces passages n'est comptée qu'une fois, chez le plus proche. Rien pour un passage qui ne reprend rien.
+    """
+    calls, seen, source = [], set(), passage["resumed_from"]
+    while source:
+        earlier = passage_store.load_passage(source)
+        if earlier is None:
+            break
+        paid = [call for call in passage_store.load_calls(source) if call["status"] == "reussi"]
+        calls += [call for call in paid if step_key(call) not in seen]
+        seen |= {step_key(call) for call in paid}
+        source = earlier["resumed_from"]
+    return calls
+
+
+def paid_steps(calls: list) -> dict:
+    """Le nombre d'appels, leur coût en dollars et leurs étapes, dans l'ordre et sans doublon."""
+    return {"appels": len(calls), "cout_usd": round(sum(float(call["cost_usd"] or 0) for call in calls), 4),
+            "etapes": list(dict.fromkeys(call["etape"] for call in calls))}
+
+
+def calls_text(count: int, word: str, usd: float) -> str:
+    """« 1 appel gardé (0.12 $) », « 28 appels gardés (2.51 $) » : 0 et 1 au singulier, comme les autres bilans."""
+    plural = "s" if count > 1 else ""
+    return f"{count} appel{plural} {word}{plural} ({usd:.2f} $)"
+
+
+def resume_state(steps: dict, calls: list, earlier: list) -> dict | None:
+    """
+    Ce qu'une reprise a gardé et ce qu'elle a refait dans une catégorie (#415), d'après les appels de llm_calls : une
+    étape payée par un passage repris est gardée si la reprise ne l'a pas rappelée, refaite sinon (payée deux fois).
+    `steps` : les agents de la catégorie ; `earlier` : les appels des passages repris (earlier_calls).
+    None si les passages repris n'avaient rien payé dans cette catégorie.
+    Le 28 novembre 2026, la reprise de Digne-les-Bains aurait montré 0 appel gardé et 33 refaits (3,05 $).
+    """
+    earlier = [call for call in earlier if call["agent"] in steps]
+    if not earlier:
+        return None
+    called_here = {step_key(call) for call in calls if call["agent"] in steps}
+    kept = paid_steps([call for call in earlier if step_key(call) not in called_here])
+    redone = paid_steps([call for call in earlier if step_key(call) in called_here])
+    text = (f"Reprise : {calls_text(kept['appels'], 'gardé', kept['cout_usd'])} du passage repris, "
+            f"{calls_text(redone['appels'], 'refait', redone['cout_usd'])}.")
+    return {"gardes": kept, "refaits": redone, "texte": text}
+
+
+def part_state(chain: Chain, part: dict, calls: list, resumed_by: str | None = None, earlier: list = ()) -> dict:
     """
     Ce que l'écran montre d'une catégorie : son état, son étape, son coût, son bilan ou la raison de son échec.
     L'étape est lue en base (passage_parts.step) : le passage l'écrit quand un agent commence (recherches, analyse,
     preuves) et quand le code enregistre (#416). Une catégorie finie ou à faire n'a pas d'étape en cours.
     Une catégorie « reprise » montre le passage qui l'a refaite (refaite_par, #295) : `resumed_by`, la reprise du passage.
+    Dans une reprise, la catégorie dit ce qu'elle a gardé du passage repris et ce qu'elle a refait (reprise, #415) :
+    `earlier`, les appels des passages repris.
     """
     steps = chain.steps_of(part["part"])
     mine = [call for call in calls if call["agent"] in steps]
@@ -854,6 +927,7 @@ def part_state(chain: Chain, part: dict, calls: list, resumed_by: str | None = N
             "etape": step, "detail_etape": detail, "agent": agent,
             **call_totals(mine), "bilan": part["summary"], "bilan_texte": summary_text(part["summary"]),
             "raison_echec": part["error"], "refaite_par": resumed_by if part["status"] == RESUMED else None,
+            "reprise": resume_state(steps, mine, list(earlier)),
             "debut": to_paris(part["started_at"]), "fin": to_paris(part["finished_at"])}
 
 
@@ -906,6 +980,7 @@ def read_passage(passage_id: str, details: bool = True, item: tuple | None = Non
     parts = passage_store.load_parts(passage_id)
     calls = passage_store.load_calls(passage_id)
     resumed_by = passage_store.resumed_by(passage_id)
+    earlier = earlier_calls(passage)
     return {"passage_id": passage_id, "chaine": chain.key, "libelle_chaine": chain.label,
             "ville": {"id": passage["city_id"], "nom": passage["city_name"], "commune": passage["city_commune"]},
             "origine": passage["origin"], "prioritaire": passage["origin"] in passage_store.PRIORITY_ORIGINS,
@@ -916,7 +991,7 @@ def read_passage(passage_id: str, details: bool = True, item: tuple | None = Non
             "reprise_de": passage["resumed_from"],
             "repris_apres_redemarrage": resumed_after_restart(passage),
             "repris_par": resumed_by, **call_totals(calls),
-            "categories": [part_state(chain, part, calls, resumed_by) for part in parts],
+            "categories": [part_state(chain, part, calls, resumed_by, earlier) for part in parts],
             **found_items(passage_id, details, item)}
 
 
