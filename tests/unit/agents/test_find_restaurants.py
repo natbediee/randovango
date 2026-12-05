@@ -608,7 +608,9 @@ def test_a_stopped_passage_resumes_without_paying_its_finished_zones_again(monke
     _two_zones(monkeypatch, tmp_path, first)
     service_chain.search_commune(RESTAURANTS, CITY)
     stopped = _trace(tmp_path)
-    del stopped["final"], stopped["zones"][1]["final"]
+    # Le passage s'est arrêté au tout début de la seconde zone : rien n'y était encore payé.
+    del stopped["final"]
+    stopped["zones"][1] = {"zone": stopped["zones"][1]["zone"]}
     again = _ZoneAgent()
     monkeypatch.setattr(service_chain, "make_llm_service", lambda name: again)
     monkeypatch.setattr(service_chain.api_registre, "load_register", lambda city, codes, *zones: pytest.fail("le registre du passage arrêté est repris"))
@@ -629,6 +631,114 @@ def test_only_a_passage_stopped_on_the_way_can_be_resumed(monkeypatch, tmp_path)
     path.write_text(json.dumps(trace))
     assert service_chain.interrupted_trace(RESTAURANTS, CITY)["zones"][0]["final"] is not None
     assert service_chain.interrupted_trace(RESTAURANTS, MARSEILLE) is None
+
+
+class _CountingAgent(_Agent):
+    """Note chaque appel par son genre : recherche, analyse ou preuve."""
+    def __init__(self):
+        super().__init__()
+        self.kinds = []
+
+    def complete_json(self, system, message, schema):
+        if "restaurants" in schema["properties"]:
+            self.kinds.append("recherche")
+        elif "preuve_url" in schema["properties"]["lieux"]["items"]["properties"]:
+            self.kinds.append("preuve")
+        else:
+            self.kinds.append("analyse")
+        return super().complete_json(system, message, schema)
+
+
+def _cut_small_commune(monkeypatch, tmp_path, *removed):
+    """Un passage de Plougonvelin allé au bout, dont on retire la fin et les étapes nommées : un passage coupé en route."""
+    _chain(monkeypatch, tmp_path, _Agent())
+    service_chain.search_commune(RESTAURANTS, CITY)
+    stopped = _trace(tmp_path)
+    for key in ("final", *removed):
+        del stopped[key]
+    again = _CountingAgent()
+    monkeypatch.setattr(service_chain, "make_llm_service", lambda name: again)
+    return stopped, again
+
+
+def test_each_paid_step_is_written_to_the_file_at_once(monkeypatch, tmp_path):
+    """Les recherches payées sont dans le fichier du passage avant même l'analyse : un serveur coupé ensuite ne les perd plus (Digne-les-Bains, 28 novembre 2026, aucun fichier laissé)."""
+    seen = {}
+
+    class _Reader(_Agent):
+        def complete_json(self, system, message, schema):
+            if "restaurants" not in schema["properties"] and "preuve_url" not in schema["properties"]["lieux"]["items"]["properties"]:
+                seen["fichier"] = _trace(tmp_path)
+            return super().complete_json(system, message, schema)
+
+    _chain(monkeypatch, tmp_path, _Reader())
+    service_chain.search_commune(RESTAURANTS, CITY)
+    assert len(seen["fichier"]["recherches_faites"]) == service_chain.YEAR_SEARCHES + 1 and "final" not in seen["fichier"]
+    assert [path.suffix for path in (tmp_path / RESTAURANTS.source).iterdir()] == [".json"]
+
+
+def test_a_small_commune_cut_during_its_proofs_only_pays_the_proofs_again(monkeypatch, tmp_path):
+    """Une petite commune coupée pendant ses preuves : la reprise relit ses recherches et son analyse, et ne paie que les preuves."""
+    stopped, again = _cut_small_commune(monkeypatch, tmp_path, "preuves", "preuves_faites")
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == ["preuve"] and {row["nom"] for row in answer["restaurants"]} == {"NOUS", "Riboul"}
+
+
+def test_a_finished_proof_batch_is_not_asked_again(monkeypatch, tmp_path):
+    """Un lot de preuves déjà payé par le passage coupé n'est pas redemandé : la reprise ne rappelle aucun agent."""
+    stopped, again = _cut_small_commune(monkeypatch, tmp_path)
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == [] and has_accepted_page({row["nom"]: row for row in answer["restaurants"]}["NOUS"], "Plougonvelin")
+
+
+def test_a_search_paid_again_makes_the_analysis_paid_again(monkeypatch, tmp_path):
+    """Une recherche qui n'avait pas répondu est refaite, seule ; l'analyse est alors refaite aussi, car la liste des lieux peut changer."""
+    stopped, again = _cut_small_commune(monkeypatch, tmp_path, "recherches", "analyse", "preuves", "preuves_faites")
+    del stopped["recherches_faites"]["été"]
+    service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == ["recherche", "analyse", "preuve"]
+
+
+def test_a_small_commune_stopped_on_the_way_can_be_resumed(monkeypatch, tmp_path):
+    """Le fichier d'une petite commune arrêtée en route se reprend désormais aussi, pas seulement celui d'une grande ville par zones."""
+    _chain(monkeypatch, tmp_path, _Agent(fail_on_analysis=True))
+    with pytest.raises(RuntimeError):
+        service_chain.search_commune(RESTAURANTS, CITY)
+    assert len(service_chain.interrupted_trace(RESTAURANTS, CITY)["recherches_faites"]) == service_chain.YEAR_SEARCHES + 1
+
+
+
+
+def test_a_category_cut_while_saving_is_only_saved_again(monkeypatch, tmp_path):
+    """Une catégorie coupée pendant l'enregistrement, après le dernier agent : la reprise reprend ses lieux sans rappeler aucun agent (le verrou d'écriture peut faire attendre 10 minutes)."""
+    _chain(monkeypatch, tmp_path, _Agent())
+    first = service_chain.search_commune(RESTAURANTS, CITY)
+    finished = _trace(tmp_path)
+    stopped = service_chain.interrupted_trace(RESTAURANTS, CITY, (finished["passage"],))
+    again = _CountingAgent()
+    monkeypatch.setattr(service_chain, "make_llm_service", lambda name: again)
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == [] and answer["restaurants"] == first["restaurants"]
+
+
+def test_a_finished_file_of_another_passage_is_not_resumed(monkeypatch, tmp_path):
+    """Le fichier fini d'un passage que la reprise ne reprend pas a déjà été enregistré : il n'est pas repris, la catégorie est cherchée à nouveau."""
+    _chain(monkeypatch, tmp_path, _Agent())
+    service_chain.search_commune(RESTAURANTS, CITY)
+    assert service_chain.interrupted_trace(RESTAURANTS, CITY, ("un autre passage",)) is None
+    assert service_chain.interrupted_trace(RESTAURANTS, CITY) is None
+
+def test_a_zone_cut_on_the_way_keeps_its_paid_searches(monkeypatch, tmp_path):
+    """Une grande ville coupée pendant l'analyse de sa seconde zone : la reprise ne repaie ni la première zone ni les recherches de la seconde."""
+    _two_zones(monkeypatch, tmp_path, _ZoneAgent())
+    service_chain.search_commune(RESTAURANTS, CITY)
+    stopped = _trace(tmp_path)
+    del stopped["final"], stopped["zones"][1]["final"], stopped["zones"][1]["analyse"]
+    again = _CountingAgent()
+    monkeypatch.setattr(service_chain, "make_llm_service", lambda name: again)
+    monkeypatch.setattr(service_chain.api_registre, "load_register", lambda city, codes, *zones: pytest.fail("le registre du passage arrêté est repris"))
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == ["analyse"] and [row["nom"] for row in answer["restaurants"]] == ["NOUS", "Riboul"]
 
 
 def _zone_register(asked, agent, latitude):

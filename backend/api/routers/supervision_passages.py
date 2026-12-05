@@ -147,7 +147,8 @@ def get_passage(passage_id: str, _admin=Depends(require_admin)):
     chaque catégorie son état, son étape (recherches, analyse, preuves, enregistrement), son coût et le bilan de son
     enregistrement. Une catégorie « reprise » n'a jamais commencé ici : refaite_par donne le passage qui l'a refaite.
     Une reprise donne le passage qu'elle reprend (reprise_de), et dit s'il avait été coupé par un redémarrage du
-    serveur et repris seul par la file (repris_apres_redemarrage).
+    serveur et repris seul par la file (repris_apres_redemarrage). Pour chaque catégorie, elle dit ce qu'elle a gardé
+    du passage repris et ce qu'elle a refait (reprise) : les appels, leur coût et leurs étapes, et une phrase.
     Ce qu'il a trouvé (trouvailles) : chaque service, spot ou pépite qu'il a ajouté ou modifié, avec son nom, la partie
     qui l'a fait et l'heure.
     """
@@ -162,8 +163,9 @@ def get_passage(passage_id: str, _admin=Depends(require_admin)):
 def post_resume(passage_id: str, _admin=Depends(require_admin)):
     """
     Un passage en échec : crée un nouveau passage qui ne refait que ses catégories non finies (reprise_de le relie à
-    lui), qui entre dans la file et part à son tour, même si la même étape tourne sur une autre ville. Une grande ville
-    cherchée par zones reprend aussi ses zones finies sans les repayer. Un échec payant n'est jamais relancé tout
+    lui), qui entre dans la file et part à son tour, même si la même étape tourne sur une autre ville. Dans la
+    catégorie interrompue, il ne repaie ni les zones finies, ni les recherches, l'analyse et les lots de preuves déjà
+    payés. Un échec payant n'est jamais relancé tout
     seul : c'est cette route qui le reprend.
     Un passage en attente (l'ETL l'a gardé quand la mise à jour automatique était coupée) : il retourne en file.
     Refusé (409), avec le motif : un passage ni en échec ni en attente, un échec déjà repris, un budget atteint.

@@ -105,6 +105,11 @@ def contributor_add_hike():
     """Ajout d'une randonnée par un contributeur"""
     return page('add_hike')
 
+@app.route('/supervision/accueil')
+def supervision_home():
+    """Supervision (admin) : l'accueil, ce qui est à relancer, à décider, et ce qui a tourné"""
+    return page('supervision_accueil')
+
 @app.route('/supervision')
 def supervision():
     """Supervision (admin) : file de relecture des propositions des agents"""
