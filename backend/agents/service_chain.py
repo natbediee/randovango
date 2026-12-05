@@ -17,6 +17,14 @@ services d'indice (ServiceCategory.hint_services) reçoit aussi ceux qui sont d�
 Chaque étape est gardée dans un fichier JSON (write_trace) : la relire ne coûte aucun appel.
 Le lancement, pour toutes les catégories d'une commune, est dans find_services.py.
 
+LE FICHIER S'ÉCRIT AU FIL DU PASSAGE, POUR LA REPRISE (#415)
+Le fichier n'était écrit qu'à la fin, même en cas d'erreur. Mais un serveur qui redémarre arrête le passage net, sans
+fin : le 28 novembre 2026, Digne-les-Bains a été coupée pendant ses restaurants, à la sixième de ses neuf zones, et
+n'a laissé aucun fichier ; la reprise a repayé les cinq zones finies (33 appels, 3,05 $). Désormais chaque recherche,
+chaque analyse et chaque lot de preuves est écrit dans le fichier dès qu'il est payé (trace_keeper). Une reprise
+relit ces étapes au lieu de rappeler leur agent : les zones finies, et dans la zone coupée, ses recherches, son analyse
+et ses lots de preuves déjà payés. Une petite commune, sans zones, se reprend de la même façon.
+
 UN PASSAGE SE RELIT DE BOUT EN BOUT
 Chaque appel d'agent porte l'identifiant du passage et son étape (« zone 3 / 10, année 2 », « analyse », « preuves, lot 2 »)
 jusque dans la table llm_calls (llm_service.mesure_passage, mesure_etape). Le fichier JSON porte le même identifiant.
@@ -55,7 +63,9 @@ deux adresses différentes ne sont jamais fusionnées, quitte à garder un doubl
 """
 import copy
 import json
+import os
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -370,12 +380,46 @@ def ask(category, city: dict, search: str, prompt: str, message: str) -> dict:
     return answer
 
 
-def write_trace(category, city: dict, trace: dict) -> Path:
-    """Tout ce qu'une commune a coûté : on peut relire et recontrôler sans repayer les recherches."""
+def trace_path(category, city: dict) -> Path:
+    """
+    Le chemin du fichier d'un passage de cette commune, daté de son début : le fichier y est réécrit à chaque étape
+    payée, jusqu'à la fin du passage.
+    """
     category.trace_dir.mkdir(parents=True, exist_ok=True)
-    path = category.trace_dir / f"{city['name'].replace(' ', '_')}_{datetime.now():%Y%m%d_%H%M%S}.json"
-    path.write_text(json.dumps(trace, ensure_ascii=False, indent=1, default=str))
+    return category.trace_dir / f"{city['name'].replace(' ', '_')}_{datetime.now():%Y%m%d_%H%M%S}.json"
+
+
+def write_trace(path: Path, trace: dict) -> Path:
+    """
+    Tout ce qu'une commune a coûté jusqu'ici : on peut relire et recontrôler sans repayer les recherches.
+    Le fichier est écrit à côté puis renommé : un serveur coupé pendant l'écriture laisse l'ancien fichier entier,
+    jamais un fichier à moitié écrit que la reprise ne saurait pas lire.
+    """
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(trace, ensure_ascii=False, indent=1, default=str))
+    os.replace(temporary, path)
     return path
+
+
+def trace_keeper(path: Path, trace: dict):
+    """
+    La fonction qui range une étape payée dans le fichier du passage et le réécrit aussitôt (#415) : keep(partie, clé,
+    valeur), où la partie est le fichier entier ou la zone en cours. Les recherches et les lots de preuves partent
+    ensemble, chacun dans son fil : le verrou fait qu'un seul fil à la fois range sa réponse et écrit le fichier.
+    """
+    lock = threading.Lock()
+
+    def keep(part: dict, key: str, value) -> None:
+        with lock:
+            part[key] = value
+            write_trace(path, trace)
+
+    return keep
+
+
+def keep_in_memory(part: dict, key: str, value) -> None:
+    """Range une étape sans écrire de fichier : pour une analyse ou des preuves demandées seules, hors d'un passage."""
+    part[key] = value
 
 
 class RegisterUnavailable(RuntimeError):
@@ -396,25 +440,69 @@ def must_have_register(category, city: dict) -> bool:
 
 def interrupted_trace(category, city: dict) -> dict | None:
     """
-    Le fichier du dernier passage de cette commune, s'il s'est arrêté en route : cherché par zones, avec les consignes
-    d'aujourd'hui, sans résultat final. Rien si le dernier passage est allé au bout.
+    Le fichier du dernier passage de cette commune, s'il s'est arrêté en route : avec les consignes d'aujourd'hui,
+    sans résultat final. Rien si le dernier passage est allé au bout.
+    Avant #415, seule une grande ville cherchée par zones se reprenait. Une petite commune se reprend aussi désormais :
+    ses recherches, son analyse et ses lots de preuves déjà payés sont dans son fichier.
     """
     last = None
     for path in sorted(category.trace_dir.glob("*.json"), key=lambda path: path.stem.rsplit("_", 2)[-2:]):
         trace = json.loads(path.read_text())
         if trace.get("commune") == city_commune(city):
             last = trace
-    stopped = last and last.get("final") is None and last.get("zones") and last.get("version") == category.prompt_version
+    stopped = last and last.get("final") is None and last.get("version") == category.prompt_version
     return last if stopped else None
 
 
-def search_zone(category, city: dict, register: dict | None, zone: dict | None, trace: dict) -> dict:
-    """Les recherches d'une commune ou d'une de ses zones, en même temps, puis le contrôle et l'analyse."""
+def paid_searches(category, done: dict) -> dict:
+    """
+    {nom de la recherche : sa réponse} pour les recherches déjà payées d'une zone ou d'une commune, lues dans le fichier
+    du passage arrêté. Elles sont rangées une à une dans « recherches_faites » au fil du passage ; un fichier d'avant #415
+    n'a que la liste complète « recherches », écrite quand toutes avaient répondu.
+    """
+    if "recherches_faites" in done:
+        return done["recherches_faites"]
+    names = [name for name, _ in category.searches]
+    answers = done.get("recherches") or []
+    return dict(zip(names, answers)) if len(answers) == len(names) else {}
+
+
+def run_searches(category, city: dict, message: str, trace: dict, done: dict, keep) -> tuple:
+    """
+    Les recherches d'une commune ou d'une zone, en même temps. Une recherche déjà payée par le passage arrêté est
+    reprise de son fichier ; une recherche payée ici est écrite dans le fichier dès sa réponse.
+    Renvoie (les réponses, dans l'ordre des recherches ; True si toutes ont été reprises sans rappeler d'agent).
+    """
+    kept = paid_searches(category, done)
+    trace["recherches_faites"] = dict(kept)
+
+    def one_search(search: tuple) -> dict:
+        name, prompt = search
+        if name in kept:
+            category.logger.info(f"[{category.key}] {city_commune(city)} ({etape_courante()}{name}) : reprise du passage arrêté")
+            return kept[name]
+        answer = ask(category, city, name, prompt, message)
+        keep(trace["recherches_faites"], name, answer)
+        return answer
+
+    with ThreadPoolExecutor(max_workers=len(category.searches)) as pool:
+        answers = map_in_context(pool, one_search, category.searches)
+    all_kept = all(name in kept for name, _ in category.searches)
+    return answers, all_kept
+
+
+def search_zone(category, city: dict, register: dict | None, zone: dict | None, trace: dict, done: dict | None = None,
+                keep=keep_in_memory) -> dict:
+    """
+    Les recherches d'une commune ou d'une de ses zones, en même temps, puis le contrôle, l'analyse et les preuves.
+    `done` : la même zone (ou la commune) dans le fichier du passage arrêté, pour ne pas repayer ce qu'il avait fini.
+    `keep` : range chaque étape payée dans le fichier du passage, aussitôt (trace_keeper).
+    """
+    done = done or {}
     name = city_commune(city)
     seen = register_for_agent(category, register, zone)
     message = build_message(city, seen, zone)
-    with ThreadPoolExecutor(max_workers=len(category.searches)) as pool:
-        answers = map_in_context(pool, lambda search: ask(category, city, search[0], search[1], message), category.searches)
+    answers, all_kept = run_searches(category, city, message, trace, done, keep)
     trace["recherches"] = answers
     answer = merge_answers(category, *answers)
     disputed = [row["nom"] for row in answer[category.key] if row.get("dit_ferme")]
@@ -423,15 +511,19 @@ def search_zone(category, city: dict, register: dict | None, zone: dict | None, 
     for row in answer[category.key]:
         row["pages"] = control_row(category, row, name)
     trace["controle"] = [{"nom": row["nom"], "pages": row["pages"]} for row in answer[category.key]]
-    rows = answer[category.key] = analyze_commune(category, city, answer[category.key], seen, trace)
+    # L'analyse du passage arrêté ne se reprend que si toutes les recherches l'ont été : une recherche refaite change
+    # la liste des lieux, et l'analyste répond lieu par lieu, sous leur numéro dans cette liste.
+    kept_analysis = done.get("analyse") if all_kept else None
+    rows = answer[category.key] = analyze_commune(category, city, answer[category.key], seen, trace, kept_analysis, keep)
     missing = rows_to_prove(category, rows, register, name)
-    for row, proof in zip(missing, find_proofs(category, city, missing, trace)):
+    for row, proof in zip(missing, find_proofs(category, city, missing, trace, done.get("preuves_faites"), keep)):
         add_proofs(category, row, proof, name)
     for row in rows:
         row |= control_details(category, row, name)
     note_register_facts(category, rows, register, name)
     # La zone est finie : ses lieux restent dans le fichier, pour ne pas la repayer si le passage s'arrête plus loin.
-    trace["final"], trace["ecartes"] = answer[category.key], answer["ecartes"]
+    trace["ecartes"] = answer["ecartes"]
+    keep(trace, "final", answer[category.key])
     return answer
 
 
@@ -492,7 +584,9 @@ def search_commune(category, city: dict, resume: dict | None = None, check_budge
     REPRENDRE UN PASSAGE ARRÊTÉ EN ROUTE
     Vingt zones à la suite durent des heures : un quota épuisé ou une coupure à la quinzième perdait les quatorze
     premières. `resume` est le fichier du passage arrêté (interrupted_trace) : son registre est repris tel quel, sans
-    le relire, et chaque zone qu'il avait finie est reprise de son fichier, sans rappeler d'agent.
+    le relire, et chaque zone qu'il avait finie est reprise de son fichier, sans rappeler d'agent. Dans la zone coupée,
+    ou dans une petite commune sans zones, les recherches, l'analyse et les lots de preuves déjà payés sont repris
+    aussi (#415) : le fichier les a gardés au fil du passage (trace_keeper).
     """
     name = city_commune(city)
     with mesure_passage(passage_courant() or new_passage_id()):
@@ -516,34 +610,51 @@ def search_commune(category, city: dict, resume: dict | None = None, check_budge
         trace = {"commune": name, "passage": passage_courant(), "version": category.prompt_version, "registre": register}
         if resume:
             trace["reprise_de"] = resume.get("passage")
+        path = trace_path(category, city)
+        keep = trace_keeper(path, trace)
         try:
             if zones is None and not is_big_city(category, register):
-                answer = search_zone(category, city, register, None, trace)
+                # Une petite commune : le fichier arrêté est lui-même la « zone » à reprendre, s'il n'avait pas de zones.
+                done = resume if resume and not resume.get("zones") else None
+                answer = search_zone(category, city, register, None, trace, done, keep)
             else:
                 zones = zones or commune_zones(city, service_store.commune_spots(name))
                 category.logger.info(f"[{category.key}] {name} : {len(zones)} zones de {ZONE_KM} km autour des spots")
-                paid = {json.dumps(part["zone"], sort_keys=True): part for part in (resume or {}).get("zones", [])
-                        if part.get("final") is not None}
-                trace["zones"] = [paid.get(json.dumps(zone, sort_keys=True)) or {"zone": zone} for zone in zones]
-                answers, notices = [], {}
-                for number, (zone, zone_trace) in enumerate(zip(zones, trace["zones"]), start=1):
-                    if zone_trace.get("final") is not None:
-                        category.logger.info(f"[{category.key}] {name} : zone {number} / {len(zones)} reprise du passage arrêté")
-                        answers.append(copy.deepcopy({category.key: zone_trace["final"], "ecartes": zone_trace.get("ecartes", [])}))
-                        continue
-                    # Une grande ville coûte des dizaines de dollars : le budget est regardé avant chaque zone, pas
-                    # seulement au départ (Rennes, essai du 19 novembre 2026).
-                    check_budget()
-                    if crowded:
-                        read_zone_register(category, city, register, zone, notices)
-                    with mesure_etape(f"zone {number} / {len(zones)}, "):
-                        answers.append(search_zone(category, city, register, zone, zone_trace))
-                answer = merge_zones(category, answers)
+                answer = search_zones(category, city, register, zones, crowded, trace, resume, keep, check_budget)
             trace["final"] = answer[category.key]
             return answer
         finally:
             # Même si une étape échoue : ce qui a déjà été payé reste lisible.
-            category.logger.info(f"[{category.key}] {name} : réponses gardées dans {write_trace(category, city, trace)}")
+            category.logger.info(f"[{category.key}] {name} : réponses gardées dans {write_trace(path, trace)}")
+
+
+def search_zones(category, city: dict, register: dict, zones: list, crowded: bool, trace: dict, resume: dict | None,
+                 keep, check_budget) -> dict:
+    """
+    Une grande ville, zone après zone, et leurs lieux réunis. Une zone finie par le passage arrêté (`resume`) est
+    reprise telle quelle ; une zone qu'il avait commencée reprend ses étapes déjà payées (search_zone).
+    """
+    name = city_commune(city)
+    stopped = {json.dumps(part["zone"], sort_keys=True): part for part in (resume or {}).get("zones", [])}
+    trace["zones"] = []
+    for zone in zones:
+        before = stopped.get(json.dumps(zone, sort_keys=True))
+        trace["zones"].append(before if before and before.get("final") is not None else {"zone": zone})
+    answers, notices = [], {}
+    for number, (zone, zone_trace) in enumerate(zip(zones, trace["zones"]), start=1):
+        if zone_trace.get("final") is not None:
+            category.logger.info(f"[{category.key}] {name} : zone {number} / {len(zones)} reprise du passage arrêté")
+            answers.append(copy.deepcopy({category.key: zone_trace["final"], "ecartes": zone_trace.get("ecartes", [])}))
+            continue
+        # Une grande ville coûte des dizaines de dollars : le budget est regardé avant chaque zone, pas
+        # seulement au départ (Rennes, essai du 19 novembre 2026).
+        check_budget()
+        if crowded:
+            read_zone_register(category, city, register, zone, notices)
+        with mesure_etape(f"zone {number} / {len(zones)}, "):
+            done = stopped.get(json.dumps(zone, sort_keys=True))
+            answers.append(search_zone(category, city, register, zone, zone_trace, done, keep))
+    return merge_zones(category, answers)
 
 
 # --- Rejouer les règles sur ce qui a déjà été payé ---
@@ -643,10 +754,8 @@ def _place_for_agent(category, number: int, row: dict) -> dict:
     return {"numero": number, "nom": row["nom"], **category, "adresse": row.get("adresse")}
 
 
-def analyze_commune(category, city: dict, rows: list, register: dict | None = None, trace: dict | None = None) -> list:
-    """Les lieux encore valables, avec les détails proposés. Lève LLMUnavailable si l'agent n'a pas pu répondre."""
-    if not rows:
-        return []
+def ask_analysis(category, city: dict, rows: list, register: dict | None) -> tuple:
+    """La réponse de l'analyste sur ces lieux, et le coût de l'appel pour le journal. Lève LLMUnavailable."""
     places = [{**_place_for_agent(category, number, row), "pages": pages_to_read(row),
                **({"dit_ferme": {"raison": row["dit_ferme"].get("raison"), "page": row["dit_ferme"].get("page")}} if row.get("dit_ferme") else {})}
               for number, row in enumerate(rows, 1)]
@@ -656,15 +765,30 @@ def analyze_commune(category, city: dict, rows: list, register: dict | None = No
     service = make_llm_service(category.analyze_agent)
     with mesure_objet("commune", city.get("id")), mesure_etape("analyse"):
         answer = service.complete_json(category.analysis_prompt, message, analysis_schema(category))
+    return answer, _cost(service)
+
+
+def analyze_commune(category, city: dict, rows: list, register: dict | None = None, trace: dict | None = None,
+                    kept_answer: dict | None = None, keep=keep_in_memory) -> list:
+    """
+    Les lieux encore valables, avec les détails proposés. Lève LLMUnavailable si l'agent n'a pas pu répondre.
+    `kept_answer` : la réponse de l'analyste dans le fichier du passage arrêté ; elle est reprise sans rappeler l'agent.
+    """
+    if not rows:
+        return []
+    if kept_answer is not None:
+        answer, cost = kept_answer, "reprise du passage arrêté"
+    else:
+        answer, cost = ask_analysis(category, city, rows, register)
+    if trace is not None:
+        keep(trace, "analyse", answer)
     fill_addresses(rows, answer)
     kept, closed, duplicates = apply_analysis(category, rows, answer)
     useless = [row["nom"] for row in kept if row[category.not_for_travellers]]
     kept = [row for row in kept if not row[category.not_for_travellers]]
-    if trace is not None:
-        trace["analyse"] = answer
     category.logger.info(f"[{category.key}] {city['name']} (analyse) : fermés {closed}, doublons {duplicates},"
                         f" {category.not_for_travellers_log} {useless}, alertes {[row['nom'] for row in kept if row['alerte_registre']]},"
-                        f" {sum(len(row['details']) for row in kept)} détails proposés, {_cost(service)}")
+                        f" {sum(len(row['details']) for row in kept)} détails proposés, {cost}")
     return kept
 
 
@@ -694,16 +818,40 @@ def proofs_of_batch(category, city: dict, batch: list) -> list:
         return [proof for answer in answers for proof in answer]
 
 
-def find_proofs(category, city: dict, rows: list, trace: dict | None = None) -> list:
-    """Pour chaque lieu sans page acceptée, dans le même ordre, ce que l'analyste a trouvé. Lève LLMUnavailable."""
+def proof_key(row: dict) -> str:
+    """
+    Le nom d'un lieu dans les preuves déjà payées du fichier : son nom et son adresse, car une enseigne peut avoir deux
+    lieux au même nom dans deux rues (les cabines Revolution Laundry de Douarnenez).
+    """
+    return f"{row['nom']}|{row.get('adresse') or ''}"
+
+
+def find_proofs(category, city: dict, rows: list, trace: dict | None = None, kept: dict | None = None,
+                keep=keep_in_memory) -> list:
+    """
+    Pour chaque lieu sans page acceptée, dans le même ordre, ce que l'analyste a trouvé. Lève LLMUnavailable.
+    `kept` : {proof_key : preuve} déjà payées par le passage arrêté. Un lot dont tous les lieux y sont n'est pas
+    redemandé ; les lots gardent leur numéro, pour que la supervision compare « preuves, lot 2 » d'un passage à l'autre.
+    Chaque lot payé est rangé dans le fichier (« preuves_faites ») dès sa réponse.
+    """
+    kept = kept or {}
     batches = [rows[start:start + PROOF_BATCH] for start in range(0, len(rows), PROOF_BATCH)]
     if not batches:
         return []
+    if trace is not None:
+        trace["preuves_faites"] = dict(kept)
 
     def one_batch(numbered: tuple) -> list:
         number, batch = numbered
+        if all(proof_key(row) in kept for row in batch):
+            category.logger.info(f"[{category.key}] {city['name']} ({etape_courante()}preuves, lot {number}) : reprise du passage arrêté")
+            return [kept[proof_key(row)] for row in batch]
         with mesure_etape(f"preuves, lot {number}"):
-            return proofs_of_batch(category, city, batch)
+            proofs = proofs_of_batch(category, city, batch)
+        if trace is not None:
+            for row, proof in zip(batch, proofs):
+                keep(trace["preuves_faites"], proof_key(row), proof)
+        return proofs
 
     with ThreadPoolExecutor(max_workers=len(batches)) as pool:
         proofs = [proof for answer in map_in_context(pool, one_batch, enumerate(batches, 1)) for proof in answer]
