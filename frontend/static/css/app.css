@@ -2264,6 +2264,28 @@ a.bilan-total:hover { border-color: var(--teal); }
 .bilan-row__n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bilan-more summary { min-height: 44px; display: flex; align-items: center; color: var(--teal-dark); font-weight: 600; font-size: 14px; cursor: pointer; border-top: 1px solid var(--divider); }
 
+/* Supervision, accueil : les tableaux « À relancer » et « Ce qui a tourné », et les tuiles « À décider ». */
+.home-table td { vertical-align: middle; }
+.home-scroll { max-height: 420px; overflow-y: auto; }
+.home-scroll thead th { position: sticky; top: 0; background: var(--white); }
+.home-table td.home-table__action { text-align: right; white-space: nowrap; min-width: 0; }
+.home-table__when { white-space: nowrap; }
+.home-free { color: var(--ok-tx); font-weight: 700; }
+.home-group { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.home-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.home-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--mint-border); border-left: 4px solid var(--teal); background: var(--mint); color: var(--ink); text-decoration: none; }
+a.home-tile:hover { border-color: var(--teal); }
+.home-tile strong { align-self: flex-end; font-family: var(--font-head); font-size: 22px; line-height: 1.1; color: var(--teal-dark); }
+.home-tile small { font-size: 12px; color: var(--muted); }
+.home-tile__label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.home-tiles--spot .home-tile { background: var(--warn-bg); border-color: var(--warn-bd); border-left-color: var(--warn-tx); }
+.home-tiles--spot .home-tile strong { color: var(--warn-tx); }
+.home-tiles--rando .home-tile { background: var(--ok-bg); border-color: var(--ok-bd); border-left-color: var(--ok-tx); }
+.home-tiles--rando .home-tile strong { color: var(--ok-tx); }
+/* Une tuile à zéro reste grise : rien à y décider. */
+.home-tiles .home-tile.is-zero { background: var(--cream); border-color: var(--card-border); border-left-color: var(--card-border); }
+.home-tiles .home-tile.is-zero strong { color: var(--muted); }
+
 /* Supervision des services */
 .services-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .services-filters .label { display: flex; flex-direction: column; gap: 2px; }

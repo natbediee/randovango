@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Supervision, accueil - RandoVanGo{% endblock %}
+
+{% block page_content %}
+{# Réservé aux admins : supervision_accueil.js renvoie à la connexion, et l'API refuse les autres comptes.
+   L'accueil dit où agir en arrivant : ce qui est à relancer, ce qui attend une décision, ce qui a tourné. #}
+<div class="container stack" style="gap:18px;">
+
+  {% with active='accueil' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
+
+  <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
+
+  {# Les mises à jour en échec, en attente ou jamais lancées dans une commune, chacune avec son bouton. #}
+  <section class="bilan-block">
+    <h2 class="services-title">À relancer</h2>
+    <p class="supervision-msg" id="budgetNote" style="display:none;"></p>
+    {# La liste peut être longue (toutes les villes d'un ajout en file) : elle défile dans son cadre. #}
+    <div class="bilan-table-wrap home-scroll">
+      <table class="bilan-table home-table">
+        <thead><tr><th>Commune</th><th>Quoi</th><th>Raison</th><th>Date</th><th>Coût</th><th></th></tr></thead>
+        <tbody id="relaunchRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="bilan-split">
+    {# Une tuile par type de problème, groupées en Spots, Services (et Randos quand le bilan les comptera). #}
+    <section class="bilan-block">
+      <h2 class="services-title">À décider</h2>
+      <div id="decideGroups" class="stack" style="gap:12px;"></div>
+    </section>
+
+    {# Les cinq derniers passages, gratuits compris. #}
+    <section class="bilan-block">
+      <h2 class="services-title">Ce qui a tourné</h2>
+      <div class="bilan-table-wrap">
+        <table class="bilan-table home-table">
+          <thead><tr><th>Heure</th><th>Chaîne et commune</th><th>État</th><th>Appels</th><th>Coût</th></tr></thead>
+          <tbody id="recentRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# map-helpers.js donne escapeHtml, comme sur les autres pages de la supervision. #}
+<script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_accueil.js') }}"></script>
+{% endblock %}

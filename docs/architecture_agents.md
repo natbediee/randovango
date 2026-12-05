@@ -158,14 +158,19 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   attend son tour dans la file.
 - **Suivre.** L'état vient de deux tables : `passages` et `passage_parts` disent ce qui a été demandé et où en est
   chaque catégorie ; `llm_calls` donne le coût et l'étape de chaque appel d'agent, sous le même identifiant de passage.
+  Pour une reprise, les étapes payées par le passage repris donnent, catégorie par catégorie, ce qu'elle a gardé
+  (étapes qu'elle n'a pas rappelées) et ce qu'elle a refait (étapes payées deux fois), avec leur coût.
 - **Attendre le fournisseur.** Si le quota des agents est atteint, ou s'ils reçoivent trop d'appels à la fois, la
   catégorie en cours n'échoue pas. Le service d'accès au modèle (`agents/llm_service.py`), seul à connaître le
   fournisseur, en fait une limite neutre avec son heure de retour ; le passage retourne en file, et les étapes payantes
   attendent cette heure (`services/agents_pause.py`). Elles repartent seules, sans repayer ce qui est fait.
 - **Échouer et reprendre.** Une autre erreur (délai dépassé, crédit de l'API épuisé) fait passer la catégorie en
   échec avec une raison lisible, et le passage s'arrête. Les catégories finies restent enregistrées. La reprise
-  (`POST /api/supervision/passages/ID/reprise`) ne refait que les catégories non finies ; une grande ville reprend en
-  plus ses zones finies depuis son fichier JSON. Elle est acceptée même quand la même étape tourne sur une autre ville.
+  (`POST /api/supervision/passages/ID/reprise`) ne refait que les catégories non finies. Dans la catégorie
+  interrompue, elle ne repaie pas non plus ce qui était fini : le fichier JSON du passage est écrit après chaque
+  recherche, chaque analyse et chaque lot de preuves, même si le serveur s'arrête net ensuite, et la reprise y relit
+  les zones finies d'une grande ville, puis les recherches, l'analyse et les lots de preuves déjà payés. Elle est
+  acceptée même quand la même étape tourne sur une autre ville.
   La reprise est un nouveau passage : dans l'échec, les catégories jamais commencées passent à « reprise », avec le
   lien vers le passage qui les refait (`refaite_par`) ; une catégorie « à faire » veut donc toujours dire qu'il reste
   du travail. Les passages repris avant cette règle sont rattrapés au démarrage de la file.
