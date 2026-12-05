@@ -111,14 +111,22 @@ def init_mysql_randovango():
     else:
         logger.info(f"[INIT] Base MySQL randovango déjà initialisée (flag: {flag_path})")
 
-# Auto-init/seed (comptes par défaut, création de schéma) : uniquement en dev.
-# En prod (AWS), les bases sont peuplées une fois pour toutes via restauration de dump,
-# pas par le code applicatif à chaque démarrage.
-if os.getenv("ENV", "dev") == "dev":
+def auto_init_enabled() -> bool:
+    """
+    Dit si l'API doit créer les bases au démarrage (comptes de départ, tables MySQL). Seulement quand ENV vaut
+    « dev », écrit en toutes lettres : sans ENV, la réponse est non. Avant, « dev » était la valeur par défaut, et une
+    préproduction où l'on aurait oublié ENV aurait créé les comptes de départ. En préproduction, les bases se
+    remplissent depuis un dump, pas par le code à chaque démarrage.
+    """
+    return os.getenv("ENV") == "dev"
+
+
+# Auto-init/seed (comptes par défaut, création de schéma) : uniquement quand ENV=dev est écrit.
+if auto_init_enabled():
     init_sqlite_users()
     init_mysql_randovango()
 else:
-    logger.info("[INIT] ENV != dev : auto-init des bases désactivée.")
+    logger.info("[INIT] ENV n'est pas « dev » : auto-init des bases désactivée.")
 
 
 def passage_queue_enabled() -> bool:
@@ -131,7 +139,7 @@ def passage_queue_enabled() -> bool:
       passages du principal pour les faire tourner avec le code de sa branche.
     Sans ce réglage, l'API fait tourner la file elle-même : utile pour un serveur sans --reload et sans travailleur.
     """
-    if os.getenv("ENV", "dev") == "test":
+    if os.getenv("ENV") == "test":
         return False
     return os.getenv("PASSAGE_QUEUE_ENABLED", "1") != "0"
 
@@ -149,3 +157,4 @@ def start_passage_queue():
         return
     from services import passage_queue
     passage_queue.start_worker()
+
