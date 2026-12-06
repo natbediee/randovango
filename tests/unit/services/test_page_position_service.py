@@ -1,0 +1,102 @@
+"""La règle qui place un service « position introuvable » par la position de sa page (services/page_position_service.py)."""
+import json
+from unittest.mock import MagicMock
+
+from services import page_position_service as rule
+from services.supervision import services_review as review
+
+ONE_POSITION = '<div data-lat="48.4567179" data-lng="-5.0957935"></div>'
+LIST_PAGE = '<div data-lat="48.4567179" data-lng="-5.0957935"></div><div data-lat="48.3581" data-lng="-4.7708"></div>'
+OUESSANT = {"name": "Ouessant", "insee": "29155"}
+MAC_LUDO = {"id": 32017, "name": "Mac Ludo", "address": "Bourg de Lampaul, 29242 Ouessant",
+            "url": "https://www.ouessant-tourisme.com/offres/mac-ludo-ouessant-fr-6275356/"}
+
+
+def _judge(monkeypatch, page, commune=OUESSANT, insees=("29155",)):
+    """Ce que la règle ferait de Mac Ludo avec cette page et cette commune au point lu."""
+    monkeypatch.setattr(rule, "read_page", lambda url: page)
+    monkeypatch.setattr(rule, "get_commune_at", lambda latitude, longitude: commune)
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{"insee": insee} for insee in insees]
+    return rule.judge(cursor, MAC_LUDO)
+
+
+def test_one_position_in_its_commune_places_the_service(monkeypatch):
+    """Mac Ludo (Ouessant) : sa fiche d'office de tourisme donne une seule position, dans sa commune, il est placé."""
+    assert _judge(monkeypatch, ONE_POSITION) == (rule.PLACED, (48.4567179, -5.0957935))
+
+
+def test_a_list_page_places_nothing(monkeypatch):
+    """Une page de liste (plusieurs positions) ne place rien : le service reste à confirmer."""
+    assert _judge(monkeypatch, LIST_PAGE) == (rule.SEVERAL, None)
+
+
+def test_a_position_out_of_its_commune_places_nothing(monkeypatch):
+    """Une position hors de la commune du service ne place rien : la page parle sans doute d'un autre lieu."""
+    assert _judge(monkeypatch, ONE_POSITION, commune={"name": "Brest", "insee": "29019"})[0] == rule.OUT_OF_COMMUNE
+
+
+def test_a_position_in_no_commune_places_nothing(monkeypatch):
+    """Un point que l'État ne range dans aucune commune (en mer : La Baie des Singes, Marseille) ne place rien."""
+    assert _judge(monkeypatch, ONE_POSITION, commune=None)[0] == rule.OUT_OF_COMMUNE
+
+
+def test_the_address_commune_is_enough(monkeypatch):
+    """Sans ville de passage dans cette commune, celle que nomme l'adresse après le code postal suffit."""
+    assert _judge(monkeypatch, ONE_POSITION, insees=())[0] == rule.PLACED
+
+
+def test_a_page_that_does_not_answer_places_nothing(monkeypatch):
+    """Une page qui ne répond pas ne place rien : le service sera repris au passage suivant."""
+    assert _judge(monkeypatch, None) == (rule.NO_PAGE, None)
+
+
+def _signals(*details):
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{"detail": json.dumps(detail)} for detail in details]
+    return cursor
+
+
+def test_only_a_service_waiting_for_its_position_alone_is_taken():
+    """Seul un service qui n'attend que sa position, avec la fiche préparée par l'agent, est repris par la règle."""
+    waiting = {"raison": "position introuvable", "fiche": {"genre": "crêperie"}}
+    assert rule.only_position_missing(_signals(waiting), 1)
+    assert not rule.only_position_missing(_signals(waiting, {"raison": "registre : enseigne fermée"}), 1)
+    assert not rule.only_position_missing(_signals({"raison": "position introuvable", "fiche": {}}), 1)
+    assert not rule.only_position_missing(_signals(), 1)
+
+
+def test_a_service_put_back_by_a_human_is_not_taken():
+    """Un service dont une confirmation a été annulée (un humain l'a remis en attente) n'est pas repris."""
+    cursor = MagicMock()
+    cursor.fetchall.return_value = []
+    rule.waiting_services(cursor)
+    sql = " ".join(cursor.execute.call_args_list[0][0][0].split())
+    assert "d.decision = 'valider_pepite' AND d.annulee_at IS NOT NULL" in sql
+
+
+def test_placing_confirms_by_the_rule_without_the_verified_badge(monkeypatch):
+    """Le service est confirmé sous le nom de la règle, avec la position de sa page, et reste sans le badge « Vérifié »."""
+    calls = []
+    monkeypatch.setattr(review, "decide_one", lambda *args, **kwargs: calls.append(("decide", args[1:], kwargs)))
+    monkeypatch.setattr(rule.service_store, "set_verified", lambda cursor, poi_id, verified: calls.append(("badge", poi_id, verified)))
+    rule.place(None, 32017, (48.4567179, -5.0957935))
+    assert calls == [("decide", ("confirmer", 32017, "valider_pepite", rule.NOTE, "règle automatique", None),
+                      {"position": (48.4567179, -5.0957935)}),
+                     ("badge", 32017, False)]
+
+
+def test_the_position_goes_through_the_decision_to_be_cancelled(monkeypatch):
+    """La position donnée en confirmant est gardée dans la décision : l'annuler remet le service masqué et sans position."""
+    monkeypatch.setattr(review.service_store, "save_validated_sheet", lambda *args: None)
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{"id": 5, "poi_id": 32017, "source": "agent_commerces", "signal_type": "a_confirmer",
+                                     "detail": json.dumps({"raison": "position introuvable", "fiche": {"genre": "bar"}})}]
+    cursor.fetchone.return_value = {column: None for column in review.APPLIED_COLUMNS} | {"masque": 1}
+    review.decide_one(cursor, "confirmer", 32017, "valider_pepite", "", "règle automatique", None,
+                      position=(48.4567179, -5.0957935))
+    sql = [(" ".join(call[0][0].split()), call[0][1] if len(call[0]) > 1 else None) for call in cursor.execute.call_args_list]
+    assert ("UPDATE poi SET masque = %s, latitude = %s, longitude = %s WHERE id = %s",
+            (0, 48.4567179, -5.0957935, 32017)) in sql
+    detail = json.loads(next(params[-1] for query, params in sql if query.startswith("INSERT INTO decisions")))
+    assert detail["avant"] == {"masque": 1, "latitude": None, "longitude": None}
