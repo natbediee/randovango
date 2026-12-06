@@ -190,17 +190,22 @@ def test_masked_services_without_trace_are_listed_for_the_guard() -> None:
 
 # Les comptes de l'accueil (issue #383) : une tuile par type de problème, dans l'ordre de la maquette.
 def test_the_home_has_one_tile_per_problem_in_the_order_of_the_mockup() -> None:
-    """L'accueil reçoit ses neuf tuiles de spots et de services, dans l'ordre de la maquette validée."""
-    tiles = summary.home_tiles(build(), {}, 0, {})
+    """L'accueil reçoit ses huit tuiles de spots et de services, dans l'ordre de la maquette validée."""
+    tiles = summary.home_tiles(build(), {}, 0)
     assert [item["key"] for item in tiles] == ["retrait", "non_verifie", "confirmer", "doublons", "nom", "fermeture",
-                                               "sans_preuve", "liens", "saison"]
+                                               "liens", "saison"]
     assert all(item["n"] == 0 for item in tiles)
+
+
+def test_unproven_services_are_no_longer_a_tile_to_decide() -> None:
+    """Les supermarchés et les laveries sans preuve (3 440 le 6 décembre) ne sont plus une tuile « À décider » : rien n'y est à trancher."""
+    assert "sans_preuve" not in [item["key"] for item in summary.home_tiles(build(), {}, 0)]
 
 
 def test_approximate_pepites_are_counted_to_confirm_with_the_services() -> None:
     """Les pépites à la position approximative (31 « base_partiel » au 28 novembre) s'ajoutent aux services à confirmer."""
     groups = {("confirmer", 7): [], ("confirmer", 8): []}
-    tiles = {item["key"]: item for item in summary.home_tiles(build(groups=groups), groups, 31, {})}
+    tiles = {item["key"]: item for item in summary.home_tiles(build(groups=groups), groups, 31)}
     assert tiles["confirmer"]["n"] == 33
     assert tiles["confirmer"]["parts"] == [{"label": "Services", "n": 2}, {"label": "Pépites", "n": 31}]
 
@@ -212,14 +217,6 @@ def test_a_name_doubt_and_a_closure_are_counted_apart() -> None:
               ("fermetures", 3): [{"signal_type": "renommage_osm"}, {"signal_type": "fermeture_agent"}],
               ("liens", 4): [{"signal_type": "lien_osm"}]}
     assert summary.closure_counts(groups) == (2, 2)
-
-
-def test_unproven_supermarkets_and_laundries_are_counted_apart() -> None:
-    """Les supermarchés et les laveries cachés faute de preuve forment la tuile « Sans preuve », chacun avec son nombre."""
-    unproven = {"supermarche": 370, "laverie": 216}
-    tiles = {item["key"]: item for item in summary.home_tiles(build(), {}, 0, unproven)}
-    assert tiles["sans_preuve"]["n"] == 586
-    assert tiles["sans_preuve"]["parts"] == [{"label": "Supermarchés", "n": 370}, {"label": "Laveries", "n": 216}]
 
 
 class RowsCursor:
@@ -234,15 +231,73 @@ class RowsCursor:
         return self.rows
 
 
-def test_unproven_services_keep_the_chosen_town() -> None:
+# Les villes de l'appli des tests des lieux sans preuve : Plougonvelin, où l'agent est passé, et Lanildut, où il
+# n'est pas passé.
+PLOUGONVELIN = {"id": 1, "name": "Plougonvelin", "commune": "Plougonvelin", "latitude": 48.34, "longitude": -4.72}
+LANILDUT = {"id": 2, "name": "Lanildut", "commune": "Lanildut", "latitude": 48.47, "longitude": -4.75}
+APP_CITIES = [PLOUGONVELIN, LANILDUT]
+
+
+def test_an_unproven_place_follows_the_commune_of_its_address() -> None:
+    """Un supermarché sans preuve se range par la commune de son adresse : passé à Plougonvelin, pas à Lanildut."""
+    rows = [{"address": "Rue du Stade, 29217 Plougonvelin"}, {"address": "Le Port, 29840 Lanildut"}]
+    assert summary.split_unproven(rows, {"plougonvelin"}, APP_CITIES) == (1, 1)
+
+
+def test_an_unproven_place_without_town_takes_the_nearest_city() -> None:
+    """Un lieu d'OSM sans commune dans son adresse (2 471 le 6 décembre) prend la commune de la ville de l'appli la plus proche."""
+    near_plougonvelin = {"address": None, "latitude": 48.341, "longitude": -4.721}
+    near_lanildut = {"address": "Route de Brest", "latitude": 48.471, "longitude": -4.751}
+    assert summary.split_unproven([near_plougonvelin, near_lanildut], {"plougonvelin"}, APP_CITIES) == (1, 1)
+    assert summary.split_unproven([{"address": None, "latitude": None, "longitude": None}], {"plougonvelin"},
+                                  APP_CITIES) == (0, 1)
+
+
+def test_a_searched_city_gives_its_commune(monkeypatch) -> None:
+    """Une recherche finie à Morgat vaut pour Crozon, et une trace d'avant les passages compte comme un passage fini."""
+    monkeypatch.setattr(summary.never_run_service, "traced_cities", lambda chain, part, cities: {3})
+    cities = [{"id": 1, "name": "Morgat", "commune": "Crozon"}, {"id": 2, "name": "Brest", "commune": "Brest"},
+              {"id": 3, "name": "Le Conquet", "commune": None}]
+    cursor = RowsCursor([{"city_id": 1}])
+    assert summary.searched_towns(cursor, "supermarches", cities) == {"morgat", "crozon", "le conquet"}
+    assert cursor.calls[0][1] == ("supermarches", "fini")
+
+
+class QueryCursor:
+    """Un curseur qui rend les lieux sans preuve, ou les villes déjà cherchées, selon la requête reçue."""
+    def __init__(self, places, searched_ids):
+        self.places, self.searched_ids, self.calls, self.last = places, searched_ids, [], ""
+
+    def execute(self, query, params=()):
+        self.calls.append((query, params))
+        self.last = query
+
+    def fetchall(self):
+        if "passage_parts" in self.last:
+            return [{"city_id": city_id} for city_id in self.searched_ids]
+        return self.places
+
+
+def test_unproven_services_are_split_between_discarded_and_waiting(monkeypatch) -> None:
+    """Le bilan dit, par onglet, les lieux sans preuve écartés par l'agent et ceux qui attendent son passage."""
+    monkeypatch.setattr(summary.never_run_service, "traced_cities", lambda chain, part, cities: set())
+    places = [{"address": "Rue du Stade, 29217 Plougonvelin"}, {"address": "Le Port, 29840 Lanildut"},
+              {"address": "Place de l'Église, 29217 Plougonvelin"}]
+    unproven = summary.unproven_services(QueryCursor(places, [1]), None, None, APP_CITIES, APP_CITIES)
+    assert unproven == {"ecartes_agent": [{"label": "Supermarchés", "n": 2}, {"label": "Laveries", "n": 2}],
+                        "en_attente": [{"label": "Supermarchés", "n": 1}, {"label": "Laveries", "n": 1}]}
+
+
+def test_unproven_services_keep_the_chosen_town(monkeypatch) -> None:
     """Choisir Plougonvelin ne compte que les lieux sans preuve dont l'adresse est à Plougonvelin, sans le Leclerc de Guilers."""
-    rows = [{"id": 9659, "address": "Rue du Stade, 29217 Plougonvelin"},
-            {"id": 12, "address": "Route de Brest, 29820 Guilers"}]
-    cursor = RowsCursor(rows)
-    assert summary.unproven_services(cursor, None, "Plougonvelin") == {"supermarche": 1, "laverie": 1}
+    monkeypatch.setattr(summary.never_run_service, "traced_cities", lambda chain, part, cities: set())
+    places = [{"id": 9659, "address": "Rue du Stade, 29217 Plougonvelin"},
+              {"id": 12, "address": "Route de Brest, 29820 Guilers"}]
+    cursor = QueryCursor(places, [])
+    unproven = summary.unproven_services(cursor, None, "Plougonvelin", APP_CITIES, APP_CITIES)
+    assert unproven["en_attente"] == [{"label": "Supermarchés", "n": 1}, {"label": "Laveries", "n": 1}]
     query, params = cursor.calls[0]
     assert params[-3:] == ("supermarche", None, None)
-    assert summary.unproven_services(RowsCursor(rows), None, None) == {"supermarche": 2, "laverie": 2}
 
 
 def test_approximate_pepites_keep_the_chosen_commune() -> None:
@@ -257,5 +312,5 @@ def test_approximate_pepites_keep_the_chosen_commune() -> None:
 def test_the_season_queue_is_called_seasonality_like_on_the_mockup() -> None:
     """La file des saisons s'appelle « Saisonnalité » dans le bilan et sur sa tuile, comme sur la maquette de l'accueil."""
     assert summary.SERVICE_TABS["saison"] == "Saisonnalité"
-    tiles = {item["key"]: item for item in summary.home_tiles(build(), {}, 0, {})}
+    tiles = {item["key"]: item for item in summary.home_tiles(build(), {}, 0)}
     assert tiles["saison"]["label"] == "Saisonnalité"

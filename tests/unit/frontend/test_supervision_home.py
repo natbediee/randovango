@@ -11,6 +11,7 @@ from services.supervision import summary
 from test_free_limit_page import load_front
 
 HOME_JS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js" / "supervision_accueil.js"
+BILAN_JS = HOME_JS.with_name("supervision_bilan.js")
 SUPERVISION_PAGES = ("/supervision/accueil", "/supervision", "/supervision/services", "/supervision/bilan",
                      "/supervision/modifier")
 
@@ -24,11 +25,11 @@ def bilan_tile_keys() -> list:
     """Les codes des tuiles « À décider » que donne le bilan, tous comptes à zéro."""
     data = {"spots": {"a_relire": 0, "non_verifies": 0},
             "services": {"files": [{"tab": tab, "n": 0} for tab in summary.SERVICE_TABS]}}
-    return [tile["key"] for tile in summary.home_tiles(data, {}, 0, {})]
+    return [tile["key"] for tile in summary.home_tiles(data, {}, 0)]
 
 
 def script_keys(name: str) -> set:
-    """Les codes d'une liste ou d'un objet du script de l'accueil : TILE_LINKS, TILES_WITHOUT_LINK…"""
+    """Les codes d'une liste ou d'un objet du script de l'accueil : TILE_LINKS, SPOT_TILES…"""
     block = re.search(rf"const {name} = [\[{{](.*?)[\]}}];", HOME_JS.read_text(), re.S).group(1)
     return set(re.findall(r"^\s*(\w+):", block, re.M)) | set(re.findall(r"'(\w+)'", block))
 
@@ -50,8 +51,17 @@ def test_every_supervision_page_offers_the_home_first():
 
 
 def test_every_tile_of_the_bilan_is_known_to_the_home():
-    """Chaque tuile du bilan mène à sa file, ou est connue comme sans file (services sans preuve) : aucune n'est oubliée."""
-    assert set(bilan_tile_keys()) <= script_keys("TILE_LINKS") | script_keys("TILES_WITHOUT_LINK")
+    """Chaque tuile du bilan mène à sa file : depuis que « Sans preuve » n'est plus à décider, aucune tuile n'est sans lien."""
+    assert set(bilan_tile_keys()) <= script_keys("TILE_LINKS")
+
+
+def test_waiting_unproven_services_are_shown_with_what_is_left_to_run():
+    """Les supermarchés et les laveries sans preuve qui attendent leur agent se lisent dans « À relancer », par catégorie."""
+    page = home_page()
+    relaunch = page.split("À relancer</h2>")[1].split("</section>")[0]
+    assert 'id="waitingAgentNote"' in relaunch
+    script = HOME_JS.read_text()
+    assert "summary.sans_preuve" in script and "unproven.en_attente" in script
 
 
 def test_the_spot_tiles_are_tiles_of_the_bilan():
@@ -62,3 +72,10 @@ def test_the_spot_tiles_are_tiles_of_the_bilan():
 def test_past_passages_are_left_out_of_the_home():
     """Les passages relevés après coup (origine « ancien ») sont reconnus par l'accueil, qui les écarte des deux tableaux."""
     assert f"const PAST_ORIGIN = '{PAST}';" in HOME_JS.read_text()
+
+
+def test_the_bilan_says_unproven_services_were_discarded_by_the_agent():
+    """Le bilan dit « écartés par l'agent » les lieux sans preuve d'une commune où l'agent est passé sans les retenir."""
+    script = BILAN_JS.read_text()
+    assert "écartés par l\\'agent" in script
+    assert "renderPlace(data.ville, data.sans_preuve)" in script
