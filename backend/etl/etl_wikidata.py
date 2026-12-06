@@ -13,21 +13,22 @@ from utils.logger_util import LoggerUtil
 logger = LoggerUtil.get_logger("etl_wikidata")
 
 
-def run_wikidata_etl(city: str) -> int | None:
+def run_wikidata_etl(city: dict) -> int | None:
     """
     Charge les lieux de Wikidata autour de la ville, puis repasse la règle des doublons ; rend leur nombre, ou None si
     Wikidata n'a pas pu être lu. Ne lève jamais : Wikidata est un plus, son échec ne fait pas échouer OSM.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}), désignée par son numéro (#443).
     """
     try:
         wikidata_json = extract_wikidata(city)
-        df_wiki = transform_wikidata(wikidata_json=wikidata_json, city_name=city)
-        load_wikidata_poi(df_wiki=df_wiki, city_name=city)
+        df_wiki = transform_wikidata(wikidata_json=wikidata_json, city_name=city["name"])
+        load_wikidata_poi(df_wiki, city)
         # Import ici : la règle charge les services de la supervision, inutiles pour lire ce module.
         from services import poi_duplicates_service
-        poi_duplicates_service.after_load(city)
+        poi_duplicates_service.after_load(city["id"])
     except Exception as error:
-        logger.error(f"[Wikidata] Wikidata en échec pour {city} : {error}")
+        logger.error(f"[Wikidata] Wikidata en échec pour {city['name']} ({city['id']}) : {error}")
         return None
     count = 0 if df_wiki is None else len(df_wiki)
-    logger.info(f"[Wikidata] {count} lieux chargés pour {city}")
+    logger.info(f"[Wikidata] {count} lieux chargés pour {city['name']} ({city['id']})")
     return count

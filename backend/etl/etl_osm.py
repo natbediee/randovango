@@ -18,16 +18,20 @@ from utils.logger_util import LoggerUtil
 logger = LoggerUtil.get_logger("etl_osm")
 
 
-def run_osm_etl(city: str) -> int | None:
-    """Renvoie le nombre de lieux retenus, ou None si OSM n'a pas pu être lu."""
+def run_osm_etl(city: dict) -> int | None:
+    """
+    Renvoie le nombre de lieux retenus, ou None si OSM n'a pas pu être lu.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : les lieux sont cherchés autour de
+    sa position et rattachés à son numéro, jamais par son nom (deux communes peuvent le porter, issue #443).
+    """
     osm_json = extract_osm(city)
     if osm_json is None:
-        logger.error(f"[OSM] OSM en échec pour {city}")
+        logger.error(f"[OSM] OSM en échec pour {city['name']} ({city['id']})")
         return None
-    df_osm = transform_osm(osm_json, city=city)
-    load_osm_poi(df_osm, city_name=city)
+    df_osm = transform_osm(osm_json, city=city["name"])
+    load_osm_poi(df_osm, city)
     save_osm_fuel_stations(city, osm_fuel_stations(osm_json), datetime.now().replace(microsecond=0))
     # Import ici : la règle charge les services de la supervision, inutiles pour lire ce module.
     from services import poi_duplicates_service
-    poi_duplicates_service.after_load(city)
+    poi_duplicates_service.after_load(city["id"])
     return 0 if df_osm is None else len(df_osm)

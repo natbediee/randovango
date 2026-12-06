@@ -179,13 +179,3 @@ class ServiceUtil:
         """Valeur d'une variable du .env, ou `default` si elle n'existe pas."""
         return os.getenv(var, default)
 
-    @staticmethod
-    def get_city_id(cursor,city_name):
-        """
-        Récupère l'ID de la ville depuis la table cities.
-        """
-        cursor.execute("SELECT id FROM cities WHERE name = %s", (city_name,))
-        result = cursor.fetchone()
-        if result:
-            return result[0]
-        return None
