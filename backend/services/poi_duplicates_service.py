@@ -40,7 +40,7 @@ les abris, parkings et poubelles ont été supprimés de la base et ne sont plus
 UTILISATION (dans le conteneur backend, depuis /usr/src/app) :
     python -m services.poi_duplicates_service --essai              # compte et liste, n'écrit rien
     python -m services.poi_duplicates_service --limite 100         # pilote : 100 lieux au plus
-    python -m services.poi_duplicates_service --ville Plougonvelin
+    python -m services.poi_duplicates_service --ville 2              # le numéro de la ville (cities.id)
     python -m services.poi_duplicates_service
 """
 import argparse
@@ -210,8 +210,12 @@ def _visible_places(cursor) -> list:
             for row in cursor.fetchall()]
 
 
-def _city_ids(cursor, city: str) -> set:
-    cursor.execute("SELECT h.poi_id FROM histo_poi h JOIN cities c ON c.id = h.city_id WHERE c.name = %s", (city,))
+def _city_ids(cursor, city_id: int) -> set:
+    """
+    Les lieux rattachés à la ville `city_id`. Par son numéro, pas par son nom : avec le nom, les lieux de Beaumont
+    (Haute-Savoie) comptaient aussi pour Beaumont (Puy-de-Dôme) (issue #443).
+    """
+    cursor.execute("SELECT poi_id FROM histo_poi WHERE city_id = %s", (city_id,))
     return {row["poi_id"] for row in cursor.fetchall()}
 
 
@@ -227,24 +231,30 @@ def _already_handled(cursor, poi_id: int) -> bool:
     return cursor.fetchone() is not None
 
 
-def run(trial: bool, city: str | None = None, limit: int | None = None) -> dict:
+def run(trial: bool, city_id: int | None = None, limit: int | None = None) -> dict:
     """
     Masque chaque doublon sûr et signale chaque doute, sur le lieu qui ne reste pas. Une transaction, sous le verrou
     commun aux étapes de la file, et refaite si MySQL l'annule pour interblocage (issue #361).
+    `city_id` : seulement les paires dont un lieu est rattaché à cette ville (son numéro, cities.id) ; None : toutes.
     """
-    return MySQLUtils.exclusive_write(lambda: _run_once(trial, city, limit),
-                                      f"les doublons de {city or 'toutes les villes'}")
+    return MySQLUtils.exclusive_write(lambda: _run_once(trial, city_id, limit),
+                                      f"les doublons de {city_label(city_id)}")
 
 
-def _run_once(trial: bool, city: str | None, limit: int | None) -> dict:
+def city_label(city_id: int | None) -> str:
+    """« la ville 574 », ou « toutes les villes » sans ville : pour le journal."""
+    return f"la ville {city_id}" if city_id else "toutes les villes"
+
+
+def _run_once(trial: bool, city_id: int | None, limit: int | None) -> dict:
     """Un essai de run : la transaction entière, de la première paire au commit, puis le bilan."""
     summary = {"paires": 0, SAME_PLACE: 0, DOUBT: 0, "deja_tranches": 0}
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
         pairs = find_pairs(_visible_places(cursor))
-        if city:
-            in_city = _city_ids(cursor, city)
+        if city_id:
+            in_city = _city_ids(cursor, city_id)
             pairs = [pair for pair in pairs if pair[1]["id"] in in_city or pair[2]["id"] in in_city]
         summary["paires"] = len(pairs)
         for found, place, details in plan(pairs):
@@ -272,25 +282,25 @@ def _run_once(trial: bool, city: str | None, limit: int | None) -> dict:
         raise
     finally:
         MySQLUtils.disconnect(connection)
-    logger.info(f"[doublons] {'essai, rien écrit : ' if trial else ''}{city or 'toutes les villes'} {summary}")
+    logger.info(f"[doublons] {'essai, rien écrit : ' if trial else ''}{city_label(city_id)} {summary}")
     return summary
 
 
-def after_load(city: str) -> None:
+def after_load(city_id: int) -> None:
     """
-    Après le chargement OSM ou Wikidata d'une ville : ses nouveaux doublons sont traités tout de suite. Une erreur ici
-    ne doit pas faire échouer le chargement, déjà fait.
+    Après le chargement OSM ou Wikidata de la ville `city_id` : ses nouveaux doublons sont traités tout de suite. Une
+    erreur ici ne doit pas faire échouer le chargement, déjà fait.
     """
     try:
-        run(False, city)
+        run(False, city_id)
     except Exception as error:
-        logger.error(f"[doublons] {city} : règle des doublons en échec, à relancer à la main ({error})")
+        logger.error(f"[doublons] ville {city_id} : règle des doublons en échec, à relancer à la main ({error})")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--essai", action="store_true", help="Compte et liste, n'écrit rien en base")
-    parser.add_argument("--ville", help="Seulement les paires dont un lieu est rattaché à cette ville")
+    parser.add_argument("--ville", type=int, help="Seulement les paires dont un lieu est rattaché à cette ville (son numéro)")
     parser.add_argument("--limite", type=int, help="Nombre de lieux traités au plus (pilote)")
     args = parser.parse_args()
     print(run(args.essai, args.ville, args.limite))

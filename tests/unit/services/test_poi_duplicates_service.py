@@ -182,7 +182,7 @@ def test_the_cafe_of_the_shops_gives_way_to_the_restaurant_sheet():
 def test_duplicates_cancelled_for_deadlock_are_handled_again(deadlocked_base, monkeypatch):
     """Le traitement des doublons d'une ville, annulé pour interblocage après le chargement OSM, est refait au second essai."""
     monkeypatch.setattr(duplicates, "_visible_places", lambda cursor: [])
-    monkeypatch.setattr(duplicates, "_city_ids", lambda cursor, city: set())
+    monkeypatch.setattr(duplicates, "_city_ids", lambda cursor, city_id: set())
 
-    assert duplicates.run(trial=False, city="Le Conquet")["paires"] == 0
+    assert duplicates.run(trial=False, city_id=3)["paires"] == 0
     assert deadlocked_base.commit.call_count == 2

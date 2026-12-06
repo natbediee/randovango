@@ -339,13 +339,15 @@ def create_passage(chain_key: str, city_id: int, parts: list | None = None, orig
 
 def city_to_run(chain: Chain, passage: dict) -> dict:
     """
-    La ville sur laquelle la chaîne travaille. La chaîne des services cherche une commune depuis une seule de ses
-    villes : Morgat se cherche comme Crozon. Les autres chaînes travaillent sur la ville elle-même : l'OSM de Morgat
-    et ses spots sont les siens.
+    La ville sur laquelle la chaîne travaille, avec sa position (une ligne de cities). La chaîne des services cherche
+    une commune depuis une seule de ses villes : Morgat se cherche comme Crozon. Les autres chaînes travaillent sur la
+    ville elle-même : l'OSM de Morgat et ses spots sont les siens.
+    La ville se retrouve par le numéro du passage, jamais par son nom : les services de Saint-Aignan (Gironde) seraient
+    partis sur Saint-Aignan (Morbihan), qui porte le même nom (issue #443).
     """
     if chain.searches_commune:
-        return service_store.load_city(passage["city_name"])
-    return {"id": passage["city_id"], "name": passage["city_name"]}
+        return service_store.load_city_by_id(passage["city_id"])
+    return find_city(passage["city_id"])
 
 
 def parts_to_run(passage_id: str, parts: list | None) -> list:
@@ -499,12 +501,13 @@ def searched_service_categories(cities: list) -> set:
     return {key for key, category in SERVICE_CATEGORIES.items() if names & set(latest_traces(category))}
 
 
-def request_etl_passage(city_name: str, origin: str = "etl") -> str | None:
+def request_etl_passage(city_id: int, origin: str = "etl") -> str | None:
     """
     À la fin de l'ETL d'une ville : demande le passage de la chaîne des services pour sa commune, et rend son
     identifiant ; None s'il n'y a rien à chercher.
-    1. Le nom de l'ETL est converti en commune officielle (code INSEE) : une rando partie de Lochrist fait chercher
-       Le Conquet, depuis la ville qui porte le nom de la commune.
+    1. La ville de l'ETL (son numéro, cities.id) est convertie en commune officielle (code INSEE) : une rando partie de
+       Lochrist fait chercher Le Conquet, depuis la ville qui porte le nom de la commune. Le numéro, pas le nom : deux
+       communes peuvent porter le même (Saint-Aignan, Gironde et Morbihan, issue #443).
     2. Seules les catégories jamais cherchées pour cette commune, et pas déjà demandées, sont demandées : une seconde
        rando dans une commune déjà faite ne coûte rien. « Déjà cherchée » se lit à deux endroits : les fichiers des
        passages (les communes cherchées en ligne de commande n'ont rien dans la base) et les parties finies de la base
@@ -512,9 +515,9 @@ def request_etl_passage(city_name: str, origin: str = "etl") -> str | None:
     3. Le passage entre dans la file ; si la mise à jour automatique est coupée, il attend l'admin (« en attente »).
     `origin` : « ajout » pour une rando envoyée par un compte admin depuis la page d'ajout, qui passe devant (#356).
     """
-    city = service_store.load_city(city_name)
+    city = service_store.load_city_by_id(city_id)
     if city is None:
-        logger.warning(f"[passages] {city_name} : ville inconnue, aucun passage des services demandé")
+        logger.warning(f"[passages] ville {city_id} inconnue, aucun passage des services demandé")
         return None
     commune = [other for other in service_store.load_cities()
                if service_store.commune_key(other) == service_store.commune_key(city)]
@@ -523,7 +526,7 @@ def request_etl_passage(city_name: str, origin: str = "etl") -> str | None:
                | passage_store.open_parts("services", city_ids))
     left = [key for key in SERVICE_LABELS if key not in already]
     if not left:
-        logger.info(f"[passages] {city_name} : {city_commune(city)} déjà cherchée, aucun passage des services demandé")
+        logger.info(f"[passages] {city['name']} : {city_commune(city)} déjà cherchée, aucun passage des services demandé")
         return None
     status = QUEUED if budget_service.load_settings()["services_after_etl"] else WAITING
     return create_passage("services", city["id"], left, origin=origin, status=status)
@@ -541,7 +544,7 @@ def parts_already_asked(chain_key: str, city_id: int) -> set:
     return already
 
 
-def request_city_chain(chain_key: str, city_name: str, origin: str = "etl") -> str | None:
+def request_city_chain(chain_key: str, city_id: int, origin: str = "etl") -> str | None:
     """
     À l'arrivée d'une rando : met dans la file une chaîne de l'ajout d'une ville (OSM, carburants, FINESS, spots,
     pépites) sur sa ville, et rend l'identifiant du passage ; None si la chaîne n'a plus rien à faire sur la ville.
@@ -549,16 +552,18 @@ def request_city_chain(chain_key: str, city_name: str, origin: str = "etl") -> s
     l'Île-d'Yeu avaient lancé cinq OSM et trois FINESS (23 novembre 2026). Une ville déjà faite n'est donc plus relancée
     par une nouvelle rando ; l'admin peut toujours la relancer depuis la supervision.
     Ces chaînes travaillent sur la ville elle-même, pas sur sa commune : l'OSM de Morgat est le sien.
+    La ville est désignée par son numéro (cities.id) : demandées par son nom, les chaînes de Saint-Aignan (Gironde)
+    étaient parties sur Saint-Aignan (Morbihan), le 30 novembre 2026 (issue #443).
     `origin` : « ajout » pour une rando envoyée par un compte admin depuis la page d'ajout, qui passe devant (#356).
     """
-    city = next((row for row in service_store.load_cities() if row["name"] == city_name), None)
+    city = find_city(city_id)
     if city is None:
-        logger.warning(f"[passages] {city_name} : ville inconnue, chaîne {chain_key} non demandée")
+        logger.warning(f"[passages] ville {city_id} inconnue, chaîne {chain_key} non demandée")
         return None
     already = parts_already_asked(chain_key, city["id"])
     left = [part for part in CHAINS[chain_key].parts if part not in already]
     if not left:
-        logger.info(f"[passages] {city_name} : chaîne {chain_key} déjà faite ou déjà demandée, rien de plus")
+        logger.info(f"[passages] {city['name']} : chaîne {chain_key} déjà faite ou déjà demandée, rien de plus")
         return None
     return create_passage(chain_key, city["id"], left, origin=origin)
 

@@ -8,6 +8,11 @@ ces chaînes dans un fil de fond à elle : 98 randos envoyées ensemble le 23 no
 même minute (OpenStreetMap a refusé l'application), cinq OSM pour l'Île-d'Yeu, et ≈ 70 recherches de pépites en
 parallèle, parties avant que le budget du jour ait pu les arrêter.
 
+UNE VILLE SE DÉSIGNE PAR SON NUMÉRO (issue #443)
+La ville d'une rando passe d'une étape à l'autre par son numéro (cities.id), jamais par son nom : deux communes peuvent
+porter le même (Beaumont, Puy-de-Dôme et Haute-Savoie). Le 30 novembre 2026, les chaînes de Saint-Aignan (Gironde),
+demandées par son nom, sont parties sur Saint-Aignan (Morbihan), et l'OSM de Beaumont (Puy-de-Dôme) échouait.
+
 LE FRONT PASSE DEVANT L'ENVOI EN MASSE (issue #328)
 Le 25 novembre 2026, un envoi de 240 randos a tenu sa requête 5 minutes : la route traitait tout le dossier d'attente
 avant de répondre, et l'API ne répondait plus à personne. Choix de l'utilisatrice du 27 novembre : qu'un envoi en masse
@@ -29,6 +34,7 @@ from utils.logger_util import LoggerUtil
 from etl.load.load_gpx import load_gpx_data
 from etl.extract.api_meteo import extract_weather_data
 from etl.load.load_meteo import load_weather_data
+from utils.geo_utils import get_city
 from etl.extract import gpx
 from etl.extract.gpx import read_gpx_file, remove_file, outside_france_warning, ALREADY_LOADED, LOAD_FAILED
 
@@ -55,14 +61,15 @@ _folder_lock = threading.Lock()
 _requests_lock = threading.Lock()
 
 
-def request_city_chains(city, origin="etl"):
+def request_city_chains(city_id, origin="etl"):
     """
-    Met dans la file des passages les chaînes de la ville qui restent à faire, puis la réveille : chaque étape les
-    fera partir à son tour. L'ETL n'attend pas leur fin. Une chaîne déjà faite ou déjà demandée n'est pas redemandée.
+    Met dans la file des passages les chaînes de la ville `city_id` (cities.id) qui restent à faire, puis la réveille :
+    chaque étape les fera partir à son tour. L'ETL n'attend pas leur fin. Une chaîne déjà faite ou déjà demandée n'est
+    pas redemandée.
     """
     for chain_key in CITY_CHAINS:
-        request_chain(chain_key, city, origin)
-    launch_services(city, origin)
+        request_chain(chain_key, city_id, origin)
+    launch_services(city_id, origin)
     try:
         from services import passage_queue
         passage_queue.wake()
@@ -71,93 +78,103 @@ def request_city_chains(city, origin="etl"):
         logger.warning(f"[ETL] File des passages non réveillée : {wake_error}")
 
 
-def request_chain(chain_key, city, origin="etl"):
+def request_chain(chain_key, city_id, origin="etl"):
     """
-    Demande une chaîne pour la ville (passage_service.request_city_chain). Non bloquant : une erreur (base injoignable)
-    est écrite dans le journal, et les autres chaînes de la ville sont quand même demandées.
+    Demande une chaîne pour la ville `city_id` (passage_service.request_city_chain). Non bloquant : une erreur (base
+    injoignable) est écrite dans le journal, et les autres chaînes de la ville sont quand même demandées.
     """
     try:
         from services import passage_service
-        passage_id = passage_service.request_city_chain(chain_key, city, origin)
+        passage_id = passage_service.request_city_chain(chain_key, city_id, origin)
         if passage_id:
-            logger.info(f"[ETL] {chain_key} demandée pour {city} : passage {passage_id}")
+            logger.info(f"[ETL] {chain_key} demandée pour la ville {city_id} : passage {passage_id}")
     except Exception as request_error:
-        logger.warning(f"[ETL] {chain_key} non demandée pour {city} : {request_error}")
+        logger.warning(f"[ETL] {chain_key} non demandée pour la ville {city_id} : {request_error}")
 
 
-def launch_services(city, origin="etl"):
+def launch_services(city_id, origin="etl"):
     """
-    Demande le passage de la chaîne des services pour la commune de la ville (request_etl_passage, issue #211), puis
+    Demande le passage de la chaîne des services pour la commune de la ville `city_id` (request_etl_passage, #211), puis
     réveille la file des passages. Non bloquant, comme les autres étapes : une ville sans passage reste affichable, et
     l'admin peut le lancer.
     """
     try:
         from services import passage_queue, passage_service
-        passage_id = passage_service.request_etl_passage(city, origin)
+        passage_id = passage_service.request_etl_passage(city_id, origin)
         if passage_id:
-            logger.info(f"[ETL-SC] Passage des services demandé pour {city} : {passage_id}")
+            logger.info(f"[ETL-SC] Passage des services demandé pour la ville {city_id} : {passage_id}")
             passage_queue.wake()
     except Exception as services_error:
-        logger.warning(f"[ETL-SC] Passage des services non demandé pour {city} : {services_error}")
+        logger.warning(f"[ETL-SC] Passage des services non demandé pour la ville {city_id} : {services_error}")
 
 def load_one_gpx(gpx_file, verifie) -> dict:
     """
-    Charge en base un fichier GPX déjà lu (read_gpx_file) et rend son résultat :
-    {"filename", "city", "reason"}, avec la ville si la rando est chargée, sinon le motif du refus (issue #266).
+    Charge en base un fichier GPX déjà lu (read_gpx_file) et rend son résultat : {"filename", "city", "city_id",
+    "reason"}, avec le nom et le numéro de la ville si la rando est chargée, sinon le motif du refus (issue #266).
+    Le nom sert à la réponse de la page d'ajout ; le numéro, à la météo et aux passages de la ville (issue #443).
     """
-    outcome = {"filename": gpx_file["filename"], "city": None, "reason": gpx_file["reason"]}
+    outcome = {"filename": gpx_file["filename"], "city": None, "city_id": None, "reason": gpx_file["reason"]}
     if outcome["reason"]:
         return outcome
     try:
-        outcome["city"] = load_gpx_data(gpx_file["data"], gpx_file["gpx_path"], verifie=verifie)
+        city = load_gpx_data(gpx_file["data"], gpx_file["gpx_path"], verifie=verifie)
     except Exception as e:
         # Une erreur de base ne doit ni laisser le fichier dans le dossier d'attente, ni bloquer les autres fichiers.
         logger.error(f"[ETL] Erreur au chargement de {gpx_file['filename']} : {e}")
         remove_file(gpx_file["gpx_path"])
         outcome["reason"] = LOAD_FAILED
         return outcome
-    if not outcome["city"]:
+    if not city:
         # load_gpx_data ne rend pas de ville quand le tracé était déjà dans MongoDB.
         outcome["reason"] = ALREADY_LOADED
+        return outcome
+    outcome["city"], outcome["city_id"] = city["name"], city["id"]
     return outcome
 
 
-def load_weather(city) -> None:
-    """Charge les prévisions météo d'une ville. Non bloquant : une erreur est notée, l'envoi continue."""
+def load_weather(city_id) -> None:
+    """
+    Charge les prévisions météo de la ville `city_id` (cities.id), à sa position. Non bloquant : une erreur est notée,
+    l'envoi continue.
+    """
     try:
-        logger.info(f"[ETL] Extraction météo pour la ville: {city}")
+        city = get_city(city_id)
+        if city is None:
+            logger.warning(f"[ETL] Ville {city_id} absente de la base : pas de météo")
+            return
+        logger.info(f"[ETL] Extraction météo pour la ville: {city['name']} ({city_id})")
         weather_data = extract_weather_data(city)
         if weather_data:
-            load_weather_data(weather_data, city)
-            logger.info(f"[ETL] Données météo chargées pour la ville: {city}")
+            load_weather_data(weather_data, city_id)
+            logger.info(f"[ETL] Données météo chargées pour la ville: {city['name']} ({city_id})")
         else:
-            logger.warning(f"[ETL] Aucune donnée météo à charger pour la ville: {city}")
+            logger.warning(f"[ETL] Aucune donnée météo à charger pour la ville: {city['name']} ({city_id})")
     except Exception as e:
-        logger.error(f"[ETL] Erreur lors de l'extraction/chargement météo pour {city} : {e}")
+        logger.error(f"[ETL] Erreur lors de l'extraction/chargement météo pour la ville {city_id} : {e}")
 
 
-def request_chains_of_cities(cities, origin="etl") -> None:
+def request_chains_of_cities(city_ids, origin="etl") -> None:
     """
-    Met en file les chaînes de chaque ville, l'une après l'autre (request_city_chains), sous le verrou qui empêche deux
-    fils de demander en même temps. Une erreur sur une ville n'arrête pas les autres.
+    Met en file les chaînes de chaque ville (son numéro, cities.id), l'une après l'autre (request_city_chains), sous le
+    verrou qui empêche deux fils de demander en même temps. Une erreur sur une ville n'arrête pas les autres.
     `origin` : « ajout » pour la rando d'un compte admin envoyée par la page d'ajout, sinon « etl » (passage_service).
     """
     with _requests_lock:
-        for city in cities:
+        for city_id in city_ids:
             try:
-                request_city_chains(city, origin)
+                request_city_chains(city_id, origin)
             except Exception as request_error:
-                logger.warning(f"[ETL] Chaînes non demandées pour {city} : {request_error}")
-        logger.info(f"[ETL] Chaînes demandées à la file pour {len(cities)} ville(s)")
+                logger.warning(f"[ETL] Chaînes non demandées pour la ville {city_id} : {request_error}")
+        logger.info(f"[ETL] Chaînes demandées à la file pour {len(city_ids)} ville(s)")
 
 
-def start_chain_requests(cities, origin="etl") -> threading.Thread:
+def start_chain_requests(city_ids, origin="etl") -> threading.Thread:
     """
-    Lance le fil qui demande les chaînes des villes à la file, et le rend tout de suite, sans attendre sa fin : la
-    réponse au front n'attend pas les ≈ 1 s par ville de la demande. Le fil s'arrête avec l'API (« daemon ») ; s'il est
+    Lance le fil qui demande les chaînes des villes (leurs numéros) à la file, et le rend tout de suite, sans attendre sa
+    fin : la réponse au front n'attend pas les ≈ 1 s par ville de la demande. Le fil s'arrête avec l'API (« daemon ») ; s'il est
     coupé en route, une ville pas encore demandée se lance depuis la supervision.
     """
-    worker = threading.Thread(target=request_chains_of_cities, args=(list(cities), origin),
+    worker = threading.Thread(target=request_chains_of_cities, args=(list(city_ids), origin),
                               name="demande-des-chaines", daemon=True)
     worker.start()
     return worker
@@ -165,8 +182,8 @@ def start_chain_requests(cities, origin="etl") -> threading.Thread:
 
 def process_file(gpx_path, fname, verifie, allow_same_path=False) -> dict:
     """
-    Lit un fichier GPX puis le charge en base, et rend son résultat {"filename", "city", "reason", "same_path",
-    "warning"}. La lecture se fait sans verrou (elle attend surtout geo.api.gouv.fr) ; le chargement prend le verrou
+    Lit un fichier GPX puis le charge en base, et rend son résultat {"filename", "city", "city_id", "reason",
+    "same_path", "warning"}. La lecture se fait sans verrou (elle attend surtout geo.api.gouv.fr) ; le chargement prend le verrou
     des chargements. allow_same_path : l'admin confirme un tracé qui suit le chemin d'une rando en base (issue #271).
     warning : l'avertissement d'une rando chargée dont le départ est hors de France (issue #272), sinon None.
     """
@@ -201,8 +218,8 @@ def process_upload(gpx_path, user_role="user", allow_same_path=False) -> dict:
     origin = "ajout" if user_role == "admin" else "etl"
     outcome = process_file(str(gpx_path), os.path.basename(gpx_path), verifie, allow_same_path)
     if not outcome["reason"]:
-        load_weather(outcome["city"])
-        start_chain_requests([outcome["city"]], origin)
+        load_weather(outcome["city_id"])
+        start_chain_requests([outcome["city_id"]], origin)
     start_folder_worker(user_role)
     return outcome
 
@@ -228,11 +245,11 @@ def process_waiting_folder(user_role="user") -> list:
                 tried.add(fname)
                 outcome = process_waiting_file(fname, verifie)
                 outcomes.append(outcome)
-                city = outcome["city"]
-                if city and city not in cities_done:
-                    cities_done.add(city)
-                    load_weather(city)
-                    request_chains_of_cities([city])
+                city_id = outcome["city_id"]
+                if city_id and city_id not in cities_done:
+                    cities_done.add(city_id)
+                    load_weather(city_id)
+                    request_chains_of_cities([city_id])
         logger.info(f"[ETL] Dossier d'attente vidé : {len(outcomes)} fichier(s), {len(cities_done)} ville(s)")
         return outcomes
     finally:
@@ -246,7 +263,7 @@ def process_waiting_file(fname, verifie) -> dict:
         return process_file(os.path.join(gpx.GPX_DIR, fname), fname, verifie)
     except Exception as error:
         logger.error(f"[ETL] Erreur sur {fname} : {error}")
-        return {"filename": fname, "city": None, "reason": LOAD_FAILED}
+        return {"filename": fname, "city": None, "city_id": None, "reason": LOAD_FAILED}
 
 
 def start_folder_worker(user_role="user") -> threading.Thread | None:

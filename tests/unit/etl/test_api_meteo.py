@@ -17,7 +17,7 @@ from etl.transform import transform_gpx
 
 SAMPLES = Path(__file__).parent / "gpx_samples"
 CONQUET = {"name": "Le Conquet", "insee": "29040", "department": "Finistère", "region": "Bretagne"}
-CONQUET_CENTER = (48.36, -4.77)
+CONQUET_CITY = {"id": 3, "name": "Le Conquet", "latitude": 48.36, "longitude": -4.77}
 
 
 def silent_open_meteo(*args, **kwargs):
@@ -30,7 +30,7 @@ def test_the_weather_call_has_a_time_limit(monkeypatch) -> None:
     http_get = MagicMock(side_effect=silent_open_meteo)
     monkeypatch.setattr(api_meteo.requests, "get", http_get)
 
-    api_meteo.extract_weather_data("Le Conquet", *CONQUET_CENTER)
+    api_meteo.extract_weather_data(CONQUET_CITY)
 
     assert 0 < http_get.call_args.kwargs["timeout"] <= 30
 
@@ -39,7 +39,7 @@ def test_a_silent_open_meteo_gives_no_weather(monkeypatch) -> None:
     """Sans réponse d'Open-Meteo dans le délai, l'extraction rend None au lieu de lever une erreur."""
     monkeypatch.setattr(api_meteo.requests, "get", silent_open_meteo)
 
-    assert api_meteo.extract_weather_data("Le Conquet", *CONQUET_CENTER) is None
+    assert api_meteo.extract_weather_data(CONQUET_CITY) is None
 
 
 @pytest.fixture
@@ -57,9 +57,9 @@ def test_a_bulk_upload_goes_on_when_open_meteo_is_silent(waiting_dir, monkeypatc
     monkeypatch.setattr(transform_gpx, "get_commune_at", lambda lat, lon: CONQUET)
     monkeypatch.setattr(transform_gpx, "get_city_from_coordinates", lambda *args, **kwargs: "Le Conquet")
     # Le faux chargement rend une ville différente par fichier, pour que chacune demande sa météo.
-    cities = iter(["Le Conquet", "Plougonvelin"])
+    cities = iter([{"id": 3, "name": "Le Conquet"}, {"id": 4, "name": "Plougonvelin"}])
     monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: next(cities))
-    monkeypatch.setattr(api_meteo, "get_city_center", lambda city: CONQUET_CENTER)
+    monkeypatch.setattr(etl_pipeline, "get_city", lambda city_id: {**CONQUET_CITY, "id": city_id})
     monkeypatch.setattr(api_meteo.requests, "get", silent_open_meteo)
     stored_weather = MagicMock()
     monkeypatch.setattr(etl_pipeline, "load_weather_data", stored_weather)

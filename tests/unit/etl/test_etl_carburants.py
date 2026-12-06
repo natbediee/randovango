@@ -30,15 +30,21 @@ TOTAL_PORTSALL = {"type": "way", "id": 7, "center": {"lat": 48.4300, "lon": -4.7
                   "tags": {"amenity": "fuel", "name": "Total", "brand": "TotalEnergies"}}
 
 
+# Les villes telles que la chaîne des carburants les reçoit : leurs lignes de cities, avec numéro et position (#443).
+PLOUARZEL = {"id": 7, "name": "Plouarzel", "latitude": 48.4300, "longitude": -4.7200}
+LOCMARIA = {"id": 8, "name": "Locmaria-Plouzané", "latitude": 48.4300, "longitude": -4.7200}
+BARCELONNETTE = {"id": 50, "name": "Barcelonnette", "latitude": 44.39, "longitude": 6.65}
+
+
 def _stored_by_the_osm_step(elements):
     """Les stations OSM telles que l'étape OSM les range en base (osm_fuel_stations), ou None si elle n'est pas passée."""
     return None if elements is None else [osm_station(element) for element in elements]
 
 
 def _city_rows(monkeypatch, elements):
-    monkeypatch.setattr(etl_carburants, "get_city_center", lambda city: (48.4300, -4.7200))
-    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city: _stored_by_the_osm_step(elements))
-    return etl_carburants.city_rows("Plouarzel", parse_state_file(XML))
+    """Les lignes à charger pour Plouarzel, avec ces stations OSM rangées par l'étape OSM (None : pas encore passée)."""
+    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: _stored_by_the_osm_step(elements))
+    return etl_carburants.city_rows(PLOUARZEL, parse_state_file(XML))
 
 
 def test_a_state_station_is_loaded_with_its_osm_name(monkeypatch):
@@ -146,11 +152,11 @@ def test_stations_cancelled_for_deadlock_are_loaded_on_the_next_attempt(monkeypa
     monkeypatch.setattr(load_carburants, "get_or_create_source", lambda cursor, name: 3)
     monkeypatch.setattr(load_carburants, "insert_service_and_link", lambda cursor, poi_id, service: None)
     histories = []
-    monkeypatch.setattr(load_carburants, "insert_histo_poi", lambda cursor, poi_id, city: histories.append(city))
+    monkeypatch.setattr(load_carburants, "insert_histo_poi", lambda cursor, poi_id, city_id: histories.append(city_id))
     monkeypatch.setattr(db_utils.time, "sleep", lambda seconds: None)
 
-    assert load_carburants.load_stations(rows, "Barcelonnette") == 1
-    assert histories == ["Barcelonnette", "Barcelonnette"]      # la station est réécrite au second essai
+    assert load_carburants.load_stations(rows, BARCELONNETTE) == 1
+    assert histories == [50, 50]      # la station est réécrite au second essai, rattachée au numéro de la ville
     assert cnx.commit.call_count == 2 and cnx.rollback.call_count == 1
 
 
@@ -167,7 +173,7 @@ def test_a_refresh_without_city_writes_no_city_history(monkeypatch):
     monkeypatch.setattr(load_carburants, "get_or_create_source", lambda cursor, name: 3)
     monkeypatch.setattr(load_carburants, "insert_service_and_link", lambda cursor, poi_id, service: None)
     histories = []
-    monkeypatch.setattr(load_carburants, "insert_histo_poi", lambda cursor, poi_id, city: histories.append(city))
+    monkeypatch.setattr(load_carburants, "insert_histo_poi", lambda cursor, poi_id, city_id: histories.append(city_id))
     assert load_carburants.load_stations(rows, None) == 1
     assert histories == []
     statements = [call.args[0] for call in cursor.execute.call_args_list]
@@ -246,12 +252,11 @@ def test_a_city_pass_signals_a_doubtful_link_and_hides_it(monkeypatch):
     """Au passage par ville, le Carrefour de Locmaria (même identifiant à 1 096 m) reçoit son signal, puis le tri masque."""
     xml = XML.replace(b'id="29810002"', b'id="29290003"')
     far = {**STATION_U, "lat": 48.4420, "tags": {**STATION_U["tags"], "ref:FR:prix-carburants": "29290003"}}
-    monkeypatch.setattr(etl_carburants, "get_city_center", lambda city: (48.4300, -4.7200))
-    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city: _stored_by_the_osm_step([far]))
+    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: _stored_by_the_osm_step([far]))
     loads, sorted_out = [], []
     monkeypatch.setattr(etl_carburants, "load_stations", lambda rows, city: loads.append(rows) or len(rows))
     monkeypatch.setattr(etl_carburants.poi_triage_service, "hide_doubtful_stations", lambda: sorted_out.append(1))
-    assert etl_carburants.run_city_etl("Locmaria-Plouzané", stations=parse_state_file(xml)) == 1
+    assert etl_carburants.run_city_etl(LOCMARIA, stations=parse_state_file(xml)) == 1
     [(signal, detail)] = loads[0][0]["signaux"]
     assert signal == "station_douteuse" and detail["distance_m"] > 1000
     assert sorted_out == [1]
@@ -287,34 +292,32 @@ def _fake_database(monkeypatch, city, stations=()):
 
 def test_the_osm_step_replaces_the_city_stations_and_notes_its_date(monkeypatch):
     """L'étape OSM remplace les stations OSM de Plouarzel, identifiant de l'État compris, et note la date du passage."""
-    cursor = _fake_database(monkeypatch, (7,))
+    cursor = _fake_database(monkeypatch, None)
     read_at = datetime(2026, 11, 27, 10, 0)
-    load_carburants.save_osm_fuel_stations("Plouarzel", [osm_station(STATION_U)], read_at)
+    load_carburants.save_osm_fuel_stations(PLOUARZEL, [osm_station(STATION_U)], read_at)
     queries = [call.args for call in cursor.execute.call_args_list]
-    assert queries[1] == ("DELETE FROM osm_fuel_stations WHERE city_id = %s", (7,))
-    assert queries[2][1] == (7, "node/42960018", "Station U", "Système U", "29810002", None, 48.433395, -4.716160,
+    assert queries[0] == ("DELETE FROM osm_fuel_stations WHERE city_id = %s", (7,))
+    assert queries[1][1] == (7, "node/42960018", "Station U", "Système U", "29810002", None, 48.433395, -4.716160,
                              read_at)
-    assert queries[3] == ("UPDATE cities SET osm_stations_read_at = %s WHERE id = %s", (read_at, 7))
+    assert queries[2] == ("UPDATE cities SET osm_stations_read_at = %s WHERE id = %s", (read_at, 7))
 
 
 def test_a_city_where_the_osm_step_never_ran_has_no_osm_stations(monkeypatch):
     """Une ville que l'étape OSM n'a pas encore passée rend None, à distinguer d'une ville sans aucune station OSM."""
-    _fake_database(monkeypatch, {"id": 7, "osm_stations_read_at": None})
-    assert load_carburants.osm_fuel_stations_of("Plouarzel") is None
+    _fake_database(monkeypatch, {"osm_stations_read_at": None})
+    assert load_carburants.osm_fuel_stations_of(PLOUARZEL["id"]) is None
 
 
 def test_the_stored_osm_stations_are_read_back_like_overpass_gave_them(monkeypatch):
     """Les stations OSM rangées pour Plouarzel reviennent au format d'Overpass : la Station U garde son identifiant."""
     stored = {"osm_element": "node/42960018", "name": "Station U", "brand": "Système U", "state_ref": "29810002",
               "postcode": None, "latitude": 48.433395, "longitude": -4.716160}
-    _fake_database(monkeypatch, {"id": 7, "osm_stations_read_at": datetime(2026, 11, 27)}, [stored])
-    assert load_carburants.osm_fuel_stations_of("Plouarzel") == [osm_station(STATION_U)]
+    _fake_database(monkeypatch, {"osm_stations_read_at": datetime(2026, 11, 27)}, [stored])
+    assert load_carburants.osm_fuel_stations_of(PLOUARZEL["id"]) == [osm_station(STATION_U)]
 
 
 def test_osm_fuel_stations_cancelled_for_deadlock_are_saved_again(deadlocked_base, monkeypatch):
     """Les stations-service OSM d'une ville, annulées pour interblocage, sont rangées au second essai."""
-    monkeypatch.setattr(load_carburants.ServiceUtil, "get_city_id", lambda cursor, name: 12)
-
-    load_carburants.save_osm_fuel_stations("Le Conquet", [], datetime(2026, 11, 28))
+    load_carburants.save_osm_fuel_stations({"id": 12, "name": "Le Conquet"}, [], datetime(2026, 11, 28))
 
     assert deadlocked_base.commit.call_count == 2

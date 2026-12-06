@@ -1,6 +1,7 @@
 from utils.db_utils import MySQLUtils
 from utils.logger_util import LoggerUtil
-from utils.db_utils import get_all_city_ids, get_histo_poi_city_ids, get_histo_scrap_city_ids
+from utils.db_utils import get_histo_poi_city_ids, get_histo_scrap_city_ids
+from utils.geo_utils import get_all_cities
 from etl.extract.api_osm import extract_osm
 from etl.extract.api_wikidata import extract_wikidata
 from etl.extract.scraper_p4n import run_p4n_scraper
@@ -25,9 +26,10 @@ def add_fictive_histo_scrap(city_id):
     logger.info(f"[SCRAP] Ajout fictif dans histo_scrap pour city_id={city_id}")
 
 def main():
-    # get_all_city_ids retourne maintenant une liste de tuples (id, name)
-    all_cities = get_all_city_ids()  # [(id, name), ...]
-    all_city_ids = set(city_id for city_id, _ in all_cities)
+    # Les lignes de cities ({"id", "name", "latitude", "longitude"}) : chaque étape reçoit la ville elle-même, jamais
+    # son nom seul, que deux communes peuvent porter (issue #443).
+    all_cities = get_all_cities()
+    all_city_ids = set(city["id"] for city in all_cities)
     logger.info(f"[ETL] Total de villes en base : {len(all_city_ids)}")
 
     # Rattrapage OSM et Wikidata suivis indépendamment : une ville où une seule
@@ -45,40 +47,42 @@ def main():
     logger.info(f"[POI] Villes restant à rattraper pour OSM : {len(missing_osm)}")
     logger.info(f"[POI] Villes restant à rattraper pour Wikidata : {len(missing_wikidata)}")
 
-    for city_id, city_name in all_cities:
+    for city in all_cities:
+        city_id, city_name = city["id"], city["name"]
         if city_id in missing_osm:
             logger.info(f"[POI] OSM pour city_id={city_id} ({city_name})")
             try:
-                osm_json = extract_osm(city_name)
+                osm_json = extract_osm(city)
                 if osm_json:
                     df_osm = transform_osm(osm_json, city=city_name)
-                    load_osm_poi(df_osm, city_name=city_name)
+                    load_osm_poi(df_osm, city)
             except Exception as e:
                 # Un échec sur une ville ne doit pas interrompre le rattrapage des suivantes.
                 logger.error(f"[POI][OSM] Échec pour city_id={city_id} ({city_name}) : {e}")
         if city_id in missing_wikidata:
             logger.info(f"[POI] Wikidata pour city_id={city_id} ({city_name})")
             try:
-                wikidata_json = extract_wikidata(city_name)
+                wikidata_json = extract_wikidata(city)
                 if wikidata_json:
                     df_wiki = transform_wikidata(wikidata_json, city_name=city_name)
-                    load_wikidata_poi(df_wiki, city_name=city_name)
+                    load_wikidata_poi(df_wiki, city)
             except Exception as e:
                 logger.error(f"[POI][Wikidata] Échec pour city_id={city_id} ({city_name}) : {e}")
         if city_id in missing_osm or city_id in missing_wikidata:
             from services import poi_duplicates_service
-            poi_duplicates_service.after_load(city_name)
+            poi_duplicates_service.after_load(city_id)
 
     # Rattrapage P4N (si city_id absent de histo_scrap)
     missing_scrap = all_city_ids - histo_scrap_city_ids
     logger.info(f"[SCRAP] Villes restant à rattraper pour P4N : {len(missing_scrap)}")
-    for city_id, city_name in all_cities:
+    for city in all_cities:
+        city_id, city_name = city["id"], city["name"]
         # initialiser la variable par itération pour éviter UnboundLocalError
         df_p4n = None
         if city_id in missing_scrap:
             logger.info(f"[SCRAP] P4N pour city_id={city_id} ({city_name})")
             try:
-                df_p4n = run_p4n_scraper(city_name, is_headless=True, save_csv=False)
+                df_p4n = run_p4n_scraper(city, is_headless=True, save_csv=False)
             except Exception as e:
                 logger.error(f"[SCRAP][ERROR] Scraper P4N échoué pour {city_name}: {e}")
                 df_p4n = None
@@ -86,7 +90,7 @@ def main():
         if df_p4n is not None and not df_p4n.empty:
             try:
                 df_transformed = transform_p4n(df_p4n)
-                load_p4n_to_mysql(df_transformed, city_name)
+                load_p4n_to_mysql(df_transformed, city)
             except Exception as e:
                 logger.error(f"[SCRAP] Transformation/chargement P4N échoué pour {city_name}: {e}")
         elif city_id in missing_scrap:
@@ -109,7 +113,7 @@ def rattrapage_meteo():
     logger.info(f"[METEO] Villes restant à rattraper (prévisions absentes/périmées) : {len(missing)}")
     for city in missing:
         logger.info(f"[METEO] Rattrapage pour {city['name']}")
-        result = run_meteo_etl(city['name'], city['latitude'], city['longitude'])
+        result = run_meteo_etl(city)
         if 'error' in result or 'warning' in result:
             logger.warning(f"[METEO] {city['name']} : {result}")
         else:

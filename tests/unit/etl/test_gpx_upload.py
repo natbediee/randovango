@@ -131,7 +131,7 @@ def test_a_trace_already_in_mongo_is_reported_as_already_loaded(waiting_dir, com
 
     outcome = etl_pipeline.load_one_gpx(gpx.read_gpx_file(path, "trace.gpx"), verifie=1)
 
-    assert outcome == {"filename": "trace.gpx", "city": None, "reason": gpx.ALREADY_LOADED}
+    assert outcome == {"filename": "trace.gpx", "city": None, "city_id": None, "reason": gpx.ALREADY_LOADED}
 
 
 def test_a_database_error_refuses_the_file_and_removes_it(waiting_dir, commune_found, monkeypatch) -> None:
@@ -149,7 +149,7 @@ def test_a_database_error_refuses_the_file_and_removes_it(waiting_dir, commune_f
 
 def test_only_loaded_hikes_complete_their_city(waiting_dir, commune_found, monkeypatch) -> None:
     """Dans le dossier d'attente, seule la rando chargée lance la météo et les chaînes de sa ville ; la route refusée ne lance rien et quitte le dossier."""
-    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: data["city_name"])
+    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: {"id": 3, "name": data["city_name"]})
     completed = []
     monkeypatch.setattr(etl_pipeline, "load_weather", completed.append)
     monkeypatch.setattr(etl_pipeline, "request_chains_of_cities", lambda cities, origin="etl": None)
@@ -162,7 +162,7 @@ def test_only_loaded_hikes_complete_their_city(waiting_dir, commune_found, monke
         ("route_only.gpx", None, gpx.ROUTE_ONLY),
         ("trace.gpx", "Le Conquet", None),
     ]
-    assert completed == ["Le Conquet"]
+    assert completed == [3]   # la météo est demandée par le numéro de la ville, pas par son nom
     assert gpx.waiting_files() == ["trace.gpx"]   # le faux chargement ne retire pas le fichier ; le vrai le retire
 
 
@@ -171,7 +171,7 @@ def upload_client(waiting_dir, commune_found, monkeypatch):
     """La vraie route upload_gpx, pour un contributeur connecté ; le journal d'audit et la base sont remplacés."""
     monkeypatch.setattr(etl_router, "get_roles_for_user", lambda user_id: ["user"])
     monkeypatch.setattr(etl_router, "insert_auth_log", lambda **kwargs: None)
-    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: data["city_name"])
+    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: {"id": 3, "name": data["city_name"]})
     monkeypatch.setattr(etl_pipeline, "load_weather", lambda city: None)
     monkeypatch.setattr(etl_pipeline, "start_chain_requests", lambda cities, origin="etl": None)
     monkeypatch.setattr(etl_pipeline, "start_folder_worker", lambda role: None)
@@ -284,7 +284,7 @@ def test_an_identical_trace_is_refused_even_for_the_admin(upload_client, monkeyp
 def test_a_waiting_folder_file_on_the_path_of_a_hike_in_base_stays_refused(waiting_dir, commune_found, monkeypatch) -> None:
     """Dans un envoi en masse, personne ne confirme : un tracé qui suit le chemin d'une rando en base est refusé et quitte le dossier."""
     in_base(monkeypatch, SAINT_GILDAS)
-    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: data["city_name"])
+    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: {"id": 3, "name": data["city_name"]})
     drop_sample(waiting_dir, "trace.gpx", name="Saint-Gildas.gpx")
 
     outcomes = etl_pipeline.process_waiting_folder(user_role="admin")
@@ -320,7 +320,7 @@ def test_a_hike_starting_in_france_has_no_warning(upload_client) -> None:
 
 def test_a_waiting_folder_hike_outside_france_is_loaded_and_logged(waiting_dir, start_in_switzerland, monkeypatch) -> None:
     """Dans un envoi en masse, la rando partie de Suisse est chargée, et l'avertissement est écrit dans les logs, faute de page pour le montrer."""
-    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: data["city_name"])
+    monkeypatch.setattr(etl_pipeline, "load_gpx_data", lambda data, gpx_path, verifie: {"id": 3, "name": data["city_name"]})
     monkeypatch.setattr(etl_pipeline, "load_weather", lambda city: None)
     monkeypatch.setattr(etl_pipeline, "request_chains_of_cities", lambda cities: None)
     warnings = []

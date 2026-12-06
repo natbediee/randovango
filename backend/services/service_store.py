@@ -248,6 +248,21 @@ def load_city(name: str) -> dict | None:
     cities = load_cities()
     asked = (next((city for city in cities if city["name"] == name), None)
              or next((city for city in cities if city.get("commune") == name), None))
+    return city_searching_commune(cities, asked)
+
+
+def load_city_by_id(city_id: int) -> dict | None:
+    """
+    Comme load_city, mais pour la ville de numéro `city_id` (cities.id) : la ville d'où chercher sa commune.
+    Les passages passent par ici : un nom peut désigner deux communes (Saint-Aignan, Gironde et Morbihan, issue #443),
+    load_city prendrait la première.
+    """
+    cities = load_cities()
+    return city_searching_commune(cities, next((city for city in cities if city["id"] == city_id), None))
+
+
+def city_searching_commune(cities: list, asked: dict | None) -> dict | None:
+    """La ville d'où chercher la commune de la ville `asked`, parmi toutes les villes (`cities`) ; None sans ville."""
     if not asked:
         return None
     return one_city_per_commune([city for city in cities if commune_key(city) == commune_key(asked)])[0]
@@ -683,7 +698,7 @@ def create_poi(category, cursor, row: dict, position: tuple | None, city: dict, 
         " VALUES (%s, %s, %s, %s, %s, %s, 0, %s)",
         (row["nom"], latitude, longitude, row.get("lien"), stored_address(row, position), source_id, int(masked)))
     poi_id = cursor.lastrowid
-    insert_histo_poi(cursor, poi_id, city["name"])
+    insert_histo_poi(cursor, poi_id, city["id"])
     insert_service_and_link(cursor, poi_id, category.new_service(row))
     return poi_id
 

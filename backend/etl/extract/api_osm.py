@@ -3,7 +3,7 @@ import json
 import time
 
 from utils.logger_util import LoggerUtil
-from utils.geo_utils import get_bounding_box, get_city_center
+from utils.geo_utils import get_bounding_box
 
 OVERPASS_HEADERS = {
     "User-Agent": "RandoVanGo-ETL/1.0 (https://github.com/natbediee/randovango)"
@@ -26,25 +26,19 @@ FUEL_DISTANCE_KM = 5
 logger = LoggerUtil.get_logger("etl_osm")
 
 
-def extract_osm(city: str) -> dict:
+def extract_osm(city: dict) -> dict:
     """
-    Récupère les POI d'OSM pour la ville donnée via l'API Overpass.
+    Récupère les POI d'OSM autour de la ville donnée via l'API Overpass.
     Les données sont filtrées pour les points d'intérêt pertinents.
     Utilise une approche avec recherche par bounding box.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}). Le carré est centré sur sa position,
+    jamais cherchée par son nom : deux communes peuvent le porter (Beaumont, Puy-de-Dôme et Haute-Savoie, issue #443).
     """
-    logger.info(f"[Extract] : Lancement de l'extraction OSM via Overpass pour '{city}'...")
-    
-    # Normalisation du nom de la ville
-    city_normalized = city.strip()
-    # 1. Obtenir les coordonnées de la ville
-    logger.info(f"[Extract] : Recherche des coordonnées pour '{city_normalized}'...")
-    latitude, longitude = get_city_center(city_normalized)
-    
-    if latitude is None or longitude is None:
-        logger.error(f"[Extract] : Impossible de trouver les coordonnées pour '{city_normalized}'")
-        return None
-
-    logger.info(f"[Extract] : Coordonnées trouvées : {latitude}, {longitude}")
+    city_label = f"{city['name']} ({city['id']})"
+    logger.info(f"[Extract] : Lancement de l'extraction OSM via Overpass pour {city_label}...")
+    # 1. La position de la ville, lue dans sa ligne de cities
+    latitude, longitude = city["latitude"], city["longitude"]
+    logger.info(f"[Extract] : Coordonnées de la ville : {latitude}, {longitude}")
 
     # 2. Créer une bounding box autour de la ville (environ 5km de rayon)
     # Approximation : 1 degré de latitude ≈ 111 km
@@ -105,13 +99,13 @@ def extract_osm(city: str) -> dict:
         """
     logger.info(f"[Extract] : Requête Overpass envoyée : {overpass_query}")
 
-    response_data = _query_with_backoff(overpass_query, city_normalized)
+    response_data = _query_with_backoff(overpass_query, city_label)
     if response_data is None:
         return None
     nb_elements = len(response_data.get("elements", []))
     if nb_elements == 0:
-        logger.warning(f"[Extract] : Aucun élément trouvé pour '{city_normalized}'")
-    logger.info(f"[Extract] : Données OSM extraites pour {city_normalized} ({nb_elements} POI)")
+        logger.warning(f"[Extract] : Aucun élément trouvé pour '{city_label}'")
+    logger.info(f"[Extract] : Données OSM extraites pour {city_label} ({nb_elements} POI)")
     return response_data
 
 

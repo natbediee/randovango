@@ -12,6 +12,11 @@ import pytest
 from etl import etl_pipeline
 from services import passage_queue, passage_service
 
+# Les villes passent d'une étape à l'autre par leur numéro (cities.id), jamais par leur nom (issue #443).
+CITY_IDS = {"Plougonvelin": 2, "Le Conquet": 3, "Plouarzel": 5, "Saint-Philibert": 7, "Crozon": 10,
+            "Camaret-sur-Mer": 11}
+PLOUGONVELIN, SAINT_PHILIBERT = CITY_IDS["Plougonvelin"], CITY_IDS["Saint-Philibert"]
+
 
 @pytest.fixture
 def asked(monkeypatch):
@@ -26,10 +31,9 @@ def asked(monkeypatch):
 
 def test_a_new_city_asks_each_of_its_chains_then_wakes_the_queue(asked) -> None:
     """Une ville ajoutée demande OSM, carburants, FINESS, spots, pépites et services à la file, puis la réveille, sans geste de l'administratrice."""
-    etl_pipeline.request_city_chains("Plougonvelin")
-    assert asked == [("osm", "Plougonvelin"), ("carburants", "Plougonvelin"), ("finess", "Plougonvelin"),
-                     ("spots", "Plougonvelin"), ("pepites", "Plougonvelin"), ("services", "Plougonvelin"),
-                     ("réveil",)]
+    etl_pipeline.request_city_chains(PLOUGONVELIN)
+    assert asked == [("osm", PLOUGONVELIN), ("carburants", PLOUGONVELIN), ("finess", PLOUGONVELIN),
+                     ("spots", PLOUGONVELIN), ("pepites", PLOUGONVELIN), ("services", PLOUGONVELIN), ("réveil",)]
 
 
 def test_an_error_on_one_chain_never_stops_the_others(asked, monkeypatch) -> None:
@@ -39,15 +43,15 @@ def test_an_error_on_one_chain_never_stops_the_others(asked, monkeypatch) -> Non
             raise ConnectionError("base injoignable")
         asked.append((key, city))
     monkeypatch.setattr(passage_service, "request_city_chain", broken_on_finess)
-    etl_pipeline.request_city_chains("Saint-Philibert")
-    assert ("spots", "Saint-Philibert") in asked and ("services", "Saint-Philibert") in asked
-    assert any("finess non demandée pour Saint-Philibert" in call.args[0]
+    etl_pipeline.request_city_chains(SAINT_PHILIBERT)
+    assert ("spots", SAINT_PHILIBERT) in asked and ("services", SAINT_PHILIBERT) in asked
+    assert any(f"finess non demandée pour la ville {SAINT_PHILIBERT}" in call.args[0]
                for call in etl_pipeline.logger.warning.call_args_list)
 
 
 def loaded(fname, city) -> dict:
-    """Le résultat d'un fichier chargé sur cette ville, comme le rend process_file."""
-    return {"filename": fname, "city": city, "reason": None}
+    """Le résultat d'un fichier chargé sur cette ville (son nom et son numéro), comme le rend process_file."""
+    return {"filename": fname, "city": city, "city_id": CITY_IDS[city], "reason": None}
 
 
 def test_an_upload_answers_before_the_chains_are_asked(monkeypatch) -> None:
@@ -97,7 +101,7 @@ def test_each_city_of_the_folder_gets_its_weather_once_then_its_chains(monkeypat
     """Trois randos du dossier sur deux villes : chaque ville reçoit sa météo puis ses chaînes une seule fois, Le Conquet avant Plouarzel comme à l'arrivée."""
     weather, chains = [], []
     results = {"a.gpx": loaded("a.gpx", "Le Conquet"),
-               "b.gpx": {"filename": "b.gpx", "city": None, "reason": "le fichier ne contient aucune trace"},
+               "b.gpx": {"filename": "b.gpx", "city": None, "city_id": None, "reason": "le fichier ne contient aucune trace"},
                "c.gpx": loaded("c.gpx", "Plouarzel"), "d.gpx": loaded("d.gpx", "Le Conquet")}
     monkeypatch.setattr(etl_pipeline.gpx, "waiting_files", lambda: sorted(results))
     monkeypatch.setattr(etl_pipeline, "process_waiting_file", lambda fname, verifie: results[fname])
@@ -107,7 +111,7 @@ def test_each_city_of_the_folder_gets_its_weather_once_then_its_chains(monkeypat
     outcomes = etl_pipeline.process_waiting_folder()
 
     assert [outcome["filename"] for outcome in outcomes] == ["a.gpx", "b.gpx", "c.gpx", "d.gpx"]
-    assert weather == chains == ["Le Conquet", "Plouarzel"]
+    assert weather == chains == [CITY_IDS["Le Conquet"], CITY_IDS["Plouarzel"]]
 
 
 def test_a_file_that_stays_in_the_folder_is_tried_only_once(monkeypatch) -> None:
@@ -115,7 +119,7 @@ def test_a_file_that_stays_in_the_folder_is_tried_only_once(monkeypatch) -> None
     tried = []
     monkeypatch.setattr(etl_pipeline.gpx, "waiting_files", lambda: ["coince.gpx"])
     monkeypatch.setattr(etl_pipeline, "process_waiting_file",
-                        lambda fname, verifie: tried.append(fname) or {"filename": fname, "city": None, "reason": "erreur"})
+                        lambda fname, verifie: tried.append(fname) or {"filename": fname, "city": None, "city_id": None, "reason": "erreur"})
 
     etl_pipeline.process_waiting_folder()
 
@@ -145,16 +149,16 @@ def test_an_error_on_one_city_never_stops_the_next_ones(monkeypatch) -> None:
     monkeypatch.setattr(etl_pipeline, "logger", MagicMock())
     asked = []
 
-    def broken_on_crozon(city, origin="etl"):
-        if city == "Crozon":
+    def broken_on_crozon(city_id, origin="etl"):
+        if city_id == CITY_IDS["Crozon"]:
             raise ConnectionError("base injoignable")
-        asked.append(city)
+        asked.append(city_id)
     monkeypatch.setattr(etl_pipeline, "request_city_chains", broken_on_crozon)
 
-    etl_pipeline.request_chains_of_cities(["Crozon", "Camaret-sur-Mer"])
+    etl_pipeline.request_chains_of_cities([CITY_IDS["Crozon"], CITY_IDS["Camaret-sur-Mer"]])
 
-    assert asked == ["Camaret-sur-Mer"]
-    assert any("Chaînes non demandées pour Crozon" in call.args[0]
+    assert asked == [CITY_IDS["Camaret-sur-Mer"]]
+    assert any(f"Chaînes non demandées pour la ville {CITY_IDS['Crozon']}" in call.args[0]
                for call in etl_pipeline.logger.warning.call_args_list)
 
 
@@ -170,7 +174,8 @@ def test_two_uploads_never_ask_their_chains_at_the_same_time(monkeypatch) -> Non
         inside.remove(city)
     monkeypatch.setattr(etl_pipeline, "request_city_chains", request)
 
-    workers = [etl_pipeline.start_chain_requests(["Crozon"]), etl_pipeline.start_chain_requests(["Crozon"])]
+    workers = [etl_pipeline.start_chain_requests([CITY_IDS["Crozon"]]),
+               etl_pipeline.start_chain_requests([CITY_IDS["Crozon"]])]
     for worker in workers:
         worker.join(5)
 
@@ -194,5 +199,5 @@ def test_the_chains_of_a_city_carry_the_origin_of_their_sending(asked, monkeypat
     origins = []
     monkeypatch.setattr(passage_service, "request_city_chain", lambda key, city, origin="etl": origins.append(origin))
     monkeypatch.setattr(passage_service, "request_etl_passage", lambda city, origin="etl": origins.append(origin))
-    etl_pipeline.request_city_chains("Plougonvelin", "ajout")
+    etl_pipeline.request_city_chains(PLOUGONVELIN, "ajout")
     assert origins == ["ajout"] * 6

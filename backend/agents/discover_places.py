@@ -15,7 +15,7 @@ non) et ce qu'on fait de ses réponses (position, stockage) ; les champs et le
 contrôle des idées sont communs aux deux agents (pepite_common.py).
 
 UTILISATION (dans le conteneur backend, depuis /usr/src/app) :
-    python -m agents.discover_places --city Plougonvelin      # une ville
+    python -m agents.discover_places --city 2                 # une ville, par son numéro (cities.id)
     python -m agents.discover_places --rattrapage --limit 3   # villes qui n'en ont pas encore
 """
 import argparse
@@ -81,7 +81,8 @@ def search_places(zone: dict, known_names: list) -> tuple:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--city", help="Nom d'une ville")
+    # Le numéro de la ville, pas son nom : deux communes peuvent porter le même (Beaumont, issue #443).
+    parser.add_argument("--city", type=int, help="Numéro d'une ville (cities.id)")
     parser.add_argument("--rattrapage", action="store_true", help="Toutes les villes qui n'ont pas encore de lieux")
     parser.add_argument("--limit", type=int, help="Avec --rattrapage : nombre maximal de recherches")
     args = parser.parse_args()

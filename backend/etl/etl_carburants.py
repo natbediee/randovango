@@ -11,6 +11,7 @@ Deux façons de passer :
 UTILISATION (depuis backend/) :
     python -m etl.etl_carburants --ville Plougonvelin --essai      # n'écrit rien : affiche ce qui serait chargé
     python -m etl.etl_carburants --ville Plougonvelin --ville Saint-Renan
+                                   # un nom porté par deux communes (Beaumont) fait passer les deux villes
     python -m etl.etl_carburants --toutes                           # toutes les villes de la table cities
     python -m etl.etl_carburants --prix                             # le rafraîchissement quotidien des prix
 """
@@ -24,8 +25,7 @@ from etl.load.load_carburants import (known_stations, load_missing_signals, load
 from etl.transform.transform_carburants import (file_signals, keep_near, last_news, link_signals, link_to_osm,
                                                 parse_state_file, station_rows)
 from services import poi_triage_service
-from utils.db_utils import get_all_city_ids
-from utils.geo_utils import get_city_center, haversine_distance_km
+from utils.geo_utils import cities_named, get_all_cities, haversine_distance_km
 from utils.logger_util import LoggerUtil
 
 logger = LoggerUtil.get_logger("etl_carburants")
@@ -38,17 +38,18 @@ def _read_state_file() -> list | None:
     return parse_state_file(xml) if xml else None
 
 
-def city_rows(city: str, stations: list) -> tuple | None:
-    """(lignes à charger, stations OSM seules) pour une ville. None si la ville manque ou si l'étape OSM n'y est pas passée."""
-    latitude, longitude = get_city_center(city)
-    if latitude is None:
-        logger.error(f"[ETL] : {city} absente de la table cities")
-        return None
-    nearby = keep_near(stations, latitude, longitude, DISTANCE_KM)
+def city_rows(city: dict, stations: list) -> tuple | None:
+    """
+    (lignes à charger, stations OSM seules) pour une ville. None si l'étape OSM n'y est pas passée.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : les stations sont prises autour de
+    sa position, et les stations OSM sont celles rangées sous son numéro (deux communes peuvent porter son nom, #443).
+    """
+    nearby = keep_near(stations, city["latitude"], city["longitude"], DISTANCE_KM)
     # Sans les stations OSM, chaque station de l'État serait chargée sous « Station-service », sans marque : on attend.
-    osm_stations = osm_fuel_stations_of(city)
+    osm_stations = osm_fuel_stations_of(city["id"])
     if osm_stations is None:
-        logger.error(f"[ETL] : l'étape OSM n'est pas encore passée pour {city} : stations non chargées, à repasser")
+        logger.error(f"[ETL] : l'étape OSM n'est pas encore passée pour {city['name']} ({city['id']}) : "
+                     "stations non chargées, à repasser")
         return None
     read_at = datetime.now().replace(microsecond=0)
     rows, linked = [], set()
@@ -60,12 +61,15 @@ def city_rows(city: str, stations: list) -> tuple | None:
         row["signaux"] = [] if osm else link_signals(station, osm_stations)
         rows.append(row)
     osm_only = [osm for osm in osm_stations if osm["osm_element"] not in linked]
-    logger.info(f"[ETL] : {city} : {len(rows)} stations de l'État, {len(osm_only)} stations OSM seules (masquées)")
+    logger.info(f"[ETL] : {city['name']} : {len(rows)} stations de l'État, {len(osm_only)} stations OSM seules (masquées)")
     return rows, osm_only
 
 
-def run_city_etl(city: str, dry_run: bool = False, stations: list | None = None) -> int | None:
-    """Renvoie le nombre de stations chargées (ou qui le seraient), None en cas d'échec."""
+def run_city_etl(city: dict, dry_run: bool = False, stations: list | None = None) -> int | None:
+    """
+    Renvoie le nombre de stations chargées (ou qui le seraient), None en cas d'échec.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}).
+    """
     stations = stations if stations is not None else _read_state_file()
     if stations is None:
         return None
@@ -74,7 +78,7 @@ def run_city_etl(city: str, dry_run: bool = False, stations: list | None = None)
         return None
     rows, osm_only = result
     if dry_run:
-        _print_report(city, rows, osm_only)
+        _print_report(city["name"], rows, osm_only)
         return len(rows)
     loaded = load_stations(rows, city)
     poi_triage_service.hide_doubtful_stations()
@@ -157,9 +161,9 @@ def main() -> None:
     if args.prix:
         refresh_prices(dry_run=args.essai)
         return
-    cities = [name for _, name in get_all_city_ids()] if args.toutes else (args.ville or [])
+    cities = get_all_cities() if args.toutes else cities_named(args.ville or [])
     if not cities:
-        parser.error("--ville, --toutes ou --prix")
+        parser.error("--ville (une ville de la table cities), --toutes ou --prix")
     stations = _read_state_file()
     if stations is None:
         return

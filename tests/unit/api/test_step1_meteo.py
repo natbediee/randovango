@@ -85,7 +85,7 @@ def weather_calls(monkeypatch):
     monkeypatch.setattr(step1.MySQLUtils, "open_cursor", open_cursor)
     monkeypatch.setattr(step1, "paris_today", lambda: TODAY)
     monkeypatch.setattr(step1.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(step1, "run_meteo_etl", lambda name, latitude, longitude: calls.append(name))
+    monkeypatch.setattr(step1, "run_meteo_etl", lambda city: calls.append(city["name"]))
     return calls
 
 

@@ -1,7 +1,6 @@
 import requests
 import time 
 
-from utils.geo_utils import get_city_center
 from utils.logger_util import LoggerUtil
 
 logger = LoggerUtil.get_logger("etl_wikidata")
@@ -13,19 +12,17 @@ logger = LoggerUtil.get_logger("etl_wikidata")
 # et le passage continue.
 TIMEOUT_SECONDS = 30
 
-def extract_wikidata(city) -> dict:
+def extract_wikidata(city: dict) -> dict:
     """
     Récupère les POI dans un rayon de 5 km autour de la ville, en utilisant des
     agrégations (GROUP BY) pour simplifier les données et obtenir tous les types
     (types) et labels (itemLabel) corrects en une seule ligne par POI.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : le cercle est centré sur sa
+    position, jamais cherchée par son nom (deux communes peuvent le porter, issue #443).
     Renvoie None si Wikidata ne répond pas dans le délai TIMEOUT_SECONDS ou répond en erreur.
     """
-    logger.info(f"[Extract] : Lancement de l'extraction Wikidata pour : {city}")
-
-    latitude, longitude = get_city_center(city)
-    if latitude is None or longitude is None:
-        logger.error(f"[Extract] : Impossible de trouver les coordonnées pour '{city}'")
-        return None
+    logger.info(f"[Extract] : Lancement de l'extraction Wikidata pour : {city['name']} ({city['id']})")
+    latitude, longitude = city["latitude"], city["longitude"]
 
     # --- Requête SPARQL ---
     sparql_query = f"""
@@ -79,7 +76,7 @@ def extract_wikidata(city) -> dict:
     
     wikidata_url = 'https://query.wikidata.org/sparql'
     params = {'query': sparql_query, 'format': 'json'} 
-    headers = {'User-Agent': f'MonProjetGeospatial/{city} (contact@example.com)'}
+    headers = {'User-Agent': f'MonProjetGeospatial/{city["name"]} (contact@example.com)'}
     
     MAX_RETRIES = 3
     
@@ -91,9 +88,9 @@ def extract_wikidata(city) -> dict:
 
             data = response.json()
             if not data.get('results', {}).get('bindings'):
-                logger.warning(f"[Extract] : La requête a réussi, mais 0 POI a été trouvé autour de {city}.")
+                logger.warning(f"[Extract] : La requête a réussi, mais 0 POI a été trouvé autour de {city['name']}.")
                 return None
-            logger.info(f"[Extract] : Données Wikidata extraites pour {city} ({len(data['results']['bindings'])} POI)")
+            logger.info(f"[Extract] : Données Wikidata extraites pour {city['name']} ({len(data['results']['bindings'])} POI)")
             return data
             
         except requests.exceptions.HTTPError as e:
@@ -104,17 +101,17 @@ def extract_wikidata(city) -> dict:
             # Échec définitif : on logue et on renvoie None plutôt que de lever une
             # exception, pour qu'un échec Wikidata sur une ville n'interrompe pas
             # tout le traitement en lot (etl_rattrapage.py notamment).
-            logger.error(f"[Extract] : Erreur HTTP {response.status_code} pour '{city}', abandon après {attempt + 1} tentative(s) : {e}")
+            logger.error(f"[Extract] : Erreur HTTP {response.status_code} pour '{city['name']}', abandon après {attempt + 1} tentative(s) : {e}")
             return None
 
         except requests.exceptions.Timeout:
             # Pas de nouvel essai : un serveur muet le resterait sans doute, et l'attente totale reste bornée au délai.
-            logger.error(f"[Extract] : Wikidata n'a pas répondu en {TIMEOUT_SECONDS} secondes pour '{city}', ville passée sans ses lieux Wikidata")
+            logger.error(f"[Extract] : Wikidata n'a pas répondu en {TIMEOUT_SECONDS} secondes pour '{city['name']}', ville passée sans ses lieux Wikidata")
             return None
 
         except requests.exceptions.RequestException as e:
-            logger.error(f"[Extract] : Erreur de connexion pour '{city}' : {e}")
+            logger.error(f"[Extract] : Erreur de connexion pour '{city['name']}' : {e}")
             return None
         except Exception as e:
-            logger.error(f"[Extract] : Erreur de traitement des données pour '{city}' : {e}")
+            logger.error(f"[Extract] : Erreur de traitement des données pour '{city['name']}' : {e}")
             return None

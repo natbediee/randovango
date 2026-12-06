@@ -20,7 +20,6 @@ from selenium.common.exceptions import (
 from utils.logger_util import LoggerUtil
 from utils.service_utils import ServiceUtil
 
-from utils.geo_utils import get_city_center
 from utils.db_utils import p4n_id_exists
 from utils.review_utils import STORED_SELECTION, parse_review_date, select_reviews
 
@@ -292,18 +291,17 @@ def scrape_place_details(driver, url, wait) -> dict:
 
 # --- Fonction Principale de Scraping (MODIFIÉE) ---
 
-def run_p4n_scraper(city_name : str, is_headless=True, save_csv=False) -> pd.DataFrame | None:
+def run_p4n_scraper(city: dict, is_headless=True, save_csv=False) -> pd.DataFrame | None:
     """
-    Obtient les coordonnées de la ville, construit l'URL de recherche p4n,
+    Construit l'URL de recherche de la source des spots à la position de la ville,
     scrappe les résultats et sauvegarde en CSV en option.
-    Renvoie None si la ville n'a pas de position ou si la page n'a pas pu être lue ;
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}). La recherche part de sa position,
+    jamais de son nom : deux communes peuvent le porter (Saint-Aignan, Gironde et Morbihan, issue #443).
+    Renvoie None si la page n'a pas pu être lue ;
     lève BrowserNotStarted si le navigateur ne démarre pas (un autre échec, à dire autrement).
     """
-    latitude, longitude = get_city_center(city_name)
-
-    if not latitude or not longitude:
-        logger.error("[Extract] : Échec de la recherche : Impossible de continuer sans coordonnées.")
-        return
+    city_name = city["name"]
+    latitude, longitude = city["latitude"], city["longitude"]
 
     # 1. Construction de l'URL de recherche géographique
     search_url = f"{BASE_SEARCH_URL}?lat={latitude}&lng={longitude}&z={ZOOM_LEVEL}"

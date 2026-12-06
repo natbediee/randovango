@@ -12,7 +12,8 @@ from etl import etl_wikidata
 from etl.extract import api_wikidata
 from services import poi_duplicates_service
 
-CONQUET_CENTER = (48.36, -4.77)
+# La ville telle que la chaîne OSM la reçoit : sa ligne de cities, avec sa position (issue #443).
+CONQUET = {"id": 3, "name": "Le Conquet", "latitude": 48.36, "longitude": -4.77}
 
 
 def silent_wikidata(*args, **kwargs):
@@ -22,33 +23,30 @@ def silent_wikidata(*args, **kwargs):
 
 def test_the_wikidata_call_has_a_time_limit(monkeypatch) -> None:
     """L'appel à Wikidata donne à requests un délai de quelques secondes, jamais une attente sans fin."""
-    monkeypatch.setattr(api_wikidata, "get_city_center", lambda city: CONQUET_CENTER)
     http_get = MagicMock(side_effect=silent_wikidata)
     monkeypatch.setattr(api_wikidata.requests, "get", http_get)
 
-    api_wikidata.extract_wikidata("Le Conquet")
+    api_wikidata.extract_wikidata(CONQUET)
 
     assert 0 < http_get.call_args.kwargs["timeout"] <= 30
 
 
 def test_a_silent_wikidata_is_asked_only_once(monkeypatch) -> None:
     """Sans réponse de Wikidata dans le délai, l'extraction rend None tout de suite, sans nouvel essai qui doublerait l'attente."""
-    monkeypatch.setattr(api_wikidata, "get_city_center", lambda city: CONQUET_CENTER)
     http_get = MagicMock(side_effect=silent_wikidata)
     monkeypatch.setattr(api_wikidata.requests, "get", http_get)
 
-    assert api_wikidata.extract_wikidata("Le Conquet") is None
+    assert api_wikidata.extract_wikidata(CONQUET) is None
     assert http_get.call_count == 1
 
 
 def test_the_wikidata_step_ends_when_wikidata_is_silent(monkeypatch) -> None:
     """Wikidata muet : l'étape Wikidata d'une ville se termine sans lieu chargé, pour que le passage passe à la ville suivante."""
-    monkeypatch.setattr(api_wikidata, "get_city_center", lambda city: CONQUET_CENTER)
     monkeypatch.setattr(api_wikidata.requests, "get", silent_wikidata)
     stored_places = MagicMock()
     monkeypatch.setattr(etl_wikidata, "load_wikidata_poi", stored_places)
-    monkeypatch.setattr(poi_duplicates_service, "after_load", lambda city: None)
+    monkeypatch.setattr(poi_duplicates_service, "after_load", lambda city_id: None)
 
-    assert etl_wikidata.run_wikidata_etl("Le Conquet") == 0
+    assert etl_wikidata.run_wikidata_etl(CONQUET) == 0
     stored_places.assert_called_once()
-    assert stored_places.call_args.kwargs["df_wiki"].empty
+    assert stored_places.call_args.args[0].empty
