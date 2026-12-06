@@ -43,6 +43,8 @@ flowchart TB
 - **Une rando envoyée** (page d'ajout, ou dossier d'attente) est lue et chargée tout de suite, avec la météo de sa
   ville. Le reste (OSM et Wikidata, carburants, pharmacies, spots, pépites, services) part dans la
   [file des passages](docs/architecture_agents.md#la-file-des-passages) : chaque étape prend une ville à la fois.
+  Les services ne partent seuls que si le réglage « services après l'ETL » est actif ; sinon ils attendent
+  l'administratrice.
 - **Les agents proposent, le code contrôle, l'humain tranche** : chaque appel au modèle est mesuré, son coût est suivi
   en euros sous un budget, et les décisions de la supervision priment sur les agents
   ([architecture des agents](docs/architecture_agents.md)).
@@ -68,8 +70,10 @@ docker compose up -d
 | La documentation de l'API (chaque route y affiche son niveau d'accès) | http://localhost:8000/docs |
 | Adminer, pour lire MySQL (serveur `db_randovango`) | http://localhost:`ADMINER_PORT` (voir `.env`) |
 
-Les tables se créent au premier démarrage de l'API (`backend/db_init`). Quand une mise à jour en apporte de
-nouvelles, on les crée à la main ; le script n'ajoute que ce qui manque, sans rien renommer ni supprimer :
+Sur le poste de développement (`ENV=dev`), l'API crée la structure MySQL (`backend/db_init`) à son premier
+démarrage, une seule fois : elle pose alors le fichier `storage/.randovango_db_initialized` et ne relance plus le
+script. Quand une mise à jour apporte des tables, des colonnes ou des index nouveaux, on lance le script à la main ;
+il ajoute ce qui manque, sans rien renommer ni supprimer :
 ```bash
 docker exec fastapi_backend python db_init/db_randovango.py
 ```
@@ -124,16 +128,18 @@ randovango/
 │   ├── etl/              # extraction, transformation, chargement (extract/, transform/, load/)
 │   ├── db_init/          # création des tables MySQL et SQLite
 │   ├── utils/            # connexion aux bases, journal, heure de Paris
+│   ├── passage_worker.py # le programme du conteneur passage_worker, qui fait tourner la file des passages
 │   └── main.py           # point d'entrée de l'API
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript), app.py
 ├── nginx/                # le point d'entrée unique, port 80
 ├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction
 ├── tests/                # unit/, functional/ et evaluation/ (voir tests/README.md)
-├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration, livraison
+├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration, livraison, Langfuse
 ├── storage/              # SQLite et fichiers de travail, monté dans le backend
 ├── logs/                 # journaux des conteneurs
 ├── docker-compose.yml          # l'application principale
-├── docker-compose.branche.yml  # un backend de branche, à côté du principal
+├── docker-compose.branche.yml  # un backend de branche, et son front au besoin, à côté du principal
+├── docker-compose.langfuse.yml # Langfuse, pour relire les appels aux agents (facultatif, voir docs/langfuse.md)
 ├── docker-compose.preprod.yml  # la préproduction, avec les images publiées (voir docs/livraison.md)
 ├── .env.example                # les réglages à recopier dans .env
 └── .env.preprod.example        # les réglages de la préproduction
@@ -170,11 +176,12 @@ route, vérifications, essai sans rien payer) est dans le [guide d'exploitation]
 Chaque chantier a son dossier de branche (un worktree git), rangé à côté du dossier principal :
 ```
 ~/Dev/randovango        le projet principal, sur main : bases, front, nginx, backend sur le port 8000, le seul .env
-~/Dev/randovango-91     la branche 91-prix-carburants, backend sur le port 8001
-~/Dev/randovango-93     une autre branche, backend sur le port 8002
+~/Dev/randovango-carburants   la branche carburants, backend sur le port 8001
+~/Dev/randovango-meteo        une autre branche, backend sur le port 8002
 ```
 `docker-compose.branche.yml` y lance un deuxième backend avec le code de la branche, branché sur les mêmes bases
-MySQL et Mongo. Le backend principal, les bases, le front et nginx ne sont pas touchés.
+MySQL et Mongo, et, si on le demande, un front de branche. Le backend principal, les bases, le front et nginx ne
+sont pas touchés.
 
 - **Un port par branche** (8001, 8002…) : deux backends de branche ne peuvent pas partager le même port.
 - **Un seul `.env`** : le fichier monte `../randovango/.env`, celui du dossier principal. Aucune copie dans les
@@ -188,6 +195,14 @@ BRANCHE=carburants PORT=8001 docker compose -f docker-compose.branche.yml up -d
 ```
 L'API de la branche est alors sur http://localhost:8001/docs ; celle du projet principal reste sur le port 8000.
 
+Pour voir aussi les pages et le JavaScript de la branche, ajouter son front (profil `front`, port `FRONT_PORT`,
+5001 par défaut) : il appelle le backend de la branche. Sans lui, le navigateur montre les pages de main. On s'y
+connecte une fois avec son compte.
+```bash
+BRANCHE=carburants PORT=8001 FRONT_PORT=5001 docker compose -f docker-compose.branche.yml --profile front up -d
+```
+Les pages de la branche sont alors sur http://localhost:5001.
+
 Le backend de branche ne fait pas tourner la file des passages : la base est commune, et il prendrait sinon les
 passages du backend principal pour les faire avec le code de la branche. Une ville ajoutée depuis la branche entre en
 file et part depuis le backend principal. Pour essayer la file de la branche, le demander au lancement :
@@ -198,10 +213,11 @@ Les tables nouvelles de la branche se créent quand on le décide :
 ```bash
 docker exec fastapi_backend_carburants python db_init/db_randovango.py
 ```
-Pour arrêter ce conteneur seulement :
+Pour arrêter les conteneurs de la branche seulement (backend, et front s'il tourne) :
 ```bash
-BRANCHE=carburants docker compose -f docker-compose.branche.yml down
+BRANCHE=carburants docker compose -f docker-compose.branche.yml --profile front down
 ```
+Le `--profile front` fait arrêter le front de branche avec le backend.
 Toujours avec `-f` : sans lui, `docker compose` lirait `docker-compose.yml`, celui du projet principal.
 
 ### Journaux
