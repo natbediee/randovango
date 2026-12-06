@@ -100,3 +100,24 @@ def test_the_position_goes_through_the_decision_to_be_cancelled(monkeypatch):
             (0, 48.4567179, -5.0957935, 32017)) in sql
     detail = json.loads(next(params[-1] for query, params in sql if query.startswith("INSERT INTO decisions")))
     assert detail["avant"] == {"masque": 1, "latitude": None, "longitude": None}
+
+
+def test_a_busy_database_skips_the_service_without_stopping(monkeypatch):
+    """La base occupée par un passage (« Lock wait timeout », Ferme Soubille, 6 décembre 2026) : le service n'est pas placé, la règle continue."""
+    import mysql.connector
+
+    def busy(cursor, write, label):
+        raise mysql.connector.DatabaseError(msg="Lock wait timeout exceeded", errno=1205)
+
+    monkeypatch.setattr(rule.MySQLUtils, "exclusive_commit", busy)
+    connection = MagicMock()
+    assert rule.place_alone(connection, MagicMock(), MAC_LUDO, (48.4567179, -5.0957935)) is False
+    connection.rollback.assert_called_once()
+
+
+def test_placing_goes_through_the_common_write_lock(monkeypatch):
+    """Le placement passe sous le verrou commun des écritures, comme les passages des agents."""
+    locked = []
+    monkeypatch.setattr(rule.MySQLUtils, "exclusive_commit", lambda cursor, write, label: locked.append(label))
+    assert rule.place_alone(MagicMock(), MagicMock(), MAC_LUDO, (48.4567179, -5.0957935)) is True
+    assert locked == ["la position de Mac Ludo"]

@@ -37,12 +37,13 @@ UTILISATION (dans le conteneur backend, depuis /usr/src/app) :
 import argparse
 import json
 
+import mysql.connector
 import requests
 
 from agents.pepite_common import BROWSER_HEADERS, is_excluded_site
 from services import service_store
 from services.supervision import services_review as review
-from utils.db_utils import MySQLUtils
+from utils.db_utils import DeadlockRetriesExhausted, MySQLUtils, WriteLockTimeout
 from utils.geo_utils import address_town, get_commune_at, same_spelling
 from utils.logger_util import LoggerUtil
 from utils.page_position import positions_on_page, single_position
@@ -55,6 +56,7 @@ FETCH_TIMEOUT_SECONDS = 20
 # Ce que la règle a fait de chaque service, pour le bilan.
 PLACED, NO_PAGE, NO_POSITION, SEVERAL, OUT_OF_COMMUNE = ("place", "page_illisible", "aucune_position",
                                                          "plusieurs_positions", "hors_commune")
+NOT_WRITTEN = "non_ecrit"   # placé par la règle, mais l'écriture n'a pas pu se faire (place_alone) : repris plus tard
 
 
 def waiting_services(cursor, city: dict | None = None, poi_ids: list | None = None, limit: int | None = None) -> list:
@@ -155,6 +157,23 @@ def place(cursor, poi_id: int, position: tuple) -> None:
     service_store.set_verified(cursor, poi_id, False)
 
 
+def place_alone(connection, cursor, poi: dict, position: tuple) -> bool:
+    """
+    Place le service sous le verrou commun des écritures (MySQLUtils.exclusive_commit), comme les passages : un
+    passage qui enregistre une commune garde des lignes de poi le temps de sa transaction, et la règle, qui écrivait
+    sans ce verrou, s'est arrêtée sur « Lock wait timeout » au premier passage complet (6 décembre 2026, Ferme Soubille).
+    Rend False sans rien écrire si l'écriture échoue (la base reste occupée, ou un passage vient de trancher le service
+    entre-temps : decide_one ne trouve plus rien à relire) ; le service sera repris plus tard.
+    """
+    try:
+        MySQLUtils.exclusive_commit(cursor, lambda: place(cursor, poi["id"], position), f"la position de {poi['name']}")
+        return True
+    except (ValueError, mysql.connector.Error, WriteLockTimeout, DeadlockRetriesExhausted) as error:
+        connection.rollback()
+        logger.warning(f"[position] {poi['id']} {poi['name']} : non placé ({type(error).__name__} : {error})")
+        return False
+
+
 def judge(cursor, poi: dict) -> tuple:
     """(ce que la règle fait du service, la position lue) : lit la page, puis vérifie la commune. N'écrit rien."""
     page = read_page(poi["url"])
@@ -175,17 +194,20 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
     Chaque service placé l'est dans sa propre transaction : une page lente ne garde pas la base occupée. À l'essai
     (trial), les pages sont lues et jugées, rien n'est écrit.
     """
-    summary = {outcome: 0 for outcome in (PLACED, NO_PAGE, NO_POSITION, SEVERAL, OUT_OF_COMMUNE)}
+    summary = {outcome: 0 for outcome in (PLACED, NO_PAGE, NO_POSITION, SEVERAL, OUT_OF_COMMUNE, NOT_WRITTEN)}
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        for poi in waiting_services(cursor, city, poi_ids, limit):
+        services = waiting_services(cursor, city, poi_ids, limit)
+        # La liste est lue : la transaction de lecture se termine, pour ne rien garder ouvert pendant la lecture des pages.
+        connection.commit()
+        for poi in services:
             outcome, position = judge(cursor, poi)
+            connection.commit()
+            if outcome == PLACED and not trial and not place_alone(connection, cursor, poi, position):
+                outcome = NOT_WRITTEN
             summary[outcome] += 1
             logger.info(f"[position] {poi['id']} {poi['name']} : {outcome} {position or ''} ({poi['url']})")
-            if outcome == PLACED and not trial:
-                place(cursor, poi["id"], position)
-                connection.commit()
         cursor.close()
     except Exception:
         connection.rollback()
