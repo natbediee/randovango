@@ -1,0 +1,152 @@
+# La préproduction de Randovango, sur n'importe quelle machine qui a Docker : un serveur loué, un autre ordinateur.
+# Elle ne dépend d'aucun hébergeur : le jour où il est choisi, seule l'adresse du site change (ALLOWED_ORIGINS).
+#
+# Ce qui la distingue du poste de développement (docker-compose.yml) :
+# - les images sont celles que la chaîne a construites et publiées, rien n'est construit ici ;
+# - aucun dossier de code branché, aucun rechargement automatique (--reload), pas d'Adminer ;
+# - le front tourne avec un vrai serveur web (gunicorn), pas le serveur de développement de Flask ;
+# - seul nginx est joignable de l'extérieur : l'API, MySQL et Mongo n'ont aucun port publié ;
+# - le cookie de connexion exige le HTTPS (COOKIE_SECURE=1), et rien n'est créé au démarrage (ENV=preprod).
+#
+# Il faut deux fichiers dans le même dossier : celui-ci et un .env (modèle : .env.preprod.example).
+#
+#   VERSION=1.0.0 docker compose -f docker-compose.preprod.yml pull
+#   VERSION=1.0.0 docker compose -f docker-compose.preprod.yml up -d
+#
+# La procédure complète (remplir la base depuis un dump, mettre à jour) est dans docs/livraison.md.
+name: randovango-preprod
+
+# Les réglages communs à l'API et au travailleur des passages : même image, mêmes dossiers, même .env.
+x-backend: &backend
+  image: ${IMAGE_REGISTRY:-ghcr.io/natbediee}/randovango-backend:${VERSION:?indiquer la version à livrer, par exemple VERSION=1.0.0}
+  init: true
+  # Les secrets et réglages viennent du .env de la machine, jamais de l'image.
+  env_file: .env
+  volumes:
+    # Les comptes (base SQLite) et le cache des tuiles du carnet PDF.
+    - storage:/usr/src/storage
+    # Le dossier d'attente des fichiers GPX envoyés par la page d'ajout d'une rando.
+    - gpx_inbox:/usr/src/data
+    - logs:/usr/src/logs
+  networks:
+    - randovango
+  restart: unless-stopped
+  depends_on:
+    mongo_randovango:
+      condition: service_healthy
+    db_randovango:
+      condition: service_healthy
+
+services:
+  # Mongo garde le nom d'hôte du poste de développement (MONGO_HOST=mongo_randovango) : le même .env fonctionne.
+  mongo_randovango:
+    image: mongo:7.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - randovango
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # MySQL garde lui aussi son nom d'hôte du développement (DB_HOST=db_randovango).
+  db_randovango:
+    image: mysql:9.7
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PSWD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PSWD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - randovango
+    healthcheck:
+      # $$ : le mot de passe est lu dans le conteneur, au moment du test, et n'est pas écrit dans la commande.
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    <<: *backend
+    # Sans --reload : l'API ne redémarre que quand on la relance.
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      # Ces valeurs passent avant celles du .env : elles ne peuvent pas être oubliées.
+      # Autre chose que « dev » : l'API ne crée ni comptes de départ ni tables au démarrage.
+      ENV: preprod
+      COOKIE_SECURE: "1"
+      # La file des passages tourne dans le conteneur passage_worker, comme en local : relancer l'API ne coupe
+      # aucun passage.
+      PASSAGE_QUEUE_ENABLED: "0"
+    # Aucun port publié : seul nginx joint l'API, par le réseau interne. Personne ne peut l'appeler en direct avec
+    # un faux en-tête X-Real-IP pour contourner le plafond des jetons invités.
+    expose:
+      - "8000"
+    # Un arrêt (un déploiement) laisse l'API finir ce qu'elle fait : les requêtes en cours (un envoi de randos, un
+    # carnet PDF), puis les recherches de pépites, jusqu'à 10 minutes (SHUTDOWN_WAIT_SECONDS dans main.py).
+    # Docker attend un peu plus avant de couper le programme.
+    stop_grace_period: 11m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Le travailleur de la file des passages (backend/passage_worker.py) : il fait partir les passages des agents, à
+  # part de l'API. Un passage coupé par sa relance reprend seul, sans repayer ses parties finies.
+  passage_worker:
+    <<: *backend
+    command: ["python", "passage_worker.py"]
+    environment:
+      ENV: preprod
+
+  frontend:
+    image: ${IMAGE_REGISTRY:-ghcr.io/natbediee}/randovango-frontend:${VERSION:?indiquer la version à livrer}
+    init: true
+    env_file: .env
+    # gunicorn, un serveur web fait pour la production : plusieurs processus, pas de débogueur.
+    command: ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"]
+    environment:
+      FLASK_DEBUG: "0"
+      # Vide : les pages appellent l'API à la même adresse qu'elles (/api/...), par nginx.
+      PUBLIC_API_BASE_URL: ""
+    expose:
+      - "5000"
+    networks:
+      - randovango
+    restart: unless-stopped
+
+  # Le seul service joignable de l'extérieur. Le HTTPS (certificat) se pose avec l'hébergeur choisi.
+  nginx:
+    image: ${IMAGE_REGISTRY:-ghcr.io/natbediee}/randovango-nginx:${VERSION:?indiquer la version à livrer}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    networks:
+      - randovango
+    depends_on:
+      - frontend
+      - backend
+
+networks:
+  randovango:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  mysql_data:
+  storage:
+  gpx_inbox:
+  logs:

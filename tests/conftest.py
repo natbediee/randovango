@@ -41,6 +41,17 @@ def llm_calls(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_langfuse(monkeypatch):
+    """
+    Aucun test n'envoie de trace à Langfuse, même si le .env de la machine le configure : le client vaut None, comme
+    sans configuration. Les tests de la trace donnent leur faux client eux-mêmes (tests/unit/agents/test_llm_trace.py).
+    """
+    from agents import llm_trace
+
+    monkeypatch.setattr(llm_trace, "langfuse_client", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def rate_limit_counters():
     """
     Chaque test part de compteurs de débit à zéro (api/rate_limit.py, carte #21) : sinon les plans

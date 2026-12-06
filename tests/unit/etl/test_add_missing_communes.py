@@ -75,4 +75,4 @@ def test_the_real_run_creates_the_commune_with_its_weather(monkeypatch) -> None:
     assert script.add_communes(connection, cursor, trial=False) == {"29195": 140}
     params = cursor.execute.call_args.args[1]
     assert params[0] == "Plouguerneau" and params[-2:] == ("Plouguerneau", "29195")
-    weather.assert_called_once_with("Plouguerneau", 48.6046, -4.5104)
+    weather.assert_called_once_with({"id": 140, "name": "Plouguerneau", "latitude": 48.6046, "longitude": -4.5104})

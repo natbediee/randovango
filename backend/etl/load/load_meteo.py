@@ -1,18 +1,17 @@
 
 from utils.logger_util import LoggerUtil
 from utils.db_utils import MySQLUtils
-from utils.service_utils import ServiceUtil
 
 logger = LoggerUtil.get_logger("etl_meteo")
 
-def load_weather_data(data, city) -> None:
-    """Enregistre les prévisions météo d'une ville dans weather, sans doublon pour un même jour."""
+def load_weather_data(data, city_id) -> None:
+    """
+    Enregistre les prévisions météo d'une ville dans weather, sans doublon pour un même jour.
+    `city_id` : le numéro de la ville (cities.id), pas son nom. Avec le nom, une ville dont une autre commune porte le
+    nom (Beaumont) faisait planter la requête (« Unread result found ») : elle n'avait plus sa météo.
+    """
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (cnx, cursor):
-        city_id = ServiceUtil.get_city_id(cursor, city)
-        if city_id is None:
-            logger.warning(f"Ville {city} absente de la base. Aucune donnée météo insérée.")
-            return
         # Filtrer les tuples déjà présents (city_id, date)
         filtered_data = []
         for row in data:
@@ -29,4 +28,3 @@ def load_weather_data(data, city) -> None:
             """)
             cursor.executemany(sql, filtered_data)
             cnx.commit()
-

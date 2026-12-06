@@ -21,6 +21,7 @@ DEUX DÉCLENCHEURS AUTOMATIQUES, COMME LES CARBURANTS (carte #241)
 UTILISATION (depuis backend/) :
     python -m etl.etl_pharmacies --ville Plougonvelin --essai     # n'écrit rien : affiche ce qui serait chargé
     python -m etl.etl_pharmacies --ville Plougonvelin --ville Brest
+                                   # un nom porté par deux communes (Beaumont) fait passer les deux villes
     python -m etl.etl_pharmacies --toutes                          # toutes les villes de la table cities
 """
 import argparse
@@ -32,8 +33,7 @@ from etl.load.load_pharmacies import (hide_closed, known_pharmacies, load_pharma
                                       osm_pharmacies_near)
 from etl.transform.transform_carburants import keep_near
 from etl.transform.transform_pharmacies import closures, is_open, pharmacy_row, to_pharmacy
-from utils.db_utils import get_all_city_ids
-from utils.geo_utils import address_town, get_city_center, spelling_key
+from utils.geo_utils import address_town, cities_named, get_all_cities, spelling_key
 from utils.logger_util import LoggerUtil
 from utils.paris_time import paris_today
 
@@ -63,40 +63,42 @@ def same_postcodes(nearby: list, located: list) -> list:
     return [pharmacy for pharmacy in located if pharmacy["code_postal"] in postcodes]
 
 
-def city_rows(city: str, pharmacies: list, today: date) -> list | None:
+def city_rows(city: dict, pharmacies: list, today: date) -> list:
     """
     Les lignes à charger pour une ville : les pharmacies ouvertes des codes postaux de sa zone de DISTANCE_KM.
-    None si la ville manque.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : la zone est centrée sur sa
+    position, jamais cherchée par son nom (deux communes peuvent le porter, issue #443).
     """
-    latitude, longitude = get_city_center(city)
-    if latitude is None:
-        logger.error(f"[ETL] : {city} absente de la table cities")
-        return None
+    latitude, longitude = city["latitude"], city["longitude"]
     located = [p for p in pharmacies if is_open(p, today) and p["latitude"] is not None]
     chosen = same_postcodes(keep_near(located, latitude, longitude, DISTANCE_KM), located)
     # Les pharmacies OSM d'un carré un peu plus grand : une pharmacie d'un code postal touché peut être hors de la zone.
     osm_pharmacies = osm_pharmacies_near(latitude, longitude, 2 * DISTANCE_KM)
     rows = [pharmacy_row(pharmacy, osm_pharmacies) for pharmacy in chosen]
-    logger.info(f"[ETL] : {towns_summary(city, rows)}")
+    logger.info(f"[ETL] : {towns_summary(city['name'], rows)}")
     return rows
 
 
-def run_city_etl(city: str, pharmacies: list, dry_run: bool = False) -> int | None:
-    """Renvoie le nombre de pharmacies chargées (ou qui le seraient), None en cas d'échec."""
+def run_city_etl(city: dict, pharmacies: list, dry_run: bool = False) -> int:
+    """
+    Renvoie le nombre de pharmacies chargées (ou qui le seraient).
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}).
+    """
     rows = city_rows(city, pharmacies, paris_today())
-    if rows is None:
-        return None
     if dry_run:
-        _print_report(city, rows)
+        _print_report(city["name"], rows)
         return len(rows)
     return load_pharmacy_rows(rows, city)
 
 
-def run_new_city_etl(city: str) -> int | None:
+def run_new_city_etl(city: dict) -> int | None:
     """
     Les pharmacies d'une ville qui vient d'entrer dans l'application (carte #241), lancé par la chaîne « finess »,
     après OSM dans la file des passages, sans geste de l'administratrice. Le fichier du jour n'est téléchargé que s'il
     n'a pas encore été lu aujourd'hui ; sinon, les pharmacies déjà lues servent. None si le fichier ou la ville manquent.
+    après OSM dans la file des passages, sans geste de l'administratrice. FINESS est téléchargé pour elle seule :
+    une ville ajoutée est rare, et le fichier ne prend que quelques secondes. None si le fichier manque.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}).
     """
     pharmacies = read_pharmacies()
     if pharmacies is None:
@@ -107,7 +109,8 @@ def run_new_city_etl(city: str) -> int | None:
 
 def run_cities(cities: list, pharmacies: list, dry_run: bool = False) -> int:
     """
-    Le passage sur plusieurs villes : leurs pharmacies ouvertes chargées, puis les fermées masquées partout.
+    Le passage sur plusieurs villes (des lignes de cities) : leurs pharmacies ouvertes chargées, puis les fermées masquées
+    partout.
     Renvoie le nombre de pharmacies chargées (une pharmacie de deux villes voisines compte deux fois).
     """
     loaded = 0
@@ -128,7 +131,7 @@ def refresh_pharmacies() -> int | None:
         return None
     read_at = datetime.now().replace(microsecond=0)
     with write_lock:
-        loaded = run_cities([name for _, name in get_all_city_ids()], pharmacies)
+        loaded = run_cities(get_all_cities(), pharmacies)
         mark_pharmacies_read(read_at)
     return loaded
 
@@ -178,7 +181,7 @@ def main() -> None:
     parser.add_argument("--toutes", action="store_true", help="toutes les villes de la table cities")
     parser.add_argument("--essai", action="store_true", help="n'écrit rien en base, affiche le résultat")
     args = parser.parse_args()
-    cities = [name for _, name in get_all_city_ids()] if args.toutes else (args.ville or [])
+    cities = get_all_cities() if args.toutes else cities_named(args.ville or [])
     if not cities:
         parser.error("--ville ou --toutes")
     pharmacies = read_pharmacies()

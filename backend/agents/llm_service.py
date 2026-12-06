@@ -20,6 +20,9 @@ reçoit toujours un JSON propre, directement utilisable.
 Chaque appel, réussi ou non, laisse une ligne dans la table llm_calls (voir record_call) :
 durée, tokens, coût, statut, l'objet traité quand l'agent l'a annoncé avec mesure_objet, et le passage
 et l'étape quand la chaîne des services les a annoncés avec mesure_passage et mesure_etape.
+
+Chaque appel laisse aussi, si Langfuse est branché, une étape dans la trace de son passage (voir llm_trace.py) : les
+consignes, la question et la réponse, que llm_calls ne garde pas. Sans Langfuse, l'appel se passe de la même façon.
 """
 import contextvars
 import json
@@ -35,6 +38,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from agents.llm_prices import api_cost_usd
+from agents.llm_trace import end_step, start_step
 from utils.logger_util import LoggerUtil
 from utils.service_utils import ServiceUtil
 
@@ -187,7 +191,7 @@ STEP_LENGTH = 80        # la longueur de llm_calls.etape
 def new_passage_id() -> str:
     """
     Un identifiant de passage : 32 caractères hexadécimaux. C'est aussi la forme d'un identifiant de trace de Langfuse :
-    il pourra servir tel quel quand Langfuse sera branché ici (carte #111).
+    il sert tel quel de trace au passage (llm_trace.start_step).
     """
     return uuid.uuid4().hex
 
@@ -449,11 +453,13 @@ class LLMService:
         """Envoie une requête à Claude et renvoie sa réponse sous forme de dict Python."""
         client = self._get_client()
         announce_call(self.agent)
+        step = start_step(self.agent, self.model, {"system": system, "user": user}, passage_courant())
         called_at, started = datetime.now(), time.monotonic()
-        response, error = None, None
+        response, answer, error = None, None, None
         try:
             response = client.messages.create(**self._build_params(system, user, schema))
-            return self._read_json(response)
+            answer = self._read_json(response)
+            return answer
         except Exception as raised:
             error = raised
             # Trop d'appels (429) ou API surchargée (529) : une limite passagère, que la file sait attendre.
@@ -468,7 +474,9 @@ class LLMService:
             # "engine" dit, dans le journal des agents, si ce coût est une dépense réelle (llm_calls_service.run_cost_text).
             self.last_run = {"duration_ms": round((time.monotonic() - started) * 1000), **measures,
                              "cost_usd": api_cost_usd(self.model, measures), "engine": ENGINE_API}
-            record_call(build_call_row(self.agent, ENGINE_API, self.model, EFFORT, self.last_run, error, called_at))
+            row = build_call_row(self.agent, ENGINE_API, self.model, EFFORT, self.last_run, error, called_at)
+            record_call(row)
+            end_step(step, answer, row)  # la trace reprend les mesures de la ligne : le même coût des deux côtés
 
     # Appels groupés (Batch API)
     # On envoie toutes les requêtes d'un coup, Anthropic les traite en arrière-plan
@@ -522,8 +530,12 @@ class LLMService:
             # Une ligne par réponse du lot ; l'objet vient de l'étiquette ("spot-12").
             measures = usage_measures(_field(message, "usage"))
             measures["cost_usd"] = api_cost_usd(self.model, measures, batch=True)
-            record_call(build_call_row(self.agent, ENGINE_API_BATCH, self.model, EFFORT, measures, error, datetime.now(),
-                                       objet=object_of_label(item.custom_id)))
+            row = build_call_row(self.agent, ENGINE_API_BATCH, self.model, EFFORT, measures, error, datetime.now(),
+                                 objet=object_of_label(item.custom_id))
+            record_call(row)
+            # Dans un lot, la question est partie bien avant : l'étape ne garde que l'étiquette et la réponse.
+            step = start_step(self.agent, self.model, {"custom_id": item.custom_id}, passage_courant())
+            end_step(step, results.get(item.custom_id), row)
 
         logger.info(f"[llm] Lot {batch_id} : {len(results)} réponse(s) exploitable(s)")
         return results
@@ -611,18 +623,21 @@ class ClaudeCodeLLMService:
 
         # 4 à 6 : l'appel lui-même, mesuré dans llm_calls quoi qu'il arrive.
         announce_call(self.agent)
+        step = start_step(self.agent, self.model, {"system": system, "user": user}, passage_courant())
         called_at, started = datetime.now(), time.monotonic()
-        self.last_run, error = {}, None
+        self.last_run, answer, error = {}, None, None
         try:
-            return self._run(command, user)
+            answer = self._run(command, user)
+            return answer
         except Exception as raised:
             error = raised
             raise
         finally:
             self.last_run.setdefault("duration_ms", round((time.monotonic() - started) * 1000))
             self.last_run["engine"] = ENGINE_CLAUDE_CODE  # son coût n'est qu'un équivalent API (llm_calls_service.py)
-            record_call(build_call_row(self.agent, ENGINE_CLAUDE_CODE, self.model, self.effort,
-                                       self.last_run, error, called_at))
+            row = build_call_row(self.agent, ENGINE_CLAUDE_CODE, self.model, self.effort, self.last_run, error, called_at)
+            record_call(row)
+            end_step(step, answer, row)
 
     def _run(self, command: list, user: str) -> dict:
         """Lance la commande, remplit self.last_run et renvoie la réponse (étapes 4 à 6)."""

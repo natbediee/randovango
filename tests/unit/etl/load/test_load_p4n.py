@@ -10,7 +10,7 @@ from etl.load import load_p4n
 
 
 class _Cursor:
-    """Faux curseur : la source Park4Night existe, aucun spot n'est en base, aucune ville ne porte le nom demandé."""
+    """Faux curseur : la source des spots existe, aucun spot n'est en base."""
 
     def __init__(self):
         self.closed = False
@@ -46,12 +46,16 @@ class _Connection:
 
 
 def _spots() -> pd.DataFrame:
-    """Un spot Park4Night transformé, comme le rend la transformation du pipeline."""
-    return pd.DataFrame([{"p4n_id": "123", "Type_Place": "AIRE CC GRATUITE", "Nom_Place": "Aire du port"}])
+    """Un spot transformé où l'on ne peut pas dormir : il est écarté, le chargement va droit au commit."""
+    return pd.DataFrame([{"p4n_id": "123", "Type_Place": "PARKING JOUR UNIQUEMENT", "Nom_Place": "Parking du port"}])
 
 
-def test_unknown_city_closes_every_opened_connection(monkeypatch) -> None:
-    """Une ville absente de la base arrête le chargement, et chaque connexion ouverte est fermée (une seule est ouverte)."""
+# La ville telle que la chaîne des spots la reçoit : sa ligne de cities, avec son numéro (issue #443).
+CONQUET = {"id": 3, "name": "Le Conquet", "latitude": 48.36, "longitude": -4.77}
+
+
+def test_the_loading_closes_every_opened_connection(monkeypatch) -> None:
+    """Le chargement des spots d'une ville ferme chaque connexion qu'il ouvre (une seule est ouverte)."""
     opened, closed = [], []
 
     def connect():
@@ -61,7 +65,7 @@ def test_unknown_city_closes_every_opened_connection(monkeypatch) -> None:
     monkeypatch.setattr(load_p4n.MySQLUtils, "connect", staticmethod(connect))
     monkeypatch.setattr(load_p4n.MySQLUtils, "disconnect", staticmethod(lambda cnx: closed.append(cnx)))
 
-    load_p4n.load_p4n_to_mysql(_spots(), "Ville inconnue")
+    load_p4n.load_p4n_to_mysql(_spots(), CONQUET)
 
     assert len(opened) == 1
     assert closed == opened
@@ -74,7 +78,7 @@ def test_spots_are_read_with_a_buffered_cursor(monkeypatch) -> None:
     monkeypatch.setattr(load_p4n.MySQLUtils, "connect", staticmethod(lambda: connection))
     monkeypatch.setattr(load_p4n.MySQLUtils, "disconnect", staticmethod(lambda cnx: None))
 
-    load_p4n.load_p4n_to_mysql(_spots(), "Ville inconnue")
+    load_p4n.load_p4n_to_mysql(_spots(), CONQUET)
 
     assert connection.options == [{"buffered": True}]
 
@@ -84,6 +88,6 @@ def test_spots_cancelled_for_deadlock_are_loaded_again(deadlocked_base) -> None:
     # Un spot où l'on ne peut pas dormir : il est écarté, la transaction va droit au commit.
     day_only = pd.DataFrame([{"p4n_id": "124", "Type_Place": "PARKING JOUR UNIQUEMENT", "Nom_Place": "Parking du port"}])
 
-    load_p4n.load_p4n_to_mysql(day_only, "Le Conquet")
+    load_p4n.load_p4n_to_mysql(day_only, CONQUET)
 
     assert deadlocked_base.commit.call_count == 2

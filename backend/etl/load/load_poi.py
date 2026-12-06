@@ -4,7 +4,7 @@ from etl.transform.transform_osm import PUBLIC_FACILITY_TYPES
 from utils.logger_util import LoggerUtil
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import address_with_commune
-from utils.service_utils import ServiceUtil, SERVICE_CATEGORY_LABEL_MAP
+from utils.service_utils import SERVICE_CATEGORY_LABEL_MAP
 logger = LoggerUtil.get_logger("etl_poi")
 
 def insert_service_and_link(cursor, poi_id, type_value):
@@ -25,19 +25,19 @@ def insert_service_and_link(cursor, poi_id, type_value):
     cursor.execute("INSERT IGNORE INTO poi_service (poi_id, service_id) VALUES (%s, %s)", (poi_id, service_id))
 
 
-def insert_histo_poi(cursor, poi_id, city_name):
+def insert_histo_poi(cursor, poi_id, city_id):
     """
-    Insère le lien entre un POI et une ville dans la table histo_poi, à partir du nom de la ville.
+    Insère le lien entre un POI et la ville `city_id` (cities.id) dans la table histo_poi.
+    Le numéro, pas le nom : retrouvée par son nom, Beaumont (Puy-de-Dôme) rendait aussi Beaumont (Haute-Savoie), et la
+    ligne non lue faisait échouer la requête suivante (« Unread result found », 30 novembre 2026, issue #443).
     """
-    city_id = ServiceUtil.get_city_id(cursor, city_name)
-    if city_id:
-        cursor.execute(
-            """
-            INSERT IGNORE INTO histo_poi (poi_id, city_id)
-            VALUES (%s, %s)
-            """,
-            (poi_id, city_id)
-        )
+    cursor.execute(
+        """
+        INSERT IGNORE INTO histo_poi (poi_id, city_id)
+        VALUES (%s, %s)
+        """,
+        (poi_id, city_id)
+    )
 
 def _value_or_none(value):
     """Une case vide du tableau pandas (NaN) devient None : MySQL n'accepte pas NaN."""
@@ -65,9 +65,9 @@ def get_or_create_source(cursor, source_name):
     cursor.execute("INSERT INTO sources (name) VALUES (%s)", (source_name,))
     return cursor.lastrowid
 
-def load_osm_poi(df_osm: pd.DataFrame, city_name: str):
+def load_osm_poi(df_osm: pd.DataFrame, city: dict):
     """
-    Insère les POI OSM dans la table poi avec mapping explicite.
+    Insère les POI OSM dans la table poi avec mapping explicite, et les rattache à la ville (son numéro, city["id"]).
     osm_id → original_id, name → name, description → description, type → service_category, lat/lon → latitude/longitude
     """
     if df_osm is None or df_osm.empty:
@@ -76,10 +76,10 @@ def load_osm_poi(df_osm: pd.DataFrame, city_name: str):
     # Remplacer les NaN par None pour éviter les erreurs MySQL
     df_osm = df_osm.where(pd.notnull(df_osm), None)
     # Sous le verrou commun aux étapes de la file, et refaite si MySQL l'annule pour interblocage (issue #361).
-    MySQLUtils.exclusive_write(lambda: _load_osm_poi_once(df_osm, city_name), f"les lieux OSM de {city_name}")
+    MySQLUtils.exclusive_write(lambda: _load_osm_poi_once(df_osm, city), f"les lieux OSM de {city['name']}")
 
 
-def _load_osm_poi_once(df_osm: pd.DataFrame, city_name: str) -> None:
+def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
     """Un essai de load_osm_poi : la transaction entière, du premier lieu au commit."""
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (cnx, cursor):
@@ -113,7 +113,7 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city_name: str) -> None:
                     poi_id = res[0]
             # Insérer le lien dans histo_poi
             if poi_id:
-                insert_histo_poi(cursor, poi_id, city_name)
+                insert_histo_poi(cursor, poi_id, city["id"])
                 # Insérer le type dans la table service si besoin, puis lier dans poi_service
                 if row.get('type'):
                     insert_service_and_link(cursor, poi_id, row.get('type'))
@@ -122,21 +122,21 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city_name: str) -> None:
                 if row.get('osm_details'):
                     save_check(cursor, poi_id, 'osm', {**row.get('osm_details'), 'present': True})
         cnx.commit()
-        logger.info(f"[load_osm_poi] : {len(df_osm)} POI OSM insérés pour {city_name}.")
+        logger.info(f"[load_osm_poi] : {len(df_osm)} POI OSM insérés pour {city['name']} ({city['id']}).")
 
-def load_wikidata_poi(df_wiki: pd.DataFrame, city_name: str):
+def load_wikidata_poi(df_wiki: pd.DataFrame, city: dict):
     """
-    Insère les POI Wikidata dans la table poi avec mapping adapté.
+    Insère les POI Wikidata dans la table poi avec mapping adapté, et les rattache à la ville (son numéro, city["id"]).
     wikidata_id → original_id, name → name, description → description, type → service_category, lat/lon → latitude/longitude
     """
     if df_wiki is None or df_wiki.empty:
         logger.warning("[load_wikidata_poi] : Aucun POI Wikidata à insérer.")
         return
     # Sous le verrou commun aux étapes de la file, et refaite si MySQL l'annule pour interblocage (issue #361).
-    MySQLUtils.exclusive_write(lambda: _load_wikidata_poi_once(df_wiki, city_name), f"les lieux Wikidata de {city_name}")
+    MySQLUtils.exclusive_write(lambda: _load_wikidata_poi_once(df_wiki, city), f"les lieux Wikidata de {city['name']}")
 
 
-def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city_name: str) -> None:
+def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city: dict) -> None:
     """Un essai de load_wikidata_poi : la transaction entière, du premier lieu au commit."""
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (cnx, cursor):
@@ -169,9 +169,9 @@ def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city_name: str) -> None:
                     poi_id = res[0]
             # Insérer le lien dans histo_poi
             if poi_id:
-                insert_histo_poi(cursor, poi_id, city_name)
+                insert_histo_poi(cursor, poi_id, city["id"])
                 # Insérer le type dans la table service si besoin, puis lier dans poi_service
                 if row.get('type'):
                     insert_service_and_link(cursor, poi_id, row.get('type'))
         cnx.commit()
-        logger.info(f"[load_wikidata_poi] : {len(df_wiki)} POI Wikidata insérés pour {city_name}.")
+        logger.info(f"[load_wikidata_poi] : {len(df_wiki)} POI Wikidata insérés pour {city['name']} ({city['id']}).")

@@ -67,19 +67,20 @@ def _upsert_poi(cursor, source_id: int, finess: str, poi: dict, protected: dict)
     return poi_id
 
 
-def load_pharmacy_rows(rows: list, city_name: str) -> int:
+def load_pharmacy_rows(rows: list, city: dict) -> int:
     """
-    Charge les pharmacies ouvertes d'une ville. Une seule transaction : tout ou rien. Elle passe sous le verrou commun
+    Charge les pharmacies ouvertes d'une ville (`city`, une ligne de cities : elles sont rattachées à son numéro).
+    Une seule transaction : tout ou rien. Elle passe sous le verrou commun
     aux étapes de la file, et elle est refaite si MySQL l'annule quand même pour interblocage (issue #361).
     """
     if not rows:
         return 0
-    MySQLUtils.exclusive_write(lambda: _load_pharmacy_rows_once(rows, city_name), f"les pharmacies de {city_name}")
-    logger.info(f"[Load] : {len(rows)} pharmacies chargées pour {city_name}")
+    MySQLUtils.exclusive_write(lambda: _load_pharmacy_rows_once(rows, city["id"]), f"les pharmacies de {city['name']}")
+    logger.info(f"[Load] : {len(rows)} pharmacies chargées pour {city['name']} ({city['id']})")
     return len(rows)
 
 
-def _load_pharmacy_rows_once(rows: list, city_name: str) -> None:
+def _load_pharmacy_rows_once(rows: list, city_id: int) -> None:
     """Un essai de load_pharmacy_rows : la transaction entière, de la première pharmacie au commit."""
     cnx = MySQLUtils.connect()
     cursor = cnx.cursor()
@@ -89,7 +90,7 @@ def _load_pharmacy_rows_once(rows: list, city_name: str) -> None:
         for row in rows:
             poi_id = _upsert_poi(cursor, source_id, row["finess"], row["poi"], protected)
             insert_service_and_link(cursor, poi_id, PHARMACY_SERVICE)
-            insert_histo_poi(cursor, poi_id, city_name)
+            insert_histo_poi(cursor, poi_id, city_id)
         cnx.commit()
     except Exception:
         cnx.rollback()

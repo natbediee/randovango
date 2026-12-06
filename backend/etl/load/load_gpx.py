@@ -7,7 +7,7 @@ from utils.mongo_utils import MongoUtils
 from utils.logger_util import LoggerUtil
 from utils.service_utils import ServiceUtil
 from utils.db_utils import MySQLUtils
-from utils.geo_utils import get_admin_info_from_coordinates, get_commune_details
+from utils.geo_utils import get_admin_info_from_coordinates, get_commune_details, haversine_distance_km
 from etl.extract.gpx import remove_file
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -15,18 +15,28 @@ logger = LoggerUtil.get_logger("etl_gpx")
 
 ServiceUtil.load_env()
 
-def find_city(cursor, city_name, insee):
+# Au-delà de cette distance du départ, une ville du même nom est une autre commune (utilisé sans code INSEE seulement).
+SAME_CITY_MAX_KM = 20
+
+
+def find_city(cursor, city_name, insee, latitude, longitude):
     """
-    La ville de ce nom dans cette commune. Le nom seul confondrait deux homonymes (Saint-Philibert, Morbihan et
-    Côte-d'Or) ; une ville sans code (commune pas encore connue) reste reconnue à son nom.
+    Le numéro de la ville de cette rando en base, ou None s'il faut la créer.
+    - Avec le code INSEE de sa commune (une rando en France) : la ville de ce nom dans cette commune. Le nom seul
+      confondrait deux homonymes (Saint-Philibert, Morbihan et Côte-d'Or ; Beaumont, Puy-de-Dôme et Haute-Savoie).
+    - Sans code (départ hors de France, ou l'État injoignable) : la ville de ce nom la plus proche du départ, à moins
+      de SAME_CITY_MAX_KM. Plus loin, c'est une autre commune du même nom : Viella (Gers) n'est pas Viella (Espagne).
+    Avant l'issue #443, une ville sans code était prise pour toute commune de son nom : une rando de Viella (Gers)
+    serait partie sur la ville espagnole, seule en base sans code.
     """
-    if not insee:
-        cursor.execute("SELECT id FROM cities WHERE name = %s ORDER BY id LIMIT 1", (city_name,))
-    else:
-        cursor.execute("SELECT id FROM cities WHERE name = %s AND (insee = %s OR insee IS NULL)"
-                       " ORDER BY insee IS NULL, id LIMIT 1", (city_name, insee))
-    row = cursor.fetchone()
-    return row[0] if row else None
+    if insee:
+        cursor.execute("SELECT id FROM cities WHERE name = %s AND insee = %s ORDER BY id LIMIT 1", (city_name, insee))
+        row = cursor.fetchone()
+        return row[0] if row else None
+    cursor.execute("SELECT id, latitude, longitude FROM cities WHERE name = %s", (city_name,))
+    near = [(haversine_distance_km(latitude, longitude, row[1], row[2]), row[0]) for row in cursor.fetchall()]
+    near = [(distance, city_id) for distance, city_id in near if distance <= SAME_CITY_MAX_KM]
+    return min(near)[1] if near else None
 
 
 def find_admin_info(insee, latitude, longitude, details=None) -> tuple:
@@ -66,11 +76,13 @@ def trace_already_loaded(mysql_conn, gpx_collection, fname) -> bool:
     return False
 
 
-def load_gpx_data(data, gpx_path, verifie=0) -> str:
+def load_gpx_data(data, gpx_path, verifie=0) -> dict | None:
     """
     Charge les données GPX transformées dans MongoDB et MySQL, puis retire le fichier du dossier d'attente.
-    Retourne le nom de la ville, ou None si la rando et son tracé sont déjà en base (le fichier est alors retiré aussi :
-    sinon il repasserait à chaque envoi, issue #266).
+    Retourne la ville de la rando, {"id", "name"}, ou None si la rando et son tracé sont déjà en base (le fichier est
+    alors retiré aussi : sinon il repasserait à chaque envoi, issue #266).
+    Le numéro de la ville sert ensuite à sa météo et à ses passages : son nom seul pourrait désigner une autre commune
+    du même nom (Saint-Aignan, Gironde et Morbihan, issue #443).
     verifie: 1 si admin, 0 sinon
     """
     # try/finally : la connexion MySQL se ferme même en cas d'erreur (issue #206). Pas d'open_cursor ici :
@@ -82,7 +94,7 @@ def load_gpx_data(data, gpx_path, verifie=0) -> str:
         MySQLUtils.disconnect(mysql_conn)
 
 
-def _load_gpx_with_connection(mysql_conn, data, gpx_path, verifie) -> str:
+def _load_gpx_with_connection(mysql_conn, data, gpx_path, verifie) -> dict | None:
     """Le chargement lui-même, sur une connexion MySQL ouverte et fermée par load_gpx_data."""
     fname = os.path.basename(gpx_path)
     MongoUtils.connect()
@@ -99,13 +111,9 @@ def _load_gpx_with_connection(mysql_conn, data, gpx_path, verifie) -> str:
     start_lon = data['start_lon']
     commune, insee = data.get('commune'), data.get('insee')
     cursor = mysql_conn.cursor()
-    city_id = find_city(cursor, city_name, insee)
+    city_id = find_city(cursor, city_name, insee, start_lat, start_lon)
     if city_id:
         logger.info(f"[load] : Ville {city_name} trouvée avec ID={city_id}")
-        if insee:
-            # Une ville d'avant la colonne insee reçoit sa commune au passage.
-            cursor.execute("UPDATE cities SET commune = %s, insee = %s WHERE id = %s AND insee IS NULL", (commune, insee, city_id))
-            mysql_conn.commit()
     else:
         department, region, country = find_admin_info(insee, start_lat, start_lon, data.get('commune_details'))
         cursor.execute(
@@ -137,7 +145,7 @@ def _load_gpx_with_connection(mysql_conn, data, gpx_path, verifie) -> str:
     # --- Suppression du fichier source après traitement ---
     remove_file(gpx_path)
 
-    return city_name if city_name else None
+    return {"id": city_id, "name": city_name} if city_name else None
 
 
 # POURQUOI CES FONCTIONS (issue #285)

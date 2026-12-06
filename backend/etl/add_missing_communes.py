@@ -99,7 +99,8 @@ def add_communes(connection, cursor, trial: bool) -> dict:
             continue
         commune_ids[insee] = create_commune(cursor, details)
         connection.commit()
-        run_meteo_etl(details["name"], details["latitude"], details["longitude"])
+        run_meteo_etl({"id": commune_ids[insee], "name": details["name"], "latitude": details["latitude"],
+                       "longitude": details["longitude"]})
     return commune_ids
 
 

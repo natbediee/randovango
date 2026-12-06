@@ -6,7 +6,7 @@
 const RECENT_SHOWN = 5;   // les derniers passages montrés dans « Ce qui a tourné »
 
 // Où mène chaque tuile « À décider » : la file qui montre ce type de problème, déjà filtrée. Une tuile sans file
-// (les services sans preuve n'ont pas encore de page où se trancher) reste une tuile sans lien.
+// reste une tuile sans lien.
 // « Doute sur le nom » et « Fermeture ou absence » sont deux tuiles, mais une seule file de la page Services.
 const TILE_LINKS = {
     retrait: urls => `${urls.supervisionSpots}?probleme=retrait`,
@@ -18,7 +18,6 @@ const TILE_LINKS = {
     liens: urls => `${urls.supervisionServices}?tab=liens`,
     saison: urls => `${urls.supervisionServices}?tab=saison`,
 };
-const TILES_WITHOUT_LINK = ['sans_preuve'];
 
 // Les groupes de tuiles, dans l'ordre de la maquette. Les tuiles des spots sont nommées ; toutes les autres tuiles du
 // bilan sont des services. Le groupe Randos attend que le bilan compte les randos : sans tuile, il ne s'affiche pas.
@@ -109,6 +108,18 @@ function renderRelaunch(passages, neverRun) {
     const rows = [...waiting, ...never];
     document.getElementById('relaunchRows').innerHTML = rows.length
         ? rows.join('') : '<tr><td colspan="6" class="muted">Rien à relancer.</td></tr>';
+}
+
+// Les supermarchés et les laveries sans preuve d'une commune où l'agent n'est pas encore passé (issue #452) : déjà
+// cachés au voyageur, ils attendent un passage, pas une décision. Ils se comptent ici, par catégorie, avec ce qui
+// reste à faire tourner. Aucun : la ligne reste cachée.
+function renderWaitingAgent(unproven) {
+    const parts = unproven.en_attente.filter(part => part.n > 0);
+    const note = document.getElementById('waitingAgentNote');
+    note.textContent = parts.length
+        ? `En attente d'un passage de l'agent (cachés au voyageur d'ici là) : ${parts.map(part => `${part.label} ${part.n}`).join(' · ')}.`
+        : '';
+    note.style.display = parts.length ? '' : 'none';
 }
 
 // Le budget atteint, dit avant de cliquer : une mise à jour payante sera refusée, une gratuite part quand même.
@@ -204,6 +215,7 @@ async function load() {
         ]);
         renderBudget(settings);
         renderRelaunch(passages, neverRun);
+        renderWaitingAgent(summary.sans_preuve);
         renderDecide(summary);
         renderRecent(passages);
     } catch (error) {

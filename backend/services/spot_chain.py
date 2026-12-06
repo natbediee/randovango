@@ -110,15 +110,15 @@ def run_source(passage_id: str, key: str, city: dict, resume: bool, check_budget
     Un navigateur qui ne démarre pas a son propre message : ce n'est ni la ville ni la page qui sont en cause.
     """
     try:
-        raw = run_p4n_scraper(city["name"], is_headless=True, save_csv=False)
+        raw = run_p4n_scraper(city, is_headless=True, save_csv=False)
     except BrowserNotStarted as error:
         raise StepFailed(f"source des spots non lue : {error} : relancer plus tard") from error
     if raw is None:
-        raise StepFailed("source des spots illisible (ville sans position, ou page qui ne répond pas) : relancer plus tard")
+        raise StepFailed("source des spots illisible (page qui ne répond pas) : relancer plus tard")
     if raw.empty:
         return {"spots_lus": 0}
     spots = transform_p4n(raw)
-    load_p4n_to_mysql(spots, city["name"])
+    load_p4n_to_mysql(spots, city)
     return {"spots_lus": len(spots)}
 
 

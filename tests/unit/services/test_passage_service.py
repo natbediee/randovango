@@ -716,7 +716,7 @@ def test_the_osm_step_chains_the_cities_while_the_services_of_the_first_wait(sto
     store.budget_reason = "plafond du jour atteint"
     assert passage_queue.run_step_once(step("osm")) is True
     assert passage_queue.run_step_once(step("osm")) is True
-    assert free["asked"] == [("osm", "Guidel"), ("osm", "Guidel")] and chain["ran"] == []
+    assert free["asked"] == [("osm", "Guidel"), ("osm", "Plouarzel")] and chain["ran"] == []
 
 
 def test_a_city_with_a_failed_osm_only_holds_its_own_services(store, chain, free):
@@ -784,6 +784,10 @@ CONQUET = {"id": 30, "name": "Le Conquet", "commune": "Le Conquet", "insee": "29
 LOCHRIST = {"id": 31, "name": "Lochrist", "commune": "Le Conquet", "insee": "29040"}
 
 
+# La vraie recherche de la ville d'une commune par son numéro, gardée avant que la fixture etl la remplace.
+real_load_city_by_id = passage_service.service_store.load_city_by_id
+
+
 @pytest.fixture
 def etl(store, chain, monkeypatch):
     """
@@ -793,9 +797,9 @@ def etl(store, chain, monkeypatch):
     state = {"searched": {}, "auto": True}
     cities = [CITY, CONQUET, LOCHRIST]
     monkeypatch.setattr(passage_service.service_store, "load_cities", lambda: cities)
-    # load_city rend la ville qui porte le nom de la commune : Lochrist se cherche depuis Le Conquet.
-    monkeypatch.setattr(passage_service.service_store, "load_city",
-                        lambda name: CONQUET if name in ("Lochrist", "Le Conquet") else CITY)
+    # load_city_by_id rend la ville qui porte le nom de la commune : Lochrist se cherche depuis Le Conquet.
+    monkeypatch.setattr(passage_service.service_store, "load_city_by_id",
+                        lambda city_id: CONQUET if city_id in (LOCHRIST["id"], CONQUET["id"]) else CITY)
     monkeypatch.setattr(passage_service, "latest_traces",
                         lambda category: {name: {} for name in state["searched"].get(category.key, ())})
     monkeypatch.setattr(passage_service.budget_service, "load_settings",
@@ -803,9 +807,9 @@ def etl(store, chain, monkeypatch):
     return state
 
 
-def test_the_etl_city_name_becomes_its_official_commune(store, etl):
+def test_the_etl_city_becomes_its_official_commune(store, etl):
     """Une rando partie de Lochrist fait chercher la commune officielle, Le Conquet, avec l'origine « etl »."""
-    passage_id = passage_service.request_etl_passage("Lochrist")
+    passage_id = passage_service.request_etl_passage(LOCHRIST["id"])
     passage = store.passages[passage_id]
     assert (passage["city_id"], passage["origin"], passage["status"]) == (CONQUET["id"], "etl", "en_file")
     assert [row["part"] for row in store.parts[passage_id]] == ["restaurants", "commerces", "supermarches", "laveries"]
@@ -814,7 +818,7 @@ def test_the_etl_city_name_becomes_its_official_commune(store, etl):
 def test_only_the_categories_never_searched_are_requested(store, etl):
     """Guidel, dont restaurants, supermarchés et laveries sont déjà cherchés : l'ETL ne demande que les commerces."""
     etl["searched"] = {"restaurants": ["Guidel"], "supermarches": ["Guidel"], "laveries": ["Guidel"]}
-    passage_id = passage_service.request_etl_passage("Guidel")
+    passage_id = passage_service.request_etl_passage(CITY["id"])
     assert [row["part"] for row in store.parts[passage_id]] == ["commerces"]
 
 
@@ -824,7 +828,7 @@ def test_a_category_finished_in_the_shared_base_is_not_asked_again(store, etl):
     passage_store.set_part("ancien", "supermarches", "fini")
     passage_store.set_part("ancien", "laveries", "fini")
     etl["searched"] = {"restaurants": ["Guidel"]}
-    passage_id = passage_service.request_etl_passage("Guidel")
+    passage_id = passage_service.request_etl_passage(CITY["id"])
     assert [row["part"] for row in store.parts[passage_id]] == ["commerces"]
 
 
@@ -836,45 +840,45 @@ def test_a_category_finished_before_a_failure_stays_done(store, etl):
     store.insert_passage("reprise", "services", CONQUET["id"], "supervision", ["commerces"], resumed_from="coupe")
     passage_store.set_part("reprise", "commerces", "fini")
     passage_store.set_passage_status("reprise", "fini")
-    passage_id = passage_service.request_etl_passage("Lochrist")
+    passage_id = passage_service.request_etl_passage(LOCHRIST["id"])
     assert [row["part"] for row in store.parts[passage_id]] == ["supermarches", "laveries"]
 
 
 def test_an_old_file_named_after_the_place_counts_for_its_commune(store, etl):
     """Un fichier d'avant le 8 novembre, au nom de Lochrist, compte pour Le Conquet : rien n'est cherché deux fois."""
     etl["searched"] = {key: ["Lochrist"] for key in passage_service.SERVICE_LABELS}
-    assert passage_service.request_etl_passage("Le Conquet") is None
+    assert passage_service.request_etl_passage(CONQUET["id"]) is None
     assert store.passages == {}
 
 
 def test_a_second_hike_in_the_same_commune_asks_nothing_more(store, etl):
     """Deux randos au Conquet coup sur coup : la seconde ne redemande pas les catégories déjà en file."""
-    first = passage_service.request_etl_passage("Le Conquet")
-    assert passage_service.request_etl_passage("Lochrist") is None
+    first = passage_service.request_etl_passage(CONQUET["id"])
+    assert passage_service.request_etl_passage(LOCHRIST["id"]) is None
     assert list(store.passages) == [first]
 
 
 def test_a_second_hike_does_not_ask_again_a_city_whose_failure_waits_for_its_resume(store, etl):
     """Un échec pas encore repris garde ses catégories : une seconde rando n'en redemande pas (Paimpont, 19 novembre 2026), sa reprise les refera."""
-    failed = passage_service.request_etl_passage("Le Conquet")
+    failed = passage_service.request_etl_passage(CONQUET["id"])
     passage_store.set_passage_status(failed, "echec", "quota de l'abonnement Claude atteint")
-    assert passage_service.request_etl_passage("Lochrist") is None
+    assert passage_service.request_etl_passage(LOCHRIST["id"]) is None
     assert list(store.passages) == [failed]
 
 
 def test_once_the_failure_is_resumed_its_categories_no_longer_block(store, etl):
     """Un échec déjà repris ne compte plus : seule sa reprise dit ce qui est demandé."""
-    failed = passage_service.request_etl_passage("Le Conquet")
+    failed = passage_service.request_etl_passage(CONQUET["id"])
     passage_store.set_passage_status(failed, "echec", "quota de l'abonnement Claude atteint")
     store.insert_passage("reprise", "services", CONQUET["id"], "supervision", ["laveries"], resumed_from=failed)
     passage_store.set_passage_status("reprise", "fini")
-    assert passage_service.request_etl_passage("Lochrist") is not None
+    assert passage_service.request_etl_passage(LOCHRIST["id"]) is not None
 
 
 def test_with_the_automatic_update_off_the_city_waits_for_the_admin(store, etl):
     """Mise à jour automatique coupée : la ville est gardée « en attente », elle n'est pas perdue et la file ne la lance pas."""
     etl["auto"] = False
-    passage_id = passage_service.request_etl_passage("Guidel")
+    passage_id = passage_service.request_etl_passage(CITY["id"])
     assert store.passages[passage_id]["status"] == "en_attente"
     assert run_next() is False
 
@@ -885,8 +889,8 @@ def test_the_etl_wakes_the_queue_after_its_request(monkeypatch):
     calls = []
     monkeypatch.setattr(passage_service, "request_etl_passage", lambda city, origin="etl": calls.append(("demande", city)) or "abc")
     monkeypatch.setattr(passage_queue, "wake", lambda: calls.append(("réveil",)))
-    etl_pipeline.launch_services("Guidel")
-    assert calls == [("demande", "Guidel"), ("réveil",)]
+    etl_pipeline.launch_services(CITY["id"])
+    assert calls == [("demande", CITY["id"]), ("réveil",)]
 
 
 def test_a_failed_request_does_not_stop_the_etl(monkeypatch):
@@ -896,7 +900,7 @@ def test_a_failed_request_does_not_stop_the_etl(monkeypatch):
     def broken(city, origin="etl"):
         raise ConnectionError("base injoignable")
     monkeypatch.setattr(passage_service, "request_etl_passage", broken)
-    etl_pipeline.launch_services("Guidel")
+    etl_pipeline.launch_services(CITY["id"])
 
 
 # --- Les villes non faites et leur relance (issue #211) ---
@@ -979,8 +983,9 @@ def free(monkeypatch):
     state = {"loaded": {"osm": 42, "carburants": 3}, "asked": [], "busy": set()}
 
     def etl_step(key):
-        def run(city_name):
-            state["asked"].append((key, city_name))
+        def run(city):
+            # La ville reçue est sa ligne de cities, retrouvée par le numéro du passage (issue #443).
+            state["asked"].append((key, city["name"]))
             return state["loaded"][key]
         return run
 
@@ -992,6 +997,7 @@ def free(monkeypatch):
 
     monkeypatch.setattr(passage_service.etl_chains, "run_osm_etl", etl_step("osm"))
     monkeypatch.setattr(passage_service.etl_chains, "run_fuel_etl", etl_step("carburants"))
+    monkeypatch.setattr(passage_service.etl_chains, "run_wikidata_etl", lambda city: None)
     monkeypatch.setattr(passage_service.etl_chains, "city_lock", lock)
     monkeypatch.setattr(passage_service.etl_chains, "city_lock_is_free",
                         lambda key, city_id: (key, city_id) not in state["busy"])
@@ -1013,7 +1019,6 @@ def test_a_free_chain_loads_the_city_itself_not_its_commune(store, free, monkeyp
     morgat = {"id": 13, "name": "Morgat", "commune": "Crozon", "insee": "29042"}
     monkeypatch.setattr(passage_service.service_store, "load_cities", lambda: [CITY, morgat])
     passage_id = passage_service.create_passage("osm", 13)
-    store.passages[passage_id]["city_name"] = "Morgat"
     passage_service.run_passage(passage_id)
     assert free["asked"] == [("osm", "Morgat")]
 
@@ -1322,7 +1327,7 @@ def city_chains(store, free, monkeypatch):
 
 def test_a_new_city_asks_a_free_chain_once_with_all_its_parts(store, city_chains):
     """La première rando d'une ville nouvelle met OSM dans la file, d'origine « etl », avec toutes ses parties."""
-    passage_id = passage_service.request_city_chain("osm", "Guidel")
+    passage_id = passage_service.request_city_chain("osm", CITY["id"])
     passage = store.passages[passage_id]
     assert passage["chain"] == "osm" and passage["origin"] == "etl" and passage["status"] == "en_file"
     assert [row["part"] for row in store.parts[passage_id]] == ["osm"]
@@ -1331,48 +1336,78 @@ def test_a_new_city_asks_a_free_chain_once_with_all_its_parts(store, city_chains
 def test_five_hikes_in_the_same_new_city_ask_each_chain_only_once(store, city_chains):
     """Cinq randos envoyées ensemble à la même ville ne demandent qu'un OSM et qu'un FINESS (Île-d'Yeu, 23 novembre 2026 : cinq OSM, trois FINESS)."""
     for _ in range(5):
-        passage_service.request_city_chain("osm", "Guidel")
-        passage_service.request_city_chain("finess", "Guidel")
+        passage_service.request_city_chain("osm", CITY["id"])
+        passage_service.request_city_chain("finess", CITY["id"])
     assert sorted(passage["chain"] for passage in store.passages.values()) == ["finess", "osm"]
 
 
 def test_a_chain_already_finished_on_the_city_is_not_asked_again(store, city_chains):
     """Une rando arrivée après la fin d'OSM sur sa ville ne relance pas OSM : la ville est déjà faite."""
-    first = passage_service.request_city_chain("osm", "Guidel")
+    first = passage_service.request_city_chain("osm", CITY["id"])
     passage_service.run_passage(first)
     assert store.passages[first]["status"] == "fini"
-    assert passage_service.request_city_chain("osm", "Guidel") is None
+    assert passage_service.request_city_chain("osm", CITY["id"]) is None
 
 
 def test_a_failure_waiting_for_its_resume_is_not_asked_again(store, city_chains, free):
     """OSM en échec sur la ville, pas encore repris : une seconde rando n'en demande pas un autre, la reprise s'en charge."""
     free["loaded"]["osm"] = None
-    failed = passage_service.request_city_chain("osm", "Guidel")
+    failed = passage_service.request_city_chain("osm", CITY["id"])
     passage_service.run_passage(failed)
     assert store.passages[failed]["status"] == "echec"
-    assert passage_service.request_city_chain("osm", "Guidel") is None
+    assert passage_service.request_city_chain("osm", CITY["id"]) is None
 
 
 def test_a_city_already_read_does_not_read_the_source_of_the_spots_again(store, city_chains):
     """Une ville dont la source des spots a été lue avant les passages (histo_scrap) ne demande que les parties d'agents."""
     city_chains["read"] = True
-    passage_id = passage_service.request_city_chain("spots", "Guidel")
+    passage_id = passage_service.request_city_chain("spots", CITY["id"])
     assert [row["part"] for row in store.parts[passage_id]] == ["harmonisation", "ouvertures", "verification"]
 
 
 def test_a_city_unknown_to_cities_asks_nothing(store, city_chains):
     """Une ville absente de la table cities ne met rien dans la file : l'avertissement est écrit dans le journal."""
-    assert passage_service.request_city_chain("osm", "Ville inconnue") is None
+    assert passage_service.request_city_chain("osm", 999) is None
     assert store.passages == {}
+
+
+# Deux communes du même nom, comme en base : Saint-Aignan (Morbihan), puis Saint-Aignan (Gironde), ajoutée le 30 novembre.
+SAINT_AIGNAN_MORBIHAN = {"id": 233, "name": "Saint-Aignan", "commune": "Saint-Aignan", "insee": "56203"}
+SAINT_AIGNAN_GIRONDE = {"id": 1202, "name": "Saint-Aignan", "commune": "Saint-Aignan", "insee": "33365"}
+
+
+def test_a_city_chain_goes_to_its_own_city_not_to_its_namesake(store, city_chains, monkeypatch):
+    """L'OSM de Saint-Aignan (Gironde) est demandé sur elle, pas sur Saint-Aignan (Morbihan), plus ancienne en base (30 novembre 2026)."""
+    monkeypatch.setattr(passage_service.service_store, "load_cities",
+                        lambda: [SAINT_AIGNAN_MORBIHAN, SAINT_AIGNAN_GIRONDE])
+    passage_id = passage_service.request_city_chain("osm", SAINT_AIGNAN_GIRONDE["id"])
+    assert store.passages[passage_id]["city_id"] == SAINT_AIGNAN_GIRONDE["id"]
+
+
+def test_the_services_of_a_city_go_to_its_own_commune_not_to_its_namesake(store, etl, monkeypatch):
+    """Les services de Saint-Aignan (Gironde) sont demandés sur sa commune, pas sur Saint-Aignan (Morbihan) qui porte le même nom."""
+    monkeypatch.setattr(passage_service.service_store, "load_cities",
+                        lambda: [SAINT_AIGNAN_MORBIHAN, SAINT_AIGNAN_GIRONDE])
+    monkeypatch.setattr(passage_service.service_store, "load_city_by_id", real_load_city_by_id)
+    passage_id = passage_service.request_etl_passage(SAINT_AIGNAN_GIRONDE["id"])
+    assert store.passages[passage_id]["city_id"] == SAINT_AIGNAN_GIRONDE["id"]
+
+
+def test_the_services_chain_runs_on_the_commune_of_the_passage_city_not_its_namesake(monkeypatch):
+    """Un passage des services de Saint-Aignan (Gironde) cherche depuis sa commune à elle, pas depuis Saint-Aignan (Morbihan) (#443)."""
+    monkeypatch.setattr(passage_service.service_store, "load_cities",
+                        lambda: [SAINT_AIGNAN_MORBIHAN, SAINT_AIGNAN_GIRONDE])
+    passage = {"city_id": SAINT_AIGNAN_GIRONDE["id"], "city_name": "Saint-Aignan"}
+    assert passage_service.city_to_run(passage_service.CHAINS["services"], passage) == SAINT_AIGNAN_GIRONDE
+    assert passage_service.city_to_run(passage_service.CHAINS["osm"], passage) == SAINT_AIGNAN_GIRONDE
 
 
 def test_the_osm_of_two_new_cities_pass_one_after_the_other(store, city_chains, free, monkeypatch):
     """Deux villes nouvelles : la file fait passer leurs OSM l'un après l'autre, jamais en même temps (62 OSM dans la même minute le 23 novembre 2026)."""
     morgat = {"id": 13, "name": "Morgat", "commune": "Crozon", "insee": "29042"}
     monkeypatch.setattr(passage_service.service_store, "load_cities", lambda: [CITY, morgat])
-    guidel = passage_service.request_city_chain("osm", "Guidel")
-    second = passage_service.request_city_chain("osm", "Morgat")
-    store.passages[second]["city_name"] = "Morgat"
+    guidel = passage_service.request_city_chain("osm", CITY["id"])
+    second = passage_service.request_city_chain("osm", morgat["id"])
     assert run_next() is True
     assert store.passages[guidel]["status"] == "fini" and store.passages[second]["status"] == "en_file"
     assert run_next() is True
@@ -1876,7 +1911,7 @@ def test_the_supervision_shows_whether_a_passage_is_a_priority(store, chain, ori
 
 def test_a_city_chain_asked_by_an_admin_upload_is_a_priority(store, free):
     """L'OSM de la ville d'une rando envoyée par un compte admin depuis la page d'ajout entre dans la file comme prioritaire."""
-    passage_id = passage_service.request_city_chain("osm", "Guidel", origin="ajout")
+    passage_id = passage_service.request_city_chain("osm", CITY["id"], origin="ajout")
     assert store.passages[passage_id]["origin"] == "ajout"
 
 
@@ -1937,4 +1972,4 @@ def test_a_resumed_part_is_neither_done_nor_left_to_do(store, chain):
     store.set_passage_status(resumed, "fini")
     for part in store.parts[resumed]:
         part["status"] = "fini"
-    assert passage_service.request_etl_passage("Guidel") is None
+    assert passage_service.request_etl_passage(CITY["id"]) is None
