@@ -166,9 +166,12 @@ def tab_categories(service: str) -> tuple:
 # Valider un lieu à confirmer écrit la fiche que son agent avait préparée, dans la table de sa catégorie : celle de la
 # source du signal (« agent_restaurants », « agent_commerces »).
 CATEGORIES = {category.source: category for category in find_services.CATEGORIES}
-# Les seules colonnes qu'une décision peut changer, et donc remettre.
+# Les seules colonnes qu'une décision peut changer, et donc remettre. « verifie » : le badge posé par un lien qui
+# prouve le service (proves_the_place), retiré si la décision est annulée.
 APPLIED_COLUMNS = ("url", "name", "masque", "ferme_moment", "statut_saison", "mois_ouverture", "maps_url", "latitude", "longitude",
-                   "address", "description")
+                   "address", "description", "verifie")
+# Les décisions qui mettent le lien proposé sur le lieu.
+LINK_VALIDATIONS = ("valider_lien", "valider_lien_nom")
 # Les champs de fiche qu'une fiche corrigée à la main (services_edit.decide_sheet) peut changer, table par table.
 SHEET_COLUMNS = {"restaurants": ("genre", "pourquoi", "categorie", "distinction"),
                  "commerces": ("genre", "pourquoi", "categorie", "jours")}
@@ -396,6 +399,18 @@ def typed_maps_link(url: str | None) -> dict:
                 fields |= {"latitude": latitude, "longitude": longitude}
             break
     return fields
+
+
+def proves_the_place(action: str, signals: list, decided_by: str) -> bool:
+    """
+    Valider ce lien prouve-t-il que le service existe, et lui donne-t-il le badge « Vérifié » (issue #310) ?
+    Oui quand un humain le valide ; oui quand la règle valide la page trouvée par un agent, que le code a contrôlée.
+    Non quand la règle valide un lien d'OSM : un réseau social y est accepté sans être lu.
+    Cas réel : Akira à Quimper, page de l'office de tourisme acceptée, mais le lieu restait « Non vérifié ».
+    """
+    if action not in LINK_VALIDATIONS:
+        return False
+    return decided_by != RULE_AUTHOR or any(signal["signal_type"] == "lien_agent" for signal in signals)
 
 
 def applied_fields(action: str, card: dict, months: list | None, url: str | None = None, name: str | None = None) -> dict:
@@ -691,6 +706,8 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
         remove_both_places(cursor, poi_id, card, note, decided_by, pertinence, raison)
         return
     fields = applied_fields(action, card, months, url, name)
+    if proves_the_place(action, signals, decided_by):
+        fields["verifie"] = 1
     if position and action == "valider_pepite":
         fields |= {"latitude": position[0], "longitude": position[1]}
     cursor.execute(f"SELECT {', '.join(APPLIED_COLUMNS)} FROM poi WHERE id = %s", (poi_id,))

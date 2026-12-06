@@ -1,4 +1,5 @@
 """Un doute en attente dans la supervision : le service s'affiche « non vérifié », à l'étape 4 comme dans sa fiche."""
+from api.routers import step4
 from services.supervision import services_edit as edit
 from test_step4_restaurants import _get_poi, _row
 from utils.display_utils import shown_verified, verified_badge
@@ -35,3 +36,22 @@ def test_the_supervision_sheet_shows_the_same_badge():
            "statut_saison": None, "mois_ouverture": None, "latitude": 48.34, "longitude": -4.70, "masque": 0, "verifie": 1}
     assert edit.sheet_view({**poi, "doute": 1}, None, "Supermarché")["verifie"] is False
     assert edit.sheet_view({**poi, "doute": 0}, None, "Supermarché")["verifie"] is True
+
+
+def test_step4_shows_a_restaurant_proved_by_its_link_as_verified(monkeypatch):
+    """À l'étape 4, un restaurant sans fiche que son lien prouve est montré « Vérifié » là où l'agent est passé ; sans lien prouvé, il n'est pas montré (Akira à Quimper)."""
+    rows = [{**_row(1, "La Cabane", "restaurant", "bistrot", "1 rue, 29217 Plougonvelin"), "doute": 0, "lien_prouve": 0},
+            {**_row(2, "Akira", "restaurant", None, "2 rue, 29217 Plougonvelin"), "doute": 0, "lien_prouve": 1},
+            {**_row(3, "Ancien", "restaurant", None, "3 rue, 29217 Plougonvelin"), "doute": 0, "lien_prouve": 0}]
+    result, cursor = _get_poi(monkeypatch, rows)
+    assert {poi["name"]: poi["verifie"] for poi in result["restauration"]} == {"La Cabane": 1, "Akira": 1}
+    assert "AS lien_prouve" in cursor.sql
+
+
+def test_a_pharmacy_of_osm_is_not_kept_by_its_link_where_finess_went(monkeypatch):
+    """Les pharmacies suivent FINESS seul : un lien prouvé ne garde pas une pharmacie d'OSM là où FINESS est passé."""
+    finess = {"name": "Pharmacie du Port", "service_category": "pharmacy", "address": "1 rue, 29217 Plougonvelin",
+              "source_name": step4.PHARMACY_SOURCE}
+    osm = {"name": "Pharmacie fermée", "service_category": "pharmacy", "address": "2 rue, 29217 Plougonvelin",
+           "source_name": "osm", "lien_prouve": 1, "doute": 0}
+    assert step4.keep_state_pharmacies([finess, osm]) == [finess]
