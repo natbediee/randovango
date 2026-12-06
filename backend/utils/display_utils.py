@@ -121,23 +121,32 @@ def weather_advice(picto, temp_max) -> dict:
     return WEATHER_ADVICE.get(picto, WEATHER_ADVICE["indisponible"])
 
 
-def meteo_day_label(forecast_date, index) -> str:
-    """Entête de la carte météo : "Aujourd'hui" pour la première prévision,
-    sinon "Lundi 7 juil". (La première prévision est toujours celle du jour :
-    on se fie à sa position, pas à la date système.)"""
-    if index == 0:
-        return "Aujourd'hui"
+def meteo_day_label(forecast_date, today: date) -> str:
+    """Entête de la carte météo : "Aujourd'hui" pour le jour même, sinon "Lundi 7 juil".
+    `today` est le jour de Paris (paris_today), pas celui du serveur, qui tourne en UTC : la page montre
+    désormais les jours du voyage, qui ne commencent pas forcément aujourd'hui (issue #371)."""
     if isinstance(forecast_date, str):
         forecast_date = datetime.strptime(forecast_date, "%Y-%m-%d").date()
+    if forecast_date == today:
+        return "Aujourd'hui"
     return (f"{FR_WEEKDAYS[forecast_date.weekday()]} "
             f"{forecast_date.day} {FR_MONTHS_SHORT[forecast_date.month - 1]}")
 
 
-def enrich_meteo_forecasts(forecasts) -> list:
+# La sorte d'un jour de météo, dite au voyageur sous l'entête de la carte (issue #371, voir
+# services/trip_meteo_service.py). Une prévision (jusqu'à J+6) n'a pas de mention : c'est le cas ordinaire.
+METEO_KIND_LABELS = {
+    "trend": "Tendance, moins sûre qu'une prévision",
+    "season": "Temps habituel à cette période, d'après les années passées",
+}
+
+
+def enrich_meteo_forecasts(forecasts, today: date) -> list:
     """Ajoute à chaque prévision météo ses champs prêts à afficher :
-    day_label, css, advice, températures/pluie/vent formatés."""
-    for index, f in enumerate(forecasts):
-        f["day_label"] = meteo_day_label(f.get("date"), index)
+    day_label, kind_label, css, advice, températures/pluie/vent formatés."""
+    for f in forecasts:
+        f["day_label"] = meteo_day_label(f.get("date"), today)
+        f["kind_label"] = METEO_KIND_LABELS.get(f.get("kind"))
         f["css"] = weather_css(f.get("weather_code"))
         f["advice"] = weather_advice(f.get("picto"), f.get("temp_max"))
         f["temp_max_label"] = f"{js_round(f['temp_max'])}°" if f.get("temp_max") is not None else "?"

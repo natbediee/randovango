@@ -25,7 +25,7 @@ ACCESS = {
     # Ce que tout le monde peut consulter : villes, randos, spots, services.
     ("GET", "/api/step1/cities/bounds"): PUBLIC,
     ("GET", "/api/step1/cities"): PUBLIC,
-    ("GET", "/api/step1/refresh-meteo/{city_id}"): PUBLIC,
+    ("GET", "/api/step1/trip-meteo/{city_id}"): PUBLIC,
     ("GET", "/api/step2/hikes"): PUBLIC,
     ("GET", "/api/step2/hike/{hike_id}/trace"): PUBLIC,
     # plan_id facultatif : la route n'en lit que la date de départ, pour la date de la nuit, et n'en renvoie rien.

@@ -1,7 +1,7 @@
 """
 L'ordre du tour météo (api/routers/step1, issue #367) : les villes des voyages pas encore finis passent d'abord,
 puis les plus choisies par les voyageurs, puis les autres ; la météo d'une ville choisie se redemande sans bloquer le
-serveur, et sans jamais montrer d'erreur interne au navigateur. Et la page des villes ne fait pas attendre les autres
+serveur, et sans jamais montrer d'erreur interne au navigateur ; elle suit les dates du voyage (issue #371). Et la page des villes ne fait pas attendre les autres
 requêtes pendant sa lecture en base. Ni réseau ni base : la base et l'appel météo sont remplacés.
 """
 import inspect
@@ -97,15 +97,15 @@ def test_the_daily_refresh_starts_with_the_cities_of_travellers(weather_calls):
 
 
 def test_the_weather_of_a_chosen_city_does_not_hold_the_server():
-    """La route qui redemande la météo d'une ville est une route « def » : les autres pages répondent pendant qu'elle attend Open-Meteo."""
-    assert not inspect.iscoroutinefunction(step1.refresh_city_meteo)
+    """La route de la météo du voyage est une route « def » : les autres pages répondent pendant qu'elle attend Open-Meteo."""
+    assert not inspect.iscoroutinefunction(step1.get_trip_meteo)
 
 
-class RefreshCursor:
-    """Le curseur de refresh-meteo : la ville demandée (fetchone), puis ses prévisions (fetchall)."""
+class CityCursor:
+    """Le curseur de trip-meteo : la ville demandée (fetchone)."""
 
-    def __init__(self, city, forecasts):
-        self.city, self.forecasts = city, forecasts
+    def __init__(self, city):
+        self.city = city
 
     def execute(self, query, params=None):
         pass
@@ -113,64 +113,87 @@ class RefreshCursor:
     def fetchone(self):
         return self.city
 
-    def fetchall(self):
-        return self.forecasts
 
-
-def refresh_client(monkeypatch, open_cursor):
-    """La vraie route refresh-meteo, avec une base remplacée et un journal muet."""
+def trip_meteo_client(monkeypatch, open_cursor):
+    """La vraie route trip-meteo, avec une base remplacée, un jour fixe et un journal muet."""
     monkeypatch.setattr(step1.MySQLUtils, "open_cursor", open_cursor)
     monkeypatch.setattr(step1, "logger", MagicMock())
+    monkeypatch.setattr(step1, "paris_today", lambda: TODAY)
     app = FastAPI()
     rate_limit.add_rate_limit(app)
     app.include_router(step1.router, prefix="/api/step1")
     return TestClient(app)
 
 
-def test_the_weather_answer_keeps_the_etl_result_on_the_server(monkeypatch):
-    """La réponse de refresh-meteo donne les prévisions, sans le résultat de l'ETL, qui peut porter une erreur interne (issue #213)."""
-    forecast = {"date": TODAY, "temp_max_c": 12, "temp_min_c": 5, "weather_code": 3, "precipitation_mm": 0,
-                "wind_max_kmh": 20}
-
+def city_cursor(city):
+    """Une base qui rend cette ville."""
     @contextmanager
     def open_cursor(dictionary=False, buffered=False):
-        yield None, RefreshCursor(PLOUGONVELIN, [forecast])
-
-    monkeypatch.setattr(step1, "run_meteo_etl", lambda *args: {"error": "Can't connect to MySQL server on 'db'"})
-    answer = refresh_client(monkeypatch, open_cursor).get("/api/step1/refresh-meteo/2").json()
-
-    assert answer["city_name"] == "Plougonvelin" and len(answer["meteo"]) == 1
-    assert "etl_result" not in answer and "MySQL" not in str(answer)
+        yield None, CityCursor(city)
+    return open_cursor
 
 
-def test_a_failed_weather_refresh_does_not_show_the_internal_error(monkeypatch):
-    """Une actualisation météo qui plante répond 500 avec un message simple, sans le texte de l'erreur (issue #213)."""
+TRIP_URL = "/api/step1/trip-meteo/2?start_date=2026-12-01&end_date=2026-12-04"
+
+
+def test_the_trip_weather_follows_the_trip_dates(monkeypatch):
+    """Un départ le 1er décembre à Plougonvelin demande la météo du 1er au 4 décembre, et chaque jour arrive prêt à afficher (essai du 28 novembre 2026)."""
+    asked = []
+
+    def trip_meteo(city, first, last, today):
+        asked.append((city["name"], first, last, today))
+        return [{"date": date(2026, 12, 1), "temp_max": 12, "temp_min": 5, "weather_code": 3, "picto": "cloud",
+                 "precipitation_sum": 0, "wind_speed_max": 20, "kind": "forecast"}]
+
+    monkeypatch.setattr(step1, "trip_meteo", trip_meteo)
+    answer = trip_meteo_client(monkeypatch, city_cursor(PLOUGONVELIN)).get(TRIP_URL).json()
+
+    assert asked == [("Plougonvelin", date(2026, 12, 1), date(2026, 12, 4), TODAY)]
+    assert answer["meteo"][0]["day_label"] == "Mardi 1 déc" and answer["meteo"][0]["kind_label"] is None
+
+
+def test_a_trip_weather_of_more_than_seven_days_is_refused(monkeypatch):
+    """Une demande de météo sur plus de 7 jours, ou à l'envers, répond 422 sans lire la base ni Open-Meteo."""
+    monkeypatch.setattr(step1, "trip_meteo", MagicMock(side_effect=AssertionError("Open-Meteo appelé")))
+    client = trip_meteo_client(monkeypatch, city_cursor(PLOUGONVELIN))
+
+    too_long = client.get("/api/step1/trip-meteo/2?start_date=2026-12-01&end_date=2026-12-08")
+    backwards = client.get("/api/step1/trip-meteo/2?start_date=2026-12-04&end_date=2026-12-01")
+
+    assert too_long.status_code == backwards.status_code == 422
+
+
+def test_the_weather_of_an_unknown_city_is_not_found(monkeypatch):
+    """Une ville qui n'existe pas répond 404, sans appeler Open-Meteo."""
+    monkeypatch.setattr(step1, "trip_meteo", MagicMock(side_effect=AssertionError("Open-Meteo appelé")))
+
+    assert trip_meteo_client(monkeypatch, city_cursor(None)).get(TRIP_URL).status_code == 404
+
+
+def test_a_failed_trip_weather_does_not_show_the_internal_error(monkeypatch):
+    """Une demande de météo qui plante répond 500 avec un message simple, sans le texte de l'erreur (issue #213)."""
     @contextmanager
     def open_cursor(dictionary=False, buffered=False):
         raise RuntimeError("Access denied for user 'root'@'db_randovango'")
         yield
 
-    response = refresh_client(monkeypatch, open_cursor).get("/api/step1/refresh-meteo/2")
+    response = trip_meteo_client(monkeypatch, open_cursor).get(TRIP_URL)
 
     assert response.status_code == 500
     assert response.json() == {"detail": step1.METEO_REFRESH_FAILED_MESSAGE}
 
 
-def test_the_weather_refresh_is_capped(monkeypatch):
+def test_the_trip_weather_is_capped(monkeypatch):
     """Au-delà de 30 demandes de météo en une heure, la réponse est 429 avec un message clair, et Open-Meteo n'est plus appelé (issue #213)."""
-    @contextmanager
-    def open_cursor(dictionary=False, buffered=False):
-        yield None, RefreshCursor(PLOUGONVELIN, [])
-
     calls = []
-    monkeypatch.setattr(step1, "run_meteo_etl", lambda *args: calls.append(args))
-    client = refresh_client(monkeypatch, open_cursor)
+    monkeypatch.setattr(step1, "trip_meteo", lambda *args: calls.append(args) or [])
+    client = trip_meteo_client(monkeypatch, city_cursor(PLOUGONVELIN))
 
-    statuses = [client.get("/api/step1/refresh-meteo/2").status_code for _ in range(31)]
+    statuses = [client.get(TRIP_URL).status_code for _ in range(31)]
 
     assert statuses == [200] * 30 + [429]
     assert len(calls) == 30
-    assert client.get("/api/step1/refresh-meteo/2").json() == {"detail": rate_limit.METEO_REFRESH_MESSAGE}
+    assert client.get(TRIP_URL).json() == {"detail": rate_limit.METEO_REFRESH_MESSAGE}
 
 
 SLOW_READ_SECONDS = 0.5
