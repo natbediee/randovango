@@ -1,6 +1,7 @@
 """
 Les pharmacies, depuis le registre FINESS de l'État : extraction, transformation, chargement (carte #194).
-Gratuit : aucun agent, aucune recherche web. Un fichier pour toute la France, lu une fois par passage.
+Gratuit : aucun agent, aucune recherche web. Un fichier pour toute la France, téléchargé au plus une fois par jour
+(api_finess.daily_pharmacies) : les passages suivants de la journée relisent les pharmacies déjà lues.
 
 Même chemin que les carburants (etl_carburants.py) : l'État prouve que la pharmacie existe. Ici, il donne aussi
 le nom, l'adresse et la position ; OSM ne sert qu'à remplacer un nom juridique (transform_pharmacies.py).
@@ -26,7 +27,7 @@ import argparse
 import threading
 from datetime import date, datetime
 
-from etl.extract.api_finess import download_pharmacies
+from etl.extract.api_finess import daily_pharmacies
 from etl.load.load_pharmacies import (hide_closed, known_pharmacies, load_pharmacy_rows, mark_pharmacies_read,
                                       osm_pharmacies_near)
 from etl.transform.transform_carburants import keep_near
@@ -46,8 +47,8 @@ write_lock = threading.Lock()
 
 
 def read_pharmacies() -> list | None:
-    """Toutes les pharmacies de FINESS, ouvertes ou fermées. None si le fichier manque."""
-    eges = download_pharmacies()
+    """Toutes les pharmacies de FINESS du jour, ouvertes ou fermées. None si le fichier manque."""
+    eges = daily_pharmacies()
     return [to_pharmacy(ege) for ege in eges] if eges is not None else None
 
 
@@ -94,8 +95,8 @@ def run_city_etl(city: str, pharmacies: list, dry_run: bool = False) -> int | No
 def run_new_city_etl(city: str) -> int | None:
     """
     Les pharmacies d'une ville qui vient d'entrer dans l'application (carte #241), lancé par la chaîne « finess »,
-    après OSM dans la file des passages, sans geste de l'administratrice. FINESS est téléchargé pour elle seule :
-    une ville ajoutée est rare, et le fichier ne prend que quelques secondes. None si le fichier ou la ville manquent.
+    après OSM dans la file des passages, sans geste de l'administratrice. Le fichier du jour n'est téléchargé que s'il
+    n'a pas encore été lu aujourd'hui ; sinon, les pharmacies déjà lues servent. None si le fichier ou la ville manquent.
     """
     pharmacies = read_pharmacies()
     if pharmacies is None:
