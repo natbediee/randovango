@@ -15,6 +15,13 @@ CE QUE VOIT LE VOYAGEUR (is_hidden)
 Dans le doute, on retire : un spot proposé au retrait est masqué dès la proposition, et
 réapparaît s'il est gardé, ou si le voyage tombe après sa réouverture annoncée.
 
+LE RETRAIT PAR LA RÈGLE QUAND L'AGENT EST SÛR (issue #455, 6 décembre 2026)
+236 spots attendaient la relecture alors que l'agent était sûr (« toujours_valable ») qu'on ne peut pas y dormir :
+panneau, barrière, police, camping fermé. Sur les 12 décisions humaines prises dans ce cas, 10 étaient des retraits.
+Ces spots sont désormais retirés par la règle (decided_by = RULE_AUTHOR), une décision comme une autre, annulable
+dans la page Modifier. Un doute de l'agent (« incertain ») reste à la relecture. Une décision humaine prime toujours :
+la règle ne touche pas un spot qu'un humain a tranché, ni un spot dont on a annulé une décision.
+
 LES DATES D'OUVERTURE TRANCHÉES PAR UN HUMAIN (objet_type = 'ouverture')
 Quand la fiche ne permet pas à read_openings de conclure, ou l'induit en erreur, un humain fixe la
 lecture. Sa décision garde les dates choisies, si elles sont une convention (la fiche ne les donne
@@ -37,13 +44,23 @@ OPENING_OBJECT = "ouverture"
 OPENING_STATUSES = ("toute_annee", "periode", "saison", "inconnue")
 RECENT_DECISIONS = 10
 PROOF_REVIEWS = 5
+# L'auteur des décisions prises par une règle, le même que pour les services (services_review.RULE_AUTHOR).
+RULE_AUTHOR = "règle automatique"
+# Le statut d'une vérification où l'agent est sûr de ce qu'il dit (verify_spots.VERIFY_SCHEMA).
+SURE = "toujours_valable"
+
 
 def spot_status(verification: dict | None, decision: dict | None) -> str:
     """
     État d'un spot : "retire", "garde", "propose" (retrait à relire) ou "normal".
-    Une décision de retrait vaut toujours ; une décision de garder ne vaut que pour la
-    vérification à laquelle elle répond.
+    Une décision humaine de retrait vaut toujours ; une décision de garder, ou un retrait par la règle, ne vaut que
+    pour la vérification à laquelle elle répond.
     """
+    # Un retrait par la règle suit l'agent : si une vérification plus récente voit le lieu de nouveau utilisable,
+    # la règle ne le retient plus (un retrait humain, lui, tient).
+    if decision and decision.get("decided_by") == RULE_AUTHOR \
+            and decision["verification_id"] != (verification or {}).get("id"):
+        decision = None
     if decision and decision["decision"] == "retirer":
         return "retire"
     if not verification or verification["utilisable"] != "non":
@@ -89,6 +106,67 @@ def hidden_spot_ids(connection, cursor, on_date: date) -> set:
         if is_hidden(spot_status(verification, decision), reopening, on_date):
             hidden.add(spot_id)
     return hidden
+
+
+def removed_by_rule(verification: dict | None, decision: dict | None, cancelled_before: bool) -> bool:
+    """
+    La règle doit-elle retirer ce spot ? Oui quand l'agent est sûr (« toujours_valable ») qu'il est inutilisable, et
+    que rien ne s'y oppose. `decision` : la décision en vigueur ; `cancelled_before` : une décision sur cette
+    vérification a déjà été annulée.
+    """
+    if not verification or verification["utilisable"] != "non" or verification["statut"] != SURE:
+        return False
+    if decision:
+        # Un humain a tranché : il prime, même sur une vérification plus ancienne (le spot revient à sa relecture).
+        if decision["decided_by"] != RULE_AUTHOR:
+            return False
+        # La règle a déjà retiré le spot pour cette vérification : rien à refaire.
+        if decision["verification_id"] == verification["id"]:
+            return False
+    # Une annulation dans la supervision est un avis humain : la règle ne refait pas ce qu'on a défait.
+    return not cancelled_before
+
+
+def _one_row(cursor) -> dict | None:
+    """
+    La ligne lue, en dictionnaire. apply_removal_rule reçoit le curseur de l'appelant, qui rend des dictionnaires ou
+    des tuples (celui de verify_spots) : on remet les noms des colonnes sur un tuple.
+    """
+    row = cursor.fetchone()
+    if row is None or isinstance(row, dict):
+        return row
+    return dict(zip(cursor.column_names, row))
+
+
+def apply_removal_rule(cursor, spot_id: int) -> bool:
+    """
+    Retire le spot par la règle si l'agent est sûr qu'il est inutilisable (removed_by_rule), dans la transaction du
+    curseur reçu : c'est l'appelant qui valide. Rend True si le spot vient d'être retiré.
+    Le spot reste masqué au voyageur jusqu'à sa réouverture annoncée, s'il en a une (is_hidden), comme avant.
+    """
+    cursor.execute("SELECT id, statut, utilisable FROM spot_verifications WHERE spot_id = %s ORDER BY id DESC LIMIT 1",
+                   (spot_id,))
+    verification = _one_row(cursor)
+    if not verification:
+        return False
+    cursor.execute("""
+        SELECT decided_by, verification_id FROM decisions
+        WHERE objet_type = %s AND objet_id = %s AND annulee_at IS NULL ORDER BY id DESC LIMIT 1
+    """, (SPOT, spot_id))
+    decision = _one_row(cursor)
+    cursor.execute("""
+        SELECT COUNT(*) AS n FROM decisions
+        WHERE objet_type = %s AND objet_id = %s AND verification_id = %s AND annulee_at IS NOT NULL
+    """, (SPOT, spot_id, verification["id"]))
+    cancelled_before = _one_row(cursor)["n"] > 0
+    if not removed_by_rule(verification, decision, cancelled_before):
+        return False
+    # Le badge d'avant, remis si on annule (undo_spot_decision), comme pour une décision humaine.
+    cursor.execute("SELECT verifie FROM spots WHERE id = %s", (spot_id,))
+    detail = {"avant": {"verifie": bool(_one_row(cursor)["verifie"])}}
+    record_decision(cursor, SPOT, spot_id, "retirer", None, RULE_AUTHOR, detail, verification_id=verification["id"])
+    cursor.execute("UPDATE spots SET verifie = 0 WHERE id = %s", (spot_id,))
+    return True
 
 
 def corrected_sentences(text: str) -> list:
@@ -287,10 +365,13 @@ def get_reviews(city_id: int | None = None, town: str | None = None, category: s
         problem_counts = Counter(review["probleme"] for review in filter_reviews(in_place, None, None, category))
         reviews = filter_reviews(in_place, None, None, category, problem)
 
+        # Les dernières décisions humaines seulement : les retraits par la règle (236 d'un coup au rattrapage)
+        # cacheraient un clic à annuler ; ils s'annulent dans la page Modifier.
         cursor.execute("""
             SELECT d.*, (SELECT v.a_savoir FROM spot_verifications v WHERE v.id = d.verification_id) AS a_savoir_agent
-            FROM decisions d WHERE d.objet_type = %s AND d.annulee_at IS NULL ORDER BY d.id DESC LIMIT %s
-        """, (SPOT, RECENT_DECISIONS))
+            FROM decisions d WHERE d.objet_type = %s AND d.annulee_at IS NULL AND d.decided_by <> %s
+            ORDER BY d.id DESC LIMIT %s
+        """, (SPOT, RULE_AUTHOR, RECENT_DECISIONS))
         recent = cursor.fetchall()
         spots = _spot_labels(cursor, [d["objet_id"] for d in recent])
         openings = _opening_decisions(cursor)

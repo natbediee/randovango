@@ -174,6 +174,7 @@ function spotSheet(card) {
     const link = safeLink(card.url);
     const decided = card.decision_id
         ? `<p class="muted">Décision en vigueur : <strong>${card.decision === 'retirer' ? 'retiré' : 'gardé'}</strong>
+             ${card.par_regle ? "par la règle (l'agent était sûr)" : ''}
              · <a href="#" onclick="cancelDecision(${card.decision_id}); return false;">annuler</a>
              · <a href="#" onclick="correctText(${card.spot_id}, ${card.decision_id}); return false;">corriger seulement le texte</a></p>`
         : '';

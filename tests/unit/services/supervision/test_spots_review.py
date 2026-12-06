@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from services.supervision import spots_review as supervision
@@ -95,3 +96,99 @@ def test_a_spot_takes_the_same_city_as_before_the_speed_up() -> None:
     found = [supervision.spot_city(spot, RANKING_CITIES) for spot in spots]
     assert found == [old_spot_city(spot, RANKING_CITIES) for spot in spots]
     assert [city["id"] if city else None for city in found] == [1, 3, None, 4, 2, 4, None]
+
+
+# Le retrait par la règle quand l'agent est sûr (issue #455).
+SURE_CLOSED = {"id": 10, "statut": "toujours_valable", "utilisable": "non"}
+DOUBTFUL_CLOSED = {"id": 10, "statut": "incertain", "utilisable": "non"}
+
+
+def by(author: str, kind: str = "retirer", verification_id: int = 10) -> dict:
+    return {"decision": kind, "verification_id": verification_id, "decided_by": author}
+
+
+def test_a_spot_the_agent_is_sure_about_is_removed_by_the_rule() -> None:
+    """Un spot que l'agent dit sûrement inutilisable (panneau, barrière, camping fermé) est retiré sans relecture."""
+    assert supervision.removed_by_rule(SURE_CLOSED, None, cancelled_before=False)
+
+
+def test_a_doubt_of_the_agent_stays_in_removal_proposed() -> None:
+    """Un spot dont l'agent doute reste dans « Retrait proposé » ; un spot utilisable n'est pas touché."""
+    assert not supervision.removed_by_rule(DOUBTFUL_CLOSED, None, cancelled_before=False)
+    assert not supervision.removed_by_rule({"id": 10, "statut": "toujours_valable", "utilisable": "oui"}, None, False)
+    assert not supervision.removed_by_rule(None, None, False)
+
+
+def test_the_rule_never_overrides_a_human_decision() -> None:
+    """Un spot gardé ou retiré par un humain, même pour une vérification plus ancienne, n'est pas touché par la règle."""
+    assert not supervision.removed_by_rule(SURE_CLOSED, by("admin", "garder"), cancelled_before=False)
+    assert not supervision.removed_by_rule(SURE_CLOSED, by("admin", "garder", 9), cancelled_before=False)
+    assert not supervision.removed_by_rule(SURE_CLOSED, by("admin", "retirer"), cancelled_before=False)
+
+
+def test_a_cancelled_removal_is_not_redone_by_the_rule() -> None:
+    """Un retrait annulé dans la supervision n'est pas refait pour la même vérification : l'annulation est un avis humain."""
+    assert not supervision.removed_by_rule(SURE_CLOSED, None, cancelled_before=True)
+
+
+def test_the_rule_removes_once_per_verification() -> None:
+    """Déjà retiré par la règle pour cette vérification : rien à refaire ; une nouvelle vérification sûre le retire à nouveau."""
+    assert not supervision.removed_by_rule(SURE_CLOSED, by(supervision.RULE_AUTHOR), cancelled_before=False)
+    assert supervision.removed_by_rule(SURE_CLOSED, by(supervision.RULE_AUTHOR, verification_id=9), False)
+
+
+def test_a_spot_removed_by_the_rule_is_removed() -> None:
+    """Le spot retiré par la règle compte comme retiré et reste masqué au voyageur jusqu'à sa réouverture annoncée."""
+    status = supervision.spot_status(SURE_CLOSED, by(supervision.RULE_AUTHOR))
+    assert status == "retire"
+    assert supervision.is_hidden(status, None, TODAY)
+    assert supervision.is_hidden(status, date(2027, 5, 1), TODAY)
+    assert not supervision.is_hidden(status, date(2027, 5, 1), date(2027, 5, 1))
+
+
+def test_a_removal_by_the_rule_follows_a_newer_verification() -> None:
+    """Retiré par la règle, puis l'agent revoit le lieu utilisable : le spot revient (un retrait humain, lui, tient)."""
+    assert supervision.spot_status({"id": 11, "utilisable": "oui"}, by(supervision.RULE_AUTHOR)) == "normal"
+    assert supervision.spot_status({"id": 11, "utilisable": "non"}, by(supervision.RULE_AUTHOR)) == "propose"
+    assert supervision.spot_status({"id": 11, "utilisable": "oui"}, by("admin")) == "retire"
+
+
+class RuleCursor:
+    """Un faux curseur à tuples, comme celui de verify_spots : il rend les lignes prévues, dans l'ordre des requêtes."""
+
+    def __init__(self, rows: list):
+        self.rows = rows
+        self.queries = []
+        self.column_names = ()
+
+    def execute(self, query, params=None):
+        self.queries.append((query, params))
+        self.column_names, self.row = self.rows.pop(0) if "SELECT" in query else ((), None)
+
+    def fetchone(self):
+        return self.row
+
+
+def test_the_rule_writes_a_cancellable_decision() -> None:
+    """La règle écrit un retrait au nom de « règle automatique », lié à la vérification, avec le badge d'avant pour l'annuler."""
+    cursor = RuleCursor([
+        (("id", "statut", "utilisable"), (10, "toujours_valable", "non")),
+        (("decided_by", "verification_id"), None),
+        (("n",), (0,)),
+        (("verifie",), (0,)),
+    ])
+    assert supervision.apply_removal_rule(cursor, 1368)
+    insert = next(params for query, params in cursor.queries if "INSERT INTO decisions" in query)
+    assert insert[:5] == ("spot", 1368, "retirer", None, supervision.RULE_AUTHOR)
+    assert insert[5] == 10 and json.loads(insert[-1]) == {"avant": {"verifie": False}}
+
+
+def test_the_rule_writes_nothing_after_a_human_decision() -> None:
+    """Un spot déjà tranché par un humain : la règle n'écrit rien."""
+    cursor = RuleCursor([
+        (("id", "statut", "utilisable"), (10, "toujours_valable", "non")),
+        (("decided_by", "verification_id"), ("admin", 10)),
+        (("n",), (0,)),
+    ])
+    assert not supervision.apply_removal_rule(cursor, 1368)
+    assert not any("INSERT" in query for query, _ in cursor.queries)
