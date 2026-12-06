@@ -25,7 +25,7 @@ def bilan_tile_keys() -> list:
     """Les codes des tuiles « À décider » que donne le bilan, tous comptes à zéro."""
     data = {"spots": {"a_relire": 0, "non_verifies": 0},
             "services": {"files": [{"tab": tab, "n": 0} for tab in summary.SERVICE_TABS]}}
-    return [tile["key"] for tile in summary.home_tiles(data, {}, 0)]
+    return [tile["key"] for tile in summary.home_tiles(data, {})]
 
 
 def script_keys(name: str) -> set:
@@ -78,4 +78,11 @@ def test_the_bilan_says_unproven_services_were_discarded_by_the_agent():
     """Le bilan dit « écartés par l'agent » les lieux sans preuve d'une commune où l'agent est passé sans les retenir."""
     script = BILAN_JS.read_text()
     assert "écartés par l\\'agent" in script
-    assert "renderPlace(data.ville, data.sans_preuve)" in script
+    assert "renderPlace(data.ville, data.sans_preuve, " in script
+
+
+def test_the_bilan_shows_approximate_pepites_as_information():
+    """Le bilan montre le nombre de pépites à position approximative dans « Ce qu'il y a », hors de ce qui est à trancher."""
+    script = BILAN_JS.read_text()
+    assert "renderPlace(data.ville, data.sans_preuve, data.pepites_approximatives)" in script
+    assert "placePepitesRows" in script

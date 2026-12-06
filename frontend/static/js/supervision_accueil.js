@@ -132,7 +132,7 @@ function renderBudget(settings) {
 
 // ---- À décider ----
 
-// Une tuile : son libellé, son nombre, le détail du nombre s'il y en a un (« Services 269 · Pépites 31 »), et le
+// Une tuile : son libellé, son nombre, le détail du nombre s'il y en a un, et le
 // lien vers la file du type de problème. Une tuile à zéro reste grise.
 function tileHtml(tile) {
     const link = TILE_LINKS[tile.key] && TILE_LINKS[tile.key](window.APP_URLS);
