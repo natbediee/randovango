@@ -156,10 +156,13 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Contenu du popup ville : nom + département + 2 compteurs + bouton d'action
     // (« Choisir cette ville » / « ✓ Sélectionnée »), aligné sur rando/spot/poi.
+    // Le nom et le département passent par escapeHtml (map-helpers.js), comme partout
+    // sur cette page : un nom piégé en base (balise, script) s'affiche alors en texte,
+    // sans jamais s'exécuter dans le navigateur du voyageur.
     function buildCityPopupContent(city, isSelected) {
         return `<div class="city-tip">` +
-            `<span class="city-tip__name">${city.name}</span>` +
-            (city.dept ? `<span class="city-tip__dept">${city.dept}</span>` : '') +
+            `<span class="city-tip__name">${escapeHtml(city.name)}</span>` +
+            (city.dept ? `<span class="city-tip__dept">${escapeHtml(city.dept)}</span>` : '') +
             `<span class="city-tip__stats">${city.option.dataset.hikesLabel} · ${city.option.dataset.spotsLabel}</span>` +
             `<div class="map-popup-actions">` +
               `<button class="btn btn-sm ${isSelected ? 'btn-selected' : 'btn-primary'}" onclick="selectCityById('${city.id}')">` +
@@ -175,8 +178,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             // clés (randonnées, spots nuit). Les POI sont volontairement omis ici pour
             // alléger la lecture sur la carte (ils restent dans la fiche ville détaillée).
             const tipHtml =
-                `<span class="city-tip__name">${city.name}</span>` +
-                (city.dept ? `<span class="city-tip__dept">${city.dept}</span>` : '') +
+                `<span class="city-tip__name">${escapeHtml(city.name)}</span>` +
+                (city.dept ? `<span class="city-tip__dept">${escapeHtml(city.dept)}</span>` : '') +
                 `<span class="city-tip__stats">${city.option.dataset.hikesLabel} · ` +
                 `${city.option.dataset.spotsLabel}</span>`;
             // Modèle unifié (comme rando/spot/poi) : survol = tooltip d'aperçu ;
@@ -250,8 +253,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 item.type = 'button';
                 item.className = 'nearby-item' + (isSelected ? ' is-selected' : '');
                 item.innerHTML =
-                    `<span class="nearby-item__name">${c.name}` +
-                    (c.dept ? ` <span class="nearby-item__dept">${c.dept}</span>` : '') + '</span>' +
+                    `<span class="nearby-item__name">${escapeHtml(c.name)}` +
+                    (c.dept ? ` <span class="nearby-item__dept">${escapeHtml(c.dept)}</span>` : '') + '</span>' +
                     `<span class="nearby-item__stats">${c.option.dataset.hikesLabel} · ${c.option.dataset.spotsLabel} · ${c.option.dataset.poiLabel}</span>` +
                     (isSelected ? '<span class="nearby-item__check">✓ Sélectionnée</span>' : '');
                 item.addEventListener('click', () => selectCity(c.id));
@@ -384,7 +387,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             `<div class="city-suggestion-item" data-id="${c.id}" style="
                 padding:0.65rem 1rem;cursor:pointer;border-bottom:1px solid #f5f5f5;
                 display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:0.95rem;"><b>${c.name}</b> <small style="color:#999;">${c.dept}</small></span>
+                <span style="font-size:0.95rem;"><b>${escapeHtml(c.name)}</b> <small style="color:#999;">${escapeHtml(c.dept)}</small></span>
                 <small style="color:#bbb;">${c.hikes} randos</small>
             </div>`
         ).join('');
