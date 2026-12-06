@@ -172,3 +172,16 @@ def test_sorting_stations_cancelled_for_deadlock_is_redone(monkeypatch):
 
     assert triage.hide_doubtful_stations() == {"masquees": 1, "reaffichees": 1}
     assert connection.commit.call_count == 2
+
+
+def test_an_osm_rename_to_the_name_the_place_already_has_has_no_follow_up() -> None:
+    """Un « renommage OSM » vers le nom que le service porte déjà est classé sans suite (« Boulangerie Patisserie », « TY Conleau »)."""
+    same = {**signal("renommage_osm", nom_osm="Boulangerie Patisserie"), "name": "Boulangerie Pâtisserie"}
+    capitals = {**signal("renommage_osm", nom_osm="TY Conleau"), "name": "Ty Conleau"}
+    assert triage.renamed_to_its_own_name(same) and triage.renamed_to_its_own_name(capitals)
+
+
+def test_a_real_osm_rename_still_waits_for_a_human() -> None:
+    """Un vrai renommage OSM, ou une fermeture, attend toujours la décision d'un humain (Le Suroît devenu Primavera)."""
+    assert not triage.renamed_to_its_own_name({**signal("renommage_osm", nom_osm="Primavera"), "name": "Le Suroît"})
+    assert not triage.renamed_to_its_own_name({**signal("fermeture_osm", nom_osm="Le Suroît"), "name": "Le Suroît"})

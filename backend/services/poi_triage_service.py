@@ -12,6 +12,8 @@ Le tri automatique des signaux sur les services : réserver à l'humain ce qui d
                l'agent de son onglet n'est plus montré au voyageur (step4.py) : ses liens, saisons, renommages et
                fermetures ne servent plus. Un lieu avec fiche a déjà son lien et sa saison, contrôlés par l'agent ;
                ses fermetures restent à relire, car les deux sources se contredisent ;
+               un « renommage OSM » vers le nom que le lieu porte déjà (issue #456 : 12 sur 39 le 6 décembre 2026,
+               « Boulangerie » renommée « Boulangerie », ou « Ty Conleau » déjà renommé à la main) ;
     à relire : tout le reste.
 
 DANS LE DOUTE ON N'AFFICHE PAS (must_hide) : une fermeture signalée masque le lieu au voyageur, comme un
@@ -36,6 +38,7 @@ from urllib.parse import urlparse
 
 from agents.find_service_links import commune_of, control_page, read_page
 from services.supervision import services_review as review
+from services.pepite_service import name_key
 from services.commerce_selection_service import COMMERCE_SERVICES, OWN_TAB, PROVEN_ONLY_TABS
 from etl.load.load_carburants import REMOVING_DECISIONS, SIGNALS_FROM_OSM, SIGNALS_FROM_STATE
 from etl.load.load_carburants import SOURCE_NAME as FUEL_SOURCE
@@ -170,6 +173,15 @@ def must_remove(signals: list) -> bool:
         return False
     return any(signal["signal_type"] in CLOSED_SIGNALS for signal in signals) or any(
         signal["signal_type"] == "fermeture_agent" and review.signal_detail(signal).get("type") == "definitive" for signal in signals)
+
+
+def renamed_to_its_own_name(signal: dict) -> bool:
+    """
+    Un « renommage OSM » vers le nom que le lieu porte déjà, aux majuscules, accents et ponctuation près (« TY Conleau »
+    pour « Ty Conleau ») : il ne demande rien. `signal` porte le nom actuel du lieu (« name »).
+    """
+    new_name = review.signal_detail(signal).get("nom_osm")
+    return signal["signal_type"] == "renommage_osm" and bool(new_name) and name_key(new_name) == name_key(signal["name"])
 
 
 def postcode_of(address: str | None) -> str | None:
@@ -318,7 +330,8 @@ def run(trial: bool = False) -> dict:
                     review.decide_one(cursor, "fermetures", poi_id, "retirer", "", RULE_AUTHOR, None)
                     summary["lieux_retires"] += 1
                     closures = []
-                elif without_follow_up("fermetures", poi, chains, categories):
+                elif all(renamed_to_its_own_name(signal) for signal in closures) \
+                        or without_follow_up("fermetures", poi, chains, categories):
                     review.decide_one(cursor, "fermetures", poi_id, "sans_suite", "", RULE_AUTHOR, None)
                     summary["sans_suite"] += 1
                     closures = []
