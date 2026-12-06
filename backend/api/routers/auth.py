@@ -21,6 +21,26 @@ from services.authentification import (
 
 router = APIRouter()
 
+# Le même message pour un compte inconnu et pour un mauvais mot de passe (issue #282) : la page de
+# connexion ne doit pas laisser deviner quels comptes existent.
+LOGIN_FAILED_MESSAGE = "Identifiant ou mot de passe invalide"
+
+# Un mot de passe chiffré qui n'appartient à aucun compte, calculé une fois au démarrage avec le même
+# réglage que les vrais (bcrypt par défaut). Pour un compte inconnu, on vérifie le mot de passe contre lui :
+# bcrypt prend alors le même temps que pour un vrai compte, et la durée de la réponse ne trahit plus rien.
+UNKNOWN_ACCOUNT_HASH = bcrypt.hash("aucun-compte")
+
+
+def password_matches(user, password: str) -> bool:
+    """
+    Dit si le mot de passe est celui du compte. Pour un compte inconnu (user vaut None), le calcul a lieu
+    quand même, contre UNKNOWN_ACCOUNT_HASH, puis la réponse est « non » : le temps de réponse est le même.
+    """
+    stored_hash = user[2] if user else UNKNOWN_ACCOUNT_HASH
+    matches = bcrypt.verify(password or "", stored_hash)
+    return matches and user is not None
+
+
 @router.post("/login", summary="Login user: the JWT is set in an httpOnly cookie")
 def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
     """
@@ -42,11 +62,11 @@ def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
     if login_blocked(ip, username):
         insert_auth_log(user[0] if user else None, username, "login_rate_limited", "/auth/login", 429, filename=None)
         return ORJSONResponse(content={"detail": LOGIN_FAILURES_MESSAGE}, status_code=429)
-    if not user or not bcrypt.verify(password or "", user[2]):
+    if not password_matches(user, password):
         count_login_failure(ip, username)
         insert_auth_log(user[0] if user else None, username, "failed_login", "/auth/login", 401, filename=None)
         return ORJSONResponse(
-            content={"success": False, "message": "Identifiants invalides"},
+            content={"success": False, "message": LOGIN_FAILED_MESSAGE},
             status_code=401,
         )
     if not user[3]:
