@@ -198,6 +198,12 @@ Une ville ajoutée par l'envoi d'une rando demande ses chaînes à la file (`ser
 (`services/passage_steps.py`) a sa propre file et son propre fil de fond : elle prend une ville à la fois, dans l'ordre
 d'envoi, et n'attend jamais les étapes qui viennent après elle.
 
+Le passage des services d'une ville nouvelle dépend du réglage « services après l'ETL » (`services_apres_etl` dans
+`PUT /api/supervision/passages/settings`, actif par défaut). Actif, le passage entre en file comme les autres. Coupé,
+il est créé « en attente » (`services/passage_service.py`) : il ne part pas seul, la ville figure dans les villes en
+attente de la supervision, et l'administratrice le lance quand elle le décide. Les autres chaînes de la ville ne
+dépendent pas de ce réglage.
+
 | Étape | Elle attend, pour la ville | Payante |
 |---|---|---|
 | OSM et Wikidata (seul appel à Overpass) | rien | non |
@@ -220,12 +226,14 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
   quart d'heure plus tard, deux fois au plus, sauf si la même chaîne est déjà en file ou en cours sur la ville, ou si
   cette partie a été refaite depuis. Seuls les échecs des envois de l'ETL sont repris ainsi, sauf FINESS, repris
   aussi quand le passage vient de la supervision ou de l'ajout d'une rando : son échec ne vient que d'une panne de
-  data.gouv.fr. Un échec sur une partie payante attend toujours l'administratrice.
+  data.gouv.fr. Un échec sur une partie payante attend toujours l'administratrice. Un échec vieux de plus de
+  24 heures n'est plus repris seul (`AUTO_RESUME_HOURS` dans `services/passage_queue.py`) : l'administratrice a pu
+  décider entre-temps, et c'est à elle de le relancer.
 - Un passage resté « en cours » alors que plus rien ne le fait tourner (serveur redémarré, programme arrêté) est
   marqué « interrompu » par la file elle-même, au tour suivant, puis repris aussitôt, payant ou gratuit, sans clic de
   l'administratrice : il n'a pas échoué de lui-même. La reprise garde son origine (une demande de la supervision reste
   prioritaire) et sa place dans la file (elle repart avant les villes arrivées après le passage coupé), ne refait
-  que ses parties pas finies, et attend le budget en file comme tout passage payant. Elle n'est pas faite s'il a déjà été repris deux fois, ou si la même chaîne est déjà en file ou en cours sur la ville. La
+  que ses parties pas finies, et attend le budget en file comme tout passage payant. Elle n'est pas faite s'il a déjà été repris deux fois, si la même chaîne est déjà en file ou en cours sur la ville, ou s'il a été marqué « interrompu » il y a plus de 24 heures. La
   supervision le dit dans le champ `repris_apres_redemarrage` de la reprise. Un passage qui tourne tient un verrou MySQL à son identifiant
   (`randovango_passage_<identifiant>`) : « en cours » sans ce verrou tenu, il est coupé. Le verrou de la chaîne ne
   suffit pas à le dire, car les services, la source des spots et les agents des spots en ont un seul pour toutes les
@@ -271,6 +279,9 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
   chacun à son taux : le plafond ne bouge pas quand le dollar varie. Un passage payant ne part pas quand le budget
   est atteint (`services/budget_service.py`). Les montants sont aussi écrits en dollars dans `agent_settings`, pour le
   code qui lit encore les anciennes colonnes.
+- **Une enveloppe du mois à zéro demande une raison.** Elle bloque tous les passages payants : un changement qui la
+  met à 0 sans raison écrite (champ `raison`, des espaces seuls ne comptent pas) est refusé (422). Les montants qui ne
+  vont pas ensemble le sont aussi : un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois.
 - **Le budget coupé, sur le poste de développement.** Par l'abonnement, la dépense n'est qu'un équivalent :
   `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois, et plus aucun passage n'attend à
   cause du budget. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
