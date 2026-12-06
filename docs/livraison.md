@@ -29,7 +29,7 @@ Ce que le compose de préproduction change par rapport au poste de développemen
 | Images | construites sur le poste | téléchargées, publiées par la chaîne |
 | Code | dossier `backend/` branché, `--reload` | dans l'image, aucun rechargement automatique |
 | Front | serveur de développement de Flask | gunicorn |
-| Ports publiés | nginx (80), API (8000), MySQL, Mongo, Adminer | nginx seulement |
+| Ports publiés | nginx (80), API (8000) ; MySQL, Mongo et Adminer sur `127.0.0.1` seulement, joignables depuis la machine elle-même | nginx seulement |
 | Création des bases au démarrage | oui (`ENV=dev`) | non (`ENV=preprod`) : elles viennent d'un dump |
 | Cookie de connexion | HTTP accepté (`COOKIE_SECURE=0`) | HTTPS seulement (`COOKIE_SECURE=1`) |
 | Passages des agents | conteneur `passage_worker` | conteneur `passage_worker`, de la même façon |
@@ -83,15 +83,18 @@ export COMPOSE_FILE=docker-compose.preprod.yml
 
 ## 4. Télécharger les images et démarrer les bases
 
-**4.1 Télécharger les images** de la version. Si les images sont privées dans le registre (section 9.3), se
-connecter d'abord avec un jeton GitHub qui a le droit `read:packages` :
-```bash
-docker login ghcr.io -u natbediee
-```
+**4.1 Télécharger les images** de la version. Les images publiées sont publiques : aucune connexion au registre
+n'est nécessaire.
 ```bash
 docker compose pull
 ```
-*Résultat attendu* : `Pulled` pour backend, passage_worker, frontend, nginx, mysql et mongo.
+*Résultat attendu* : `Pulled` pour backend, passage_worker, frontend, nginx, db_randovango et mongo_randovango.
+
+Si une image est privée dans le registre (section 9.3), `docker compose pull` répond `denied` ou `unauthorized` :
+se connecter alors avec un jeton GitHub qui a le droit `read:packages`, puis relancer le téléchargement :
+```bash
+docker login ghcr.io -u natbediee
+```
 
 **4.2 Démarrer seulement les deux bases**, puis attendre qu'elles soient `(healthy)` :
 ```bash
@@ -266,7 +269,8 @@ git push origin v1.0.0-rc.1
 
 ### 9.3 Voir et régler les images publiées
 
-Chaque image est un « package » du dépôt. À sa première publication, GitHub la rend privée : il faut alors se
+Chaque image est un « package » du dépôt. Les trois images de Randovango sont publiques : on les télécharge sans
+se connecter. Une image nouvelle, à sa première publication, est rendue privée par GitHub : il faudrait alors se
 connecter pour la télécharger (étape 4.1). Pour la rendre publique : page du package, « Package settings »,
 « Change visibility ». Le code étant déjà public, une image publique n'en dit pas plus ; elle ne contient aucun secret.
 
