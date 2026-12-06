@@ -22,6 +22,7 @@ PAGE_SIZE = 50
 RECENT_DECISIONS = 10
 MIN_NAME_SEARCH = 2
 STATUS_LABELS = {"retire": "Retiré", "garde": "Gardé par un humain", "propose": "Retrait à relire", "normal": "Affiché"}
+RULE_REMOVAL_LABEL = "Retiré par la règle"
 DECISION_LABELS = {"retirer": "retiré", "garder": "gardé", "toute_annee": "ouvert toute l'année",
                    "periode": "ouvert sur une période", "saison": "saisonnier", "inconnue": "ouverture inconnue"}
 
@@ -49,15 +50,18 @@ def _day_month(month_day: str | None) -> str:
 def spot_card(spot: dict, verification: dict | None, decision: dict | None, a_savoir: list,
               opening_decision_id: int | None) -> dict:
     status = supervision.spot_status(verification, decision)
+    # Un retrait posé par la règle (l'agent était sûr, issue #455) se distingue d'un retrait humain, pour l'annuler.
+    by_rule = bool(decision) and status == "retire" and decision.get("decided_by") == supervision.RULE_AUTHOR
     return {
         "spot_id": spot["id"], "nom": supervision._name(spot), "type": spot.get("type") or "",
         "url": spot.get("url"), "position": [float(spot["latitude"]), float(spot["longitude"])],
-        "statut": status, "statut_label": STATUS_LABELS[status], "verifie": bool(spot.get("verifie")),
+        "statut": status, "statut_label": RULE_REMOVAL_LABEL if by_rule else STATUS_LABELS[status], "verifie": bool(spot.get("verifie")),
         "nuit_interdite": bool(spot.get("nuit_interdite")),
         "a_savoir": "\n".join(a_savoir),
         # La décision en vigueur, pour l'annuler ou corriger son texte.
         "decision_id": decision["id"] if decision else None,
         "decision": decision["decision"] if decision else None,
+        "par_regle": by_rule,
         "ouverture": {"statut": spot.get("ouverture_statut") or "", "debut": _day_month(spot.get("ouverture_debut")),
                       "fin": _day_month(spot.get("ouverture_fin")), "texte": spot.get("opening_period") or "",
                       "decision_id": opening_decision_id},
@@ -99,10 +103,11 @@ def _opening_ids(cursor, spot_ids: list) -> dict:
 
 
 def _recent(cursor) -> list:
+    """Les dernières décisions humaines sur les spots ; les retraits par la règle se retrouvent par la recherche."""
     cursor.execute("""
         SELECT d.id, d.objet_type, d.objet_id, d.decision, d.note, d.decided_by, d.decided_at FROM decisions d
-        WHERE d.objet_type IN (%s, %s) AND d.annulee_at IS NULL ORDER BY d.id DESC LIMIT %s
-    """, (supervision.SPOT, supervision.OPENING_OBJECT, RECENT_DECISIONS))
+        WHERE d.objet_type IN (%s, %s) AND d.annulee_at IS NULL AND d.decided_by <> %s ORDER BY d.id DESC LIMIT %s
+    """, (supervision.SPOT, supervision.OPENING_OBJECT, supervision.RULE_AUTHOR, RECENT_DECISIONS))
     rows = cursor.fetchall()
     spots = supervision._spot_labels(cursor, [row["objet_id"] for row in rows])
     return [{"id": row["id"], "ouverture": row["objet_type"] == supervision.OPENING_OBJECT,

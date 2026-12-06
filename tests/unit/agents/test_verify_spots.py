@@ -192,3 +192,14 @@ def test_a_city_keeps_only_its_spots_never_verified() -> None:
     query, params = cursor.calls[0]
     assert "AND s.id IN (SELECT spot_id FROM histo_scrap WHERE city_id = %s)" in query
     assert params[-1] == 12 and "v.verified_at" not in query
+
+
+def test_each_saved_verification_goes_through_the_removal_rule(monkeypatch) -> None:
+    """Chaque vérification enregistrée passe par la règle de retrait : un spot sûrement inutilisable est retiré tout de suite."""
+    checked = []
+    monkeypatch.setattr(verify_spots.spots_review, "apply_removal_rule", lambda cursor, spot_id: checked.append(spot_id))
+    monkeypatch.setattr(verify_spots.passage_store, "note_item", lambda *args: None)
+    payload = {"statut": "toujours_valable", "utilisable": "non", "resume": "Panneau d'interdiction.", "sources": [],
+               "a_savoir": [], "utilisable_a_partir": None, "raison": "Interdit la nuit"}
+    verify_spots._save_verification(FakeCursor(), 374, payload, "modele-test")
+    assert checked == [374]

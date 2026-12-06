@@ -97,3 +97,14 @@ def test_correcting_the_text_of_a_service_decision_is_refused():
     with connect, disconnect, pytest.raises(ValueError):
         supervision.correct_a_savoir(2915, "Barrière la nuit")
     assert not any(call[0][0].startswith("UPDATE") for call in cursor.execute.call_args_list)
+
+
+def test_a_spot_removed_by_the_rule_says_so_to_cancel_it():
+    """Dans Modifier, un spot retiré par la règle (l'agent était sûr) l'affiche, avec sa décision à annuler."""
+    verification = {"id": 10, "statut": "toujours_valable", "utilisable": "non"}
+    decision = {"id": 56, "decision": "retirer", "verification_id": 10, "decided_by": supervision.RULE_AUTHOR}
+    card = edit.spot_card(SPOT, verification, decision, [], None)
+    assert card["statut"] == "retire" and card["statut_label"] == "Retiré par la règle"
+    assert card["par_regle"] is True and card["decision_id"] == 56
+    human = edit.spot_card(SPOT, verification, dict(decision, decided_by="admin"), [], None)
+    assert human["statut_label"] == "Retiré" and human["par_regle"] is False
