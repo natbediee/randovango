@@ -11,6 +11,7 @@ une fois dans chacune, comme le filtre « Problème » de la page Services, dont
 """
 from collections import Counter
 
+from services import never_run_service, passage_store, service_store
 from services.commerce_selection_service import LAUNDRY, OWN_TAB, SUPERMARKET
 from services.pepite_service import TO_LOCATE_POSITIONS
 from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
@@ -65,29 +66,47 @@ def masked_without_trace(cursor, city: str | None, town: str | None) -> list:
 
 
 # LES COMPTES DE L'ACCUEIL (issue #383) : l'accueil de la supervision, validé sur la maquette le 28 novembre 2026,
-# montre une tuile par type de problème. La plupart viennent des files ci-dessus ; trois comptes s'y ajoutent ici :
+# montre une tuile par type de problème. La plupart viennent des files ci-dessus ; deux comptes s'y ajoutent ici :
 #   - les pépites à la position approximative, à confirmer comme les services « À confirmer » ;
 #   - la file « fermetures » de la page Services coupée en deux : un doute sur le nom (renommé dans OSM) d'un côté,
-#     une absence ou une fermeture de l'autre ;
-#   - les supermarchés et les laveries cachés à l'étape 4 faute de preuve (step4.keep_proven).
+#     une absence ou une fermeture de l'autre.
 # Ces comptes sont dans « a_decider » seulement : les autres clés du bilan ne changent pas, la page Bilan les lit.
 
 # Les signaux de la file « fermetures » qui disent un doute sur le nom ; tous les autres disent une absence ou une fermeture.
 NAME_DOUBT_SIGNALS = ("renommage_osm",)
 
-# Les onglets de l'étape 4 qui ne montrent que les lieux prouvés, avec le libellé du détail de la tuile « Sans preuve ».
+
+# LES SUPERMARCHÉS ET LES LAVERIES SANS PREUVE (issue #452, 6 décembre 2026) : l'étape 4 ne montre un supermarché ou
+# une laverie d'OSM que si son agent l'a retenu (step4.keep_proven). Les autres sont déjà cachés au voyageur, et rien
+# n'est à trancher à leur sujet : ils ne sont donc plus une tuile « À décider ». Le bilan les range en deux :
+#   - « écartés par l'agent » : l'agent est passé dans leur commune sans les retenir ;
+#   - « en attente d'un passage » : l'agent n'est pas encore passé dans leur commune ; l'accueil les montre avec ce
+#     qui reste à faire tourner (« À relancer »).
+# La commune d'un lieu est celle de son adresse, sinon celle de la ville de l'appli la plus proche (la règle de la page
+# Modifier, services_edit.in_city) : 2 471 de ces lieux d'OSM n'ont pas de commune dans leur adresse.
+
+# Les onglets de l'étape 4 qui ne montrent que les lieux prouvés : leur libellé, et la recherche de la chaîne des
+# services (passage_service.SERVICE_LABELS) dont l'agent les prouve.
 UNPROVEN_LABELS = {SUPERMARKET: "Supermarchés", LAUNDRY: "Laveries"}
+UNPROVEN_PARTS = {SUPERMARKET: "supermarches", LAUNDRY: "laveries"}
 
 # Les supermarchés ou les laveries affichables (pas masqués) qui n'ont pas la fiche de leur agent : l'étape 4 les
 # cache (keep_proven). Un lieu masqué l'est pour une autre raison (une décision, un signal) : il n'est pas compté ici.
 # Les marqueurs {services} sont remplis par unproven_services ; city est le nom d'une ville de l'appli.
 UNPROVEN_SERVICES = """
-    SELECT DISTINCT p.id, p.address FROM poi p
+    SELECT DISTINCT p.id, p.address, p.latitude, p.longitude FROM poi p
     JOIN poi_service ps ON ps.poi_id = p.id JOIN services s ON s.id = ps.service_id
     WHERE s.category IN ({services}) AND p.masque = 0
       AND NOT EXISTS (SELECT 1 FROM commerces c WHERE c.poi_id = p.id AND c.categorie = %s)
       AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h JOIN cities c ON c.id = h.city_id
                                  WHERE h.poi_id = p.id AND c.name = %s))
+"""
+
+# Les villes où une recherche de la chaîne des services a fini (passage fini pour cette partie). Les recherches
+# d'avant les passages se lisent dans leurs traces (never_run_service.traced_cities).
+FINISHED_SEARCHES = """
+    SELECT DISTINCT p.city_id FROM passages p JOIN passage_parts pp ON pp.passage_id = p.passage_id
+    WHERE p.chain = 'services' AND pp.part = %s AND pp.status = %s
 """
 
 
@@ -96,15 +115,51 @@ def in_town(address: str | None, town: str | None) -> bool:
     return not town or town_key(address_town(address)) == town_key(town)
 
 
-def unproven_services(cursor, city: str | None, town: str | None) -> dict:
-    """{onglet : nombre de lieux sans preuve} pour les supermarchés et les laveries, dans la ville ou la commune choisie."""
-    counts = {}
-    for sheet in UNPROVEN_LABELS:
+def searched_towns(cursor, part: str, all_cities: list) -> set:
+    """
+    Les communes (town_key) où l'agent de cette recherche (« supermarches », « laveries ») est passé : par un passage
+    fini, ou par une trace d'avant les passages. Une ville cherchée donne son nom et sa commune : Morgat vaut Crozon.
+    all_cities : toutes les villes (service_store.load_cities), pour retrouver le nom d'une ville cherchée.
+    """
+    cursor.execute(FINISHED_SEARCHES, (part, passage_store.DONE))
+    city_ids = {row["city_id"] for row in cursor.fetchall()}
+    city_ids |= never_run_service.traced_cities("services", part, all_cities)
+    return {town_key(name) for city in all_cities if city["id"] in city_ids
+            for name in (city["name"], city.get("commune")) if name}
+
+
+def place_town(row: dict, cities: list) -> str | None:
+    """La commune d'un lieu : celle de son adresse, sinon celle de la ville de l'appli la plus proche."""
+    town = address_town(row.get("address"))
+    if town:
+        return town
+    nearest = services_edit.nearest_city(row.get("latitude"), row.get("longitude"), cities)
+    return (nearest.get("commune") or nearest["name"]) if nearest else None
+
+
+def split_unproven(rows: list, searched: set, cities: list) -> tuple:
+    """(écartés par l'agent, en attente d'un passage) : les lieux sans preuve, selon que l'agent est passé ou non
+    dans leur commune (searched : les communes cherchées, en town_key). Sans base : testable seul."""
+    discarded = sum(1 for row in rows if town_key(place_town(row, cities)) in searched)
+    return discarded, len(rows) - discarded
+
+
+def unproven_services(cursor, city: str | None, town: str | None, cities: list, all_cities: list) -> dict:
+    """
+    Les supermarchés et les laveries sans preuve, dans la ville ou la commune choisie, rangés en deux :
+    {"ecartes_agent": [{label, n}], "en_attente": [{label, n}]}, une ligne par onglet (Supermarchés, Laveries).
+    cities : les villes de l'appli (pour la plus proche) ; all_cities : toutes les villes (pour les recherches faites).
+    """
+    discarded, waiting = [], []
+    for sheet, label in UNPROVEN_LABELS.items():
         services = OWN_TAB[sheet]
         query = UNPROVEN_SERVICES.format(services=", ".join(["%s"] * len(services)))
         cursor.execute(query, (*services, sheet, city, city))
-        counts[sheet] = sum(1 for row in cursor.fetchall() if in_town(row["address"], town))
-    return counts
+        rows = [row for row in cursor.fetchall() if in_town(row["address"], town)]
+        n_discarded, n_waiting = split_unproven(rows, searched_towns(cursor, UNPROVEN_PARTS[sheet], all_cities), cities)
+        discarded.append({"label": label, "n": n_discarded})
+        waiting.append({"label": label, "n": n_waiting})
+    return {"ecartes_agent": discarded, "en_attente": waiting}
 
 
 def approximate_pepites(cursor, place: str | None) -> int:
@@ -139,15 +194,14 @@ def tile(key: str, label: str, n: int, parts: list = ()) -> dict:
     return {"key": key, "label": label, "n": n, "parts": list(parts)}
 
 
-def home_tiles(data: dict, groups: dict, pepites: int, unproven: dict) -> list:
+def home_tiles(data: dict, groups: dict, pepites: int) -> list:
     """
     Les tuiles « À décider » de l'accueil, dans l'ordre de la maquette, à partir du bilan déjà assemblé (summarize)
-    et des trois comptes de l'accueil (testable seul).
+    et des comptes de l'accueil (testable seul). Les services sans preuve n'y sont plus (issue #452).
     """
     files = {file["tab"]: file["n"] for file in data["services"]["files"]}
     names, closures = closure_counts(groups)
     to_confirm = [{"label": "Services", "n": files["confirmer"]}, {"label": "Pépites", "n": pepites}]
-    without_proof = [{"label": label, "n": unproven.get(sheet, 0)} for sheet, label in UNPROVEN_LABELS.items()]
     return [
         tile("retrait", "Retrait proposé", data["spots"]["a_relire"]),
         tile("non_verifie", "Non vérifiés", data["spots"]["non_verifies"]),
@@ -155,7 +209,6 @@ def home_tiles(data: dict, groups: dict, pepites: int, unproven: dict) -> list:
         tile("doublons", SERVICE_TABS["doublons"], files["doublons"]),
         tile("nom", "Doute sur le nom", names),
         tile("fermeture", "Fermeture ou absence", closures),
-        tile("sans_preuve", "Sans preuve", sum(part["n"] for part in without_proof), without_proof),
         tile("liens", SERVICE_TABS["liens"], files["liens"]),
         tile("saison", SERVICE_TABS["saison"], files["saison"]),
     ]
@@ -413,11 +466,11 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
         pepites = approximate_pepites(cursor, city["name"] if city else town)
-        unproven = unproven_services(cursor, city["name"] if city else None, town)
+        unproven = unproven_services(cursor, city["name"] if city else None, town, cities, service_store.load_cities())
         cursor.close()
         cities_offered, towns = choices
         data = summarize(states, spot_cities, groups, pois, openings, decisions, unverified)
-        return {**data, "a_decider": home_tiles(data, groups, pepites, unproven), "notation": ratings,
+        return {**data, "a_decider": home_tiles(data, groups, pepites), "sans_preuve": unproven, "notation": ratings,
                 "cities": cities_offered, "towns": towns, "ville": place, "masques_sans_trace": untraced}
     finally:
         MySQLUtils.disconnect(connection)

@@ -10,10 +10,13 @@
 
   <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
 
-  {# Les mises à jour en échec, en attente ou jamais lancées dans une commune, chacune avec son bouton. #}
+  {# Les mises à jour en échec, en attente ou jamais lancées dans une commune, chacune avec son bouton, et les lieux
+     sans preuve qui attendent le passage de leur agent. #}
   <section class="bilan-block">
     <h2 class="services-title">À relancer</h2>
     <p class="supervision-msg" id="budgetNote" style="display:none;"></p>
+    {# Les supermarchés et les laveries sans preuve qui attendent le passage de leur agent, par catégorie. #}
+    <p class="muted" id="waitingAgentNote" style="display:none;"></p>
     {# La liste peut être longue (toutes les villes d'un ajout en file) : elle défile dans son cadre. #}
     <div class="bilan-table-wrap home-scroll">
       <table class="bilan-table home-table">
