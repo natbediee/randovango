@@ -46,6 +46,19 @@ def js_round(value) -> int:
 # quand le doute est tranché. À mettre dans le SELECT d'une requête sur « poi p », puis à donner à shown_verified.
 PENDING_DOUBT_SQL = "EXISTS (SELECT 1 FROM poi_signals doute WHERE doute.poi_id = p.id AND doute.statut = 'a_relire')"
 
+# UNE PAGE QUI PROUVE LE SERVICE (issue #310). Un service d'OSM sans fiche d'agent est prouvé par son lien quand :
+#   - la page trouvée par un agent a passé le contrôle du code et a été validée (son signal « lien_agent » est « valide ») ;
+#   - ou un humain a validé un lien dans la supervision (décision non annulée, pas prise par la règle automatique).
+# Il faut aussi que le lien soit encore là : un lien retiré comme mort ne prouve plus rien.
+# Le lien d'OSM validé par la règle ne compte pas : un réseau social y est accepté sans être lu (poi_triage_service).
+# Cas réel : Akira à Quimper, page de l'office de tourisme acceptée le 2 novembre 2026, puis perdue.
+PROVED_LINK_SQL = """(p.url IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM poi_signals page WHERE page.poi_id = p.id
+            AND page.signal_type = 'lien_agent' AND page.statut = 'valide')
+    OR EXISTS (SELECT 1 FROM decisions lien WHERE lien.objet_type = 'poi' AND lien.objet_id = p.id
+               AND lien.annulee_at IS NULL AND lien.decision IN ('valider_lien', 'valider_lien_nom')
+               AND lien.decided_by <> 'règle automatique')))"""
+
 
 def shown_verified(verified, pending_doubt) -> bool:
     """Le badge montré : celui de la base, sauf si un doute attend une relecture (PENDING_DOUBT_SQL)."""
@@ -108,23 +121,32 @@ def weather_advice(picto, temp_max) -> dict:
     return WEATHER_ADVICE.get(picto, WEATHER_ADVICE["indisponible"])
 
 
-def meteo_day_label(forecast_date, index) -> str:
-    """Entête de la carte météo : "Aujourd'hui" pour la première prévision,
-    sinon "Lundi 7 juil". (La première prévision est toujours celle du jour :
-    on se fie à sa position, pas à la date système.)"""
-    if index == 0:
-        return "Aujourd'hui"
+def meteo_day_label(forecast_date, today: date) -> str:
+    """Entête de la carte météo : "Aujourd'hui" pour le jour même, sinon "Lundi 7 juil".
+    `today` est le jour de Paris (paris_today), pas celui du serveur, qui tourne en UTC : la page montre
+    désormais les jours du voyage, qui ne commencent pas forcément aujourd'hui (issue #371)."""
     if isinstance(forecast_date, str):
         forecast_date = datetime.strptime(forecast_date, "%Y-%m-%d").date()
+    if forecast_date == today:
+        return "Aujourd'hui"
     return (f"{FR_WEEKDAYS[forecast_date.weekday()]} "
             f"{forecast_date.day} {FR_MONTHS_SHORT[forecast_date.month - 1]}")
 
 
-def enrich_meteo_forecasts(forecasts) -> list:
+# La sorte d'un jour de météo, dite au voyageur sous l'entête de la carte (issue #371, voir
+# services/trip_meteo_service.py). Une prévision (jusqu'à J+6) n'a pas de mention : c'est le cas ordinaire.
+METEO_KIND_LABELS = {
+    "trend": "Tendance, moins sûre qu'une prévision",
+    "season": "Temps habituel à cette période, d'après les années passées",
+}
+
+
+def enrich_meteo_forecasts(forecasts, today: date) -> list:
     """Ajoute à chaque prévision météo ses champs prêts à afficher :
-    day_label, css, advice, températures/pluie/vent formatés."""
-    for index, f in enumerate(forecasts):
-        f["day_label"] = meteo_day_label(f.get("date"), index)
+    day_label, kind_label, css, advice, températures/pluie/vent formatés."""
+    for f in forecasts:
+        f["day_label"] = meteo_day_label(f.get("date"), today)
+        f["kind_label"] = METEO_KIND_LABELS.get(f.get("kind"))
         f["css"] = weather_css(f.get("weather_code"))
         f["advice"] = weather_advice(f.get("picto"), f.get("temp_max"))
         f["temp_max_label"] = f"{js_round(f['temp_max'])}°" if f.get("temp_max") is not None else "?"

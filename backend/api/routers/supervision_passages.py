@@ -117,16 +117,19 @@ def get_settings(_admin=Depends(require_admin)):
     return budget_service.budget_state()
 
 
-@router.put("/passages/settings", responses={422: {"description": "Un montant négatif, ou des montants qui ne vont pas ensemble."},
+@router.put("/passages/settings", responses={422: {"description": "Un montant négatif, des montants qui ne vont pas ensemble, ou une enveloppe du mois à 0 sans raison."},
                                             503: {"description": "Aucun taux de la BCE connu : les euros ne peuvent pas être convertis."}},
             summary="Change le réglage des agents : mise à jour automatique, enveloppe, plafond, part de Vany.")
 def put_settings(body: AgentSettingsRequest, admin=Depends(require_admin)):
     """
-    Seuls les champs envoyés changent ; le changement vaut tout de suite, sans redémarrer l'application. L'ancien
-    réglage reste en base, avec le nom de l'admin qui l'a changé. Répond par le nouvel état, comme GET /passages/settings.
+    Avant de changer le réglage, lisez le réglage actuel par GET /api/supervision/passages/settings.
+    Seuls les champs envoyés changent : n'envoyez que ceux à changer, les autres gardent leur valeur. Le changement
+    vaut tout de suite, sans redémarrer l'application. L'ancien réglage reste en base, avec le nom de l'admin qui l'a
+    changé. Répond par le nouvel état, comme GET /passages/settings.
     {"services_apres_etl": false} ou {"plafond_du_jour_eur": 5, "raison": "test du budget atteint"}
     Les montants sont en euros TTC. Un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois sont
-    refusés (422). Sans aucun taux de la BCE connu, rien n'est écrit (503).
+    refusés (422), comme une enveloppe du mois mise à 0 sans raison écrite. Sans aucun taux de la BCE connu, rien
+    n'est écrit (503).
     """
     sent = body.model_dump(exclude_none=True)
     reason = sent.pop("raison", None)

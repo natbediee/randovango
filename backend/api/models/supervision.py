@@ -112,8 +112,13 @@ class AgentSettingsRequest(BaseModel):
     services_apres_etl : la chaîne des services se lance-t-elle seule à la fin de l'ETL d'une nouvelle ville ?
     Les montants sont en euros TTC, jamais négatifs : enveloppe_du_mois_eur, plafond_du_jour_eur, et reserve_vany_eur,
     la part du mois gardée pour Vany. La dépense des agents, en dollars, est convertie au taux de la BCE (#275).
-    raison : pourquoi l'admin change le réglage, en texte libre (facultatif), gardé avec le changement.
+    raison : pourquoi l'admin change le réglage, en texte libre, gardé avec le changement ; facultatif, sauf pour
+    mettre l'enveloppe du mois à 0.
     """
+    # L'exemple que montre /docs (« Try it out ») ne change qu'un champ. Sans lui, /docs remplissait tous les champs,
+    # montants à 0 et raison « string » : envoyé tel quel le 20 novembre 2026, il a bloqué tous les passages payants.
+    model_config = {"json_schema_extra": {"examples": [{"plafond_du_jour_eur": 5}]}}
+
     services_apres_etl: bool | None = None
     enveloppe_du_mois_eur: float | None = Field(default=None, ge=0)
     plafond_du_jour_eur: float | None = Field(default=None, ge=0)

@@ -2,7 +2,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from api.dependencies import get_current_traveller, require_plan_owner
 from api.rate_limit import (CREATE_PLAN_LIMIT, CREATE_PLAN_MESSAGE, DAY_CHOICE_MESSAGE, DAY_CITY_LIMIT,
                             METEO_REFRESH_LIMIT, METEO_REFRESH_MESSAGE, limiter)
-from api.trip_limits import DEFAULT_RADIUS_KM, check_day_in_trip, check_radius, check_trip_duration
+from api.trip_limits import (DEFAULT_RADIUS_KM, check_day_in_trip, check_meteo_window, check_radius,
+                              check_trip_duration)
 from utils.logger_util import LoggerUtil
 from utils.db_utils import MySQLUtils
 from etl.etl_meteo import run_meteo_etl
@@ -17,6 +18,7 @@ from utils.display_utils import enrich_meteo_forecasts, city_stats_labels
 from utils.geo_utils import communes_only
 from services.pepite_service import start_zone_search
 from services.plan_service import owner_columns, set_day_city
+from services.trip_meteo_service import trip_meteo
 from typing import List
 from datetime import datetime, timedelta, date
 import time
@@ -380,7 +382,7 @@ def get_ville_list(
         for row in cities:
             row["stats"] = all_stats[row["id"]]
             row["stats_labels"] = city_stats_labels(all_stats[row["id"]])
-            row["meteo"] = enrich_meteo_forecasts(meteo_by_city[row["id"]])
+            row["meteo"] = enrich_meteo_forecasts(meteo_by_city[row["id"]], paris_today())
 
     return cities
 
@@ -475,66 +477,48 @@ def update_day_city(request: Request, plan_id: int, data: dict = Body(...)):
     return {"status": "updated", "plan_id": plan_id, "day_number": day_number, "city_id": city_id}
 
 
-# Le message d'une actualisation météo qui plante (issue #213) : le texte de l'erreur reste dans le journal du serveur.
-METEO_REFRESH_FAILED_MESSAGE = "La météo de cette ville n'a pas pu être actualisée. Réessaie plus tard."
+# Le message d'une demande de météo qui plante (issue #213) : le texte de l'erreur reste dans le journal du serveur.
+METEO_REFRESH_FAILED_MESSAGE = "La météo de cette ville n'a pas pu être lue. Réessaie plus tard."
 
 
-@router.get("/refresh-meteo/{city_id}", summary="Refresh weather data for a specific city")
-# Chaque appel fait appeler Open-Meteo : plafonné par voyageur (issue #213, docs/plafonds.md).
+@router.get("/trip-meteo/{city_id}", summary="Météo d'une ville pour les jours du voyage")
+# Chaque appel peut faire appeler Open-Meteo : plafonné par voyageur (issue #213, docs/plafonds.md).
 @limiter.limit(METEO_REFRESH_LIMIT, error_message=METEO_REFRESH_MESSAGE)
-def refresh_city_meteo(request: Request, city_id: int):
+def get_trip_meteo(
+    request: Request,
+    city_id: int,
+    start_date: date = Query(..., description="Premier jour du voyage pour cette ville"),
+    end_date: date = Query(..., description="Dernier jour du voyage"),
+):
     """
-    Lance l'ETL météo d'une ville, quand ses prévisions manquent ou n'atteignent plus J+6, et rend les nouvelles.
+    La météo d'une ville pour les jours du voyage, du premier au dernier (issue #371) : la prévision jusqu'à J+6,
+    la tendance de J+7 à J+15, le temps habituel à cette période au-delà (voir services/trip_meteo_service.py).
+    La page l'appelle quand les prévisions de /cities ne couvrent pas tous les jours du voyage.
 
     Une route « def », et non « async def » (issue #367, même piège que l'issue #328) : elle attend Open-Meteo et
     la base sans rendre la main. En « async def », tout le serveur attendait avec elle, environ 1 seconde, jusqu'à
     10 si Open-Meteo ne répond pas. Une route « def », FastAPI la fait tourner à part, et les autres pages répondent.
     """
+    check_meteo_window(start_date, end_date)   # avant toute lecture en base et tout appel à Open-Meteo
     try:
-        # « with » : la connexion se ferme à la sortie du bloc, même si une requête échoue (issue #206).
+        # « with » : la connexion se ferme à la sortie du bloc, même si la requête échoue (issue #206).
+        # Elle est rendue avant les appels à Open-Meteo, qui peuvent durer plusieurs secondes.
         with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
-            # Récupérer le numéro, le nom et les coordonnées de la ville
             cursor.execute("SELECT id, name, latitude, longitude FROM cities WHERE id = %s", (city_id,))
-            result = cursor.fetchone()
+            city = cursor.fetchone()
+        if not city:
+            raise HTTPException(status_code=404, detail="Ville non trouvée")
 
-            if not result:
-                raise HTTPException(status_code=404, detail="Ville non trouvée")
-
-            city_name = result['name']
-            logger.info(f"[REFRESH] Lancement ETL météo pour la ville : {city_name}")
-
-            # Lancer l'ETL météo sur la ville lue en base : sa position, et son numéro pour ranger la météo.
-            # Son résultat reste ici : il peut porter le texte d'une erreur interne, que le navigateur n'a pas à voir (issue #213).
-            run_meteo_etl(result)
-
-            # Récupérer les prévisions météo fraîchement créées
-            cursor.execute("SELECT * FROM weather WHERE city_id = %s AND DATE >= %s ORDER BY date ASC", (city_id, paris_today()))
-            meteo_data = cursor.fetchall()
-
-        forecasts = []
-        for m in meteo_data:
-            forecasts.append({
-                "date": str(m["date"]),
-                "temp_max": m["temp_max_c"],
-                "temp_min": m["temp_min_c"],
-                "weather_code": m["weather_code"],
-                "picto": meteo_code_to_picto(m["weather_code"]),
-                "precipitation_sum": m.get("precipitation_mm", 0.0),
-                "wind_speed_max": m.get("wind_max_kmh", 0.0)
-            })
-
-        # Même enrichissement que /cities : le frontend remplace son cache météo
-        # tel quel, la forme des deux réponses doit donc être identique.
+        today = paris_today()
         return {
             "city_id": city_id,
-            "city_name": city_name,
-            "meteo": enrich_meteo_forecasts(forecasts),
-            "message": f"Données météo actualisées pour {city_name}"
+            "city_name": city["name"],
+            "meteo": enrich_meteo_forecasts(trip_meteo(city, start_date, end_date, today), today),
         }
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Erreur lors du refresh météo pour city_id {city_id}: {e}")
+        logger.error(f"Erreur lors de la météo du voyage pour city_id {city_id}: {e}")
         # Le texte de l'erreur part dans le journal ci-dessus, jamais au navigateur (issue #213).
         raise HTTPException(status_code=500, detail=METEO_REFRESH_FAILED_MESSAGE)
 

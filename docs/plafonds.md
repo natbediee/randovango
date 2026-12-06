@@ -14,7 +14,7 @@ au redémarrage de l'API, ce qui suffit pour un seul serveur.
 | `POST /api/step1/create_plan` | 1 voyage par jour | voyageur | Un voyage gratuit par jour : chaque voyage met les agents de Vany au travail, et chaque appel à un modèle de langage coûte. |
 | `PUT /api/step1/update_day_city/{plan_id}` | 15 changements par heure | voyageur | Une ville par jour du séjour (7 au plus), plus quelques changements d'avis. |
 | `PUT /api/step3/update_plan/{plan_id}` | 30 par heure | voyageur | Le spot du jour se choisit en quelques clics : environ 3 par jour sur 7 jours. |
-| `GET /api/step1/refresh-meteo/{city_id}` | 30 par heure | voyageur | Chaque appel fait appeler Open-Meteo ; la page ne le fait que pour une ville choisie dont les prévisions n'atteignent pas J+6. |
+| `GET /api/step1/trip-meteo/{city_id}` | 30 par heure | voyageur | Chaque appel peut faire appeler Open-Meteo ; la page ne le fait que pour une ville choisie dont les prévisions en base ne couvrent pas tous les jours du voyage. |
 | `POST /api/auth/guest` | 10 par heure | adresse IP | Un jeton invité neuf donne des compteurs neufs : sans ce plafond, il suffirait d'en demander un autre. |
 | `POST /api/auth/login` | 5 **échecs** en 15 minutes | nom de compte | Empêche d'essayer des mots de passe sans fin, sur les comptes admin compris. |
 | `POST /api/auth/login` | 20 **échecs** en 15 minutes | adresse IP | Arrête un script qui essaie beaucoup de noms de compte depuis la même machine. |
@@ -47,6 +47,7 @@ Le code est dans `backend/api/trip_limits.py`.
 | Durée du séjour (`duration_days`) | `POST /api/step1/create_plan` | 7 jours au plus | L'offre gratuite ; chaque jour devient une ligne en base, et la météo couvre 7 jours. |
 | Numéro du jour (`day_number`) | `update_day_city`, `update_plan` des étapes 2, 3 et 4 | de 1 à la durée du séjour | Sinon le jour 999 était créé, et Vany le préparait. |
 | Rayon de recherche (`distance_km`) | `/cities`, `/hikes`, `/spots`, `/poi` | plus de 0, 25 km au plus (5 par défaut) | Ces routes sont ouvertes à tous : un rayon de 5 000 km lirait toute la base d'un coup. |
+| Jours de météo (`start_date`, `end_date`) | `GET /api/step1/trip-meteo/{city_id}` | du premier au dernier jour, 7 jours au plus | Chaque jour au-delà de J+15 fait lire cinq années d'archives à Open-Meteo. |
 | Randos (`hike_ids`) | `GET /api/pepites/trail-tips` | 7 au plus | Une rando par jour d'un séjour gratuit. |
 | Carnet PDF | `GET /api/result/pdf` | 3 fabrications par voyage | Le carnet, puis deux nouvelles versions après des modifications ; sans limite avec l'offre payante, à venir. Fabriquer un carnet occupe le serveur plusieurs secondes. |
 

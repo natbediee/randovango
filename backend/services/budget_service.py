@@ -96,13 +96,24 @@ def check_amounts(settings: dict) -> None:
         raise ValueError("La part gardée pour Vany ne peut pas dépasser l'enveloppe du mois.")
 
 
+def check_reason(changes: dict, reason: str | None) -> None:
+    """
+    Lève ValueError si le changement met l'enveloppe du mois à 0 sans raison écrite. Une enveloppe à 0 bloque tous
+    les passages payants : le 20 novembre 2026, un exemple de /docs envoyé tel quel l'a fait sans le vouloir (#308).
+    Une raison faite seulement d'espaces ne compte pas.
+    """
+    if changes.get("monthly_budget_eur") == 0 and not (reason or "").strip():
+        raise ValueError("Mettre l'enveloppe du mois à 0 bloque tous les passages payants : écrivez la raison du changement.")
+
+
 def save_settings(changes: dict, changed_by: str, reason: str | None = None) -> dict:
     """
     Change le réglage : `changes` ne donne que ce qui change (montants en euros), le reste garde sa valeur. Écrit une
     nouvelle ligne, avec la raison du changement si l'admin en donne une, et rend le nouvel état du budget.
-    Les montants sont aussi écrits en dollars, au taux du jour. Lève ValueError si les montants ne vont pas ensemble,
-    RateUnavailable si aucun taux n'est connu.
+    Les montants sont aussi écrits en dollars, au taux du jour. Lève ValueError si les montants ne vont pas ensemble
+    ou si l'enveloppe du mois passe à 0 sans raison, RateUnavailable si aucun taux n'est connu.
     """
+    check_reason(changes, reason)
     current = load_settings()
     settings = {key: changes.get(key, current[key]) for key in DEFAULTS}
     check_amounts(settings)
