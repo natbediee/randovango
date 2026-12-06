@@ -13,13 +13,13 @@ SECTIONS = {
     "Supervision · Services": {"/api/supervision/services/{poi_id}"},
     # Issue #204 : lancer, suivre et reprendre un passage d'une chaîne d'agents.
     "Supervision · Passages des agents": {"/api/supervision/passages", "/api/supervision/passages/{passage_id}",
-                                          "/api/supervision/passages/{passage_id}/reprise",
+                                          "/api/supervision/passages/{passage_id}/resume",
                                           # Issue #211 : le réglage des agents et leur budget.
-                                          "/api/supervision/passages/reglage",
+                                          "/api/supervision/passages/settings",
                                           # Issue #276 : les chaînes qu'on peut lancer, gratuites ou payantes.
-                                          "/api/supervision/passages/chaines",
+                                          "/api/supervision/passages/chains",
                                           # Issue #382 : les mises à jour jamais lancées dans une ville.
-                                          "/api/supervision/passages/jamais-lancees"},
+                                          "/api/supervision/passages/never-run"},
 }
 
 

@@ -223,7 +223,7 @@ def never_run(cities: list, done: dict, idle: dict) -> list:
 
 def list_never_run() -> list:
     """
-    Ce que lit GET /passages/jamais-lancees : pour chaque ville qui en a, les mises à jour qui n'y ont jamais tourné.
+    Ce que lit GET /passages/never-run : pour chaque ville qui en a, les mises à jour qui n'y ont jamais tourné.
     Les passages (anciens compris), les traces et les villes sans rien à faire sont lus une fois, puis croisés ville
     par ville.
     """

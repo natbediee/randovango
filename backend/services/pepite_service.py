@@ -62,6 +62,7 @@ La page de l'étape 5 interroge régulièrement l'API (get_day_state) pendant ce
 import json
 import re
 import threading
+import time
 import unicodedata
 from datetime import date, datetime, timedelta
 
@@ -1267,6 +1268,26 @@ def _start_in_background(task, running: set, lock_of_plan, plan_id: int, day_num
                 running.discard(key)
 
     threading.Thread(target=run, daemon=True).start()
+
+
+def running_background_tasks() -> int:
+    """Le nombre de recherches et de préparations de pépites qui tournent en ce moment dans cette API."""
+    with _running_lock:
+        return len(_searching) + len(_preparing) + len(_completing)
+
+
+def wait_for_background_tasks(max_seconds: float, pause_seconds: float = 2.0) -> int:
+    """
+    Attend que les recherches et préparations de pépites en cours soient finies, au plus max_seconds secondes.
+    Appelée à l'arrêt de l'API (main.py) : ces tâches tournent dans des fils « daemon », que l'arrêt du programme
+    couperait net, et le voyageur perdrait les idées de sa journée (et les appels déjà payés). Renvoie le nombre de
+    tâches encore en cours à la fin de l'attente : 0 si tout est fini.
+    """
+    waited = 0.0
+    while running_background_tasks() > 0 and waited < max_seconds:
+        time.sleep(pause_seconds)
+        waited += pause_seconds
+    return running_background_tasks()
 
 
 def start_zone_search(plan_id: int, day_number: int) -> None:

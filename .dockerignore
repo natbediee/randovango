@@ -1,6 +1,16 @@
-# Exclusions pour Docker
-__pycache__/
+# Ce qui n'entre jamais dans une image Docker, même quand elle est construite sur le poste de développement :
+# les secrets (.env), les données et sauvegardes locales, les scripts ponctuels gardés hors git.
+# Une image publiée peut être lue par d'autres : rien de ce qui est ici ne doit s'y retrouver.
+**/.env
+**/.env.*
+!.env.example
+**/__pycache__/
+.git/
+.venv/
 logs/
-.env
-.gitignore
+data/
+storage/
+sauvegardes/
+archive_local/
 rapport/
+backend/oneshot/

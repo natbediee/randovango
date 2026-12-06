@@ -166,7 +166,7 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   attendent cette heure (`services/agents_pause.py`). Elles repartent seules, sans repayer ce qui est fait.
 - **Échouer et reprendre.** Une autre erreur (délai dépassé, crédit de l'API épuisé) fait passer la catégorie en
   échec avec une raison lisible, et le passage s'arrête. Les catégories finies restent enregistrées. La reprise
-  (`POST /api/supervision/passages/ID/reprise`) ne refait que les catégories non finies. Dans la catégorie
+  (`POST /api/supervision/passages/ID/resume`) ne refait que les catégories non finies. Dans la catégorie
   interrompue, elle ne repaie pas non plus ce qui était fini : le fichier JSON du passage est écrit après chaque
   recherche, chaque analyse et chaque lot de preuves, même si le serveur s'arrête net ensuite, et la reprise y relit
   les zones finies d'une grande ville, puis les recherches, l'analyse et les lots de preuves déjà payés. Elle est
@@ -189,6 +189,8 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   page sont des outils de l'agent (WebSearch, WebFetch) : les deux nombres se comptent sur ses outils appelés. C'est
   la source du suivi des coûts dans la supervision ; le bilan par agent se lit aussi en ligne de commande
   (`python -m services.llm_calls_service agent`, depuis `backend/`).
+  Le contenu de chaque appel (consignes, réponse) et l'enchaînement d'un passage se relisent dans Langfuse
+  ([langfuse.md](langfuse.md)), facultatif.
 
 ## La file des passages
 
@@ -235,7 +237,7 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
 - Un backend de branche (`docker-compose.branche.yml`) partage la base commune mais ne lance aucun fil non plus : il
   ne prend pas les passages pour les faire avec le code de sa branche. Une ville ajoutée depuis une branche entre en
   file et part depuis le travailleur du projet principal.
-- **Les mises à jour jamais lancées.** `GET /api/supervision/passages/jamais-lancees` donne, ville par ville, les
+- **Les mises à jour jamais lancées.** `GET /api/supervision/passages/never-run` donne, ville par ville, les
   parties des chaînes qui n'y ont jamais tourné, gratuites ou payantes (`services/never_run_service.py`). Une partie
   compte comme lancée si un passage l'a demandée, ou si une trace en base montre qu'elle a tourné avant les passages :
   des lieux rattachés à la ville (OSM, FINESS, carburants, agents des services), des spots lus, ce que chaque agent des
@@ -263,14 +265,14 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
   lignes du journal des agents donnent les dollars, les euros TTC, le taux avec sa date, et ce que vaut le coût :
   « dépense réelle » ou « équivalent API, abonnement ».
 - **Le budget.** L'administratrice règle en euros TTC l'enveloppe du mois, le plafond du jour et la part gardée pour
-  Vany (`GET` et `PUT /api/supervision/passages/reglage`). La dépense du jour et du mois est convertie jour par jour,
+  Vany (`GET` et `PUT /api/supervision/passages/settings`). La dépense du jour et du mois est convertie jour par jour,
   chacun à son taux : le plafond ne bouge pas quand le dollar varie. Un passage payant ne part pas quand le budget
   est atteint (`services/budget_service.py`). Les montants sont aussi écrits en dollars dans `agent_settings`, pour le
   code qui lit encore les anciennes colonnes.
 - **Le budget coupé, sur le poste de développement.** Par l'abonnement, la dépense n'est qu'un équivalent :
   `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois, et plus aucun passage n'attend à
   cause du budget. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
-  `GET /api/supervision/passages/reglage`. Sans ce réglage, le budget est actif (préprod, prod). Le réglage se lit
+  `GET /api/supervision/passages/settings`. Sans ce réglage, le budget est actif (préprod, prod). Le réglage se lit
   au démarrage du conteneur de l'API : on le change avant un gros envoi, pas pendant un passage.
 - **Sans aucun taux.** Si le site de la BCE n'a jamais pu être lu, la dépense ne peut pas se compter en euros : les
   passages payants attendent, un changement de montant est refusé (503), et les coûts gardent leurs seuls dollars.
@@ -316,7 +318,7 @@ l'administratrice : comment le faire est dans [exploitation.md](exploitation.md#
   du passage (`--reprendre`, et la reprise de la supervision pour une grande ville) n'accepte qu'un fichier fait avec
   les consignes d'aujourd'hui : sinon, la commune repart du début, et ses agents sont payés de nouveau. `--rejouer`
   ne rejoue un fichier fait avec d'anciennes consignes qu'avec `--essai`, sans rien écrire.
-- **Les mises à jour jamais lancées ne regardent pas la version.** `GET /api/supervision/passages/jamais-lancees`
+- **Les mises à jour jamais lancées ne regardent pas la version.** `GET /api/supervision/passages/never-run`
   compte comme lancée une partie qui a tourné une fois, avec n'importe quelle version.
 - **Les rattrapages en ligne de commande ne regardent pas le budget.** Le plafond du jour et l'enveloppe du mois ne
   retiennent que les passages de la file ; un agent lancé à la main s'arrête à la fin de sa liste ou à sa limite.

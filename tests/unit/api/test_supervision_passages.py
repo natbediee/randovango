@@ -126,16 +126,16 @@ def test_the_list_gives_running_queued_and_recent_passages(api):
 
 def test_a_failed_passage_is_resumed_through_the_queue(api):
     """La reprise d'un passage en échec répond (202) par le nouveau passage, qui entre dans la file et part à son tour (#332)."""
-    response = api.client.post(f"/api/supervision/passages/{PASSAGE_ID}/reprise")
+    response = api.client.post(f"/api/supervision/passages/{PASSAGE_ID}/resume")
     assert response.status_code == 202 and response.json()["passage_id"] == "reprise"
     assert api.resumed == [(PASSAGE_ID, "supervision")] and api.woken == [True] and api.ran == []
 
 
 def test_a_resume_that_cannot_start_is_refused(api):
     """Reprendre un passage inconnu répond 404 ; un passage qui n'est pas en échec, 409 avec le motif."""
-    assert api.client.post("/api/supervision/passages/inconnu/reprise").status_code == 404
+    assert api.client.post("/api/supervision/passages/inconnu/resume").status_code == 404
     api.conflict = "Ce passage est « fini » : seul un passage en échec se reprend."
-    response = api.client.post(f"/api/supervision/passages/{PASSAGE_ID}/reprise")
+    response = api.client.post(f"/api/supervision/passages/{PASSAGE_ID}/resume")
     assert response.status_code == 409 and "seul un passage en échec" in response.json()["detail"]
     assert api.ran == []
 
@@ -167,14 +167,14 @@ def settings(api, monkeypatch):
 
 
 def test_the_settings_are_read_by_an_admin(api, settings):
-    """Le réglage des agents et l'état du budget se lisent (200), et « reglage » n'est pas pris pour un passage."""
-    response = api.client.get("/api/supervision/passages/reglage")
+    """Le réglage des agents et l'état du budget se lisent (200), et « settings » n'est pas pris pour un passage."""
+    response = api.client.get("/api/supervision/passages/settings")
     assert response.status_code == 200 and response.json() == {"services_apres_etl": True, "budget_atteint": None}
 
 
 def test_a_change_sends_only_the_fields_given_with_the_admin_name(api, settings):
     """Couper la mise à jour automatique n'envoie que ce champ, sous son nom de colonne, avec le nom de l'admin."""
-    response = api.client.put("/api/supervision/passages/reglage", json={"services_apres_etl": False})
+    response = api.client.put("/api/supervision/passages/settings", json={"services_apres_etl": False})
     assert response.status_code == 200 and response.json()["services_apres_etl"] is False
     assert settings == [({"services_after_etl": False}, "camille")]
 
@@ -182,13 +182,13 @@ def test_a_change_sends_only_the_fields_given_with_the_admin_name(api, settings)
 @pytest.mark.parametrize("body", [{"plafond_du_jour_eur": -1}, {"plafond_du_jour_eur": 150}])
 def test_a_wrong_amount_is_refused(api, settings, body):
     """Un montant négatif, ou un plafond du jour plus grand que l'enveloppe, est refusé (422) et rien ne change."""
-    assert api.client.put("/api/supervision/passages/reglage", json=body).status_code == 422
+    assert api.client.put("/api/supervision/passages/settings", json=body).status_code == 422
     assert settings == []
 
 
 def test_the_reason_of_a_change_goes_with_it(api, settings):
     """La raison libre écrite dans la supervision part avec le changement ; elle n'est pas prise pour un réglage."""
-    api.client.put("/api/supervision/passages/reglage", json={"plafond_du_jour_eur": 5, "raison": "test du budget atteint"})
+    api.client.put("/api/supervision/passages/settings", json={"plafond_du_jour_eur": 5, "raison": "test du budget atteint"})
     assert settings == [({"daily_budget_eur": 5}, "camille", "test du budget atteint")]
 
 
@@ -198,13 +198,13 @@ def test_a_change_without_any_known_rate_is_refused(api, monkeypatch):
         raise supervision_passages.RateUnavailable("aucun taux de la BCE connu")
 
     monkeypatch.setattr(supervision_passages.budget_service, "save_settings", save_settings)
-    response = api.client.put("/api/supervision/passages/reglage", json={"plafond_du_jour_eur": 6})
+    response = api.client.put("/api/supervision/passages/settings", json={"plafond_du_jour_eur": 6})
     assert response.status_code == 503 and "Taux du dollar inconnu" in response.json()["detail"]
 
 
 def test_the_chains_say_which_are_free_and_which_are_paid(api):
     """La route des chaînes dit chacune, gratuite (OSM, FINESS, carburants) ou payante (services, spots, pépites), et chaque partie."""
-    response = api.client.get("/api/supervision/passages/chaines")
+    response = api.client.get("/api/supervision/passages/chains")
     assert response.status_code == 200
     chains = {chain["chaine"]: chain for chain in response.json()}
     assert {key: chain["payant"] for key, chain in chains.items()} == {
@@ -243,8 +243,22 @@ def test_the_never_run_updates_are_read_by_an_admin(api, monkeypatch):
              "mises_a_jour": [{"chaine": "services", "libelle_chaine": "Recherche des services", "cle": "supermarches",
                                "libelle": "Recherche des supermarchés", "payant": True}]}]
     monkeypatch.setattr(supervision_passages.never_run_service, "list_never_run", lambda: rows)
-    response = api.client.get("/api/supervision/passages/jamais-lancees")
+    response = api.client.get("/api/supervision/passages/never-run")
     assert response.status_code == 200 and response.json() == rows
+
+
+@pytest.mark.parametrize("method, path", [
+    ("GET", "/api/supervision/passages/jamais-lancees"),
+    ("GET", "/api/supervision/passages/chaines"),
+    ("GET", "/api/supervision/passages/reglage"),
+    ("PUT", "/api/supervision/passages/reglage"),
+    ("POST", f"/api/supervision/passages/{PASSAGE_ID}/reprise"),
+])
+def test_the_old_french_paths_no_longer_answer(api, method, path):
+    """Les anciens chemins français des passages ne répondent plus : un GET y est lu comme un passage inconnu (404)."""
+    response = api.client.request(method, path, json={"services_apres_etl": False})
+    assert response.status_code in (404, 405)
+    assert api.created == [] and api.resumed == []
 
 
 def test_a_never_run_update_is_launched_like_any_other(api):

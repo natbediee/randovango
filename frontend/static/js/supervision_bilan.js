@@ -84,8 +84,14 @@ function renderRatings(categories) {
         <tbody>${lines}</tbody>`;
 }
 
+// Les supermarchés et les laveries sans preuve (issue #452), cachés au voyageur : une ligne par onglet, « Supermarchés 3 ».
+function unprovenRows(title, parts) {
+    return rows([{ label: title, n: parts.reduce((sum, part) => sum + part.n, 0) }, ...parts]);
+}
+
 // Ce qu'il y a : les spots et les services de toute la base, ou de la ville choisie, comptés comme dans « Modifier ».
-function renderPlace(place) {
+// unproven : les supermarchés et les laveries sans preuve, écartés par l'agent ou en attente de son passage.
+function renderPlace(place, unproven) {
     document.getElementById('placeTitle').textContent =
         chosenPlace ? `Ce qu'il y a à ${place.lieu}` : `Ce qu'il y a dans ${place.lieu}`;
     const spots = place.spots;
@@ -105,7 +111,9 @@ function renderPlace(place) {
         { label: 'Affichés au voyageur', n: services.affiches },
         { label: 'Masqués', n: services.masques },
         { label: 'Saisonniers', n: services.saisonniers },
-    ]) + rows(services.par_type);
+    ]) + rows(services.par_type)
+        + unprovenRows('Sans preuve, écartés par l\'agent', unproven.ecartes_agent)
+        + unprovenRows('Sans preuve, en attente d\'un passage de l\'agent', unproven.en_attente);
 }
 
 // Le garde-fou (plan de #186, 5.2) : les services masqués sans décision ni signal, un par ligne, avec leur numéro
@@ -148,7 +156,7 @@ function render(data) {
     // Les villes et les types les plus chargés d'abord ; les autres restent repliés.
     showBlock('citiesBlock', 'citiesRows', foldedRows(data.par_ville, 'autres villes', 'l\'autre ville'));
     showBlock('typesBlock', 'typesRows', foldedRows(data.services.par_type, 'autres types de service', 'l\'autre type de service'));
-    renderPlace(data.ville);
+    renderPlace(data.ville, data.sans_preuve);
     renderUntraced(data.masques_sans_trace);
     renderRatings(data.notation);
     document.getElementById('ratingsScope').textContent = everywhere;

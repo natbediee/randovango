@@ -1,3 +1,4 @@
+# Image du backend : l'API FastAPI et le travailleur des passages, en développement comme en préproduction.
 FROM python:3.12
 
 WORKDIR /usr/src/app
@@ -27,4 +28,6 @@ ENV PATH="/root/.local/bin:${PATH}"
 
 COPY ./backend .
 
+# Commande du poste de développement (docker-compose.yml) : --reload relance l'API dès qu'un fichier change.
+# La préproduction (docker-compose.preprod.yml) donne sa propre commande, sans --reload, avec la même image.
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

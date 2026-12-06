@@ -93,7 +93,7 @@ class PassageRequest(BaseModel):
     Lancer un passage d'une chaîne d'agents sur une ville (POST /passages, issue #204), toujours en vraie mise à jour :
     {"chaine": "services", "ville_id": 12, "categories": ["restaurants", "laveries"]}
     chaine : la chaîne à lancer : « services », « spots » ou « pepites » (payantes ; la source des spots est gratuite), « osm »,
-    « finess » ou « carburants » (gratuites). La liste et les parties de chacune : GET /passages/chaines.
+    « finess » ou « carburants » (gratuites). La liste et les parties de chacune : GET /passages/chains.
     ville_id : la ville de l'appli (cities.id). categories : celles à mettre à jour ; absentes, toutes celles de la chaîne.
     """
     # L'exemple que montre /docs (« Try it out ») : un vrai lancement. Sans lui, /docs proposait
@@ -107,7 +107,7 @@ class PassageRequest(BaseModel):
 
 class AgentSettingsRequest(BaseModel):
     """
-    Changer le réglage des agents (PUT /passages/reglage, issue #211). Seuls les champs envoyés changent :
+    Changer le réglage des agents (PUT /passages/settings, issue #211). Seuls les champs envoyés changent :
     {"services_apres_etl": false} coupe la mise à jour automatique sans toucher au budget.
     services_apres_etl : la chaîne des services se lance-t-elle seule à la fin de l'ETL d'une nouvelle ville ?
     Les montants sont en euros TTC, jamais négatifs : enveloppe_du_mois_eur, plafond_du_jour_eur, et reserve_vany_eur,
