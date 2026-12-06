@@ -819,3 +819,12 @@ def test_a_big_city_stops_before_the_next_zone_when_the_budget_is_reached(monkey
     trace = _trace(tmp_path)
     assert "final" not in trace or trace["final"] is None
     assert [zone.get("final") is not None for zone in trace["zones"]] == [True, False]
+
+
+def test_a_restaurant_proved_by_its_link_stays_where_the_agent_went():
+    """À l'étape 4, un restaurant sans fiche que son lien prouve reste montré là où l'agent est passé, sauf si un doute attend une relecture (Akira à Quimper)."""
+    sheet = _poi("Akira", "restaurant", "restaurant japonais", "4 bis avenue de la Libération, 29000 Quimper")
+    proved = {**_poi("Le Saint-Co", "restaurant", None, "1 rue, 29000 Quimper"), "lien_prouve": 1, "doute": 0}
+    doubted = {**_poi("Akira", "restaurant", None, "1 Place Louis Armand, 29000 Quimper"), "lien_prouve": 1, "doute": 1}
+    kept = keep_checked_restaurants([sheet, proved, doubted])
+    assert [poi["name"] for poi in kept] == ["Akira", "Le Saint-Co"] and doubted not in kept

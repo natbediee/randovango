@@ -2,6 +2,8 @@
 Le tri automatique des signaux sur les services : réserver à l'humain ce qui demande un jugement.
 
     appliqué : liens morts retirés, liens contrôlés ajoutés, sous le nom RULE_AUTHOR. Annulable ;
+               la page d'un agent acceptée par le code est ajoutée même là où le « sans suite » s'appliquerait, et
+               donne au lieu le badge « Vérifié » (issue #310, Akira à Quimper) ;
                fermeture signalée sans autre nom : lieu retiré (OSM fermé ou absent, ou fermeture définitive lue par
                l'agent), sauf un restaurant que l'agent des restaurants a trouvé ouvert depuis (il a sa fiche) ;
                lien OSM vers une page qui n'existe plus : refusé ;
@@ -43,6 +45,7 @@ from services.commerce_selection_service import COMMERCE_SERVICES, OWN_TAB, PROV
 from etl.load.load_carburants import REMOVING_DECISIONS, SIGNALS_FROM_OSM, SIGNALS_FROM_STATE
 from etl.load.load_carburants import SOURCE_NAME as FUEL_SOURCE
 from utils.db_utils import MySQLUtils
+from utils.display_utils import PROVED_LINK_SQL
 from utils.logger_util import LoggerUtil
 
 logger = LoggerUtil.get_logger("etl_poi_check")
@@ -70,12 +73,22 @@ def auto_link_allowed(signals: list) -> bool:
     contrôle. Un réseau social d'OSM est accepté sans lecture : le code ne peut pas le lire, mais un
     contributeur l'a rattaché à cet objet précis, donc peu de risque d'homonyme (décision du 2026-11-02).
     """
-    agent = next((s for s in signals if s["signal_type"] == "lien_agent"), None)
-    if agent:
-        detail = review.signal_detail(agent)
-        return detail.get("niveau") == "auto" and detail.get("type_page") in AUTO_LINK_TYPES
+    if any(s["signal_type"] == "lien_agent" for s in signals):
+        return agent_page_accepted(signals)
     osm = next((s for s in signals if s["signal_type"] == "lien_osm"), None)
     return bool(osm) and review.signal_detail(osm).get("controle") in OSM_LINK_ACCEPTED
+
+
+def agent_page_accepted(signals: list) -> bool:
+    """
+    La page trouvée par un agent, sur un site ou une fiche d'office de tourisme, que le contrôle du code a acceptée
+    (niveau « auto »). Elle prouve le service : elle passe avant le « sans suite » et lui donne le badge (issue #310).
+    """
+    agent = next((s for s in signals if s["signal_type"] == "lien_agent"), None)
+    if not agent:
+        return False
+    detail = review.signal_detail(agent)
+    return detail.get("niveau") == "auto" and detail.get("type_page") in AUTO_LINK_TYPES
 
 
 def domain_exists(url: str) -> bool:
@@ -224,6 +237,7 @@ def _clear_unproved_badges(cursor, chains: list, categories: dict) -> int:
     « Vérifié » suit la preuve dans les onglets des agents (service_store.set_verified) : une ligne d'OSM sans
     fiche n'a été contrôlée par personne, même chargée avec verifie = 1 (load_poi.py). L'étape 4 le cachait déjà
     (step4.shown_verified) ; la supervision lit la base, elle montrait « Vérifié » (8 novembre 2026, « Au jardin »).
+    Sauf si son lien le prouve (PROVED_LINK_SQL, issue #310) : la page d'un agent acceptée, ou un lien validé à la main.
     """
     services = set().union(*(chain_services for chain_services, _, _ in chains))
     sheets = set().union(*(with_sheet for _, with_sheet, _ in chains))
@@ -231,7 +245,8 @@ def _clear_unproved_badges(cursor, chains: list, categories: dict) -> int:
     if not ids:
         return 0
     marks = ", ".join(["%s"] * len(ids))
-    cursor.execute(f"UPDATE poi SET verifie = 0 WHERE verifie = 1 AND id IN ({marks})", tuple(ids))
+    cursor.execute(f"UPDATE poi p SET p.verifie = 0 WHERE p.verifie = 1 AND p.id IN ({marks}) AND NOT {PROVED_LINK_SQL}",
+                   tuple(ids))
     return cursor.rowcount
 
 
@@ -277,6 +292,30 @@ def already_judged(links: list, poi_id: int, judged: set) -> bool:
     """Tous les liens proposés par OSM ont déjà été refusés ou retirés sur ce lieu."""
     return bool(links) and all(signal["signal_type"] == "lien_osm"
                                and (poi_id, link_key(review.signal_detail(signal).get("url"))) in judged for signal in links)
+
+
+# Le compteur du bilan de run() pour chaque décision de link_action.
+LINK_COUNTERS = {"sans_suite": "sans_suite", "refuser_lien": "liens_refuses", "valider_lien": "liens_ajoutes"}
+
+
+def link_action(links: list, poi: dict, hide: bool, chains: list, categories: dict, judged: set) -> str | None:
+    """
+    Ce que la règle décide des liens proposés pour un lieu, ou None s'ils attendent un humain.
+    Une fermeture signalée (hide) bloque le lien : un site peut survivre à son restaurant (Mary Stuart).
+    La page d'un agent acceptée par le code passe avant le « sans suite » : elle prouve le lieu, même sans fiche
+    (issue #310, Akira à Quimper : la page de l'office de tourisme était perdue quand l'agent des restaurants passait).
+    """
+    if not hide and agent_page_accepted(links):
+        return "valider_lien"
+    if without_follow_up("liens", poi, chains, categories):
+        return "sans_suite"
+    if already_judged(links, poi["poi_id"], judged):
+        return "refuser_lien"
+    if not hide and auto_link_allowed(links):
+        return "valider_lien"
+    if all(s["signal_type"] == "lien_osm" and review.signal_detail(s).get("controle") == "lien_mort" for s in links):
+        return "refuser_lien"
+    return None
 
 
 def _cancelled_by_human(cursor) -> set:
@@ -345,20 +384,11 @@ def run(trial: bool = False) -> dict:
                 review.decide_one(cursor, "morts", poi_id, "retirer_lien", "", RULE_AUTHOR, None)
                 summary["liens_retires"] += 1
             links = [s for s in poi_signals if review.SIGNAL_TAB.get(s["signal_type"]) == "liens"]
-            # Une fermeture signalée bloque le lien : un site peut survivre à son restaurant (Mary Stuart).
             if links and (poi_id, "liens") not in cancelled:
-                if without_follow_up("liens", poi, chains, categories):
-                    review.decide_one(cursor, "liens", poi_id, "sans_suite", "", RULE_AUTHOR, None)
-                    summary["sans_suite"] += 1
-                elif already_judged(links, poi_id, judged):
-                    review.decide_one(cursor, "liens", poi_id, "refuser_lien", "", RULE_AUTHOR, None)
-                    summary["liens_refuses"] += 1
-                elif not hide and auto_link_allowed(links):
-                    review.decide_one(cursor, "liens", poi_id, "valider_lien", "", RULE_AUTHOR, None)
-                    summary["liens_ajoutes"] += 1
-                elif all(s["signal_type"] == "lien_osm" and review.signal_detail(s).get("controle") == "lien_mort" for s in links):
-                    review.decide_one(cursor, "liens", poi_id, "refuser_lien", "", RULE_AUTHOR, None)
-                    summary["liens_refuses"] += 1
+                action = link_action(links, poi, hide, chains, categories, judged)
+                if action:
+                    review.decide_one(cursor, "liens", poi_id, action, "", RULE_AUTHOR, None)
+                    summary[LINK_COUNTERS[action]] += 1
             if not trial:
                 connection.commit()
         if trial:

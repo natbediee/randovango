@@ -1,6 +1,8 @@
 import json
+from unittest.mock import MagicMock
 
 from services import poi_triage_service as triage
+from utils.display_utils import PROVED_LINK_SQL
 
 
 def signal(kind, source="osm", **detail):
@@ -185,3 +187,37 @@ def test_a_real_osm_rename_still_waits_for_a_human() -> None:
     """Un vrai renommage OSM, ou une fermeture, attend toujours la décision d'un humain (Le Suroît devenu Primavera)."""
     assert not triage.renamed_to_its_own_name({**signal("renommage_osm", nom_osm="Primavera"), "name": "Le Suroît"})
     assert not triage.renamed_to_its_own_name({**signal("fermeture_osm", nom_osm="Le Suroît"), "name": "Le Suroît"})
+
+
+AKIRA = {"poi_id": 16684, "address": "1 Place Louis Armand, 29000 Quimper"}
+QUIMPER_TREATED = ([({"restaurant"}, {2824}, {"29000"})], {16684: {"restaurant"}})
+
+
+def test_an_accepted_agent_page_is_kept_where_the_agent_went() -> None:
+    """La page d'un agent acceptée par le code est validée, même là où l'agent des restaurants est passé sans décrire le lieu (Akira à Quimper, lieu 16684)."""
+    page = signal("lien_agent", "agent", url="https://www.quimper-tourisme.bzh/en/restaurants/akira/", niveau="auto",
+                  verdict="ok", type_page="office_tourisme")
+    assert triage.link_action([page], AKIRA, False, *QUIMPER_TREATED, set()) == "valider_lien"
+
+
+def test_a_reported_closure_still_blocks_an_accepted_agent_page() -> None:
+    """Une fermeture signalée bloque la page de l'agent : le lien attend un humain ou suit la règle du « sans suite »."""
+    page = signal("lien_agent", "agent", url="https://site.fr", niveau="auto", type_page="site")
+    assert triage.link_action([page], AKIRA, True, *QUIMPER_TREATED, set()) == "sans_suite"
+
+
+def test_an_osm_link_or_an_unchecked_agent_page_still_has_no_follow_up() -> None:
+    """Un lien d'OSM, ou une page d'agent que le code n'a pas acceptée, reste « sans suite » là où l'agent est passé."""
+    osm = signal("lien_osm", "osm", url="https://site.fr", controle="ok")
+    unchecked = signal("lien_agent", "agent", url="https://site.fr", niveau="humain", type_page="site")
+    assert triage.link_action([osm], AKIRA, False, *QUIMPER_TREATED, set()) == "sans_suite"
+    assert triage.link_action([unchecked], AKIRA, False, *QUIMPER_TREATED, set()) == "sans_suite"
+
+
+def test_a_badge_proved_by_its_link_is_not_cleared() -> None:
+    """Le badge d'un service sans fiche n'est pas retiré quand son lien le prouve (page d'agent validée ou lien validé à la main)."""
+    cursor = MagicMock()
+    cursor.rowcount = 0
+    triage._clear_unproved_badges(cursor, *QUIMPER_TREATED)
+    sql = cursor.execute.call_args[0][0]
+    assert "AND NOT" in sql and PROVED_LINK_SQL in sql
