@@ -1,7 +1,6 @@
 import requests
 
 from utils.logger_util import LoggerUtil
-from utils.geo_utils import get_city_center
 
 logger = LoggerUtil.get_logger("etl_meteo")
 
@@ -10,23 +9,16 @@ logger = LoggerUtil.get_logger("etl_meteo")
 # Au-delà de ce délai, requests lève une erreur Timeout : la rando est chargée sans météo et l'envoi continue.
 TIMEOUT_SECONDS = 10
 
-def extract_weather_data(city, latitude=None, longitude=None) -> bool | None:
+def extract_weather_data(city: dict) -> list | None:
     """
-    Récupère les données météo pour une ville donnée via l'API Open-Meteo.
-    Sans latitude/longitude, la position vient de la table cities (voir get_city_center).
+    Récupère les prévisions météo d'une ville via l'API Open-Meteo, à sa position.
+    `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}, voir geo_utils.get_city). Sa position
+    vient de sa ligne, jamais de son nom : deux communes peuvent le porter (Beaumont, Puy-de-Dôme et Haute-Savoie).
     Renvoie None si l'API ne répond pas dans le délai TIMEOUT_SECONDS ou répond en erreur : la météo manque, sans plus.
     """
     BASE_URL = "https://api.open-meteo.com/v1/forecast"
-
-    if latitude is None or longitude is None:
-        logger.info(f"[Extract] : Recherche des coordonnées pour {city}")
-        latitude, longitude = get_city_center(city)
-        if latitude is None or longitude is None:
-            logger.warning(f"[Extract] : Impossible de trouver les coordonnées pour {city}")
-            return None
-        logger.info(f"[Extract] : Coordonnées trouvées : {latitude}, {longitude}")
-    else:
-        logger.info(f"[Extract] : Coordonnées fournies pour {city}: {latitude}, {longitude}")
+    latitude, longitude = city["latitude"], city["longitude"]
+    logger.info(f"[Extract] : Météo de {city['name']} ({city['id']}) : {latitude}, {longitude}")
 
     # Paramètres de l'API Open-Meteo
     params = {

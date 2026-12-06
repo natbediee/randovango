@@ -73,46 +73,31 @@ def get_bounding_box(latitude, longitude, distance_km):
     max_lon = longitude + delta_lon
     return min_lat, min_lon, max_lat, max_lon
 
-def get_coordinates_for_city(city_name, department=None, country="France", timeout=10, max_retries=3):
+def get_city(city_id):
     """
-    Géocodage direct: obtient la latitude et la longitude d'une ville.
-    Permet de préciser le département pour éviter les ambiguïtés.
-    Timeout et retry custom.
-    """
-    from time import sleep
-    query = city_name
-    if department:
-        query += f", {department}"
-    query += f", {country}"
-    for attempt in range(max_retries):
-        try:
-            geolocator = Nominatim(user_agent="randovango-geocoder-v1", timeout=timeout)
-            location = geolocator.geocode(query)
-            if location:
-                logger.info(f"Coordonnées trouvées pour {query}: {location.latitude}, {location.longitude}")
-                return location.latitude, location.longitude
-            else:
-                logger.warning(f"Aucune coordonnée trouvée pour {query}")
-                return None, None
-        except (GeocoderTimedOut, GeocoderServiceError) as e:
-            logger.error(f"Erreur de géocodage pour {query} (tentative {attempt+1}/{max_retries}): {e}")
-            sleep(2)
-    return None, None
-
-
-def get_city_center(city_name):
-    """
-    Centre de recherche d'une ville : ses coordonnées de la table `cities`, connues
-    grâce au GPX. Le nom seul ne suffit pas : Saint-Philibert (Morbihan), géocodée
-    par son nom, donne l'homonyme de Côte-d'Or. Géocodage seulement si elle n'y est pas.
+    La ville de numéro `city_id` dans la table `cities` : {"id", "name", "latitude", "longitude"}, ou None si elle
+    n'existe pas. Les passages d'une ville la retrouvent par son numéro, jamais par son nom : deux communes peuvent
+    porter le même (Beaumont, Puy-de-Dôme et Haute-Savoie ; Saint-Aignan, Gironde et Morbihan).
     """
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
-    with MySQLUtils.open_cursor() as (conn, cursor):
-        cursor.execute("SELECT latitude, longitude FROM cities WHERE name = %s ORDER BY id LIMIT 1", (city_name,))
-        row = cursor.fetchone()
-    if row:
-        return row[0], row[1]
-    return get_coordinates_for_city(city_name)
+    with MySQLUtils.open_cursor(dictionary=True) as (conn, cursor):
+        cursor.execute("SELECT id, name, latitude, longitude FROM cities WHERE id = %s", (city_id,))
+        return cursor.fetchone()
+
+
+def get_all_cities():
+    """Toutes les villes de la table `cities`, {"id", "name", "latitude", "longitude"}, par numéro."""
+    with MySQLUtils.open_cursor(dictionary=True) as (conn, cursor):
+        cursor.execute("SELECT id, name, latitude, longitude FROM cities ORDER BY id")
+        return cursor.fetchall()
+
+
+def cities_named(names: list) -> list:
+    """
+    Les villes qui portent l'un de ces noms, pour un lancement à la main (« --ville Plougonvelin »). Un nom porté par
+    deux communes (Beaumont) donne les deux villes : chacune a son passage, à sa position.
+    """
+    return [city for city in get_all_cities() if city["name"] in names]
 
 
 def get_address_from_coordinates(latitude, longitude, language='fr', timeout=10, max_retries=3):

@@ -82,7 +82,7 @@ def refresh_all_cities_meteo_background():
         for idx, city in enumerate(cities):
             try:
                 logger.info(f"[METEO-BG] Lancement ETL météo pour la ville : {city['name']} ({idx + 1}/{len(cities)})")
-                run_meteo_etl(city['name'], city['latitude'], city['longitude'])
+                run_meteo_etl(city)
                 if idx < len(cities) - 1:
                     time.sleep(2)
             except Exception as e:
@@ -493,8 +493,8 @@ def refresh_city_meteo(request: Request, city_id: int):
     try:
         # « with » : la connexion se ferme à la sortie du bloc, même si une requête échoue (issue #206).
         with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
-            # Récupérer le nom et les coordonnées de la ville
-            cursor.execute("SELECT name, latitude, longitude FROM cities WHERE id = %s", (city_id,))
+            # Récupérer le numéro, le nom et les coordonnées de la ville
+            cursor.execute("SELECT id, name, latitude, longitude FROM cities WHERE id = %s", (city_id,))
             result = cursor.fetchone()
 
             if not result:
@@ -503,9 +503,9 @@ def refresh_city_meteo(request: Request, city_id: int):
             city_name = result['name']
             logger.info(f"[REFRESH] Lancement ETL météo pour la ville : {city_name}")
 
-            # Lancer l'ETL météo avec les coordonnées DB (évite l'appel Nominatim). Son résultat reste ici : il peut
-            # porter le texte d'une erreur interne, que le navigateur n'a pas à voir (issue #213).
-            run_meteo_etl(city_name, result['latitude'], result['longitude'])
+            # Lancer l'ETL météo sur la ville lue en base : sa position, et son numéro pour ranger la météo.
+            # Son résultat reste ici : il peut porter le texte d'une erreur interne, que le navigateur n'a pas à voir (issue #213).
+            run_meteo_etl(result)
 
             # Récupérer les prévisions météo fraîchement créées
             cursor.execute("SELECT * FROM weather WHERE city_id = %s AND DATE >= %s ORDER BY date ASC", (city_id, paris_today()))
