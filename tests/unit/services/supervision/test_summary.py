@@ -2,6 +2,8 @@
 Le bilan compte avec les règles des pages Spots et Services : un chiffre du bilan doit être
 celui que la page montre.
 """
+from datetime import date
+
 from services.supervision import services_review
 from services.supervision import summary as summary
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
@@ -191,7 +193,7 @@ def test_masked_services_without_trace_are_listed_for_the_guard() -> None:
 # Les comptes de l'accueil (issue #383) : une tuile par type de problème, dans l'ordre de la maquette.
 def test_the_home_has_one_tile_per_problem_in_the_order_of_the_mockup() -> None:
     """L'accueil reçoit ses huit tuiles de spots et de services, dans l'ordre de la maquette validée."""
-    tiles = summary.home_tiles(build(), {}, 0)
+    tiles = summary.home_tiles(build(), {})
     assert [item["key"] for item in tiles] == ["retrait", "non_verifie", "confirmer", "doublons", "nom", "fermeture",
                                                "liens", "saison"]
     assert all(item["n"] == 0 for item in tiles)
@@ -199,15 +201,15 @@ def test_the_home_has_one_tile_per_problem_in_the_order_of_the_mockup() -> None:
 
 def test_unproven_services_are_no_longer_a_tile_to_decide() -> None:
     """Les supermarchés et les laveries sans preuve (3 440 le 6 décembre) ne sont plus une tuile « À décider » : rien n'y est à trancher."""
-    assert "sans_preuve" not in [item["key"] for item in summary.home_tiles(build(), {}, 0)]
+    assert "sans_preuve" not in [item["key"] for item in summary.home_tiles(build(), {})]
 
 
-def test_approximate_pepites_are_counted_to_confirm_with_the_services() -> None:
-    """Les pépites à la position approximative (31 « base_partiel » au 28 novembre) s'ajoutent aux services à confirmer."""
+def test_the_to_confirm_tile_counts_only_the_services() -> None:
+    """La tuile « À confirmer » ne compte que les services : les 1 657 pépites approximatives du 6 décembre n'y sont plus."""
     groups = {("confirmer", 7): [], ("confirmer", 8): []}
-    tiles = {item["key"]: item for item in summary.home_tiles(build(groups=groups), groups, 31)}
-    assert tiles["confirmer"]["n"] == 33
-    assert tiles["confirmer"]["parts"] == [{"label": "Services", "n": 2}, {"label": "Pépites", "n": 31}]
+    tiles = {item["key"]: item for item in summary.home_tiles(build(groups=groups), groups)}
+    assert tiles["confirmer"]["n"] == 2
+    assert tiles["confirmer"]["parts"] == []
 
 
 def test_a_name_doubt_and_a_closure_are_counted_apart() -> None:
@@ -217,6 +219,10 @@ def test_a_name_doubt_and_a_closure_are_counted_apart() -> None:
               ("fermetures", 3): [{"signal_type": "renommage_osm"}, {"signal_type": "fermeture_agent"}],
               ("liens", 4): [{"signal_type": "lien_osm"}]}
     assert summary.closure_counts(groups) == (2, 2)
+
+
+# Le jour des tests des pépites : celui de l'analyse des tuiles « À décider ».
+TODAY = date(2026, 12, 6)
 
 
 class RowsCursor:
@@ -302,15 +308,24 @@ def test_unproven_services_keep_the_chosen_town(monkeypatch) -> None:
 
 def test_approximate_pepites_keep_the_chosen_commune() -> None:
     """Les pépites à la position approximative se rangent par leur commune : Plougonvelin ne compte que les siennes."""
-    rows = [{"commune": "Plougonvelin"}, {"commune": "Le Conquet"}, {"commune": None}]
+    rows = [{"commune": "Plougonvelin", "date_fin": None}, {"commune": "Le Conquet", "date_fin": None},
+            {"commune": None, "date_fin": None}]
     cursor = RowsCursor(rows)
-    assert summary.approximate_pepites(cursor, "plougonvelin") == 1
+    assert summary.approximate_pepites(cursor, "plougonvelin", TODAY) == 1
     assert cursor.calls[0][1] == ("agent", "base_partiel")
-    assert summary.approximate_pepites(RowsCursor(rows), None) == 3
+    assert summary.approximate_pepites(RowsCursor(rows), None, TODAY) == 3
+
+
+def test_past_events_are_not_counted_among_approximate_pepites() -> None:
+    """Un évènement fini (28 parmi les pépites approximatives le 6 décembre) n'est pas compté ; un évènement à venir, si."""
+    rows = [{"commune": "Plougonvelin", "date_fin": date(2026, 8, 15)},    # fini cet été
+            {"commune": "Plougonvelin", "date_fin": TODAY},                 # finit aujourd'hui : encore proposé
+            {"commune": "Plougonvelin", "date_fin": date(2027, 7, 14)}]     # à venir
+    assert summary.approximate_pepites(RowsCursor(rows), None, TODAY) == 2
 
 
 def test_the_season_queue_is_called_seasonality_like_on_the_mockup() -> None:
     """La file des saisons s'appelle « Saisonnalité » dans le bilan et sur sa tuile, comme sur la maquette de l'accueil."""
     assert summary.SERVICE_TABS["saison"] == "Saisonnalité"
-    tiles = {item["key"]: item for item in summary.home_tiles(build(), {}, 0)}
+    tiles = {item["key"]: item for item in summary.home_tiles(build(), {})}
     assert tiles["saison"]["label"] == "Saisonnalité"
