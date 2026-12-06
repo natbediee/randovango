@@ -123,3 +123,12 @@ def test_a_places_search_nearby_covers_the_city():
     far = (PENMARCH["latitude"] + 0.27, PENMARCH["longitude"])         # environ 30 km au nord
     assert never_run_service.covered_by_search(PENMARCH, [far, near])
     assert not never_run_service.covered_by_search(PENMARCH, [far])
+
+
+def test_a_fuel_trace_is_a_station_of_the_state_file_not_the_osm_date(monkeypatch):
+    """Les carburants se lisent dans les stations de l'État rattachées à la ville, pas dans la date écrite par l'étape OSM (Loqueffret, 30 novembre)."""
+    sources = []
+    monkeypatch.setattr(never_run_service, "cities_with_source", lambda source: sources.append(source) or {7})
+    monkeypatch.setattr(never_run_service, "read_city_ids", lambda sql, params=(): {99})
+    assert never_run_service.traced_cities("carburants", "carburants", []) == {7}
+    assert sources == ["prix-carburants"]
