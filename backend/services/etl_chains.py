@@ -91,11 +91,11 @@ def run_osm(passage_id: str, key: str, city: dict, resume: bool, check_budget) -
     des doublons a besoin des deux. Son échec est seulement noté dans le journal : il ne fait pas échouer OSM, et le
     bilan ne donne alors que les lieux d'OSM.
     """
-    count = run_osm_etl(city["name"])
+    count = run_osm_etl(city)
     if count is None:
         raise StepFailed("OpenStreetMap n'a pas répondu (Overpass muet ou en erreur) : relancer plus tard")
     summary = {"lieux": count}
-    wikidata_count = run_wikidata_etl(city["name"])
+    wikidata_count = run_wikidata_etl(city)
     if wikidata_count is not None:
         summary["lieux_wikidata"] = wikidata_count
     return summary
@@ -103,17 +103,17 @@ def run_osm(passage_id: str, key: str, city: dict, resume: bool, check_budget) -
 
 def run_finess(passage_id: str, key: str, city: dict, resume: bool, check_budget) -> dict:
     """Les pharmacies du registre FINESS autour de la ville, après OSM (leurs noms) ; leur nombre en bilan."""
-    count = run_pharmacy_etl(city["name"])
+    count = run_pharmacy_etl(city)
     if count is None:
-        raise StepFailed("fichier FINESS illisible ou ville sans position : relancer plus tard")
+        raise StepFailed("fichier FINESS illisible : relancer plus tard")
     return {"pharmacies": count}
 
 
 def run_fuel(passage_id: str, key: str, city: dict, resume: bool, check_budget) -> dict:
     """Les stations-service et leurs prix (fichier de l'État, noms d'OSM) ; leur nombre en bilan."""
-    count = run_fuel_etl(city["name"])
+    count = run_fuel_etl(city)
     if count is None:
         # Les noms et marques viennent des stations OSM rangées par la chaîne « osm » : sans elle, rien n'est chargé.
-        raise StepFailed("fichier des prix des carburants illisible, étape OSM pas encore passée pour la ville, "
-                         "ou ville sans position : relancer plus tard")
+        raise StepFailed("fichier des prix des carburants illisible, ou étape OSM pas encore passée pour la ville : "
+                         "relancer plus tard")
     return {"stations": count}

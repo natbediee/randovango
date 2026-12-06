@@ -17,13 +17,14 @@ GUIDEL = {"id": 12, "name": "Guidel"}
 
 
 def test_the_source_reads_the_city_and_gives_the_number_of_spots(monkeypatch):
-    """La source des spots est relue autour de Guidel, chargée sous son nom, et le bilan dit combien de spots ont été lus."""
-    loaded = []
-    monkeypatch.setattr(spot_chain, "run_p4n_scraper", lambda name, is_headless, save_csv: pd.DataFrame([{"brut": 1}]))
+    """La source des spots est relue autour de Guidel, ses spots chargés sur cette ville-là (son numéro), et le bilan dit combien de spots ont été lus."""
+    read, loaded = [], []
+    monkeypatch.setattr(spot_chain, "run_p4n_scraper",
+                        lambda city, is_headless, save_csv: read.append(city) or pd.DataFrame([{"brut": 1}]))
     monkeypatch.setattr(spot_chain, "transform_p4n", lambda raw: ["spot 1", "spot 2"])
-    monkeypatch.setattr(spot_chain, "load_p4n_to_mysql", lambda spots, name: loaded.append((spots, name)))
+    monkeypatch.setattr(spot_chain, "load_p4n_to_mysql", lambda spots, city: loaded.append((spots, city)))
     assert spot_chain.run_source("p1", "source", GUIDEL, False, lambda: None) == {"spots_lus": 2}
-    assert loaded == [(["spot 1", "spot 2"], "Guidel")]
+    assert read == [GUIDEL] and loaded == [(["spot 1", "spot 2"], GUIDEL)]
 
 
 def test_an_unreadable_source_fails_with_its_reason(monkeypatch):
