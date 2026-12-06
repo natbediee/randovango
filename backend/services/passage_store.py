@@ -182,17 +182,24 @@ def recent_ids(limit: int) -> list:
     return [row["passage_id"] for row in rows]
 
 
+# La chaîne reprise seule quelle que soit l'origine de son échec. FINESS n'échoue que sur une panne de data.gouv.fr :
+# le 30 novembre 2026, neuf villes lancées depuis la supervision sont restées en échec, faute d'être d'origine « etl ».
+ANY_ORIGIN_CHAIN = "finess"
+
+
 def failures_to_resume(chains: tuple, since: datetime) -> list:
     """
-    Les passages de l'ETL en échec sur ces chaînes, finis depuis `since`, que personne n'a encore repris : ceux que la
-    file peut reprendre seule (issue #316). Du plus ancien échec au plus récent, avec leur fin et le passage qu'ils
+    Les passages en échec sur ces chaînes, finis depuis `since`, que personne n'a encore repris : ceux que la file
+    peut reprendre seule (issue #316). Ceux de l'ETL seulement, sauf FINESS, repris aussi depuis la supervision ou
+    l'ajout d'une rando (ANY_ORIGIN_CHAIN). Du plus ancien échec au plus récent, avec leur fin et le passage qu'ils
     reprenaient eux-mêmes (resumed_from), pour compter les reprises déjà faites.
     """
     placeholders = ",".join(["%s"] * len(chains))
     return _read(f"""SELECT p.passage_id, p.chain, p.city_id, p.resumed_from, p.finished_at FROM passages p
-                     WHERE p.status = %s AND p.origin = 'etl' AND p.chain IN ({placeholders}) AND p.finished_at >= %s
+                     WHERE p.status = %s AND (p.origin = 'etl' OR p.chain = %s) AND p.chain IN ({placeholders})
+                       AND p.finished_at >= %s
                        AND NOT EXISTS (SELECT 1 FROM passages r WHERE r.resumed_from = p.passage_id)
-                     ORDER BY p.finished_at""", (FAILED, *chains, since))
+                     ORDER BY p.finished_at""", (FAILED, ANY_ORIGIN_CHAIN, *chains, since))
 
 
 def interrupted_to_resume(reason: str, since: datetime) -> list:

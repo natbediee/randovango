@@ -94,11 +94,13 @@ class _Store:
                    for row in self.parts[key])
 
     def failures_to_resume(self, chains, since):
-        # Comme la requête : les échecs de l'ETL sur ces chaînes, finis depuis `since`, que personne n'a repris.
+        # Comme la requête : les échecs de l'ETL (ou de FINESS, toutes origines) sur ces chaînes, finis depuis `since`,
+        # que personne n'a repris.
         return [{"passage_id": key, "chain": row["chain"], "city_id": row["city_id"],
                  "resumed_from": row["resumed_from"], "finished_at": row["finished_at"]}
                 for key, row in self.passages.items()
-                if row["status"] == passage_store.FAILED and row["origin"] == "etl" and row["chain"] in chains
+                if row["status"] == passage_store.FAILED and row["chain"] in chains
+                and (row["origin"] == "etl" or row["chain"] == passage_store.ANY_ORIGIN_CHAIN)
                 and row["finished_at"] and row["finished_at"] >= since and self.resumed_by(key) is None]
 
     def interrupted_to_resume(self, reason, since):
@@ -1439,6 +1441,31 @@ def test_a_failure_is_not_resumed_while_the_chain_is_queued_on_the_city(store, f
 def test_a_failure_older_than_a_day_is_not_resumed(store, free):
     """Un échec de la veille n'est pas repris seul : l'administratrice a peut-être déjà décidé de le laisser."""
     _failed_osm(store, free, datetime(2026, 11, 24, 9, 0))
+    assert passage_queue.resume_failed_free_chains(NOW) == []
+
+
+def _failed_from_supervision(store, monkeypatch, chain_key, finished_at):
+    """Un passage de cette chaîne gratuite lancé depuis la supervision sur Guidel, en échec, fini à `finished_at`."""
+    monkeypatch.setattr(passage_service.etl_chains, "run_pharmacy_etl", lambda city_name: None)
+    monkeypatch.setattr(passage_service.etl_chains, "run_osm_etl", lambda city_name: None)
+    passage_id = passage_service.create_passage(chain_key, 12, origin="supervision")
+    passage_service.run_passage(passage_id)
+    store.passages[passage_id]["finished_at"] = finished_at
+    return passage_id
+
+
+def test_a_failed_finess_from_the_supervision_is_resumed_by_the_queue(store, free, monkeypatch):
+    """FINESS en échec lancé depuis la supervision est repris seul (neuf villes restées en échec le 30 novembre 2026)."""
+    failed = _failed_from_supervision(store, monkeypatch, "finess", datetime(2026, 11, 25, 11, 40))
+    assert store.passages[failed]["status"] == "echec"
+    [resumed] = passage_queue.resume_failed_free_chains(NOW)
+    assert store.passages[resumed]["resumed_from"] == failed and store.passages[resumed]["status"] == "en_file"
+
+
+def test_a_failed_osm_from_the_supervision_still_waits_for_the_admin(store, free, monkeypatch):
+    """OSM en échec lancé depuis la supervision n'est pas repris seul : seul FINESS l'est, quelle que soit son origine."""
+    failed = _failed_from_supervision(store, monkeypatch, "osm", datetime(2026, 11, 25, 11, 40))
+    assert store.passages[failed]["status"] == "echec"
     assert passage_queue.resume_failed_free_chains(NOW) == []
 
 
