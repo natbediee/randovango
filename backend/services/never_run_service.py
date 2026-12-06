@@ -19,8 +19,9 @@ leurs agents, et écrites en passages finis d'origine « ancien » (passage_stor
 le 6 novembre 2026 ; Brélès, un restaurant déjà connu d'OSM. Ce sont des passages comme les autres pour ce fichier.
 
 LES TRACES, PARTIE PAR PARTIE
-    OSM, FINESS, carburants    des lieux de cette source rattachés à la ville (histo_poi)
-                               pour les carburants, aussi la date de lecture des stations (cities.osm_stations_read_at)
+    OSM, FINESS, carburants    des lieux de cette source rattachés à la ville (histo_poi). Pas la date
+                               cities.osm_stations_read_at pour les carburants : c'est l'étape OSM qui l'écrit, en
+                               rangeant les stations ; une ville dont on relance l'OSM paraîtrait avoir ses carburants
     services (4 recherches)    un appel de l'agent de recherche sur la commune (llm_calls), ou un lieu trouvé par
                                cet agent et rattaché à la ville (histo_poi)
     source des spots           des spots lus pour la ville (histo_scrap)
@@ -94,11 +95,6 @@ def cities_with_source(source_name: str) -> set:
                             WHERE s.name = %s""", (source_name,))
 
 
-def cities_with_stations_read() -> set:
-    """Les villes dont les stations-service ont déjà été lues (la chaîne des carburants note la date)."""
-    return read_city_ids("SELECT id FROM cities WHERE osm_stations_read_at IS NOT NULL")
-
-
 def cities_with_city_calls(agent: str) -> set:
     """Les villes sur lesquelles cet agent a été appelé (llm_calls, objet « commune » : l'id est celui de la ville)."""
     return read_city_ids("""SELECT DISTINCT objet_id FROM llm_calls
@@ -154,7 +150,7 @@ def traced_cities(chain_key: str, part: str, cities: list) -> set:
     if chain_key == "finess":
         return cities_with_source("finess")
     if chain_key == "carburants":
-        return cities_with_source("prix-carburants") | cities_with_stations_read()
+        return cities_with_source("prix-carburants")
     if chain_key == "services":
         # Les agents de recherche s'appellent find_restaurants, find_commerces... ; leur source, agent_restaurants...
         return cities_with_city_calls(f"find_{part}") | cities_with_source(f"agent_{part}")
