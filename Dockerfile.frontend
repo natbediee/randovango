@@ -1,3 +1,4 @@
+# Image du front Flask, en développement comme en préproduction.
 FROM python:3.12
 
 WORKDIR /usr/src/app
@@ -7,4 +8,6 @@ RUN pip install --no-cache-dir -r requirements.frontend.txt
 
 COPY ./frontend .
 
+# Commande du poste de développement : le serveur intégré de Flask. La préproduction (docker-compose.preprod.yml)
+# lance gunicorn à la place, un serveur fait pour recevoir de vrais visiteurs.
 CMD ["python", "app.py"]

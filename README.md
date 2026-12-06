@@ -124,14 +124,16 @@ randovango/
 │   └── main.py           # point d'entrée de l'API
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript), app.py
 ├── nginx/                # le point d'entrée unique, port 80
-├── scripts/              # sauvegarde et restauration des bases
+├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction
 ├── tests/                # unit/, functional/ et evaluation/ (voir tests/README.md)
-├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration
+├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration, livraison
 ├── storage/              # SQLite et fichiers de travail, monté dans le backend
 ├── logs/                 # journaux des conteneurs
 ├── docker-compose.yml          # l'application principale
 ├── docker-compose.branche.yml  # un backend de branche, à côté du principal
-└── .env.example                # les réglages à recopier dans .env
+├── docker-compose.preprod.yml  # la préproduction, avec les images publiées (voir docs/livraison.md)
+├── .env.example                # les réglages à recopier dans .env
+└── .env.preprod.example        # les réglages de la préproduction
 ```
 
 MySQL et MongoDB gardent leurs données dans des volumes Docker nommés (`mysql_data`, `mongo_data`).
