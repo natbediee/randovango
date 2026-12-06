@@ -23,7 +23,12 @@ POI_COLUMNS = ("name", "latitude", "longitude", "address")
 
 
 def osm_pharmacies_near(latitude: float, longitude: float, distance_km: float) -> list:
-    """Les pharmacies OSM affichées du carré autour du point : celles dont on peut prendre le nom."""
+    """
+    Les pharmacies OSM du carré autour du point dont on peut prendre le nom : celles qui sont affichées, et celles que la
+    règle des doublons a masquées au profit de la pharmacie du registre (services/poi_duplicates_service.py, issue #456).
+    Sans elles, une pharmacie au nom juridique reprendrait ce nom au passage suivant (« Pharmacie Kerros » au lieu de
+    « Pharmacie des Halles »). Une pharmacie OSM fermée ou retirée ne donne pas son nom.
+    """
     south, west, north, east = get_bounding_box(latitude, longitude, distance_km)
     cnx = MySQLUtils.connect()
     cursor = cnx.cursor(dictionary=True)
@@ -35,7 +40,9 @@ def osm_pharmacies_near(latitude: float, longitude: float, distance_km: float) -
             JOIN poi_service ps ON ps.poi_id = p.id
             JOIN services s ON s.id = ps.service_id
             JOIN sources src ON src.id = p.source_id
-            WHERE s.category = %s AND src.name = %s AND p.masque = 0
+            WHERE s.category = %s AND src.name = %s
+            AND (p.masque = 0 OR EXISTS (SELECT 1 FROM decisions d WHERE d.objet_type = 'poi' AND d.objet_id = p.id
+                                         AND d.decision = 'fusionner' AND d.annulee_at IS NULL))
             AND p.latitude BETWEEN %s AND %s AND p.longitude BETWEEN %s AND %s
             """,
             (PHARMACY_SERVICE, OSM_SOURCE, south, north, west, east))

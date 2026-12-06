@@ -76,9 +76,33 @@ def test_another_street_number_is_a_doubt_never_a_merge():
     assert _found(places) == [(4651, 4652, duplicates.DOUBT)]
 
 
-def test_the_same_name_further_than_25_m_is_a_doubt():
-    """Entre deux lieux d'OSM, le même nom à plus de 25 m est un doute (Le petit Chamarel, à 35 m)."""
-    assert _found([_place(1, "Le petit Chamarel"), _place(2, "Le petit Chamarel", metres=35)]) == [(1, 2, duplicates.DOUBT)]
+def test_the_same_name_and_category_up_to_50_m_is_merged():
+    """Le même nom et la même catégorie à moins de 50 m sont fusionnés par la règle (Le petit Chamarel, deux restaurants d'OSM à 35 m)."""
+    restaurants = ("restaurant",)
+    assert _found([_place(6498, "Le petit Chamarel", categories=restaurants),
+                   _place(6501, "Le petit Chamarel", metres=35, categories=restaurants)]) == [(6498, 6501, duplicates.SAME_PLACE)]
+
+
+def test_the_same_name_in_another_category_beyond_25_m_is_a_doubt():
+    """Au-delà de 25 m, le même nom sans catégorie commune reste un doute (château de Bricquebec : fortification de Wikidata, attraction d'OSM, à 38 m)."""
+    places = [_place(70286, "Château de Bricquebec", categories=("attraction",)),
+              _place(65757, "château de Bricquebec", metres=38, categories=("fortification",), source="wikidata")]
+    assert _found(places) == [(70286, 65757, duplicates.DOUBT)]
+
+
+def test_heritage_names_beyond_25_m_stay_with_a_human():
+    """Deux lieux de petit patrimoine du même nom à 25-50 m restent à l'humain (deux « Cabane en pierres sèches » à 35 m, un « Ancien vendangeoir »)."""
+    for name in ("Cabane en pierres sèches", "Ancien vendangeoir", "Vestiges gallo-romains", "Capitainerie"):
+        assert _found([_place(1, name), _place(2, name, metres=35)]) == [(1, 2, duplicates.DOUBT)]
+    # Au même endroit, c'est toujours le même lieu.
+    assert _found([_place(1, "Ancien vendangeoir"), _place(2, "Ancien vendangeoir", metres=10)]) == [(1, 2, duplicates.SAME_PLACE)]
+
+
+def test_the_state_pharmacy_stays_and_the_osm_one_is_masked():
+    """Entre la pharmacie du registre de l'État et celle d'OSM à 40 m, celle du registre reste, même si celle d'OSM a un lien."""
+    pharmacies = [_place(5001, "Pharmacie des Halles", categories=("pharmacy",), url="https://osm.example"),
+                  _place(90001, "Pharmacie des Halles", metres=40, categories=("pharmacy",), source="finess")]
+    assert _found(pharmacies) == [(90001, 5001, duplicates.SAME_PLACE)]
 
 
 def test_public_toilets_merge_only_at_the_same_spot():
@@ -113,10 +137,10 @@ def test_two_restaurant_sheets_are_left_to_the_restaurant_rule():
 
 
 def test_a_masked_place_masks_nobody_so_a_chain_does_not_vanish():
-    """Trois lieux à 20 m l'un de l'autre : le deuxième est masqué au profit du premier, le troisième, à 40 m, n'est qu'un doute."""
-    places = [_place(1, "Base canon"), _place(2, "Base canon", metres=20), _place(3, "Base canon", metres=40)]
+    """Quatre lieux à 20 m l'un de l'autre : les deux suivants sont masqués au profit du premier, le quatrième, à 60 m de lui, reste."""
+    places = [_place(id, "Base canon", metres=metres) for id, metres in ((1, 0), (2, 20), (3, 40), (4, 60))]
     actions = {place["id"]: found for found, place, _ in duplicates.plan(duplicates.find_pairs(places))}
-    assert actions == {2: duplicates.SAME_PLACE, 3: duplicates.DOUBT}
+    assert actions == {2: duplicates.SAME_PLACE, 3: duplicates.SAME_PLACE}
 
 
 def test_a_group_keeps_a_single_place():
@@ -186,3 +210,41 @@ def test_duplicates_cancelled_for_deadlock_are_handled_again(deadlocked_base, mo
 
     assert duplicates.run(trial=False, city_id=3)["paires"] == 0
     assert deadlocked_base.commit.call_count == 2
+
+
+class _Cursor:
+    """Un faux curseur : il rend ses lignes une à une, une par requête (None pour « rien trouvé »)."""
+
+    def __init__(self, *rows):
+        self.rows = list(rows)
+
+    def execute(self, sql, params=None):
+        pass
+
+    def fetchone(self):
+        return self.rows.pop(0)
+
+
+def test_a_doubt_carried_by_the_kept_place_is_settled_by_keeping_it(monkeypatch):
+    """Quand la pharmacie du registre portait le doute face à celle d'OSM, la règle applique son « Garder ce lieu » : l'autre est masquée."""
+    calls = []
+    monkeypatch.setattr(review, "keep_this_place", lambda cursor, poi_id, card, signals, note, by: calls.append((poi_id, card, by)))
+    monkeypatch.setattr(review, "decide_one", lambda *args, **kwargs: calls.append("fusionner"))
+    on_kept = {"id": 7, "poi_id": 90001, "signal_type": "doublon_service", "statut": "a_relire", "detail": "{}"}
+    duplicates.merge(_Cursor(on_kept), {"id": 5001}, [{"autre_id": 90001}])
+    assert calls == [(90001, {"autre_id": 5001}, duplicates.RULE_AUTHOR)]
+
+
+def test_without_a_doubt_on_the_kept_place_the_other_is_merged(monkeypatch):
+    """Sans doute porté par le lieu qui reste, la règle note le doublon sur l'autre lieu et le fusionne, sous son nom de règle."""
+    calls = []
+    monkeypatch.setattr(duplicates, "save_signal", lambda cursor, poi_id, *args: calls.append(("signal", poi_id)))
+    monkeypatch.setattr(review, "decide_one", lambda cursor, tab, poi_id, action, note, by, months: calls.append((action, poi_id, by)))
+    duplicates.merge(_Cursor(None), {"id": 5001}, [{"autre_id": 90001}])
+    assert calls == [("signal", 5001), ("fusionner", 5001, duplicates.RULE_AUTHOR)]
+
+
+def test_a_doubt_settled_by_a_human_on_the_kept_place_is_not_taken_back():
+    """Un doute qu'un humain a tranché sur le lieu qui reste (« Deux lieux ») n'est pas repris par la règle."""
+    # Rien de tranché sur la pharmacie d'OSM ; le doute de la pharmacie du registre a été tranché « Deux lieux ».
+    assert duplicates._already_handled(_Cursor(None, {"id": 7, "statut": "rejete"}), 5001, 90001)

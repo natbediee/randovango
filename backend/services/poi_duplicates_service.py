@@ -5,10 +5,13 @@ un lieu peut venir à la fois d'OSM, de Wikidata et d'un agent. Le chargement ne
 poi est (original_id, source_id), donc chaque objet devient un lieu.
 
     même lieu : même nom et même service, à DOUBLE_M au plus (SAME_SPOT_M pour un nom passe-partout comme « Toilettes
-                publiques » ou « Point d'eau potable » : deux blocs sur une même plage restent deux lieux). L'un est masqué sous
-                le nom RULE_AUTHOR, l'autre reste. Annulable dans la supervision ;
-    doute     : même nom à plus de DOUBLE_M (jusqu'à PAIR_M), ou à un autre numéro de la rue, ou deux lieux déjà
-                tranchés par un humain. Signal doublon_service, à trancher dans la file « Doublons » de /supervision/services ;
+                publiques » ou « Point d'eau potable » : deux blocs sur une même plage restent deux lieux) ; ou même nom
+                et même catégorie jusqu'à PAIR_M, sauf un nom de petit patrimoine (une cabane, un vendangeoir, des
+                vestiges : HUMAN_ONLY_WORDS). L'un est masqué sous le nom RULE_AUTHOR, l'autre reste. Annulable dans
+                la supervision ;
+    doute     : même nom à plus de DOUBLE_M (jusqu'à PAIR_M) sans catégorie commune ou avec un nom de petit patrimoine,
+                ou à un autre numéro de la rue, ou deux lieux déjà tranchés par un humain. Signal doublon_service, à
+                trancher dans la file « Doublons » de /supervision/services ;
     voisins   : tout le reste. Rien n'est écrit.
 
 D'UNE SOURCE À L'AUTRE, L'ADRESSE ET LA POSITION NE SE COMPARENT PAS AU MÈTRE
@@ -17,8 +20,13 @@ Poncelin, Lochrist »), et un agent place un lieu à son adresse, pas sur son b�
 numéro de la rue ne fait donc pas un doute (Kafé Kanggui, 5 et 3 rue Louis Pasteur, à 3 m), et un service d'agent est
 le même lieu jusqu'à PAIR_M (Biocoop Biogastell, à 29 m).
 
-LEQUEL RESTE : la station de la source de l'État (l'étape 4 ne montre qu'elle, et la règle masquait la sienne au profit
-de celle d'OSM), sinon celui qui a une fiche d'agent (restaurants, commerces), sinon celui qu'un humain a déjà tranché,
+DE 25 À 50 M, LE MÊME NOM ET LA MÊME CATÉGORIE SUFFISENT (issue #456) : le 6 décembre 2026, 149 doutes portaient le même
+nom à 25-50 m, dont 96 pharmacies (celle du registre de l'État et celle d'OSM) et des commerces dessinés deux fois
+(Monoprix, Le petit Chamarel). Un nom de petit patrimoine reste à l'humain : deux « Cabane en pierres sèches » à 35 m
+sont souvent deux cabanes.
+
+LEQUEL RESTE : la station ou la pharmacie de la source de l'État (l'étape 4 ne montre que la station de l'État ; le
+registre des pharmacies fait preuve, et une pharmacie qu'il dit fermée est masquée par son chargement), sinon celui qui a une fiche d'agent (restaurants, commerces), sinon celui qu'un humain a déjà tranché,
 sinon celui qui a un lien, sinon celui d'OSM, sinon le plus ancien. Dans un groupe de plus de deux, c'est toujours le
 même qui reste.
 
@@ -70,6 +78,13 @@ OSM, WIKIDATA = "osm", "wikidata"
 AGENT_SOURCES = tuple(review.CATEGORIES)     # la source des services créés par chaque catégorie d'agents
 # Les stations de la source de l'État (etl/load/load_fuel) : les seules que l'étape 4 montre.
 STATE_FUEL, FUEL = "prix-carburants", "fuel"
+# Les pharmacies du registre de l'État (etl/load/load_pharmacies.py) : la référence, devant celles d'OSM.
+STATE_PHARMACIES = "finess"
+STATE_SOURCES = (STATE_FUEL, STATE_PHARMACIES)
+# Les mots d'un nom de petit patrimoine : deux lieux de ce nom à 25-50 m sont souvent deux lieux (deux cabanes en pierres
+# sèches, deux vendangeoirs d'un même coteau). Ils restent à l'humain au-delà de DOUBLE_M.
+HUMAN_ONLY_WORDS = {"cabane", "cabanes", "vendangeoir", "vendangeoirs", "vestige", "vestiges", "ruine", "ruines",
+                    "borie", "bories", "capitainerie", "voie"}
 CAFE_SHEET = "cafe"
 # Les noms qui disent ce qu'est un lieu, pas lequel : ceux que le chargement OSM donne aux lieux sans nom, et quelques
 # autres. 5 « Toilettes publiques » à 1 m l'une de l'autre à Quimper sont un seul endroit, pas 5.
@@ -79,6 +94,20 @@ PLAIN_NAMES = {name_key(name) for name in (*DEFAULT_NAME_BY_TYPE.values(), "Toil
 def is_plain_name(name: str) -> bool:
     key = name_key(name)
     return not key or key in PLAIN_NAMES or is_generic(key)
+
+
+def is_heritage_name(name: str) -> bool:
+    """Un nom de petit patrimoine (« Cabane en pierres sèches », « Ancien vendangeoir ») : un doute au-delà de DOUBLE_M."""
+    key = name_key(name)
+    return is_generic(key) or bool(set(key.split()) & HUMAN_ONLY_WORDS)
+
+
+def obvious_double(first: dict, second: dict) -> bool:
+    """
+    Le même lieu jusqu'à PAIR_M : une catégorie en commun (pharmacy et pharmacy, supermarket et supermarket) et un nom
+    qui désigne un lieu précis. Le même nom suffit déjà à la paire (find_pairs).
+    """
+    return bool(first["categories"] & second["categories"]) and not is_heritage_name(first["name"])
 
 
 def street_number(address: str | None) -> str | None:
@@ -104,7 +133,7 @@ def same_service(first: dict, second: dict) -> bool:
 
 def rank(place: dict) -> tuple:
     """Plus grand = celui qui reste."""
-    return (place["source"] == STATE_FUEL, place["sheet"], place["restaurant"], place["decided"], bool(place["url"]),
+    return (place["source"] in STATE_SOURCES, place["sheet"], place["restaurant"], place["decided"], bool(place["url"]),
             place["source"] == OSM, -place["id"])
 
 
@@ -139,11 +168,13 @@ def verdict(first: dict, second: dict, distance_m: float) -> tuple | None:
         return DOUBT, "même nom, autre numéro de la rue"
     if first["decided"] and second["decided"]:
         return DOUBT, "même nom, deux lieux déjà tranchés"
-    if distance_m > DOUBLE_M and not sources & set(AGENT_SOURCES):
+    if distance_m > DOUBLE_M and not sources & set(AGENT_SOURCES) and not obvious_double(first, second):
         return DOUBT, f"même nom, à plus de {DOUBLE_M} m"
     reason = _sheet_doubt(first, second)
     if reason:
         return DOUBT, reason
+    if distance_m > DOUBLE_M and obvious_double(first, second):
+        return SAME_PLACE, f"même nom, même catégorie, à moins de {PAIR_M} m"
     return SAME_PLACE, "même nom, même service"
 
 
@@ -219,10 +250,27 @@ def _city_ids(cursor, city_id: int) -> set:
     return {row["poi_id"] for row in cursor.fetchall()}
 
 
-def _already_handled(cursor, poi_id: int) -> bool:
-    """Le signal a été tranché, ou quelqu'un a annulé la fusion faite par la règle : on n'y revient pas."""
+def _signal_on_kept(cursor, kept_id: int, poi_id: int) -> dict | None:
+    """
+    Le signal de doute que porte le lieu qui reste, au sujet du lieu `poi_id`, ou None. Il existe quand l'ordre a changé
+    depuis le doute : 96 pharmacies du registre de l'État portaient le doute face à celle d'OSM (issue #456).
+    """
+    cursor.execute("""SELECT id, poi_id, source, signal_type, detail, statut FROM poi_signals
+                      WHERE poi_id = %s AND signal_type = %s AND detail->>'$.autre_id' = %s""",
+                   (kept_id, SIGNAL, str(poi_id)))
+    return cursor.fetchone()
+
+
+def _already_handled(cursor, poi_id: int, kept_id: int) -> bool:
+    """
+    Le doute a été tranché, sur ce lieu ou sur celui qui reste, ou quelqu'un a annulé la fusion faite par la règle :
+    on n'y revient pas.
+    """
     cursor.execute("SELECT 1 FROM poi_signals WHERE poi_id = %s AND signal_type = %s AND statut <> 'a_relire'", (poi_id, SIGNAL))
     if cursor.fetchone():
+        return True
+    on_kept = _signal_on_kept(cursor, kept_id, poi_id)
+    if on_kept and on_kept["statut"] != "a_relire":
         return True
     cursor.execute("""
         SELECT 1 FROM decisions WHERE objet_type = %s AND objet_id = %s AND decision = 'fusionner'
@@ -260,7 +308,7 @@ def _run_once(trial: bool, city_id: int | None, limit: int | None) -> dict:
         for found, place, details in plan(pairs):
             if limit is not None and summary[SAME_PLACE] + summary[DOUBT] >= limit:
                 break
-            if _already_handled(cursor, place["id"]):
+            if _already_handled(cursor, place["id"], details[0]["autre_id"]):
                 summary["deja_tranches"] += 1
                 continue
             summary[found] += 1
@@ -269,9 +317,10 @@ def _run_once(trial: bool, city_id: int | None, limit: int | None) -> dict:
                         f"{first['autre_nom']}, {first['distance_m']} m, {first['raison']}")
             if trial:
                 continue
-            save_signal(cursor, place["id"], SOURCE, SIGNAL, {**first, "autres": details})
             if found == SAME_PLACE:
-                review.decide_one(cursor, TAB, place["id"], "fusionner", "", RULE_AUTHOR, None)
+                merge(cursor, place, details)
+            else:
+                save_signal(cursor, place["id"], SOURCE, SIGNAL, {**first, "autres": details})
         if trial:
             connection.rollback()
         else:
@@ -284,6 +333,21 @@ def _run_once(trial: bool, city_id: int | None, limit: int | None) -> dict:
         MySQLUtils.disconnect(connection)
     logger.info(f"[doublons] {'essai, rien écrit : ' if trial else ''}{city_label(city_id)} {summary}")
     return summary
+
+
+def merge(cursor, place: dict, details: list) -> None:
+    """
+    Masque `place` au profit du lieu qui reste (details[0]["autre_id"]), sous le nom RULE_AUTHOR. Si c'est le lieu qui
+    reste qui portait déjà le doute, c'est son « Garder ce lieu » qui est appliqué : son signal sort de la file, et la
+    décision « fusionner » va sur `place`, annulable comme celle d'un humain.
+    """
+    kept_id = details[0]["autre_id"]
+    on_kept = _signal_on_kept(cursor, kept_id, place["id"])
+    if on_kept and on_kept["statut"] == "a_relire":
+        review.keep_this_place(cursor, kept_id, {"autre_id": place["id"]}, [on_kept], "", RULE_AUTHOR)
+        return
+    save_signal(cursor, place["id"], SOURCE, SIGNAL, {**details[0], "autres": details})
+    review.decide_one(cursor, TAB, place["id"], "fusionner", "", RULE_AUTHOR, None)
 
 
 def after_load(city_id: int) -> None:
