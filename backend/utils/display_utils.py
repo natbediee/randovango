@@ -46,6 +46,19 @@ def js_round(value) -> int:
 # quand le doute est tranché. À mettre dans le SELECT d'une requête sur « poi p », puis à donner à shown_verified.
 PENDING_DOUBT_SQL = "EXISTS (SELECT 1 FROM poi_signals doute WHERE doute.poi_id = p.id AND doute.statut = 'a_relire')"
 
+# UNE PAGE QUI PROUVE LE SERVICE (issue #310). Un service d'OSM sans fiche d'agent est prouvé par son lien quand :
+#   - la page trouvée par un agent a passé le contrôle du code et a été validée (son signal « lien_agent » est « valide ») ;
+#   - ou un humain a validé un lien dans la supervision (décision non annulée, pas prise par la règle automatique).
+# Il faut aussi que le lien soit encore là : un lien retiré comme mort ne prouve plus rien.
+# Le lien d'OSM validé par la règle ne compte pas : un réseau social y est accepté sans être lu (poi_triage_service).
+# Cas réel : Akira à Quimper, page de l'office de tourisme acceptée le 2 novembre 2026, puis perdue.
+PROVED_LINK_SQL = """(p.url IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM poi_signals page WHERE page.poi_id = p.id
+            AND page.signal_type = 'lien_agent' AND page.statut = 'valide')
+    OR EXISTS (SELECT 1 FROM decisions lien WHERE lien.objet_type = 'poi' AND lien.objet_id = p.id
+               AND lien.annulee_at IS NULL AND lien.decision IN ('valider_lien', 'valider_lien_nom')
+               AND lien.decided_by <> 'règle automatique')))"""
+
 
 def shown_verified(verified, pending_doubt) -> bool:
     """Le badge montré : celui de la base, sauf si un doute attend une relecture (PENDING_DOUBT_SQL)."""
