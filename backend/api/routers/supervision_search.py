@@ -12,7 +12,7 @@ from services.supervision import services_edit, spots_edit
 router = APIRouter()
 
 
-@router.get("/search/services", summary="Finds any service place to correct, signal or not.")
+@router.get("/search/services", summary="Trouve n'importe quel service à corriger, signalé ou non.")
 def get_service_search(ville: int | None = None, service: str | None = None, type: str | None = None,
                        nom: str | None = None, commune: str | None = None, page: int = 1,
                        _admin=Depends(require_admin)):
@@ -28,7 +28,7 @@ def get_service_search(ville: int | None = None, service: str | None = None, typ
         raise HTTPException(status_code=422, detail=str(error))
 
 
-@router.get("/search/spots", summary="Finds any spot to correct, verification or not.")
+@router.get("/search/spots", summary="Trouve n'importe quel spot à corriger, en vérification ou non.")
 def get_spot_search(ville: int | None = None, nom: str | None = None, _admin=Depends(require_admin)):
     """Les spots d'une ville de l'appli (ville), ou ceux dont le nom contient « nom »."""
     try:

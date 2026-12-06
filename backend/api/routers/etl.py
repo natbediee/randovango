@@ -33,7 +33,7 @@ def safe_gpx_name(filename) -> str | None:
     return name
 
 
-@router.post("/upload_gpx", summary="Upload a GPX file and launch the ETL pipeline (Admin and Contributor only)", response_model=GPXUploadResponse)
+@router.post("/upload_gpx", summary="Dépose un fichier GPX et lance la chaîne ETL (administratrice et contributeur seulement).", response_model=GPXUploadResponse)
 def upload_gpx(
     file: UploadFile = File(..., description="Fichier GPX"),
     load_anyway: bool = Form(False, description="L'admin charge le tracé même s'il suit le chemin d'une rando en base"),
@@ -125,7 +125,7 @@ def can_load_anyway(same_path, user_role) -> bool:
     return bool(same_path) and not same_path["identical"] and user_role == "admin"
 
 
-@router.delete("/delete_gpx/{filename}", summary="Delete a GPX file (Admin only)", response_model=GPXDeleteResponse)
+@router.delete("/delete_gpx/{filename}", summary="Supprime un fichier GPX (administratrice seulement).", response_model=GPXDeleteResponse)
 def delete_gpx(
     filename: str,
     user=Depends(require_admin)

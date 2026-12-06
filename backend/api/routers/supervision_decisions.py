@@ -58,7 +58,7 @@ def decide_service(body: ServiceDecision, decided_by: str) -> None:
     services_edit.decide(body.objet_ids[0], body.decision, body.note, decided_by, body.mois, body.url, body.nom)
 
 
-@router.post("/decisions", summary="Records a decision on a spot, its opening dates, or a service.")
+@router.post("/decisions", summary="Enregistre une décision sur un spot, ses dates d'ouverture ou un service.")
 def post_decision(body: Decision, admin=Depends(require_admin)):
     """
     Une seule route pour décider, depuis Spots, Services ou Modifier : le champ « objet » dit sur quoi.
@@ -83,7 +83,7 @@ def post_decision(body: Decision, admin=Depends(require_admin)):
     return body.model_dump()
 
 
-@router.delete("/decisions/{decision_id}", summary="Cancels any decision (spot, opening, service); it stays recorded.")
+@router.delete("/decisions/{decision_id}", summary="Annule une décision (spot, ouverture, service) ; elle reste enregistrée.")
 def delete_decision(decision_id: int, _admin=Depends(require_admin)):
     """
     Annule une décision, quelle que soit la page d'où vient le clic : ce qu'elle avait changé revient comme avant, et
@@ -96,7 +96,7 @@ def delete_decision(decision_id: int, _admin=Depends(require_admin)):
         raise HTTPException(status_code=422, detail=str(error))
 
 
-@router.put("/decisions/{decision_id}", summary="Corrects the « À savoir » text kept by a spot decision.")
+@router.put("/decisions/{decision_id}", summary="Corrige le texte « À savoir » gardé par une décision sur un spot.")
 def put_decision(decision_id: int, body: TextCorrection, _admin=Depends(require_admin)):
     """
     Corrige le texte « À savoir » d'une décision sur un spot, sans refaire la décision. Un numéro qui n'est pas celui
@@ -109,7 +109,7 @@ def put_decision(decision_id: int, body: TextCorrection, _admin=Depends(require_
     return {"id": decision_id, "a_savoir": body.a_savoir}
 
 
-@router.post("/decisions/{decision_id}/audit", summary="Marks a rule decision as checked by a human.")
+@router.post("/decisions/{decision_id}/audit", summary="Marque une décision prise par une règle comme vérifiée par une personne.")
 def post_decision_audit(decision_id: int, _admin=Depends(require_admin)):
     """
     « C'est juste » sur une décision prise par la règle (contrôle au hasard de la page Services) : elle ne sera plus

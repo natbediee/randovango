@@ -116,7 +116,7 @@ def _fetch_plan_data(plan_id: int):
     return plan
 
 
-@router.get("/", summary="Retrieve the trip plan details by plan ID.",
+@router.get("/", summary="Le détail d'un voyage, à partir de son identifiant.",
             dependencies=[Depends(require_plan_owner)])
 def get_plan(
     plan_id: int = Query(...),
@@ -135,7 +135,7 @@ PDF_BOOKLETS_USED_MESSAGE = (f"Tu as déjà préparé ton carnet {MAX_FREE_PDF_B
                              "le maximum de l'offre gratuite. Les carnets sans limite viendront avec l'offre payante.")
 
 
-@router.get("/pdf", summary="Download the trip plan as a printable PDF booklet.",
+@router.get("/pdf", summary="Télécharge le carnet de voyage en PDF, prêt à imprimer.",
             dependencies=[Depends(require_plan_owner)])
 def get_plan_pdf(plan_id: int = Query(...)):
     """

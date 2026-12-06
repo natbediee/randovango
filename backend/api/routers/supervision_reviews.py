@@ -12,7 +12,7 @@ from services.supervision import services_edit, services_review, spots_review, s
 router = APIRouter()
 
 
-@router.get("/reviews/spots", summary="Spots awaiting a human decision (removal proposed, or unverified).")
+@router.get("/reviews/spots", summary="Les spots qui attendent une décision humaine (retrait proposé, ou non vérifiés).")
 def get_spot_reviews(ville: int | None = None, commune: str | None = None, categorie: str | None = None,
                      probleme: str | None = None, _admin=Depends(require_admin)):
     """
@@ -27,7 +27,7 @@ def get_spot_reviews(ville: int | None = None, commune: str | None = None, categ
         raise HTTPException(status_code=422, detail=str(error))
 
 
-@router.get("/reviews/services", summary="Service checks awaiting a human decision, one queue at a time.")
+@router.get("/reviews/services", summary="Les vérifications de services qui attendent une décision humaine, une file à la fois.")
 def get_service_reviews(file: str = "liens", service: str | None = None, ville: str | None = None,
                         type: str | None = None, commune: str | None = None, _admin=Depends(require_admin)):
     """
@@ -50,7 +50,7 @@ def service_reviews(file: str, service: str | None = None, city: str | None = No
     return services_edit.attach_sheets(services_review.get_reviews(file, service, city, kind, town))
 
 
-@router.get("/reviews/summary", summary="How many decisions are left, queue by queue.")
+@router.get("/reviews/summary", summary="Combien de décisions restent à prendre, file par file.")
 def get_summary(ville: int | None = None, commune: str | None = None, listes: bool = True,
                 _admin=Depends(require_admin)):
     """

@@ -10,7 +10,7 @@ from utils.logger_util import LoggerUtil
 router = APIRouter()
 logger = LoggerUtil.get_logger(__name__)
 
-@router.get("/hikes", summary="Returns the hikes for a given city with details.")
+@router.get("/hikes", summary="Les randonnées d'une ville, avec leur détail.")
 def get_hikes(
     city_id: int = Query(..., description="ID de la ville"),
     distance_km: float = Query(DEFAULT_RADIUS_KM, description="Rayon de recherche en km autour de la ville (25 au plus)")
@@ -78,7 +78,7 @@ def get_hikes(
     # le frontend n'a plus qu'à les insérer dans la page.
     return [enrich_hike(h, i, len(hikes)) for i, h in enumerate(hikes)]
 
-@router.get("/hike/{hike_id}/trace", summary="Get GPS trace points for a hike from MongoDB.")
+@router.get("/hike/{hike_id}/trace", summary="Les points GPS du tracé d'une randonnée, lus dans MongoDB.")
 def get_hike_trace(hike_id: int):
     """Retourne les points lat/lon de la trace GPX depuis MongoDB."""
     from utils.mongo_utils import MongoUtils
@@ -104,7 +104,7 @@ def get_hike_trace(hike_id: int):
         return {"points": []}
 
 
-@router.put("/update_plan/{plan_id}", summary="Update an existing trip plan with new data.",
+@router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
             dependencies=[Depends(require_plan_owner)])
 def update_plan(plan_id: int, data: dict = Body(...)):
     # Un jour hors du séjour est refusé : insert_or_update_plan en créerait la ligne (issue #263).
