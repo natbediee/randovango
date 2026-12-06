@@ -22,7 +22,7 @@ from etl.load.load_pharmacies import PHARMACY_SERVICE, SOURCE_NAME as PHARMACY_S
 from etl.transform.transform_osm import DEFAULT_NAME_BY_TYPE, PUBLIC_FACILITY_TYPES
 from utils.db_utils import MySQLUtils
 from utils import display_utils
-from utils.display_utils import PENDING_DOUBT_SQL, enrich_poi, poi_subtitle
+from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, enrich_poi, poi_subtitle
 from utils.geo_utils import city_commune
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
@@ -57,22 +57,36 @@ def postcode_of(address: str | None) -> str | None:
     return match.group(1) if match else None
 
 
-def keep_checked(poi_list: list, services: tuple, has_sheet) -> list:
+def proved_by_its_link(poi: dict) -> bool:
+    """
+    Un service sans fiche que son lien prouve (display_utils.PROVED_LINK_SQL, issue #310) : il reste montré là où l'agent
+    de sa catégorie est passé sans le décrire (Akira à Quimper). Pas tant qu'un doute attend une relecture (un doublon,
+    une fermeture) : dans le doute, on n'affiche pas.
+    """
+    return bool(poi.get("lien_prouve")) and not poi.get("doute")
+
+
+def keep_checked(poi_list: list, services: tuple, has_sheet, keep_proved_links: bool = True) -> list:
     """
     Là où l'agent d'une chaîne est passé (une de ses fiches a ce code postal), ses services sans fiche ne sont plus
-    montrés. has_sheet dit si un lieu a une fiche de cette chaîne : les cafés ne comptent que les fiches de café, sinon une
-    commune passée par la version 1 des commerces, sans cafés, perdrait ses cafés d'OSM.
+    montrés, sauf ceux que leur lien prouve (proved_by_its_link). has_sheet dit si un lieu a une fiche de cette chaîne :
+    les cafés ne comptent que les fiches de café, sinon une commune passée par la version 1 des commerces, sans cafés,
+    perdrait ses cafés d'OSM. keep_proved_links est False pour les pharmacies : FINESS seul fait foi (keep_state_pharmacies).
     """
     treated = {postcode_of(poi.get("address")) for poi in poi_list if has_sheet(poi)}
     if not treated:
         return poi_list
     return [poi for poi in poi_list if poi["service_category"] not in services or has_sheet(poi)
+            or (keep_proved_links and proved_by_its_link(poi))
             or postcode_of(poi.get("address")) not in treated | {None}]
 
 
 def keep_proven(poi_list: list, services: tuple, has_sheet) -> list:
-    """Ces services ne sont montrés qu'avec leur fiche, où qu'ils soient : un lieu d'OSM sans preuve n'est jamais montré."""
-    return [poi for poi in poi_list if poi["service_category"] not in services or has_sheet(poi)]
+    """
+    Ces services ne sont montrés qu'avec leur fiche, où qu'ils soient : un lieu d'OSM sans preuve n'est jamais montré.
+    Une page qui le prouve vaut une fiche (proved_by_its_link).
+    """
+    return [poi for poi in poi_list if poi["service_category"] not in services or has_sheet(poi) or proved_by_its_link(poi)]
 
 
 def keep_state_stations(poi_list: list) -> list:
@@ -96,7 +110,7 @@ def keep_state_pharmacies(poi_list: list) -> list:
     (la Pharmacie de Kérinou à Brest). Ailleurs, elles restent montrées tant que FINESS n'y est pas passé : une
     pharmacie, c'est l'urgence du voyageur, un onglet vide serait pire qu'une adresse un peu ancienne.
     """
-    return keep_checked(poi_list, (PHARMACY_SERVICE,), is_state_pharmacy)
+    return keep_checked(poi_list, (PHARMACY_SERVICE,), is_state_pharmacy, keep_proved_links=False)
 
 
 def station_fields(poi: dict) -> dict:
@@ -141,12 +155,13 @@ def keep_checked_restaurants(poi_list: list) -> list:
     Ailleurs, on garde ceux d'OSM tant que la commune n'est pas traitée : le code postal le dit, car une zone de 5 km
     déborde sur la voisine (les fiches de Plougonvelin faisaient disparaître les restaurants de Locmaria-Plouzané).
     Un restaurant sans adresse lisible n'est gardé que s'il n'y a aucune fiche autour. Les autres services ne changent pas.
+    Un restaurant sans fiche que son lien prouve reste montré (proved_by_its_link, Akira à Quimper).
     """
     treated = {postcode_of(poi.get("address")) for poi in poi_list if poi["genre"]}
     if not treated:
         return poi_list
     return [poi for poi in poi_list if poi["service_category"] != RESTAURANT_SERVICE or poi["genre"]
-            or postcode_of(poi.get("address")) not in treated | {None}]
+            or proved_by_its_link(poi) or postcode_of(poi.get("address")) not in treated | {None}]
 
 
 def town_key(address: str | None) -> str | None:
@@ -227,9 +242,10 @@ def shown_verified(poi: dict, frontend_category: str, sheet: dict) -> int:
     Une toilette ou une douche n'est « Vérifié » que si OSM la dit ouverte à tous (access=yes) : sans étiquette,
     personne ne l'a dit (134 toilettes sur 221 le 13 novembre 2026).
     Les autres onglets (eau, vidange...) gardent la valeur de la base.
+    Sauf un lieu sans fiche que son lien prouve (issue #310) : il garde le badge de la base, posé par la validation du lien.
     Partout, un service dont un doute attend une relecture s'affiche « non vérifié » (display_utils.shown_verified).
     """
-    if frontend_category in SHEETS_SHOWN and not sheet["genre"]:
+    if frontend_category in SHEETS_SHOWN and not sheet["genre"] and not poi.get("lien_prouve"):
         return 0
     if is_public_facility(poi) and poi.get("acces_osm") != PUBLIC_ACCESS:
         return 0
@@ -308,6 +324,7 @@ def get_poi(
                 p.longitude,
                 p.verifie,
                 {PENDING_DOUBT_SQL} AS doute,
+                {PROVED_LINK_SQL} AS lien_prouve,
                 p.image_url,
                 p.url,
                 p.address,

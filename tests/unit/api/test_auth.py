@@ -68,6 +68,25 @@ def test_wrong_password_sets_no_cookie(client):
     assert "set-cookie" not in response.headers
 
 
+def test_unknown_account_and_wrong_password_get_the_same_answer(client):
+    """Un compte inconnu et un mauvais mot de passe reçoivent le même 401 et le même message (issue #282)."""
+    wrong_password = login(client, password="faux")
+    unknown_account = client.post("/api/auth/login", json={"username": "inconnu", "password": "faux"})
+    assert wrong_password.status_code == unknown_account.status_code == 401
+    assert wrong_password.json() == unknown_account.json()
+    assert unknown_account.json()["message"] == "Identifiant ou mot de passe invalide"
+
+
+def test_unknown_account_still_checks_a_password(client, monkeypatch):
+    """Pour un compte inconnu, bcrypt vérifie quand même un mot de passe : la réponse ne vient pas plus vite (issue #282)."""
+    checked_hashes = []
+    real_verify = auth.bcrypt.verify
+    monkeypatch.setattr(auth.bcrypt, "verify", lambda secret, hashed: checked_hashes.append(hashed) or real_verify(secret, hashed))
+    response = client.post("/api/auth/login", json={"username": "inconnu", "password": "aucun-compte"})
+    assert response.status_code == 401
+    assert checked_hashes == [auth.UNKNOWN_ACCOUNT_HASH]
+
+
 def test_cookie_is_secure_by_default(client, monkeypatch):
     """Par défaut, le cookie ne part qu'en HTTPS (préprod, prod)."""
     monkeypatch.delenv("COOKIE_SECURE", raising=False)

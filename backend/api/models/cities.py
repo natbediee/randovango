@@ -31,10 +31,14 @@ class MeteoForecast(BaseModel):
     picto: str  # Nom du fichier pictogramme (ex: "cloud")
     precipitation_sum: Optional[float] = 0.0
     wind_speed_max: Optional[float] = 0.0
+    # La sorte du jour (issue #371) : "forecast" (prévision, jusqu'à J+6), "trend" (tendance, J+7 à J+15)
+    # ou "season" (temps habituel à cette période, au-delà de J+15).
+    kind: Optional[str] = "forecast"
     # Champs prêts à afficher, calculés par display_utils.enrich_meteo_forecasts.
     # Ils doivent être déclarés ici : pydantic retire silencieusement de la
     # réponse tout champ absent du response_model.
     day_label: Optional[str] = None
+    kind_label: Optional[str] = None
     css: Optional[str] = None
     advice: Optional[WeatherAdvice] = None
     temp_max_label: Optional[str] = None

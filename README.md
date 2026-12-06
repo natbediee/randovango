@@ -87,8 +87,11 @@ docker compose exec backend python3 -m etl.etl_pipeline
 en échec sur une ville déjà en base (OSM, source des spots, carburants, FINESS, pépites, services) se relance depuis
 la supervision, par la même file (`POST /api/supervision/passages`).
 
-La météo n'a rien à lancer : elle se charge avec la rando, puis la page du voyage la redemande d'elle-même quand les
-prévisions d'une ville choisie n'atteignent plus J+6 (`GET /api/step1/refresh-meteo/{city_id}`).
+La météo n'a rien à lancer : elle se charge avec la rando, puis le tour quotidien relit les 7 jours qui suivent
+(J à J+6) pour toutes les villes. Pour la ville choisie, la page demande la météo des jours du voyage
+(`GET /api/step1/trip-meteo/{city_id}`) : la prévision jusqu'à J+6, la tendance d'Open-Meteo de J+7 à J+15, et
+au-delà le temps habituel à cette période, moyenne des cinq dernières années (archives d'Open-Meteo). Ces jours
+lointains ne sont pas rangés en base.
 
 ## Sécurité de l'API
 

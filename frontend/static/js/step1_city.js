@@ -8,9 +8,8 @@
 // filtres) → 7. Sélection et création du plan.
 
 document.addEventListener('DOMContentLoaded', async function() {
-    // Nombre de jours de prévisions qu'Open-Meteo donne pour une ville : aujourd'hui (J) puis J+1 à J+6.
-    // Une ville qui en a moins garde d'anciennes prévisions : sa météo est à redemander (issue #367).
-    const FORECAST_DAYS = 7;
+    // La météo du voyage déjà demandée, par ville ({cityId: [jours]}) : revenir sur une ville ne la redemande pas.
+    const tripMeteoByCity = {};
 
     // --- 1. Contexte du séjour ---
     // Mode "changement de ville mi-séjour" : l'utilisateur a déjà un plan en cours
@@ -335,29 +334,61 @@ document.addEventListener('DOMContentLoaded', async function() {
         document.getElementById('weatherSection').style.display = '';
         const planBtn = document.getElementById('planButton');
         if (planBtn) planBtn.style.display = '';
-        document.getElementById('weatherTitle').textContent = '🌤️ Météo à ' + city.name + ' - Prochains jours';
+        document.getElementById('weatherTitle').textContent = '🌤️ Météo à ' + city.name + ' pendant ton voyage';
 
-        // Charger la météo si nécessaire : une ville sans prévision, ou dont les prévisions n'atteignent plus J+6
-        // (elles datent d'un jour précédent, le tour quotidien n'est pas encore passé par elle, issue #367).
-        // /refresh-meteo la réactualise tout de suite et renvoie la même forme enrichie que /cities.
-        let meteoData = [];
-        try { meteoData = JSON.parse(city.option.getAttribute('data-meteo')) || []; } catch(e) {}
+        // La météo des jours du voyage (issue #371). /cities donne les prévisions jusqu'à J+6 ; s'il manque un jour
+        // du voyage (plus lointain, ou ville que le tour quotidien n'a pas encore vue, issue #367), /trip-meteo
+        // rend tous les jours : prévision, tendance (J+7 à J+15) ou temps habituel à cette période (au-delà).
+        const { first, last } = tripWeatherDates();
+        const days = tripDays(first, last);
+        let cityMeteo = [];
+        try { cityMeteo = JSON.parse(city.option.getAttribute('data-meteo')) || []; } catch(e) {}
+        let tripMeteo = tripMeteoByCity[cityId] || cityMeteo.filter(forecast => days.includes(forecast.date));
 
-        if (meteoData.length < FORECAST_DAYS) {
+        if (tripMeteo.length < days.length) {
             const weatherGrid = document.getElementById('weatherGrid');
             weatherGrid.innerHTML = '<p style="grid-column:1/-1;text-align:center;"><i class="fas fa-spinner fa-spin"></i> Chargement météo...</p>';
             try {
-                const data = await apiGet(`/api/step1/refresh-meteo/${cityId}`);
-                city.option.setAttribute('data-meteo', JSON.stringify(data.meteo));
+                const data = await apiGet(`/api/step1/trip-meteo/${cityId}?start_date=${first}&end_date=${last}`);
+                tripMeteo = tripMeteoByCity[cityId] = data.meteo;
             } catch(err) {
-                // Échec de la demande : les anciennes prévisions, s'il y en a, restent affichées.
-                if (meteoData.length === 0) {
-                    weatherGrid.innerHTML = '<p style="grid-column:1/-1;text-align:center;">⚠️ Météo indisponible</p>';
-                    return;
-                }
+                // Échec de la demande : les prévisions déjà connues, s'il y en a, restent affichées.
             }
+            // Le voyageur a choisi une autre ville pendant l'attente : c'est la sienne qui s'affiche.
+            if (selectedCityId != cityId) return;
         }
-        updateWeatherDisplay(city.option);
+        updateWeatherDisplay(tripMeteo);
+    }
+
+    // --- Les jours du voyage pour la météo (issue #371) ---
+    // Les dates s'écrivent "AAAA-MM-JJ", comme dans les réponses de l'API. Elles se calculent à l'heure du
+    // navigateur : toISOString passe en heure UTC et donnerait, la nuit, la date de la veille.
+    function isoDate(day) {
+        const month = String(day.getMonth() + 1).padStart(2, '0');
+        return `${day.getFullYear()}-${month}-${String(day.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDays(isoText, count) {
+        const [year, month, day] = isoText.split('-').map(Number);
+        return isoDate(new Date(year, month - 1, day + count));
+    }
+
+    // Le premier et le dernier jour du voyage pour cette ville : du jour en cours de planification (le jour 1 au
+    // départ, le jour suivant quand on change de ville en route) au dernier jour du voyage.
+    function tripWeatherDates() {
+        const start = localStorage.getItem('selectedStartDate') || isoDate(new Date());
+        const first = addDays(start, displayDay - 1);
+        const last = addDays(start, selectedDays - 1);
+        // Les dates "AAAA-MM-JJ" se comparent comme des textes.
+        return { first, last: last < first ? first : last };
+    }
+
+    // Les jours à montrer, du premier au dernier, sans ceux déjà passés (le serveur fait de même).
+    function tripDays(first, last) {
+        const today = isoDate(new Date());
+        const days = [];
+        for (let day = first < today ? today : first; day <= last; day = addDays(day, 1)) days.push(day);
+        return days;
     }
 
     // Compatibilité : upload GPX déclenche un change sur le select caché
@@ -430,14 +461,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     // --- 5. Affichage : grille des cartes météo de la ville sélectionnée ---
     // Tous les textes (entête du jour, températures, pluie, vent, conseil) et la
     // classe CSS de fond arrivent prêts à afficher de l'API : on ne fait qu'insérer.
-    function updateWeatherDisplay(option) {
-        let meteoData = [];
-        try {
-            meteoData = JSON.parse(option.getAttribute('data-meteo'));
-        } catch (e) {
-            console.error('Erreur parsing météo:', e.message);
-        }
-
+    // Une tendance (J+7 à J+15) ou un temps habituel (au-delà) porte sa mention sous l'entête et une bordure
+    // en pointillés : le voyageur voit que ce n'est pas une prévision (issue #371).
+    function updateWeatherDisplay(meteoData) {
         const weatherGrid = document.getElementById('weatherGrid');
         weatherGrid.innerHTML = '';
 
@@ -446,12 +472,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             return;
         }
 
-        // On n'affiche que les 4 prochains jours (lisibilité + gabarit du design).
-        meteoData.slice(0, 4).forEach(forecast => {
+        // Tous les jours du voyage (7 au plus) : la grille passe à la ligne.
+        meteoData.forEach(forecast => {
             const dayDiv = document.createElement('div');
-            dayDiv.className = 'weather-day ' + forecast.css;
+            dayDiv.className = 'weather-day ' + forecast.css + (forecast.kind_label ? ' weather-day--uncertain' : '');
             dayDiv.innerHTML = `
                 <div class="day-name">${forecast.day_label}</div>
+                ${forecast.kind_label ? `<div class="weather-kind">${forecast.kind_label}</div>` : ''}
                 <div class="weather-icon">
                     <img src="/static/images/wheather/${forecast.picto}.png" alt="${forecast.picto}"
                          style="width: 100%; max-width: 80px; height: auto;">

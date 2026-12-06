@@ -81,25 +81,43 @@ def test_weather_advice_chaleur() -> None:
 
 
 def test_meteo_day_label() -> None:
-    # La première prévision est toujours "Aujourd'hui"
-    assert meteo_day_label("2026-07-06", 0) == "Aujourd'hui"
+    """L'entête d'une carte météo dit « Aujourd'hui » pour le jour même, sinon le jour et la date."""
+    today = date(2026, 7, 6)
+    assert meteo_day_label("2026-07-06", today) == "Aujourd'hui"
     # 2026-07-07 est un mardi
-    assert meteo_day_label("2026-07-07", 1) == "Mardi 7 juil"
+    assert meteo_day_label("2026-07-07", today) == "Mardi 7 juil"
+
+
+def test_a_trip_starting_later_does_not_say_today() -> None:
+    """Le premier jour d'un voyage qui part dans trois jours porte sa date, pas « Aujourd'hui » (issue #371)."""
+    assert meteo_day_label(date(2026, 12, 1), date(2026, 11, 28)) == "Mardi 1 déc"
 
 
 def test_enrich_meteo_forecasts() -> None:
+    """Une prévision reçoit ses textes prêts à afficher : entête, températures arrondies, pluie et vent."""
     forecasts = [
         {"date": "2026-07-06", "temp_max": 20.5, "temp_min": 16.7,
          "weather_code": 3, "picto": "cloud",
          "precipitation_sum": 0.0, "wind_speed_max": 15.2},
     ]
-    (f,) = enrich_meteo_forecasts(forecasts)
+    (f,) = enrich_meteo_forecasts(forecasts, date(2026, 7, 6))
     assert f["day_label"] == "Aujourd'hui"
+    assert f["kind_label"] is None            # une prévision n'a pas de mention
     assert f["css"] == "good-weather"
     assert f["temp_max_label"] == "21°"       # 20.5 arrondi à la JS
     assert f["temp_min_label"] == "17°"
     assert f["precipitation_label"] is None   # pas de pluie → pas de ligne
     assert f["wind_label"] == "15 km/h"
+
+
+def test_a_trend_and_a_season_day_say_what_they_are() -> None:
+    """Une tendance (J+7 à J+15) et un temps habituel (au-delà) portent une mention qui les distingue d'une prévision (issue #371)."""
+    trend, season = enrich_meteo_forecasts([
+        {"date": "2026-12-10", "temp_max": 9, "temp_min": 4, "weather_code": 3, "picto": "cloud", "kind": "trend"},
+        {"date": "2027-07-14", "temp_max": 22, "temp_min": 14, "weather_code": 0, "picto": "sun", "kind": "season"},
+    ], date(2026, 11, 28))
+    assert "moins sûre" in trend["kind_label"]
+    assert "habituel" in season["kind_label"]
 
 
 # --- Randonnées ---

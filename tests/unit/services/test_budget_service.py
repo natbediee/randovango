@@ -94,6 +94,23 @@ def test_amounts_that_do_not_fit_together_are_refused(base, changes, message):
     assert base["inserted"] == []
 
 
+ALL_AT_ZERO = {"monthly_budget_eur": 0.0, "daily_budget_eur": 0.0, "vany_reserve_eur": 0.0}
+
+
+@pytest.mark.parametrize("reason", [None, "", "   "])
+def test_an_envelope_set_to_zero_without_a_reason_is_refused(base, reason):
+    """Une enveloppe du mois mise à 0 sans raison écrite est refusée et rien n'est écrit (exemple de /docs envoyé tel quel le 20 novembre 2026)."""
+    with pytest.raises(ValueError, match="enveloppe du mois à 0"):
+        budget_service.save_settings(ALL_AT_ZERO, "camille", reason)
+    assert base["inserted"] == []
+
+
+def test_an_envelope_set_to_zero_with_a_reason_is_accepted(base):
+    """Avec une raison écrite, l'admin peut mettre l'enveloppe du mois à 0 pour arrêter tous les passages payants."""
+    state = budget_service.save_settings(ALL_AT_ZERO, "camille", "plus de crédit ce mois-ci")
+    assert state["enveloppe_du_mois_eur"] == 0 and state["raison_du_changement"] == "plus de crédit ce mois-ci"
+
+
 def test_the_daily_cap_blocks_until_tomorrow(base):
     """Quand le plafond du jour est atteint, la raison le dit en euros et annonce la reprise pour demain."""
     base["today"], base["month"] = 10.4, 40.0

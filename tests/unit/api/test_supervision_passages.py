@@ -225,6 +225,21 @@ def test_the_docs_show_a_real_launch_as_example():
     assert PassageRequest(**examples[0]).categories is None
 
 
+
+def test_the_docs_example_of_the_settings_changes_a_single_field(api, settings):
+    """L'exemple de /docs pour le réglage ne change qu'un champ : envoyé tel quel, les autres montants restent (essai du 20 novembre 2026)."""
+    from api.models.supervision import AgentSettingsRequest
+    [example] = AgentSettingsRequest.model_json_schema()["examples"]
+    assert len(example) == 1
+    api.client.put("/api/supervision/passages/settings", json=example)
+    assert settings == [({"daily_budget_eur": 5}, "camille")]
+
+
+def test_the_docs_say_to_read_the_settings_before_changing_them(api):
+    """La description de la route du réglage, dans /docs, dit de lire d'abord le réglage actuel par GET."""
+    route = api.client.app.openapi()["paths"]["/api/supervision/passages/settings"]["put"]
+    assert "GET /api/supervision/passages/settings" in route["description"]
+
 def test_the_list_is_filtered_on_an_information(api):
     """?objet=spot&objet_id=3893 transmet l'objet au service : la liste garde sa forme, réduite aux passages qui l'ont apporté."""
     response = api.client.get("/api/supervision/passages?objet=spot&objet_id=3893")
