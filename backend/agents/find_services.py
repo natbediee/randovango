@@ -136,7 +136,25 @@ def search_and_save(category, city: dict, trial: bool = False, stopped: dict | N
     if trial:
         return {"lieux": [row["nom"] for row in answer[category.key]]}
     before_saving()
-    return service_store.save_commune(category, city, answer, category.prompt_version, model_of(category.find_agent))
+    summary = service_store.save_commune(category, city, answer, category.prompt_version, model_of(category.find_agent))
+    summary["places_par_la_page"] = place_by_page(city)
+    return summary
+
+
+def place_by_page(city: dict) -> int:
+    """
+    Les services de la commune restés « position introuvable » sont placés par la position de leur page, quand elle
+    n'en donne qu'une, dans leur commune (services/page_position_service.py). Rend le nombre de services placés.
+    Gratuit, et après l'enregistrement : une erreur ici (une page, l'API de l'État) ne défait pas le passage, déjà
+    enregistré ; les services restent à confirmer et seront repris au passage suivant.
+    """
+    # Ici et pas en tête : la règle passe par la supervision (services_review), qui lit ce module à son chargement.
+    from services import page_position_service
+    try:
+        return page_position_service.place_waiting(city=city)[page_position_service.PLACED]
+    except Exception as error:
+        logger.warning(f"[services] {city['name']} : positions des pages non lues ({type(error).__name__} : {error})")
+        return 0
 
 
 def run_passage(city: dict, categories: tuple = CATEGORIES, trial: bool = False, resume: bool = False) -> dict:
