@@ -781,6 +781,8 @@ def call_totals(calls: list) -> dict:
 # « fiches » est l'ancien nom des services enregistrés, gardé dans le bilan ; la phrase dit « services ».
 SUMMARY_WORDS = {
     "a_confirmer": ("à confirmer dans la supervision", "à confirmer dans la supervision"),
+    # Après l'enregistrement, la règle de la position lue sur la page (agents/find_services.place_by_page).
+    "places_par_la_page": ("placé par la position lue sur sa page", "placés par la position lue sur leur page"),
     "meme_nom_dans_la_commune": ("même nom ailleurs dans la commune, à relire comme doublon possible",
                                  "mêmes noms ailleurs dans la commune, à relire comme doublons possibles"),
     "doublons_possibles": ("doublon possible à trancher", "doublons possibles à trancher"),

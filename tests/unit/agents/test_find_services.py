@@ -49,7 +49,7 @@ def database(monkeypatch):
 
 def _passage(monkeypatch):
     """La chaîne sans agent : note la catégorie cherchée, le passage en cours, et ce qui serait enregistré."""
-    calls = {"searched": [], "saved": [], "resumed": []}
+    calls = {"searched": [], "saved": [], "resumed": [], "placed": []}
 
     def search(category, city, resume=None, check_budget=None):
         calls["searched"].append((category.key, city["name"], passage_courant()))
@@ -59,6 +59,8 @@ def _passage(monkeypatch):
     monkeypatch.setattr(service_chain, "search_commune", search)
     monkeypatch.setattr(service_store, "save_commune", lambda category, *args: calls["saved"].append(category.key) or {"fiches": 1})
     monkeypatch.setattr(find_services, "model_of", lambda agent: "modele")
+    # La règle de la position lue sur la page, après chaque enregistrement : notée ici, sans lire aucune page.
+    monkeypatch.setattr(find_services, "place_by_page", lambda city: calls["placed"].append(city["name"]) or 0)
     return calls
 
 
@@ -68,8 +70,27 @@ def test_a_passage_runs_every_category_under_one_identifier(monkeypatch):
     results = find_services.run_passage(CITY)
     assert [key for key, _, _ in calls["searched"]] == ["restaurants", "commerces", "supermarches", "laveries"] == calls["saved"]
     assert {passage for _, _, passage in calls["searched"]} == {results["passage"]} and len(results["passage"]) == 32
-    assert results["restaurants"] == results["commerces"] == results["supermarches"] == results["laveries"] == {"fiches": 1}
+    saved = {"fiches": 1, "places_par_la_page": 0}
+    assert results["restaurants"] == results["commerces"] == results["supermarches"] == results["laveries"] == saved
     assert passage_courant() is None
+
+
+def test_each_saved_category_then_places_services_by_their_page(monkeypatch):
+    """Après l'enregistrement de chaque catégorie, les services « position introuvable » de la commune passent par la règle de la page."""
+    calls = _passage(monkeypatch)
+    find_services.run_passage(CITY)
+    assert calls["placed"] == [CITY["name"]] * len(find_services.CATEGORIES)
+
+
+def test_a_failing_page_rule_does_not_undo_the_passage(monkeypatch):
+    """Une erreur de la règle de la page (API de l'État injoignable) ne défait pas le passage déjà enregistré : 0 placé."""
+    from services import page_position_service
+
+    def broken(**kwargs):
+        raise ConnectionError("geo.api.gouv.fr")
+
+    monkeypatch.setattr(page_position_service, "place_waiting", broken)
+    assert find_services.place_by_page(CITY) == 0
 
 
 def test_two_passages_have_two_identifiers(monkeypatch):
