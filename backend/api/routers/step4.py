@@ -260,7 +260,7 @@ def _build_subtitles(categorized_poi: dict) -> dict:
     counts["tout"] = sum(counts.values())
     return {cat: poi_subtitle(cat, count) for cat, count in counts.items()}
 
-@router.get("/poi", summary="Returns the POI (points of interest/services) categorized by service type.")
+@router.get("/poi", summary="Les services d'une ville, rangés par catégorie.")
 def get_poi(
     city_id: int = Query(..., description="ID de la ville"),
     distance_km: float = Query(DEFAULT_RADIUS_KM, description="Rayon de recherche en km autour de la ville (25 au plus)"),
@@ -476,7 +476,7 @@ def get_poi(
 
     return categorized_poi
 
-@router.put("/update_plan/{plan_id}", summary="Update an existing trip plan with new data.",
+@router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
             dependencies=[Depends(require_plan_owner)])
 def update_plan(plan_id: int, data: dict = Body(...)):
     # Un jour hors du séjour est refusé : insert_or_update_plan en créerait la ligne (issue #263).

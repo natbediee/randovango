@@ -41,7 +41,7 @@ def password_matches(user, password: str) -> bool:
     return matches and user is not None
 
 
-@router.post("/login", summary="Login user: the JWT is set in an httpOnly cookie")
+@router.post("/login", summary="Connecte un utilisateur : le JWT est posé dans un cookie httpOnly.")
 def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
     """
     Vérifie le mot de passe, puis pose le jeton dans le cookie. La réponse donne seulement
@@ -96,7 +96,7 @@ def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
     return response
 
 
-@router.post("/guest", summary="Starts a guest session: a JWT for a traveller without an account")
+@router.post("/guest", summary="Ouvre une session invité : un JWT pour un voyageur sans compte.")
 # Compté par adresse IP (carte #21, api/rate_limit.py).
 @limiter.limit(GUEST_TOKEN_LIMIT, key_func=client_ip, error_message=GUEST_TOKEN_MESSAGE)
 async def guest(request: Request) -> ORJSONResponse:
@@ -111,7 +111,7 @@ async def guest(request: Request) -> ORJSONResponse:
     return response
 
 
-@router.post("/logout", summary="Logout user: the cookie is cleared")
+@router.post("/logout", summary="Déconnecte l'utilisateur : le cookie est effacé.")
 async def logout(request: Request) -> ORJSONResponse:
     """Efface le cookie de connexion : seul le serveur le peut, puisque le JavaScript ne le voit pas."""
     response = ORJSONResponse(content={"success": True, "message": "Logged out"})

@@ -17,7 +17,7 @@ from utils.paris_time import paris_today
 router = APIRouter()
 logger = LoggerUtil.get_logger(__name__)
 
-@router.get("/spots", summary="Returns the spots for a given city.")
+@router.get("/spots", summary="Les spots d'une ville.")
 def get_spots(
     city_id: int = Query(..., description="ID de la ville"),
     distance_km: float = Query(DEFAULT_RADIUS_KM, description="Rayon de la zone en km (25 au plus)"),
@@ -138,7 +138,7 @@ def _spots_around_city(connection, cursor, city_id, distance_km, get_bounding_bo
 
     return result
 
-@router.put("/update_plan/{plan_id}", summary="Update an existing trip plan with new data.",
+@router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
             dependencies=[Depends(require_plan_owner)])
 # Le spot choisi lance la préparation des pépites de Vany (carte #21).
 @limiter.limit(DAY_SPOT_LIMIT, error_message=DAY_CHOICE_MESSAGE)

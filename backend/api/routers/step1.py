@@ -276,7 +276,7 @@ def get_all_city_stats(cursor, cities, distance_km=5):
 
     return stats
 
-@router.get("/cities/bounds", summary="Returns the bounding box covering all available cities.")
+@router.get("/cities/bounds", summary="Le rectangle qui englobe toutes les villes disponibles.")
 def get_cities_bounds():
     """
     Emprise géographique de toutes les villes en base (min/max lat/lon). Utilisée
@@ -309,7 +309,7 @@ def load_communes(cursor) -> list:
     return cursor.fetchall()
 
 
-@router.get("/cities", response_model=List[CityList], summary="Returns the list of cities with statistics and updated weather forecasts.")
+@router.get("/cities", response_model=List[CityList], summary="La liste des villes avec leurs chiffres et la météo à jour.")
 def get_ville_list(
     request: Request,
     distance_km: float = Query(DEFAULT_RADIUS_KM, description="Rayon de recherche en km (25 au plus)")
@@ -391,7 +391,7 @@ def get_ville_list(
 CREATE_PLAN_FAILED_MESSAGE = "Ton voyage n'a pas pu être créé. Réessaie dans quelques instants."
 
 
-@router.post("/create_plan", summary="Create a new trip plan with empty days (owner taken from the token).")
+@router.post("/create_plan", summary="Crée un voyage aux jours vides (le propriétaire est lu dans le jeton).")
 # La ville choisie lance les recherches de Vany (carte #21).
 @limiter.limit(CREATE_PLAN_LIMIT, error_message=CREATE_PLAN_MESSAGE)
 def create_plan(
@@ -460,7 +460,7 @@ def insert_plan_with_days(cursor, plan_start_date, duration_days, city_id, user_
     return plan_id
 
 
-@router.put("/update_day_city/{plan_id}", summary="Set (or change) the city for a given day of the trip.",
+@router.put("/update_day_city/{plan_id}", summary="Choisit (ou change) la ville d'un jour du voyage.",
             dependencies=[Depends(require_plan_owner)])
 # Chaque ville choisie lance les recherches de Vany (carte #21).
 @limiter.limit(DAY_CITY_LIMIT, error_message=DAY_CHOICE_MESSAGE)
@@ -481,7 +481,7 @@ def update_day_city(request: Request, plan_id: int, data: dict = Body(...)):
 METEO_REFRESH_FAILED_MESSAGE = "La météo de cette ville n'a pas pu être lue. Réessaie plus tard."
 
 
-@router.get("/trip-meteo/{city_id}", summary="Météo d'une ville pour les jours du voyage")
+@router.get("/trip-meteo/{city_id}", summary="Météo d'une ville pour les jours du voyage.")
 # Chaque appel peut faire appeler Open-Meteo : plafonné par voyageur (issue #213, docs/plafonds.md).
 @limiter.limit(METEO_REFRESH_LIMIT, error_message=METEO_REFRESH_MESSAGE)
 def get_trip_meteo(

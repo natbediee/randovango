@@ -17,7 +17,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
-@router.get("/services/{poi_id}", summary="The full sheet of one service, as the traveller sees it.")
+@router.get("/services/{poi_id}", summary="Toutes les informations d'un service, telles que le voyageur les voit.")
 def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
     """La fiche complète d'un service ; un service qui n'existe pas répond 404."""
     try:
@@ -26,7 +26,7 @@ def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
         raise HTTPException(status_code=404, detail=str(error))
 
 
-@router.put("/services/{poi_id}", summary="Saves a corrected sheet: only the fields that changed.")
+@router.put("/services/{poi_id}", summary="Enregistre un service corrigé : seulement les champs qui ont changé.")
 def put_service_sheet(poi_id: int, body: SheetCorrection, admin=Depends(require_admin)):
     """
     Enregistre la fiche corrigée d'un service, depuis Modifier ou depuis une carte de relecture (body.file).
