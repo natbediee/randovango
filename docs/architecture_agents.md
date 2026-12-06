@@ -189,6 +189,8 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   page sont des outils de l'agent (WebSearch, WebFetch) : les deux nombres se comptent sur ses outils appelés. C'est
   la source du suivi des coûts dans la supervision ; le bilan par agent se lit aussi en ligne de commande
   (`python -m services.llm_calls_service agent`, depuis `backend/`).
+  Le contenu de chaque appel (consignes, réponse) et l'enchaînement d'un passage se relisent dans Langfuse
+  ([langfuse.md](langfuse.md)), facultatif.
 
 ## La file des passages
 
