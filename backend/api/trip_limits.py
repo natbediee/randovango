@@ -25,6 +25,8 @@ MAX_TRAIL_TIPS_HIKES = 7
 
 TRIP_TOO_LONG_MESSAGE = (f"Un séjour gratuit dure {MAX_FREE_TRIP_DAYS} jours au plus. "
                          "Les séjours plus longs viendront avec l'offre payante.")
+METEO_WINDOW_MESSAGE = (f"La météo se demande pour {MAX_FREE_TRIP_DAYS} jours au plus, "
+                        "du premier au dernier jour du voyage.")
 RADIUS_MESSAGE = f"Le rayon de recherche va de 0 à {MAX_RADIUS_KM} km."
 TOO_MANY_HIKES_MESSAGE = f"Les idées de Vany se demandent pour {MAX_TRAIL_TIPS_HIKES} randos au plus."
 
@@ -52,6 +54,15 @@ def check_day_in_trip(plan_id: int, day_number) -> None:
     duration_days = get_trip_duration(plan_id)
     if not 1 <= day_number <= duration_days:
         refuse(f"Le jour {day_number} ne fait pas partie de ce séjour de {duration_days} jours.")
+
+
+def check_meteo_window(first_day, last_day) -> None:
+    """
+    Refuse une demande de météo à l'envers (dernier jour avant le premier) ou de plus de 7 jours : chaque jour
+    au-delà de J+15 fait lire cinq années d'archives à Open-Meteo (issue #371).
+    """
+    if not 0 <= (last_day - first_day).days < MAX_FREE_TRIP_DAYS:
+        refuse(METEO_WINDOW_MESSAGE)
 
 
 def check_radius(distance_km: float) -> None:
