@@ -471,3 +471,27 @@ def test_removing_both_places_hides_each_with_its_own_decision():
     decisions = [(params[1], params[2], json.loads(params[-1])) for sql, params in calls if sql.startswith("INSERT INTO decisions")]
     assert [(objet_id, decision) for objet_id, decision, _ in decisions] == [(1201, "retirer"), (1187, "retirer")]
     assert decisions[1][2] == {"file": "doublons", "signal_ids": [77], "avant": {"masque": 0}}
+
+
+def test_a_validated_link_proves_the_place_unless_the_rule_took_an_osm_link() -> None:
+    """Valider un lien donne le badge quand un humain le valide ou que la règle valide la page d'un agent ; pas un lien d'OSM validé par la règle (un réseau social n'y est pas lu)."""
+    agent, osm = [signal("lien_agent", "agent")], [signal("lien_osm", "osm")]
+    assert review.proves_the_place("valider_lien", osm, "admin")
+    assert review.proves_the_place("valider_lien_nom", agent, review.RULE_AUTHOR)
+    assert review.proves_the_place("valider_lien", agent, review.RULE_AUTHOR)
+    assert not review.proves_the_place("valider_lien", osm, review.RULE_AUTHOR)
+    assert not review.proves_the_place("refuser_lien", agent, "admin")
+
+
+def test_validating_an_agent_page_sets_the_badge_and_keeps_it_for_the_undo() -> None:
+    """La règle qui valide la page de l'agent met le lien et le badge « Vérifié » ; la décision garde l'état d'avant pour l'annulation (Akira à Quimper)."""
+    url = "https://www.quimper-tourisme.bzh/en/restaurants/akira/"
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{"id": 1887, "poi_id": 16684, "source": "agent", "signal_type": "lien_agent",
+                                     "detail": json.dumps({"url": url, "niveau": "auto", "type_page": "office_tourisme"})}]
+    cursor.fetchone.return_value = {column: None for column in review.APPLIED_COLUMNS} | {"verifie": 0}
+    review.decide_one(cursor, "liens", 16684, "valider_lien", "", review.RULE_AUTHOR, None)
+    sql = [(" ".join(call[0][0].split()), call[0][1] if len(call[0]) > 1 else None) for call in cursor.execute.call_args_list]
+    assert ("UPDATE poi SET url = %s, verifie = %s WHERE id = %s", (url, 1, 16684)) in sql
+    detail = json.loads(next(params[-1] for query, params in sql if query.startswith("INSERT INTO decisions")))
+    assert detail["avant"] == {"url": None, "verifie": 0}
