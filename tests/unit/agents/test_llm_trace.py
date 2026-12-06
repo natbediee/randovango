@@ -11,7 +11,7 @@ import pytest
 
 from agents import llm_trace
 from agents.llm_service import LLMService, LLMUnavailable, mesure_etape, mesure_objet, mesure_passage, new_passage_id
-from tests.unit.agents.test_llm_calls import SCHEMA, api_service, cli_service, result_line, tool_line
+from test_llm_calls import SCHEMA, api_service, cli_service, result_line, tool_line
 
 
 class FakeStep:
