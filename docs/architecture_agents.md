@@ -218,7 +218,9 @@ d'envoi, et n'attend jamais les étapes qui viennent après elle.
   gratuites continuent. Au retour, elles repartent de la ville la plus ancienne.
 - Une partie gratuite en échec (OSM, carburants, FINESS, ou la lecture de la source des spots) est reprise seule un
   quart d'heure plus tard, deux fois au plus, sauf si la même chaîne est déjà en file ou en cours sur la ville, ou si
-  cette partie a été refaite depuis. Un échec sur une partie payante attend toujours l'administratrice.
+  cette partie a été refaite depuis. Seuls les échecs des envois de l'ETL sont repris ainsi, sauf FINESS, repris
+  aussi quand le passage vient de la supervision ou de l'ajout d'une rando : son échec ne vient que d'une panne de
+  data.gouv.fr. Un échec sur une partie payante attend toujours l'administratrice.
 - Un passage resté « en cours » alors que plus rien ne le fait tourner (serveur redémarré, programme arrêté) est
   marqué « interrompu » par la file elle-même, au tour suivant, puis repris aussitôt, payant ou gratuit, sans clic de
   l'administratrice : il n'a pas échoué de lui-même. La reprise garde son origine (une demande de la supervision reste

@@ -201,8 +201,9 @@ def can_resume_alone(failure: dict, now: datetime) -> bool:
 
 def resume_failed_free_chains(now: datetime | None = None) -> list:
     """
-    Reprend les chaînes gratuites de l'ETL en échec qui peuvent l'être (can_resume_alone) : chaque reprise est un
-    nouveau passage en file, d'origine « etl », comme une relance depuis la supervision. Rend leurs identifiants.
+    Reprend les chaînes gratuites de l'ETL en échec qui peuvent l'être (can_resume_alone), et FINESS quelle que soit
+    l'origine de son échec (passage_store.failures_to_resume) : chaque reprise est un nouveau passage en file,
+    d'origine « etl », comme une relance depuis la supervision. Rend leurs identifiants.
     """
     now = now or datetime.now()
     since = now - timedelta(hours=AUTO_RESUME_HOURS)

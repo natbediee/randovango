@@ -664,10 +664,12 @@ def split_mixed_place(cursor, poi_id: int, mixed: dict) -> None:
 
 def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by: str, months: list | None,
                url: str | None = None, name: str | None = None, pertinence: str | None = None,
-               raison: str | None = None) -> None:
+               raison: str | None = None, position: tuple | None = None) -> None:
     """
     Applique et enregistre la décision sur un lieu d'une file. pertinence et raison : la note facultative de l'humain
     sur la proposition de l'agent (rating, #201) ; None quand elle n'est pas notée, comme pour les règles.
+    position : (latitude, longitude) donnée au lieu en le confirmant (valider_pepite), quand la règle l'a lue sur la page
+    de l'agent (page_position_service.py). Elle passe par la décision pour que l'annulation remette le lieu sans position.
     """
     cursor.execute("""
         SELECT sg.id, sg.poi_id, sg.source, sg.signal_type, sg.detail FROM poi_signals sg
@@ -689,6 +691,8 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
         remove_both_places(cursor, poi_id, card, note, decided_by, pertinence, raison)
         return
     fields = applied_fields(action, card, months, url, name)
+    if position and action == "valider_pepite":
+        fields |= {"latitude": position[0], "longitude": position[1]}
     cursor.execute(f"SELECT {', '.join(APPLIED_COLUMNS)} FROM poi WHERE id = %s", (poi_id,))
     before = cursor.fetchone()
     if fields:
