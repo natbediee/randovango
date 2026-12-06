@@ -10,6 +10,7 @@ annoncer ce que ces pages ne montreraient pas. Un lieu présent dans deux files 
 une fois dans chacune, comme le filtre « Problème » de la page Services, dont « Tous » fait la somme.
 """
 from collections import Counter
+from datetime import date
 
 from services import never_run_service, passage_store, service_store
 from services.commerce_selection_service import LAUNDRY, OWN_TAB, SUPERMARKET
@@ -66,10 +67,8 @@ def masked_without_trace(cursor, city: str | None, town: str | None) -> list:
 
 
 # LES COMPTES DE L'ACCUEIL (issue #383) : l'accueil de la supervision, validé sur la maquette le 28 novembre 2026,
-# montre une tuile par type de problème. La plupart viennent des files ci-dessus ; deux comptes s'y ajoutent ici :
-#   - les pépites à la position approximative, à confirmer comme les services « À confirmer » ;
-#   - la file « fermetures » de la page Services coupée en deux : un doute sur le nom (renommé dans OSM) d'un côté,
-#     une absence ou une fermeture de l'autre.
+# montre une tuile par type de problème. La plupart viennent des files ci-dessus ; la file « fermetures » de la page
+# Services y est coupée en deux : un doute sur le nom (renommé dans OSM) d'un côté, une absence ou une fermeture de l'autre.
 # Ces comptes sont dans « a_decider » seulement : les autres clés du bilan ne changent pas, la page Bilan les lit.
 
 # Les signaux de la file « fermetures » qui disent un doute sur le nom ; tous les autres disent une absence ou une fermeture.
@@ -162,16 +161,26 @@ def unproven_services(cursor, city: str | None, town: str | None, cities: list, 
     return {"ecartes_agent": discarded, "en_attente": waiting}
 
 
-def approximate_pepites(cursor, place: str | None) -> int:
+# LES PÉPITES À POSITION APPROXIMATIVE (issue #453, 6 décembre 2026) : l'agent de position les a toutes déjà
+# essayées, le voyageur les voit avec « Emplacement approximatif », et aucune page de la supervision ne permet de les
+# confirmer. Elles ne sont donc plus « À confirmer » : le bilan en donne le nombre, comme une information.
+# Un évènement déjà fini (sa date de fin est passée) n'est plus proposé au voyageur (pepite_service.is_valid_on) :
+# sa position n'a plus d'importance, il n'est pas compté.
+
+
+def approximate_pepites(cursor, place: str | None, today: date) -> int:
     """
     Le nombre de pépites dont la position reste approximative (pepite_service.TO_LOCATE_POSITIONS : estimée par
-    l'agent, ou un lieu de la base au nom seulement voisin), dans la commune choisie (place) ou partout.
+    l'agent, ou un lieu de la base au nom seulement voisin), dans la commune choisie (place) ou partout, sans celles
+    dont la date de fin est passée (today : le jour de Paris).
     Une pépite se range par sa commune : une ville de l'appli compte les pépites de sa commune.
     """
     positions = TO_LOCATE_POSITIONS
-    cursor.execute(f"SELECT commune FROM pepites WHERE position_source IN ({', '.join(['%s'] * len(positions))})",
+    cursor.execute(f"SELECT commune, date_fin FROM pepites WHERE position_source IN ({', '.join(['%s'] * len(positions))})",
                    positions)
-    return sum(1 for row in cursor.fetchall() if not place or town_key(row["commune"]) == town_key(place))
+    return sum(1 for row in cursor.fetchall()
+               if not (row["date_fin"] and row["date_fin"] < today)
+               and (not place or town_key(row["commune"]) == town_key(place)))
 
 
 def closure_counts(groups: dict) -> tuple:
@@ -194,18 +203,18 @@ def tile(key: str, label: str, n: int, parts: list = ()) -> dict:
     return {"key": key, "label": label, "n": n, "parts": list(parts)}
 
 
-def home_tiles(data: dict, groups: dict, pepites: int) -> list:
+def home_tiles(data: dict, groups: dict) -> list:
     """
     Les tuiles « À décider » de l'accueil, dans l'ordre de la maquette, à partir du bilan déjà assemblé (summarize)
-    et des comptes de l'accueil (testable seul). Les services sans preuve n'y sont plus (issue #452).
+    et des comptes de l'accueil (testable seul). Les services sans preuve n'y sont plus (issue #452), ni les pépites
+    à position approximative (issue #453) : « À confirmer » ne compte que les services.
     """
     files = {file["tab"]: file["n"] for file in data["services"]["files"]}
     names, closures = closure_counts(groups)
-    to_confirm = [{"label": "Services", "n": files["confirmer"]}, {"label": "Pépites", "n": pepites}]
     return [
         tile("retrait", "Retrait proposé", data["spots"]["a_relire"]),
         tile("non_verifie", "Non vérifiés", data["spots"]["non_verifies"]),
-        tile("confirmer", SERVICE_TABS["confirmer"], files["confirmer"] + pepites, to_confirm),
+        tile("confirmer", SERVICE_TABS["confirmer"], files["confirmer"]),
         tile("doublons", SERVICE_TABS["doublons"], files["doublons"]),
         tile("nom", "Doute sur le nom", names),
         tile("fermeture", "Fermeture ou absence", closures),
@@ -427,8 +436,8 @@ def city_inventory(cursor, city: dict | None, town: str | None, cities: list, hi
 
 def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     """
-    Le bilan lu en base : ce qui reste à trancher, file par file, les tuiles de l'accueil (a_decider) et le compte
-    des notes des propositions.
+    Le bilan lu en base : ce qui reste à trancher, file par file, les tuiles de l'accueil (a_decider), le compte
+    des notes des propositions et, comme information, le nombre de pépites à position approximative.
     city_id : une ville de l'appli ; town : une commune qui n'en est pas une. Une ville inconnue est refusée.
     """
     connection = MySQLUtils.connect()
@@ -465,12 +474,13 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         ratings = count_ratings(cursor.fetchall())
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
-        pepites = approximate_pepites(cursor, city["name"] if city else town)
+        pepites = approximate_pepites(cursor, city["name"] if city else town, paris_today())
         unproven = unproven_services(cursor, city["name"] if city else None, town, cities, service_store.load_cities())
         cursor.close()
         cities_offered, towns = choices
         data = summarize(states, spot_cities, groups, pois, openings, decisions, unverified)
-        return {**data, "a_decider": home_tiles(data, groups, pepites), "sans_preuve": unproven, "notation": ratings,
-                "cities": cities_offered, "towns": towns, "ville": place, "masques_sans_trace": untraced}
+        return {**data, "a_decider": home_tiles(data, groups), "sans_preuve": unproven, "notation": ratings,
+                "cities": cities_offered, "towns": towns, "ville": place, "masques_sans_trace": untraced,
+                "pepites_approximatives": pepites}
     finally:
         MySQLUtils.disconnect(connection)
