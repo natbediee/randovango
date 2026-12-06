@@ -33,10 +33,12 @@ def commune_label(row) -> str | None:
     return commune_of_town(postcode, label, row.get('latitude'), row.get('longitude')) or label
 
 
-def load_p4n_to_mysql(df: pd.DataFrame, city: str) -> None:
+def load_p4n_to_mysql(df: pd.DataFrame, city: dict) -> None:
     """
-    Charge un DataFrame transformé p4n dans la base MySQL.
-    La ville utilisée est celle passée explicitement par le pipeline (issue du GPX).
+    Charge un DataFrame transformé de la source des spots dans la base MySQL.
+    `city` : la ville passée explicitement par la chaîne des spots (une ligne de cities, {"id", "name", ...}) ; les
+    spots sont rattachés à son numéro. Avant l'issue #443, elle était retrouvée par son nom : les spots de Saint-Aignan
+    (Gironde) seraient allés sur Saint-Aignan (Morbihan), la plus ancienne des deux.
     """
     logger = LoggerUtil.get_logger("etl_p4n")
     if not isinstance(df, pd.DataFrame):
@@ -47,10 +49,10 @@ def load_p4n_to_mysql(df: pd.DataFrame, city: str) -> None:
     df = df.where(pd.notnull(df), None)
     # Sous le verrou commun aux étapes de la file, et refait depuis le début si MySQL l'annule pour interblocage
     # (issue #361). Refaire ne crée rien en double : les spots déjà enregistrés sont relus, puis écartés.
-    MySQLUtils.exclusive_write(lambda: _load_spots_once(df, city, logger), f"les spots de {city}")
+    MySQLUtils.exclusive_write(lambda: _load_spots_once(df, city, logger), f"les spots de {city['name']}")
 
 
-def _load_spots_once(df: pd.DataFrame, city: str, logger) -> None:
+def _load_spots_once(df: pd.DataFrame, city: dict, logger) -> None:
     """Un essai du chargement des spots d'une ville : la transaction entière, de la source au dernier spot, jusqu'au commit."""
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur ou de return anticipé (issue #206).
     # Une seule connexion pour tout le chargement. Avant, la fonction en ouvrait deux et ne fermait jamais la
@@ -101,19 +103,9 @@ def _load_spots_once(df: pd.DataFrame, city: str, logger) -> None:
             VALUES (%s, %s, NOW())
         """
 
-        # Utilise uniquement la ville passée explicitement (issue du GPX)
-        if not city:
-            logger.error("[load] : Aucune ville fournie par le pipeline. Aucune insertion ne sera effectuée.")
-            return
-        cursor.execute("SELECT id FROM cities WHERE name = %s", (city,))
-        result = cursor.fetchone()
-        if result:
-            city_id = result[0]
-        else:
-            logger.error(f"[load] : Ville '{city}' absente de la base. Aucune insertion ne sera effectuée.")
-            return
-
-        logger.info(f"[load] : Ville utilisée pour l'insertion : {city} (id={city_id})")
+        # Utilise uniquement la ville passée explicitement par la chaîne des spots, par son numéro
+        city_id = city["id"]
+        logger.info(f"[load] : Ville utilisée pour l'insertion : {city['name']} (id={city_id})")
         for _, row in df_new.iterrows():
             # 1. Insert spot
             spot_values = (
@@ -137,7 +129,7 @@ def _load_spots_once(df: pd.DataFrame, city: str, logger) -> None:
             spot_id = cursor.lastrowid
             # Le journal des passages (#276) : ce spot a été ajouté par la lecture de la source (chaîne « spots »).
             passage_store.note_item(cursor, "spot", spot_id, passage_store.ADDED, "source")
-            logger.info(f"[load] : Spot inséré - Nom: {row['Nom_Place']}, p4n_id: {row['p4n_id']}, ville: {city}, spot_id: {spot_id}")
+            logger.info(f"[load] : Spot inséré - Nom: {row['Nom_Place']}, p4n_id: {row['p4n_id']}, ville: {city['name']}, spot_id: {spot_id}")
 
             # 2. Insert services et liaisons
             services = [s.strip() for s in str(row['Services']).split(',') if s.strip()]

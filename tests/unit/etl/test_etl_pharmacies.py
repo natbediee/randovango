@@ -25,10 +25,14 @@ SAME_POSTCODE = _pharmacy("290000002", "PHARMACIE DU TREZ HIR", 48.4200, -4.7200
 NO_POSITION = _pharmacy("970000001", "PHARMACIE DU PORT", None, None)
 
 
+# Plougonvelin telle que la chaîne FINESS la reçoit : sa ligne de cities, avec son numéro et sa position (issue #443).
+PLOUGONVELIN = {"id": 2, "name": "Plougonvelin", "latitude": 48.3400, "longitude": -4.7200}
+
+
 def _city_rows(monkeypatch, pharmacies):
-    monkeypatch.setattr(etl_pharmacies, "get_city_center", lambda city: (48.3400, -4.7200))
+    """Les lignes à charger pour Plougonvelin, sans pharmacie OSM autour."""
     monkeypatch.setattr(etl_pharmacies, "osm_pharmacies_near", lambda *args: [])
-    return etl_pharmacies.city_rows("Plougonvelin", pharmacies, date(2026, 11, 14))
+    return etl_pharmacies.city_rows(PLOUGONVELIN, pharmacies, date(2026, 11, 14))
 
 
 def test_only_open_and_nearby_pharmacies_are_loaded(monkeypatch):
@@ -45,10 +49,18 @@ def test_every_pharmacy_of_a_postcode_in_the_zone_is_loaded(monkeypatch):
     assert sorted(row["finess"] for row in rows) == ["290000002", "290011048"]
 
 
-def test_a_city_missing_from_the_table_loads_nothing(monkeypatch):
-    """Une ville absente de la table cities : rien n'est chargé, le passage le dit."""
-    monkeypatch.setattr(etl_pharmacies, "get_city_center", lambda city: (None, None))
-    assert etl_pharmacies.city_rows("Nulle-Part", [RIVOALEN], date(2026, 11, 14)) is None
+def test_two_cities_of_the_same_name_each_get_their_own_pass(monkeypatch):
+    """La relecture du jour passe Beaumont (Haute-Savoie) et Beaumont (Puy-de-Dôme) chacune à sa position, sans confondre les deux (#443)."""
+    haute_savoie = {"id": 512, "name": "Beaumont", "latitude": 46.10, "longitude": 6.13}
+    puy_de_dome = {"id": 574, "name": "Beaumont", "latitude": 45.75, "longitude": 3.08}
+    passed = []
+    monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: [RIVOALEN])
+    monkeypatch.setattr(etl_pharmacies, "get_all_cities", lambda: [haute_savoie, puy_de_dome])
+    monkeypatch.setattr(etl_pharmacies, "run_city_etl", lambda city, pharmacies, dry_run=False: passed.append(city) or 0)
+    monkeypatch.setattr(etl_pharmacies, "hide_closed_pharmacies", lambda pharmacies, dry_run=False: 0)
+    monkeypatch.setattr(etl_pharmacies, "mark_pharmacies_read", lambda read_at: None)
+    etl_pharmacies.refresh_pharmacies()
+    assert passed == [haute_savoie, puy_de_dome]
 
 
 def _connection(monkeypatch, cursor):
@@ -70,11 +82,11 @@ def test_a_pharmacy_is_loaded_as_a_pharmacy_of_the_finess_source(monkeypatch):
     sources, services, histories = [], [], []
     monkeypatch.setattr(load_pharmacies, "get_or_create_source", lambda cur, name: sources.append(name) or 7)
     monkeypatch.setattr(load_pharmacies, "insert_service_and_link", lambda cur, poi_id, s: services.append((poi_id, s)))
-    monkeypatch.setattr(load_pharmacies, "insert_histo_poi", lambda cur, poi_id, city: histories.append((poi_id, city)))
-    assert load_pharmacies.load_pharmacy_rows(rows, "Plougonvelin") == 1
+    monkeypatch.setattr(load_pharmacies, "insert_histo_poi", lambda cur, poi_id, city_id: histories.append((poi_id, city_id)))
+    assert load_pharmacies.load_pharmacy_rows(rows, PLOUGONVELIN) == 1
     assert sources == ["finess"]
     assert services == [(90, "pharmacy")]
-    assert histories == [(90, "Plougonvelin")]
+    assert histories == [(90, PLOUGONVELIN["id"])]
     insert = cursor.execute.call_args_list[-1].args
     assert insert[0].strip().startswith("INSERT INTO poi") and insert[1][0] == "290011048"
     cnx.commit.assert_called_once()
@@ -104,12 +116,11 @@ def test_a_closed_pharmacy_is_hidden(monkeypatch):
 def test_a_trial_run_writes_nothing(monkeypatch):
     """L'essai (--essai) affiche ce qui serait chargé et masqué, sans rien écrire."""
     writes = []
-    monkeypatch.setattr(etl_pharmacies, "get_city_center", lambda city: (48.3400, -4.7200))
     monkeypatch.setattr(etl_pharmacies, "osm_pharmacies_near", lambda *args: [])
     monkeypatch.setattr(etl_pharmacies, "load_pharmacy_rows", lambda rows, city: writes.append(rows))
     monkeypatch.setattr(etl_pharmacies, "hide_closed", lambda closed, known: writes.append(closed))
     monkeypatch.setattr(etl_pharmacies, "known_pharmacies", lambda: {"290013226": 55})
-    assert etl_pharmacies.run_city_etl("Plougonvelin", [RIVOALEN, CLOSED], dry_run=True) == 1
+    assert etl_pharmacies.run_city_etl(PLOUGONVELIN, [RIVOALEN, CLOSED], dry_run=True) == 1
     assert etl_pharmacies.hide_closed_pharmacies([RIVOALEN, CLOSED], dry_run=True) == 1
     assert writes == []
 
@@ -119,10 +130,10 @@ def test_a_new_city_reads_finess_then_loads_its_pharmacies(monkeypatch):
     loaded = []
     monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: [RIVOALEN])
     monkeypatch.setattr(etl_pharmacies, "run_city_etl", lambda city, pharmacies: loaded.append((city, pharmacies)) or 1)
-    assert etl_pharmacies.run_new_city_etl("Plougonvelin") == 1
-    assert loaded == [("Plougonvelin", [RIVOALEN])]
+    assert etl_pharmacies.run_new_city_etl(PLOUGONVELIN) == 1
+    assert loaded == [(PLOUGONVELIN, [RIVOALEN])]
     monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: None)
-    assert etl_pharmacies.run_new_city_etl("Plougonvelin") is None
+    assert etl_pharmacies.run_new_city_etl(PLOUGONVELIN) is None
     assert len(loaded) == 1
 
 
@@ -130,13 +141,14 @@ def test_the_daily_reading_repasses_every_city_hides_closures_and_notes_the_date
     """La relecture du jour : toutes les villes repassées, la Fresneau fermée masquée, la date de lecture notée."""
     cities, hidden, marks = [], [], []
     monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: [RIVOALEN, CLOSED])
-    monkeypatch.setattr(etl_pharmacies, "get_all_city_ids", lambda: [(1, "Plougonvelin"), (2, "Brest")])
+    brest = {"id": 1, "name": "Brest", "latitude": 48.39, "longitude": -4.49}
+    monkeypatch.setattr(etl_pharmacies, "get_all_cities", lambda: [PLOUGONVELIN, brest])
     monkeypatch.setattr(etl_pharmacies, "run_city_etl", lambda city, pharmacies, dry_run=False: cities.append(city) or 1)
     monkeypatch.setattr(etl_pharmacies, "known_pharmacies", lambda: {"290011048": 54, "290013226": 55})
     monkeypatch.setattr(etl_pharmacies, "hide_closed", lambda closed, known: hidden.append(closed) or len(closed))
     monkeypatch.setattr(etl_pharmacies, "mark_pharmacies_read", lambda read_at: marks.append(read_at))
     assert etl_pharmacies.refresh_pharmacies() == 2
-    assert cities == ["Plougonvelin", "Brest"]
+    assert cities == [PLOUGONVELIN, brest]
     assert list(hidden[0]) == ["290013226"]
     assert len(marks) == 1
 
@@ -169,8 +181,7 @@ def test_a_pharmacy_opening_in_finess_is_added_by_the_daily_reading(monkeypatch)
     opened = _pharmacy("290099998", "PHARMACIE DU BOURG", 48.3410, -4.7180)
     loaded = []
     monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: [RIVOALEN, opened])
-    monkeypatch.setattr(etl_pharmacies, "get_all_city_ids", lambda: [(2, "Plougonvelin")])
-    monkeypatch.setattr(etl_pharmacies, "get_city_center", lambda city: (48.3400, -4.7200))
+    monkeypatch.setattr(etl_pharmacies, "get_all_cities", lambda: [PLOUGONVELIN])
     monkeypatch.setattr(etl_pharmacies, "osm_pharmacies_near", lambda *args: [])
     monkeypatch.setattr(etl_pharmacies, "load_pharmacy_rows", lambda rows, city: loaded.extend(rows) or len(rows))
     # Avant cette relecture, seule la Rivoalen-Cousin était en base.
@@ -209,8 +220,8 @@ def test_pharmacies_cancelled_for_deadlock_are_loaded_again(deadlocked_base, mon
     histories = []
     monkeypatch.setattr(load_pharmacies, "get_or_create_source", lambda cur, name: 7)
     monkeypatch.setattr(load_pharmacies, "insert_service_and_link", lambda cur, poi_id, s: None)
-    monkeypatch.setattr(load_pharmacies, "insert_histo_poi", lambda cur, poi_id, city: histories.append(city))
+    monkeypatch.setattr(load_pharmacies, "insert_histo_poi", lambda cur, poi_id, city_id: histories.append(city_id))
 
-    assert load_pharmacies.load_pharmacy_rows(rows, "Plougonvelin") == 1
-    assert histories == ["Plougonvelin", "Plougonvelin"]       # la pharmacie est réécrite au second essai
+    assert load_pharmacies.load_pharmacy_rows(rows, PLOUGONVELIN) == 1
+    assert histories == [2, 2]       # la pharmacie est réécrite au second essai, rattachée au numéro de la ville
     assert deadlocked_base.commit.call_count == 2

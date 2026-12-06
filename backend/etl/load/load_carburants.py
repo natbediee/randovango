@@ -24,7 +24,6 @@ import json
 from etl.load.load_poi import get_or_create_source, insert_histo_poi, insert_service_and_link
 from etl.load.load_poi_checks import save_signal
 from utils.db_utils import MySQLUtils
-from utils.service_utils import ServiceUtil
 from utils.geo_utils import address_with_commune
 from utils.logger_util import LoggerUtil
 
@@ -130,21 +129,22 @@ def _replace_prices(cursor, poi_id: int, prices: list) -> None:
              price["rupture_debut"], price["rupture_fin"]))
 
 
-def load_stations(rows: list, city_name: str | None) -> int:
+def load_stations(rows: list, city: dict | None) -> int:
     """
-    Charge les stations d'une ville (ou du rafraîchissement des prix si city_name est None). Une seule transaction.
+    Charge les stations d'une ville (ou du rafraîchissement des prix si city est None). Une seule transaction.
+    `city` : la ville de la table cities ({"id", "name", ...}) ; ses stations sont rattachées à son numéro.
     Elle passe sous le verrou commun aux étapes de la file (issue #361), et elle est refaite depuis le début si MySQL
     l'annule quand même pour interblocage.
     """
     if not rows:
         return 0
-    label = f"les carburants de {city_name}" if city_name else "les prix des carburants"
-    MySQLUtils.exclusive_write(lambda: _load_stations_once(rows, city_name), label)
-    logger.info(f"[Load] : {len(rows)} stations chargées{f' pour {city_name}' if city_name else ''}")
+    label = f"les carburants de {city['name']}" if city else "les prix des carburants"
+    MySQLUtils.exclusive_write(lambda: _load_stations_once(rows, city), label)
+    logger.info(f"[Load] : {len(rows)} stations chargées pour {label}")
     return len(rows)
 
 
-def _load_stations_once(rows: list, city_name: str | None) -> None:
+def _load_stations_once(rows: list, city: dict | None) -> None:
     """Un essai de chargement des stations (load_stations) : la transaction entière, de la première station au commit."""
     cnx = MySQLUtils.connect()
     cursor = cnx.cursor()
@@ -152,12 +152,12 @@ def _load_stations_once(rows: list, city_name: str | None) -> None:
         source_id = get_or_create_source(cursor, SOURCE_NAME)
         protected = human_fields(cursor, source_id)
         removed = removed_by_hand(cursor, source_id)
-        signals_source = SIGNALS_FROM_OSM if city_name else SIGNALS_FROM_STATE
+        signals_source = SIGNALS_FROM_OSM if city else SIGNALS_FROM_STATE
         for row in rows:
             poi_id = _upsert_poi(cursor, source_id, row["station"]["pdv_id"], row["poi"], protected)
             insert_service_and_link(cursor, poi_id, FUEL_SERVICE)
-            if city_name:
-                insert_histo_poi(cursor, poi_id, city_name)
+            if city:
+                insert_histo_poi(cursor, poi_id, city["id"])
             _upsert_station(cursor, poi_id, row["station"])
             _replace_prices(cursor, poi_id, row["prix"])
             _replace_signals(cursor, poi_id, signals_source, row.get("signaux", []), removed)
@@ -231,25 +231,23 @@ def known_stations() -> dict:
 OSM_STATION_COLUMNS = ("osm_element", "name", "brand", "state_ref", "postcode", "latitude", "longitude")
 
 
-def save_osm_fuel_stations(city_name: str, stations: list, read_at) -> None:
+def save_osm_fuel_stations(city: dict, stations: list, read_at) -> None:
     """
     Range les stations-service d'OSM d'une ville (au format de transform_carburants.osm_station) et note la date du
     passage dans cities.osm_stations_read_at. Les lignes d'avant de la ville sont remplacées : une station retirée
-    d'OSM disparaît. Une ville absente de la table cities n'a rien à ranger.
+    d'OSM disparaît.
+    `city` : la ville de la table cities ({"id", "name", ...}), désignée par son numéro. Avant l'issue #443, elle était
+    retrouvée par son nom, et les stations d'une ville homonyme allaient sur la plus ancienne des deux.
     Sous le verrou commun aux étapes de la file, et refaite si MySQL l'annule pour interblocage (issue #361).
     """
-    MySQLUtils.exclusive_write(lambda: _save_osm_fuel_stations_once(city_name, stations, read_at),
-                               f"les stations-service OSM de {city_name}")
+    MySQLUtils.exclusive_write(lambda: _save_osm_fuel_stations_once(city["id"], stations, read_at),
+                               f"les stations-service OSM de {city['name']}")
+    logger.info(f"[Load] : {len(stations)} stations-service OSM rangées pour {city['name']} ({city['id']})")
 
 
-def _save_osm_fuel_stations_once(city_name: str, stations: list, read_at) -> None:
+def _save_osm_fuel_stations_once(city_id: int, stations: list, read_at) -> None:
     """Un essai de save_osm_fuel_stations : la transaction entière, jusqu'au commit."""
-    # buffered : get_city_id ne lit que la première ligne, la requête suivante doit pouvoir partir.
-    with MySQLUtils.open_cursor(buffered=True) as (cnx, cursor):
-        city_id = ServiceUtil.get_city_id(cursor, city_name)
-        if city_id is None:
-            logger.warning(f"[Load] : {city_name} absente de la table cities : stations OSM non rangées")
-            return
+    with MySQLUtils.open_cursor() as (cnx, cursor):
         cursor.execute("DELETE FROM osm_fuel_stations WHERE city_id = %s", (city_id,))
         for station in stations:
             # « ref » dans osm_station : l'étiquette ref:FR:prix-carburants, rangée sous state_ref.
@@ -261,22 +259,21 @@ def _save_osm_fuel_stations_once(city_name: str, stations: list, read_at) -> Non
                 (city_id, *values, read_at))
         cursor.execute("UPDATE cities SET osm_stations_read_at = %s WHERE id = %s", (read_at, city_id))
         cnx.commit()
-    logger.info(f"[Load] : {len(stations)} stations-service OSM rangées pour {city_name}")
 
 
-def osm_fuel_stations_of(city_name: str) -> list | None:
+def osm_fuel_stations_of(city_id: int) -> list | None:
     """
-    Les stations-service d'OSM rangées pour une ville par l'étape OSM, au format de transform_carburants.osm_station.
-    None si l'étape OSM n'y est pas encore passée : une liste vide veut dire qu'OSM n'y connaît aucune station.
+    Les stations-service d'OSM rangées pour la ville `city_id` (cities.id) par l'étape OSM, au format de
+    transform_carburants.osm_station. None si l'étape OSM n'y est pas encore passée : une liste vide veut dire qu'OSM
+    n'y connaît aucune station.
     """
-    # buffered : fetchone ne lit que la première ville de ce nom, la requête suivante doit pouvoir partir.
-    with MySQLUtils.open_cursor(dictionary=True, buffered=True) as (cnx, cursor):
-        cursor.execute("SELECT id, osm_stations_read_at FROM cities WHERE name = %s", (city_name,))
+    with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
+        cursor.execute("SELECT osm_stations_read_at FROM cities WHERE id = %s", (city_id,))
         city = cursor.fetchone()
         if city is None or city["osm_stations_read_at"] is None:
             return None
         cursor.execute(f"SELECT {', '.join(OSM_STATION_COLUMNS)} FROM osm_fuel_stations WHERE city_id = %s "
-                       "ORDER BY osm_element", (city["id"],))
+                       "ORDER BY osm_element", (city_id,))
         rows = cursor.fetchall()
     return [{"osm_element": row["osm_element"], "name": row["name"], "brand": row["brand"], "ref": row["state_ref"],
              "postcode": row["postcode"], "latitude": row["latitude"], "longitude": row["longitude"]} for row in rows]

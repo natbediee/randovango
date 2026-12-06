@@ -952,19 +952,20 @@ def _places_covered(cursor, city: dict) -> bool:
     return recent_search_exists(cursor, _city_context(cursor, city), "lieux", prompt_version("lieux"))
 
 
-def search_city_places(city_name: str) -> None:
+def search_city_places(city_id: int) -> None:
     """
-    Lieux incontournables autour d'une ville, cherchés une fois pour toutes. Appelé
-    par l'ETL après le chargement des POI de la ville (etl_pipeline.py) : la position
-    des lieux trouvés est recalée sur ces POI (locate).
+    Lieux incontournables autour de la ville `city_id` (cities.id), cherchés une fois pour toutes, lancés à la main
+    (agents/discover_places.py) : la position des lieux trouvés est recalée sur les POI de la ville (locate).
+    Le numéro, pas le nom : avec le nom, Beaumont (Puy-de-Dôme) aurait pris Beaumont (Haute-Savoie), la plus ancienne
+    en base, sans rien dire (issue #443).
     """
     connection = MySQLUtils.connect()
     cursor = connection.cursor(dictionary=True)
     try:
-        cursor.execute("SELECT id, name, latitude, longitude FROM cities WHERE name = %s LIMIT 1", (city_name,))
+        cursor.execute("SELECT id, name, latitude, longitude FROM cities WHERE id = %s", (city_id,))
         city = cursor.fetchone()
         if city is None:
-            logger.warning(f"[pépites] lieux : ville inconnue « {city_name} »")
+            logger.warning(f"[pépites] lieux : ville inconnue ({city_id})")
             return
         _search_places(cursor, city)
         connection.commit()

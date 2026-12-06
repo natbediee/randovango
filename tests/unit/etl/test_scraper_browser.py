@@ -30,13 +30,11 @@ def test_a_browser_that_does_not_start_says_so(monkeypatch):
 
 def test_the_scraper_passes_on_a_browser_that_does_not_start(monkeypatch):
     """La lecture d'une ville ne cache pas un navigateur qui ne démarre pas sous un « None » de page illisible."""
-    monkeypatch.setattr(scraper_p4n, "get_city_center", lambda name: (48.36, -4.77))
-
     def refuse(is_headless):
         raise BrowserNotStarted("le navigateur ne démarre pas (profil pris)")
     monkeypatch.setattr(scraper_p4n, "create_driver", refuse)
     with pytest.raises(BrowserNotStarted):
-        scraper_p4n.run_p4n_scraper("Le Conquet")
+        scraper_p4n.run_p4n_scraper({"id": 3, "name": "Le Conquet", "latitude": 48.36, "longitude": -4.77})
 
 
 # Les processus d'un conteneur, comme les donne ps : un passage coupé net (son Python mort, son chromedriver et son
