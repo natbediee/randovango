@@ -65,17 +65,22 @@ def add_missing_columns(cursor, database: str, statement: str) -> list:
 
 def add_missing_indexes(cursor, database: str, statement: str) -> list:
     """
-    Ajoute à une table existante les index nommés de sa définition qui lui manquent (« INDEX nom (colonnes) »). Renvoie
-    leurs noms. Une colonne ajoutée après coup arrive ainsi avec son index : llm_calls.passage_id, le 11 novembre 2026.
+    Ajoute à une table existante les index nommés de sa définition qui lui manquent (« INDEX nom (colonnes) » ou
+    « UNIQUE KEY nom (colonnes) »). Renvoie leurs noms. Une colonne ajoutée après coup arrive ainsi avec son index :
+    llm_calls.passage_id, le 11 novembre 2026. Une unicité ajoutée après coup aussi : weather (city_id, date).
+    Si la table contient déjà des doublons, MySQL refuse l'unicité : db_init s'arrête alors sur l'erreur.
     """
     table = re.search(r"CREATE TABLE IF NOT EXISTS (\w+)", statement).group(1)
-    wanted = dict(re.findall(r"^\s*INDEX (\w+) (\([^)]*\))", statement, re.M))
+    # Chaque index voulu : son nom -> (sa sorte, « INDEX » ou « UNIQUE KEY », et ses colonnes).
+    wanted = {name: (kind, columns)
+              for kind, name, columns in re.findall(r"^\s*(INDEX|UNIQUE KEY) (\w+) (\([^)]*\))", statement, re.M)}
     cursor.execute("SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema = %s AND table_name = %s",
                    (database, table))
     existing = {row[0] for row in cursor.fetchall()}
     missing = [name for name in wanted if name not in existing]
     for name in missing:
-        cursor.execute(f"ALTER TABLE {table} ADD INDEX {name} {wanted[name]}")
+        kind, columns = wanted[name]
+        cursor.execute(f"ALTER TABLE {table} ADD {kind} {name} {columns}")
         logger.info(f"[MySQL] :→ Index ajouté : {table}.{name}")
     return missing
 
@@ -485,6 +490,7 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 11. weather (dépend de cities)
+            # Une seule prévision par ville et par jour (uq_weather_city_date) : relire la météo remplace celle du jour.
             """
             CREATE TABLE IF NOT EXISTS weather (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -496,7 +502,8 @@ def init_database():
                 weather_code INT,
                 solar_energy_sum FLOAT,
                 city_id INT NOT NULL,
-                FOREIGN KEY (city_id) REFERENCES cities(id)
+                FOREIGN KEY (city_id) REFERENCES cities(id),
+                UNIQUE KEY uq_weather_city_date (city_id, date)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 12. trip_plans (dépend de cities)

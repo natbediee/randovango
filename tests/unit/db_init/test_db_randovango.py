@@ -63,6 +63,23 @@ def test_an_existing_index_is_left_alone():
     assert len(cursor.calls) == 1
 
 
+def test_a_missing_named_unique_key_is_added():
+    """Une unicité nommée absente d'une table existante est ajoutée : une seule météo par ville et par jour."""
+    statement = """
+            CREATE TABLE IF NOT EXISTS weather (
+                id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                date DATE NOT NULL,
+                city_id INT NOT NULL,
+                FOREIGN KEY (city_id) REFERENCES cities(id),
+                UNIQUE KEY uq_weather_city_date (city_id, date)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            """
+    cursor = FakeCursor(["PRIMARY", "city_id"])
+    assert add_missing_indexes(cursor, "base", statement) == ["uq_weather_city_date"]
+    assert cursor.calls[1:] == ["ALTER TABLE weather ADD UNIQUE KEY uq_weather_city_date (city_id, date)"]
+    assert list(parse_create_table(statement)[1]) == ["id", "date", "city_id"]
+
+
 def test_named_check_constraints_are_not_read_as_columns():
     """Les contrôles nommés des réglages des agents (CONSTRAINT … CHECK) ne sont pas pris pour des colonnes à ajouter."""
     statement = """
