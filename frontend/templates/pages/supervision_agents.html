@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Supervision, agents - RandoVanGo{% endblock %}
+
+{% block page_content %}
+{# Réservé aux admins : supervision_agents.js renvoie à la connexion, et l'API refuse les autres comptes.
+   L'onglet Agents (issue #260) : ce que les agents IA ont trouvé, ce qu'ils ont coûté, les passages des services.
+   Une vue à la fois, choisie par les boutons du haut (showView de supervision_agents.js) ; la vue du coût a son
+   script, supervision_agents_cost.js, et celle des passages le sien, supervision_agents_passages.js. #}
+<div class="container stack" style="gap:18px;">
+
+  {% with active='agents' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
+
+  <div class="services-toolbar">
+    <div class="services-filters" role="group" aria-label="Quelle vue ?">
+      <button type="button" class="btn btn--primary" data-view="found" aria-pressed="true">Ce qu'ils ont trouvé</button>
+      <button type="button" class="btn btn--outline" data-view="cost" aria-pressed="false">Ce qu'ils ont coûté</button>
+      <button type="button" class="btn btn--outline" data-view="passages" aria-pressed="false">Passages</button>
+    </div>
+  </div>
+
+  {# Le budget du jour, sur toutes les vues (supervision_agents_passages.js) : ce qui est dépensé, ce qui reste. #}
+  <p class="agents-budget" id="budgetBanner" role="status" hidden></p>
+
+  <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
+
+  {# « Ce qu'ils ont trouvé » : un fichier exécuté (une lecture de la source des spots sur une ville) et ce qu'il a
+     produit. Rien de toute la base ici : le renvoi mène au Bilan. #}
+  <div id="viewFound" class="stack" style="gap:18px;">
+    <div class="services-toolbar">
+      <label class="label">Fichier exécuté
+        <select id="fileChoice" class="agents-select"></select>
+      </label>
+      <p class="muted agents-note">Pour toute la base et ce qui reste à trancher :
+        <a href="{{ url_for('supervision_bilan') }}">voir l'onglet Bilan</a>.</p>
+    </div>
+
+    <section class="bilan-block" aria-labelledby="fileTitle">
+      <h2 class="services-title" id="fileTitle"></h2>
+      <p class="muted" id="fileCostNote"></p>
+      <div class="bilan-totals" id="fileCost"></div>
+    </section>
+
+    {# Spots et services ont chacun leur bloc sur toute la largeur, construit pareil : ce qui a été trouvé à gauche,
+       le détail à droite. Les spots d'abord, puis les services ; en dessous, les pépites et les sources gratuites, sans agent. #}
+    <section class="bilan-block" aria-labelledby="spotsTitle">
+      <h2 class="services-title" id="spotsTitle">Spots</h2>
+      <div class="bilan-split">
+        <div>
+          <h3>Proposés au voyageur, et masqués</h3>
+          <div id="offeredRows"></div>
+        </div>
+        <div>
+          <h3>Étape par étape</h3>
+          <div class="bilan-table-wrap"><table class="bilan-table" id="funnelTable"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bilan-block" aria-labelledby="originTitle">
+      <h2 class="services-title" id="originTitle">Services trouvés par les agents</h2>
+      <div class="bilan-split">
+        <div>
+          <h3>Par type</h3>
+          <div id="typeRows"></div>
+        </div>
+        <div>
+          <h3>Agent par agent</h3>
+          <div class="bilan-table-wrap"><table class="bilan-table" id="agentTable"></table></div>
+          <p class="muted agents-note" id="sireneNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="bilan-split">
+      <section class="bilan-block" aria-labelledby="pepitesTitle">
+        <h2 class="services-title" id="pepitesTitle">Pépites trouvées</h2>
+        <div id="pepitesRows"></div>
+      </section>
+      <section class="bilan-block" aria-labelledby="freeTitle">
+        <h2 class="services-title" id="freeTitle">Services des sources gratuites, sans agent</h2>
+        <div class="bilan-table-wrap"><table class="bilan-table" id="freeTable"></table></div>
+      </section>
+    </div>
+
+  </div>
+
+  {# « Ce qu'ils ont coûté » : les appels d'agents filtrés par période, agent ou famille, et ville. Toutes les parties
+     suivent les filtres, le graphique par jour compris (agents_cost.py). #}
+  <div id="viewCost" class="stack" style="gap:18px;" hidden>
+    <div class="services-toolbar agents-filters">
+      <label class="label">Période <select id="costPeriod" class="agents-select"></select></label>
+      <label class="label" id="costDateField" hidden>Date <input type="date" id="costDate" class="agents-select"></label>
+      <label class="label" id="costPassageField" hidden>Passage <select id="costPassage" class="agents-select"></select></label>
+      <label class="label">Agent ou famille <select id="costAgent" class="agents-select"></select></label>
+      <label class="label">Ville <select id="costCity" class="agents-select"></select></label>
+    </div>
+
+    <section class="bilan-block" aria-labelledby="costTitle">
+      <h2 class="services-title" id="costTitle">Ce qu'ils ont coûté</h2>
+      {# Les trois mots de la vue, dits une fois pour toutes (agent, passage, appel). #}
+      <p class="agents-note"><strong>Un agent</strong> fait une tâche précise (rechercher les restaurants d'une ville,
+        vérifier un spot). <strong>Un passage</strong> est un lancement sur une ville : il fait travailler un ou
+        plusieurs agents. <strong>Un appel</strong> est une question qu'un agent pose à l'IA : c'est lui qui coûte des
+        tokens et des euros. Un passage compte donc plusieurs appels, souvent de plusieurs agents.</p>
+      <p class="muted" id="costNote"></p>
+      <div class="bilan-totals" id="costFacts"></div>
+    </section>
+
+    <section class="bilan-block" aria-labelledby="chartTitle">
+      <div class="agents-head">
+        <h2 class="services-title" id="chartTitle">Tokens par jour</h2>
+        <div class="services-filters" role="group" aria-label="Vue du graphique">
+          <button type="button" class="btn btn--primary btn--sm" data-chart="familles" aria-pressed="true">Par famille d'agents</button>
+          <button type="button" class="btn btn--outline btn--sm" data-chart="sortes" aria-pressed="false">Entrée, sortie, cache</button>
+        </div>
+      </div>
+      <div class="agents-chart" id="costChart"></div>
+      <div class="agents-legend" id="costLegend"></div>
+      <p class="muted agents-note" id="costChartNote"></p>
+    </section>
+
+    {# Le bilan par agent, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
+       le haut de la vue (chiffres et graphique) reste lisible d'un coup d'œil. #}
+    <section class="bilan-block">
+      <details id="agentsDetails">
+        <summary><h2 class="services-title agents-inline">Bilan par agent</h2></summary>
+        <div class="agents-head">
+          <span></span>
+          <button type="button" class="btn btn--outline btn--sm" id="copyAgents"
+                  title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
+        </div>
+        <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="agentsCostTable"></table></div>
+      </details>
+    </section>
+
+    <section class="bilan-block">
+      <details id="passagesDetails">
+        <summary><h2 class="services-title agents-inline">Derniers passages</h2></summary>
+        <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="passagesCostTable"></table></div>
+        <div><button type="button" class="btn btn--outline btn--sm" id="allPassages" hidden></button></div>
+      </details>
+    </section>
+
+    <section class="bilan-block">
+      <details id="callsDetails">
+        <summary><h2 class="services-title agents-inline">Détail des appels</h2></summary>
+        <div class="agents-head">
+          <p class="muted agents-note" id="callsCount"></p>
+          <button type="button" class="btn btn--outline btn--sm" id="allColumns"></button>
+        </div>
+        <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="callsTable"></table></div>
+        <div><button type="button" class="btn btn--outline btn--sm" id="moreCalls"></button></div>
+      </details>
+    </section>
+  </div>
+
+  {# « Passages » : lancer la chaîne des services sur une ville, relancer ce qui attend (toutes chaînes), suivre ce qui tourne, voir les derniers
+     passages. Tant qu'un passage tourne ou attend, la vue se relit seule. #}
+  <div id="viewPassages" class="stack" style="gap:18px;" hidden>
+    <section class="bilan-block" aria-labelledby="launchTitle">
+      <h2 class="services-title" id="launchTitle">Lancer un passage des services</h2>
+      <p class="agents-note">Un passage fait chercher par des agents les services d'une ville, une catégorie après
+        l'autre. Il est payant : chaque recherche appelle l'IA. Il entre dans la file et part à son tour.</p>
+      <form id="launchForm" class="agents-launch">
+        <label class="label">Ville <select id="launchCity" class="agents-select" required></select></label>
+        <fieldset id="launchParts"><legend>Catégories</legend></fieldset>
+        <button type="submit" class="btn btn--primary">Lancer</button>
+      </form>
+    </section>
+
+    <section class="bilan-block" aria-labelledby="runningTitle">
+      <div class="agents-head">
+        <h2 class="services-title" id="runningTitle">En cours</h2>
+        <p class="muted agents-note" id="refreshNote" role="status"></p>
+      </div>
+      <div id="runningPassages" aria-live="polite"></div>
+      <h3>En file, dans l'ordre</h3>
+      <div id="queuedPassages"></div>
+    </section>
+
+    {# Venu de l'accueil, qui n'en garde que le compte : toutes les chaînes, pas seulement les services. #}
+    <section class="bilan-block" aria-labelledby="relaunchTitle">
+      <h2 class="services-title" id="relaunchTitle">À relancer</h2>
+      <p class="muted agents-note">Les passages en échec, en file ou en attente, et les mises à jour jamais lancées
+        dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.</p>
+      {# La liste peut être longue (toutes les villes d'un ajout en file) : elle défile dans son cadre. #}
+      <div class="bilan-table-wrap home-scroll">
+        <table class="bilan-table agents-table">
+          <thead><tr><th scope="col">Commune</th><th scope="col">Quoi</th><th scope="col">Raison</th>
+            <th scope="col">Date</th><th scope="col">Coût</th><th scope="col"></th></tr></thead>
+          <tbody id="relaunchRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bilan-block">
+      <details id="lastDetails">
+      <summary><h2 class="services-title agents-inline">Derniers passages des services</h2></summary>
+      <div class="agents-head">
+        <span></span>
+        <button type="button" class="btn btn--outline btn--sm" id="copyPassages"
+                title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
+      </div>
+      {# Le sens des colonnes, dit une fois. #}
+      <p class="muted agents-note">Pour chaque catégorie : les services enregistrés, et ceux à confirmer dans la
+        supervision (le détail au survol). La durée va du départ du passage à sa fin. Les appels sont les questions
+        posées à l'IA par ses agents ; le coût est leur estimation en euros TTC, au prix de l'API. « Détail du coût » ouvre
+        la vue du coût sur ce seul passage.</p>
+      <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="lastPassages"></table></div>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_agents.js') }}"></script>
+{# Après supervision_agents.js : la vue du coût se sert de ses mises en forme dès son chargement. #}
+<script src="{{ url_for('static', filename='js/supervision_agents_cost.js') }}"></script>
+{# Après la vue du coût : « Détail du coût » l'ouvre sur un passage (openPassageCost). #}
+<script src="{{ url_for('static', filename='js/supervision_agents_passages.js') }}"></script>
+{% endblock %}
