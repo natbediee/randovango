@@ -115,6 +115,21 @@ def blocked_domains() -> list:
     return excluded_domains()
 
 
+def api_tools(agent: str, mcp_tools: list) -> dict:
+    """
+    Nos outils MCP demandés par l'agent, sous la forme que le moteur api déclare dans la requête :
+    {nom: (définition, fonction)}. Un outil que le moteur api ne connaît pas fait échouer tout de suite, avant tout appel.
+    Importé ici : le serveur MCP n'est chargé que par les agents qui en ont besoin.
+    """
+    if not mcp_tools:
+        return {}
+    from agents.mcp_randovango import API_TOOLS
+    unknown = [name for name in mcp_tools if name not in API_TOOLS]
+    if unknown:
+        raise LLMConfigError(f"{agent} demande des outils inconnus du moteur api : {', '.join(unknown)}")
+    return {name: API_TOOLS[name] for name in mcp_tools}
+
+
 def make_llm_service(agent: str, chosen_engine: str = None, model: str = None,
                      mcp_servers: dict = None, mcp_tools: list = None):
     """
@@ -125,10 +140,9 @@ def make_llm_service(agent: str, chosen_engine: str = None, model: str = None,
     chosen_engine = chosen_engine or engine()
     model = model or model_of(agent)
     if chosen_engine == ENGINE_API:
-        if mcp_servers:
-            raise LLMConfigError(f"{agent} a besoin d'outils que le moteur api n'a pas encore : utiliser claude-code")
         return LLMService(model=model, agent=agent, effort=config.effort, timeout=config.timeout,
-                          web_max_uses=config.max_uses if config.web else 0, blocked_domains=blocked_domains())
+                          web_max_uses=config.max_uses if config.web else 0, blocked_domains=blocked_domains(),
+                          local_tools=api_tools(agent, mcp_tools or []))
     return ClaudeCodeLLMService(model=model, effort=config.effort, timeout=config.timeout,
                                 tools=WEB_TOOLS if config.web else None,
                                 mcp_servers=mcp_servers, mcp_tools=mcp_tools, agent=agent)

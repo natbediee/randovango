@@ -53,11 +53,20 @@ def test_the_api_engine_gives_no_web_to_an_agent_without_it(settings, monkeypatc
     assert llm_config.make_llm_service("choose_pepites").web_max_uses == 0
 
 
-def test_the_api_engine_cannot_serve_an_mcp_agent_yet(settings, monkeypatch) -> None:
-    """Par l'API, un agent qui a besoin de nos outils MCP est refusé tout de suite, avant tout appel."""
+def test_the_api_engine_declares_our_mcp_tools_in_the_request(settings, monkeypatch) -> None:
+    """Par l'API, l'outil des témoignages de verify_spots devient un outil déclaré dans la requête, que notre code exécute."""
+    from agents import verify_spots
     monkeypatch.setenv("LLM_ENGINE", "api")
-    with pytest.raises(llm_config.LLMConfigError, match="verify_spots"):
-        llm_config.make_llm_service("verify_spots", mcp_servers={"randovango": {}})
+    service = llm_config.make_llm_service("verify_spots", mcp_servers=verify_spots.MCP_SERVERS,
+                                          mcp_tools=verify_spots.MCP_TOOLS)
+    assert list(service.local_tools) == ["mcp__randovango__temoignages_commune"]
+
+
+def test_an_unknown_mcp_tool_is_refused_before_any_call(settings, monkeypatch) -> None:
+    """Par l'API, un outil MCP que le moteur ne sait pas déclarer est refusé tout de suite, avant tout appel."""
+    monkeypatch.setenv("LLM_ENGINE", "api")
+    with pytest.raises(llm_config.LLMConfigError, match="mcp__autre__outil"):
+        llm_config.make_llm_service("verify_spots", mcp_servers={"autre": {}}, mcp_tools=["mcp__autre__outil"])
 
 
 def test_every_web_agent_has_a_cap() -> None:
