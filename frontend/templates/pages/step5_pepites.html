@@ -27,8 +27,9 @@
     <span class="pill pill--teal" id="dayBadge"></span>
   </div>
 
-  {# Deux colonnes desktop : idées à gauche, carte de la journée sticky à droite #}
-  <div class="map-list-layout">
+  {# Deux colonnes desktop : idées à gauche, carte de la journée sticky à droite.
+     Sans pépite, step5_pepites.js passe la carte en pleine largeur (classe --map-only). #}
+  <div class="map-list-layout" id="pepitesLayout">
     <div class="map-list-layout__main">
       {# Idées de Vany (générées par step5_pepites.js selon l'état de la recherche) #}
       <div id="pepitesList" class="pepites-list">
