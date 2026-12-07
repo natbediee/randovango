@@ -150,8 +150,7 @@ function renderPepites(state) {
             + ' il te préviendra dans la barre du bas.';
         list.innerHTML = '<div class="pepite-skeleton"><span></span><span></span><span></span></div>'.repeat(3);
     } else if (state.state === 'vide') {
-        document.getElementById('pepitesIntro').textContent =
-            'Pas d\'idée de Vany pour cette journée.';
+        document.getElementById('pepitesIntro').textContent = 'Pas de pépite pour cette journée.';
         list.innerHTML = '';
     } else if (state.state === 'rien') {
         list.innerHTML = '';
@@ -176,16 +175,29 @@ function renderPepites(state) {
         if (ideas.length) apiPut(`/api/pepites/seen/${planId}`, { day_number: currentDay }).catch(() => {});
     }
 
-    renderCount(ideas.filter(i => i.added).length);
+    const noPepite = state.state === 'rien' || state.state === 'vide';
+    showMapOnly(noPepite);
+    renderCount(ideas.filter(i => i.added).length, noPepite);
     drawMap(state, ideas);
 }
 
-// Compteur en bas de page ; « Continuer sans » n'a plus de sens dès qu'une idée est ajoutée.
-function renderCount(addedCount) {
+// Sans pépite, la colonne des idées resterait vide : la carte prend toute la largeur
+// (issue #330, essai sur Annecy). Leaflet doit ensuite recalculer la taille de la carte,
+// sinon elle n'affiche ses tuiles que sur l'ancienne surface.
+function showMapOnly(mapOnly) {
+    const layout = document.getElementById('pepitesLayout');
+    if (layout.classList.contains('map-list-layout--map-only') === mapOnly) return;
+    layout.classList.toggle('map-list-layout--map-only', mapOnly);
+    if (pepitesMap) pepitesMap.invalidateSize();
+}
+
+// Compteur en bas de page. « Continuer sans » n'a plus de sens dès qu'une idée est
+// ajoutée, ni quand il n'y a aucune pépite : il ne reste alors que le bouton du carnet.
+function renderCount(addedCount, noPepite) {
     document.getElementById('pepitesCount').textContent = addedCount === 0 ? ''
         : addedCount === 1 ? '1 pépite ajoutée' : `${addedCount} pépites ajoutées`;
     const skip = document.getElementById('skipBtn');
-    if (skip) skip.style.display = addedCount === 0 ? '' : 'none';
+    if (skip) skip.style.display = addedCount === 0 && !noPepite ? '' : 'none';
 }
 
 // Spot, idées numérotées et lieux en chemin ; cadrage sur la journée puis sur les idées.
