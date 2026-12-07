@@ -8,6 +8,9 @@
 //     redemander, sans bloquer le voyageur (il sera prévenu dans la barre du bas s'il part) ;
 //   - 'rien'         : Vany a cherché sans rien trouver de bon ;
 //   - 'vide'         : pas de recherche pour ce jour (ancien plan).
+// La page ajoute deux états à elle : 'trop_long' (la recherche a dépassé son délai) et
+// 'erreur' (la route n'a pas répondu, par exemple un 403). Sans pépite, chaque cas a son
+// titre et sa phrase, pour que le voyageur sache pourquoi (issue #330).
 // Avec les idées viennent les lieux à voir en chemin sur la rando ("trail_tips"), recommandés
 // par Vany dès l'étape 2 : ici, seulement leurs pastilles sur la carte du jour.
 //
@@ -55,14 +58,14 @@ async function loadPepites(polls = 0) {
         const waiting = state.state === 'recherche' || state.agenda_pending;
         if (waiting && polls >= PEPITES_MAX_POLLS) {
             // L'agent a dépassé son délai maximal : on arrête d'annoncer une recherche.
-            renderPepites(state.state === 'recherche' ? { state: 'vide' } : { ...state, agenda_pending: false });
+            renderPepites(state.state === 'recherche' ? { ...state, state: 'trop_long' } : { ...state, agenda_pending: false });
             return;
         }
         renderPepites(state);
         if (waiting) setTimeout(() => loadPepites(polls + 1), PEPITES_POLL_MS);
     } catch (err) {
         console.error('Erreur pépites:', err);
-        renderPepites({ state: 'vide' });
+        renderPepites({ state: 'erreur' });
     }
 }
 
@@ -80,6 +83,14 @@ function showReturnFromNews() {
 }
 
 // --- 5. Affichage ---
+
+// Titre et phrase des états sans pépite que la page décide seule. Pour 'rien', les
+// textes viennent de l'API (ils nomment le jour et l'endroit où Vany a cherché).
+const NO_PEPITE_TEXTS = {
+    vide: { title: 'Pas de pépite pour ce jour', intro: 'Vany n\'a pas cherché d\'idée pour cette journée.' },
+    trop_long: { title: 'Pas de pépite pour ce jour', intro: 'Vany n\'a pas fini sa recherche à temps.' },
+    erreur: { title: 'Les pépites ne s\'affichent pas', intro: 'Recharge la page dans un instant.' },
+};
 
 // Fiche d'une idée, sur le modèle des fiches spot et service des étapes 3 et 4 :
 // numéro (repris sur la carte), étiquettes et texte à gauche ; « Voir » et
@@ -149,9 +160,10 @@ function renderPepites(state) {
             `Vany cherche${around}. Tu peux aussi continuer sans attendre :`
             + ' il te préviendra dans la barre du bas.';
         list.innerHTML = '<div class="pepite-skeleton"><span></span><span></span><span></span></div>'.repeat(3);
-    } else if (state.state === 'vide') {
-        document.getElementById('pepitesIntro').textContent =
-            'Pas d\'idée de Vany pour cette journée.';
+    } else if (NO_PEPITE_TEXTS[state.state]) {
+        const texts = NO_PEPITE_TEXTS[state.state];
+        document.getElementById('pepitesTitle').textContent = texts.title;
+        document.getElementById('pepitesIntro').textContent = texts.intro;
         list.innerHTML = '';
     } else if (state.state === 'rien') {
         list.innerHTML = '';
@@ -176,16 +188,29 @@ function renderPepites(state) {
         if (ideas.length) apiPut(`/api/pepites/seen/${planId}`, { day_number: currentDay }).catch(() => {});
     }
 
-    renderCount(ideas.filter(i => i.added).length);
+    const noPepite = state.state === 'rien' || Boolean(NO_PEPITE_TEXTS[state.state]);
+    showMapOnly(noPepite);
+    renderCount(ideas.filter(i => i.added).length, noPepite);
     drawMap(state, ideas);
 }
 
-// Compteur en bas de page ; « Continuer sans » n'a plus de sens dès qu'une idée est ajoutée.
-function renderCount(addedCount) {
+// Sans pépite, la colonne des idées resterait vide : la carte prend toute la largeur
+// (issue #330, essai sur Annecy). Leaflet doit ensuite recalculer la taille de la carte,
+// sinon elle n'affiche ses tuiles que sur l'ancienne surface.
+function showMapOnly(mapOnly) {
+    const layout = document.getElementById('pepitesLayout');
+    if (layout.classList.contains('map-list-layout--map-only') === mapOnly) return;
+    layout.classList.toggle('map-list-layout--map-only', mapOnly);
+    if (pepitesMap) pepitesMap.invalidateSize();
+}
+
+// Compteur en bas de page. « Continuer sans » n'a plus de sens dès qu'une idée est
+// ajoutée, ni quand il n'y a aucune pépite : il ne reste alors que le bouton du carnet.
+function renderCount(addedCount, noPepite) {
     document.getElementById('pepitesCount').textContent = addedCount === 0 ? ''
         : addedCount === 1 ? '1 pépite ajoutée' : `${addedCount} pépites ajoutées`;
     const skip = document.getElementById('skipBtn');
-    if (skip) skip.style.display = addedCount === 0 ? '' : 'none';
+    if (skip) skip.style.display = addedCount === 0 && !noPepite ? '' : 'none';
 }
 
 // Spot, idées numérotées et lieux en chemin ; cadrage sur la journée puis sur les idées.
@@ -226,15 +251,17 @@ function drawMap(state, ideas) {
     ideaMarkers.forEach(m => m.addTo(pepitesMap));
 
     const stage = ideas.length > 0 ? 'idees' : 'journee';
-    if (positions.length > 0 && framedOn !== stage && framedOn !== 'idees') {
-        const bounds = L.latLngBounds(positions);
-        // Le tracé de la rando du jour (dessiné par addChosenHikeToMap) entre dans le cadre.
-        pepitesMap.eachLayer(layer => {
-            if (layer instanceof L.Polyline) bounds.extend(layer.getBounds());
-        });
-        pepitesMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
-        framedOn = stage;
-    }
+    if (framedOn === stage || framedOn === 'idees') return;
+    const bounds = L.latLngBounds(positions);
+    // Le tracé de la rando du jour (dessiné par addChosenHikeToMap) entre dans le cadre :
+    // sans spot ni idée (erreur de chargement), c'est lui seul qui évite une carte
+    // restée sur sa position de départ, loin de la journée.
+    pepitesMap.eachLayer(layer => {
+        if (layer instanceof L.Polyline) bounds.extend(layer.getBounds());
+    });
+    if (!bounds.isValid()) return;
+    pepitesMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    framedOn = stage;
 }
 
 // --- 6. Ajout/retrait et navigation (appelés par les boutons de la page) ---

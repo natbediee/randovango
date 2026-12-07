@@ -1413,6 +1413,13 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 .pepites-head { display: flex; align-items: center; gap: 16px; }
 .pepites-head__img { width: 72px; height: 72px; object-fit: contain; flex-shrink: 0; }
 .pepites-list { display: flex; flex-direction: column; gap: 12px; }
+/* Aucune pépite ce jour-là : plus de colonne d'idées, la carte prend toute la largeur
+   (classe posée par step5_pepites.js). Sa hauteur suit l'écran, sans le dépasser ; une
+   hauteur fixée plutôt qu'un format 16/9, qui élargissait la carte hors du téléphone. */
+.map-list-layout--map-only { grid-template-columns: minmax(0, 1fr); }
+.map-list-layout--map-only .map-list-layout__main { display: none; }
+.map-list-layout--map-only .map-col { position: static; }
+.map-list-layout--map-only .map-box--square { aspect-ratio: auto; height: clamp(320px, calc(100vh - 320px), 560px); }
 /* Numéro de l'idée, repris sur son marqueur de la carte. */
 .pepite-num, .pepite-marker__num {
   flex: none;
