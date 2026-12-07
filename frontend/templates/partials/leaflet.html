@@ -2,7 +2,7 @@
   La bibliothèque des cartes (Leaflet) : sa feuille de style et son script.
   Seules les pages qui ont une carte l'incluent, par le bloc map_library de base.html :
   {% block map_library %}{% include 'partials/leaflet.html' %}{% endblock %}
-  Avant, base.html la chargeait sur toutes les pages, accueil compris, qui n'a pas de carte :
+  Avant, base.html la chargeait sur toutes les pages, accueil et supervision compris, qui n'ont pas de carte :
   2 requêtes et environ 45 Ko compressés (160 Ko une fois ouverts) pour rien, qui comptent
   dans la note EcoIndex de la page.
 #}
