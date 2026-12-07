@@ -260,6 +260,25 @@ dépendent pas de ce réglage.
   donnée qu'une fois par commune, et un agent des spots n'est pas proposé là où aucun spot n'a de quoi l'occuper.
   L'administratrice la lance avec `POST /api/supervision/passages`, retenue par le budget comme tout lancement.
 
+## Les deux moteurs et la recherche web
+
+- **Deux moteurs, choisis dans le `.env`** (`LLM_ENGINE`) : `api`, payé à l'usage avec la clé `ANTHROPIC_API_KEY`, et
+  `claude-code`, le programme du fournisseur et l'abonnement. Un service ouvert au public passe par l'API.
+- **La recherche web par l'API.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés
+  chez le fournisseur : la recherche et la lecture de page. Chacun est plafonné à `max_uses` appels par question,
+  réglé agent par agent. La recherche web doit être autorisée pour l'organisation dans la console du fournisseur.
+- **Les sites exclus, bloqués à la source.** L'API refuse de montrer ou d'ouvrir les domaines tirés de
+  `pepite_common.EXCLUDED_SITES`. Le code juge quand même chaque adresse rendue (`is_excluded_site`) : c'est la
+  garantie, pour les deux moteurs.
+- **Une question qui dure.** Quand la boucle des outils du fournisseur atteint sa limite, la réponse revient « en
+  pause » : le service la renvoie telle quelle et l'API reprend. Une recherche en erreur ne lève pas d'exception :
+  elle est repérée à son code et notée au journal.
+- **Nos propres outils.** L'outil des témoignages de la commune (`agents/mcp_randovango.py`, pour `verify_spots`) est
+  un serveur MCP pour le programme `claude`. Par l'API, il est déclaré dans la requête et notre code l'exécute : pas
+  de serveur à exposer sur internet.
+- **Les mesures** de chaque appel (tokens, recherches, pages lues, outils, coût, durée) vont dans `llm_calls` sous
+  les mêmes noms pour les deux moteurs : `WebSearch` et `WebFetch` pour les outils web.
+
 ## Le coût en euros et le budget
 
 - **En dollars dans la base.** Le fournisseur des agents facture en dollars : `llm_calls.cost_usd` garde le coût de
