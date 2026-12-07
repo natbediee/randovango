@@ -736,11 +736,15 @@ def pepite_day_texts(day_date, hike_duration_h, free_time_h, around: str) -> dic
 
 
 def pepite_nothing_texts(day_date, around: str) -> dict:
-    """Encadré quand la recherche n'a rien donné d'exceptionnel pour ce jour."""
+    """
+    Titre et phrase courte quand la recherche n'a rien donné d'exceptionnel pour ce jour.
+    La page n'a rien d'autre à montrer que la carte : le message dit l'absence en une
+    phrase, sans détour (issue #330).
+    """
     weekday = FR_WEEKDAYS[day_date.weekday()].lower()
     return {"title": f"Pas de pépite pour ton {weekday}",
-            "intro": f"Vany a cherché {around} sans trouver de bonne idée en plus."
-                     " Plutôt rien qu'une idée moyenne : profite simplement de ta journée !"}
+            "intro": f"Vany a cherché {around} : rien qui vaille le détour ce jour-là."
+                     " Profite de ta journée !"}
 
 
 def pepite_line_html(pepite) -> str:

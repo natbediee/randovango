@@ -381,7 +381,14 @@ def test_pepite_nothing_texts_names_the_day_and_where_vany_searched() -> None:
     """Quand Vany n'a rien trouvé, l'encadré nomme le jour et l'endroit où il a cherché."""
     texts = pepite_nothing_texts(date(2026, 10, 31), "autour du centre de Plougonvelin")
     assert texts["title"] == "Pas de pépite pour ton samedi"
-    assert texts["intro"].startswith("Vany a cherché autour du centre de Plougonvelin sans trouver")
+    assert texts["intro"].startswith("Vany a cherché autour du centre de Plougonvelin :")
+
+
+def test_pepite_nothing_texts_stay_short() -> None:
+    """Sans pépite, le message de Vany tient en deux phrases courtes (Annecy, jour 1, Sevrier)."""
+    texts = pepite_nothing_texts(date(2026, 11, 26), "autour du spot Parking de Sevrier et du départ de ta rando")
+    assert texts["intro"].endswith("rien qui vaille le détour ce jour-là. Profite de ta journée !")
+    assert len(texts["intro"]) < 140
 
 
 def test_the_page_says_whether_vany_relies_on_the_spot_or_the_town_centre() -> None:

@@ -52,6 +52,28 @@ def test_complete_json_constrains_the_output_format() -> None:
     assert "top_p" not in sent
 
 
+def test_a_web_agent_declares_search_and_fetch_with_its_cap() -> None:
+    """Un agent web déclare la recherche et la lecture de page, plafonnées et sans les sites exclus."""
+    service = build(response('{"ok": true}'))
+    service.web_max_uses, service.blocked_domains = 25, ["tripadvisor.com"]
+    service.complete_json("sys", "user", SCHEMA)
+
+    tools = service.client.messages.kwargs["tools"]
+    assert [tool["name"] for tool in tools] == ["web_search", "web_fetch"]
+    assert all(tool["max_uses"] == 25 and tool["blocked_domains"] == ["tripadvisor.com"] for tool in tools)
+
+
+def test_an_agent_without_web_declares_no_tool() -> None:
+    """Un agent sans recherche web (harmonisation des spots) n'envoie aucun outil, avec son effort à lui."""
+    service = build(response('{"ok": true}'))
+    service.effort = "medium"
+    service.complete_json("sys", "user", SCHEMA)
+
+    sent = service.client.messages.kwargs
+    assert "tools" not in sent
+    assert sent["output_config"]["effort"] == "medium"
+
+
 def test_complete_json_rejects_a_truncated_response() -> None:
     # Mieux vaut ne rien écrire en base qu'une harmonisation partielle.
     service = build(response('{"ok": tr', stop_reason="max_tokens"))
