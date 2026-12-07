@@ -194,6 +194,19 @@ lieu affiché dans ce résultat : n'en reprends ni note, ni avis, ni texte, et n
 autre page qui parle de ce lieu : sans elle, il ne sera pas gardé."""
 
 
+# Le moteur api bloque les sites exclus à la source (blocked_domains) : l'agent ne les voit ni dans ses recherches, ni
+# dans les pages qu'il lit. L'API attend des domaines complets, alors que EXCLUDED_SITES garde des morceaux de nom
+# (« michelin » couvre guide.michelin.com) : on leur ajoute ces terminaisons. « gl » sert à goo.gl, les liens courts
+# de Google Maps. Un sous-domaine est bloqué avec son domaine. is_excluded_site reste la garantie : il juge toute
+# adresse que l'agent rend, quelle que soit sa terminaison.
+EXCLUDED_ENDINGS = ("com", "fr", "gl")
+
+
+def excluded_domains() -> list:
+    """Les domaines bloqués par le moteur api : chaque site exclu suivi de chaque terminaison, dans l'ordre alphabétique."""
+    return sorted(f"{site}.{ending}" for site in EXCLUDED_SITES for ending in EXCLUDED_ENDINGS)
+
+
 def is_excluded_site(url: str) -> bool:
     """Compare les parties du nom de domaine : « guide.michelin.com » est exclu, « le-michelin.fr » ne l'est pas."""
     host = urlparse(url if "://" in url else f"https://{url}").hostname or ""

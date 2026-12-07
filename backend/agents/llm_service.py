@@ -56,6 +56,16 @@ EFFORT = "low"
 # tokens du JSON attendu, sinon la réponse serait coupée.
 MAX_TOKENS = 4000
 
+# Avec la recherche web, Claude écrit aussi entre deux recherches et réfléchit plus longtemps : 4000 tokens couperaient
+# la réponse. 16 000 reste sous la limite d'un appel sans flux (au-delà, le SDK refuse de peur d'un délai trop long).
+MAX_TOKENS_WEB = 16000
+
+# Les deux outils web de l'API, exécutés chez Anthropic : Claude cherche et lit lui-même, sans code de notre côté.
+# Ces versions filtrent les résultats avant de les lire (moins de tokens) ; elles demandent un modèle récent
+# (Opus 4.6, Sonnet 4.6 et suivants), ce que sont nos deux niveaux.
+WEB_SEARCH_TOOL = {"type": "web_search_20260209", "name": "web_search"}
+WEB_FETCH_TOOL = {"type": "web_fetch_20260209", "name": "web_fetch"}
+
 
 class LLMUnavailable(RuntimeError):
     """Erreur levée quand on ne peut pas obtenir de réponse exploitable de Claude."""
@@ -375,12 +385,18 @@ def record_call(row: dict) -> None:
 class LLMService:
     """Appelle Claude via l'API Anthropic (clé ANTHROPIC_API_KEY dans le .env)."""
 
-    def __init__(self, model: str, api_key: str = None, agent: str = None):
+    def __init__(self, model: str, api_key: str = None, agent: str = None, effort: str = EFFORT,
+                 timeout: int = None, web_max_uses: int = 0, blocked_domains: list = None):
         self.model = model
         self.api_key = api_key
         self.agent = agent  # nom de l'agent, noté dans llm_calls
+        self.effort = effort
+        self.timeout = timeout  # temps maximum d'attente d'une réponse, en secondes (None : celui du SDK, 10 minutes)
+        # Recherche web : 0 = aucun outil ; sinon, le plafond de recherches et de pages lues par question.
+        self.web_max_uses = web_max_uses
+        self.blocked_domains = blocked_domains or []  # les sites exclus, que l'agent ne voit pas (llm_config.py)
         self.client = None  # créé seulement au premier appel (voir _get_client)
-        # Mesures du dernier appel (durée, tokens). Le coût de l'API viendra avec #131.
+        # Mesures du dernier appel (durée, tokens, coût).
         self.last_run = {}
 
     def _get_client(self):
@@ -415,18 +431,31 @@ class LLMService:
         - user   : le texte propre à un spot
         - schema : la forme du JSON attendu en réponse
         """
-        return {
+        params = {
             "model": self.model,
-            "max_tokens": MAX_TOKENS,
+            "max_tokens": MAX_TOKENS_WEB if self.web_max_uses else MAX_TOKENS,
             # "cache_control" : les consignes sont les mêmes à chaque appel, donc
             # Anthropic les garde en cache et les facture moins cher dès le 2e appel.
             "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             "output_config": {
-                "effort": EFFORT,
+                "effort": self.effort,
                 "format": {"type": "json_schema", "schema": schema},
             },
             "messages": [{"role": "user", "content": user}],
         }
+        if self.web_max_uses:
+            params["tools"] = self._web_tools()
+        return params
+
+    def _web_tools(self) -> list:
+        """
+        Les outils de recherche et de lecture de page, plafonnés à web_max_uses appels chacun. Les sites exclus sont
+        bloqués à la source : ils ne sortent pas des recherches et leurs pages ne s'ouvrent pas.
+        """
+        settings = {"max_uses": self.web_max_uses}
+        if self.blocked_domains:
+            settings["blocked_domains"] = self.blocked_domains
+        return [{**WEB_SEARCH_TOOL, **settings}, {**WEB_FETCH_TOOL, **settings}]
 
     @staticmethod
     def _read_json(response) -> dict:
@@ -474,7 +503,7 @@ class LLMService:
             # "engine" dit, dans le journal des agents, si ce coût est une dépense réelle (llm_calls_service.run_cost_text).
             self.last_run = {"duration_ms": round((time.monotonic() - started) * 1000), **measures,
                              "cost_usd": api_cost_usd(self.model, measures), "engine": ENGINE_API}
-            row = build_call_row(self.agent, ENGINE_API, self.model, EFFORT, self.last_run, error, called_at)
+            row = build_call_row(self.agent, ENGINE_API, self.model, self.effort, self.last_run, error, called_at)
             record_call(row)
             end_step(step, answer, row)  # la trace reprend les mesures de la ligne : le même coût des deux côtés
 
@@ -530,7 +559,7 @@ class LLMService:
             # Une ligne par réponse du lot ; l'objet vient de l'étiquette ("spot-12").
             measures = usage_measures(_field(message, "usage"))
             measures["cost_usd"] = api_cost_usd(self.model, measures, batch=True)
-            row = build_call_row(self.agent, ENGINE_API_BATCH, self.model, EFFORT, measures, error, datetime.now(),
+            row = build_call_row(self.agent, ENGINE_API_BATCH, self.model, self.effort, measures, error, datetime.now(),
                                  objet=object_of_label(item.custom_id))
             record_call(row)
             # Dans un lot, la question est partie bien avant : l'étape ne garde que l'étiquette et la réponse.

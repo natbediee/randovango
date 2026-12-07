@@ -7,6 +7,12 @@ doit pas mélanger deux modèles. Chaque résultat garde le modèle qui l'a prod
     - "qualite" : l'agent exerce un jugement que rien ne vérifie derrière ;
     - "rapide"  : le code peut contrôler le résultat (lien qui répond, page qui nomme le lieu).
 Passer un agent en "rapide" demande un pilote : comparer sur de vrais cas avant de changer.
+
+LA RECHERCHE WEB
+Un agent réglé web=True cherche sur le web et lit des pages, quel que soit le moteur. Par l'API, chacun des deux outils
+(recherche, lecture de page) est plafonné à max_uses appels par question : sans plafond, un agent qui tourne autour d'un
+lieu introuvable ferait monter la facture. Les plafonds viennent des appels du moteur claude-code depuis le
+30 novembre 2026 (llm_calls) : un peu au-dessus du plus grand nombre de recherches ou de pages vu pour cet agent.
 """
 from dataclasses import dataclass
 
@@ -32,43 +38,44 @@ class AgentConfig:
     niveau: str
     effort: str
     timeout: int
-    web: bool = False     # recherche web : seul le moteur claude-code sait la faire aujourd'hui
+    web: bool = False     # l'agent cherche sur le web et lit des pages
+    max_uses: int = 0     # plafond de recherches, et de pages lues, par question au moteur api (agents web seulement)
 
 
 AGENTS = {
     # Opus : essayé sur 3 villes, Sonnet coûte deux fois moins de quota mais tasse les notes,
     # retient des lieux quelconques et a laissé passer un doublon. La base des lieux sert tous
     # les voyageurs pendant un an : on accepte de relancer le rattrapage si le quota est épuisé.
-    "discover_places": AgentConfig(QUALITE, "medium", 600, web=True),
+    "discover_places": AgentConfig(QUALITE, "medium", 600, web=True, max_uses=30),
     # step5_pepites.js attend un peu plus longtemps que ce délai (PEPITES_MAX_POLLS).
-    "find_pepites": AgentConfig(QUALITE, "medium", 600, web=True),
+    "find_pepites": AgentConfig(QUALITE, "medium", 600, web=True, max_uses=25),
     # Un choix parmi une dizaine d'idées, sans recherche web : un effort bas garde l'appel court.
     "choose_pepites": AgentConfig(QUALITE, "low", 120),
-    "locate_pepites": AgentConfig(QUALITE, "medium", 900, web=True),
+    "locate_pepites": AgentConfig(QUALITE, "medium", 900, web=True, max_uses=35),
     # En "low", l'agent répondait sans vraiment chercher ; il ne traite que les spots marqués.
-    "verify_spots": AgentConfig(QUALITE, "high", 400, web=True),
-    "find_service_links": AgentConfig(QUALITE, "medium", 900, web=True),
+    "verify_spots": AgentConfig(QUALITE, "high", 400, web=True, max_uses=10),
+    "find_service_links": AgentConfig(QUALITE, "medium", 900, web=True, max_uses=20),
     # Restaurants en Sonnet depuis le 12 novembre 2026, pour le coût, comme les commerces : en Opus, Brest (10 zones) a
     # coûté 45 $ en équivalent API, et Marseille (20 zones) en aurait coûté le double. Les 131 communes du 6 novembre
     # ont été faites en Opus ; le modèle de chaque fiche reste dans restaurants.model. Qualité à comparer au pilote.
-    "find_restaurants": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "analyze_restaurants": AgentConfig(RAPIDE, "medium", 900, web=True),
+    "find_restaurants": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=15),
+    "analyze_restaurants": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=35),
     # La preuve d'un lot de 5 lieux prend au plus 148 s sur les 134 communes du 6 novembre 2026. Au-delà, l'agent tourne
     # autour d'un lieu introuvable (Ploudalmézeau) : find_proofs relance alors le lot lieu par lieu.
-    "prove_restaurants": AgentConfig(RAPIDE, "medium", 300, web=True),
+    "prove_restaurants": AgentConfig(RAPIDE, "medium", 300, web=True, max_uses=20),
     # Commerces en Sonnet depuis le 8 novembre 2026, pour le coût : les 36 premières communes ont été faites
     # en Opus (environ 4,75 $ par commune). Le modèle de chaque fiche reste dans commerces.model.
-    "find_commerces": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "analyze_commerces": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "prove_commerces": AgentConfig(RAPIDE, "medium", 300, web=True),
+    "find_commerces": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=15),
+    "analyze_commerces": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=20),
+    "prove_commerces": AgentConfig(RAPIDE, "medium", 300, web=True, max_uses=20),
     # Supermarchés (11 novembre 2026) : les réglages des commerces, à revoir après le pilote. Aucun passage lancé.
-    "find_supermarches": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "analyze_supermarches": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "prove_supermarches": AgentConfig(RAPIDE, "medium", 300, web=True),
+    "find_supermarches": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=15),
+    "analyze_supermarches": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=10),
+    "prove_supermarches": AgentConfig(RAPIDE, "medium", 300, web=True, max_uses=20),
     # Laveries (14 novembre 2026, carte #195) : les réglages des supermarchés, une seule recherche par commune.
-    "find_laveries": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "analyze_laveries": AgentConfig(RAPIDE, "medium", 900, web=True),
-    "prove_laveries": AgentConfig(RAPIDE, "medium", 300, web=True),
+    "find_laveries": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=15),
+    "analyze_laveries": AgentConfig(RAPIDE, "medium", 900, web=True, max_uses=10),
+    "prove_laveries": AgentConfig(RAPIDE, "medium", 300, web=True, max_uses=20),
     # Opus plutôt que Sonnet : comparaison sur 10 spots (rapport/comparaison_modeles.md).
     "harmonize_spots": AgentConfig(QUALITE, "low", 180),
     "dedupe_spots": AgentConfig(QUALITE, "low", 180),
@@ -99,6 +106,15 @@ def model_of(agent: str) -> str:
     return _setting(MODEL_VARS[AGENTS[agent].niveau])
 
 
+def blocked_domains() -> list:
+    """
+    Les domaines que le moteur api refuse d'ouvrir ou de montrer dans les résultats (blocked_domains), tirés de la liste
+    des sites exclus. Importée ici et non en haut du fichier : pepite_common importe déjà ce fichier.
+    """
+    from agents.pepite_common import excluded_domains
+    return excluded_domains()
+
+
 def make_llm_service(agent: str, chosen_engine: str = None, model: str = None,
                      mcp_servers: dict = None, mcp_tools: list = None):
     """
@@ -109,9 +125,10 @@ def make_llm_service(agent: str, chosen_engine: str = None, model: str = None,
     chosen_engine = chosen_engine or engine()
     model = model or model_of(agent)
     if chosen_engine == ENGINE_API:
-        if config.web or mcp_servers:
+        if mcp_servers:
             raise LLMConfigError(f"{agent} a besoin d'outils que le moteur api n'a pas encore : utiliser claude-code")
-        return LLMService(model=model, agent=agent)
+        return LLMService(model=model, agent=agent, effort=config.effort, timeout=config.timeout,
+                          web_max_uses=config.max_uses if config.web else 0, blocked_domains=blocked_domains())
     return ClaudeCodeLLMService(model=model, effort=config.effort, timeout=config.timeout,
                                 tools=WEB_TOOLS if config.web else None,
                                 mcp_servers=mcp_servers, mcp_tools=mcp_tools, agent=agent)

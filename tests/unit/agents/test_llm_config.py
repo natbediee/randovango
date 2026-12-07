@@ -38,11 +38,31 @@ def test_an_unknown_engine_is_refused(settings, monkeypatch) -> None:
         llm_config.engine()
 
 
-def test_the_api_engine_cannot_serve_a_web_agent_yet(settings, monkeypatch) -> None:
+def test_the_api_engine_serves_a_web_agent_with_its_cap(settings, monkeypatch) -> None:
+    """Par l'API, un agent web reçoit la recherche web avec son plafond, son effort et les sites exclus bloqués."""
     monkeypatch.setenv("LLM_ENGINE", "api")
-    assert isinstance(llm_config.make_llm_service("harmonize_spots"), LLMService)
-    with pytest.raises(llm_config.LLMConfigError, match="discover_places"):
-        llm_config.make_llm_service("discover_places")
+    service = llm_config.make_llm_service("find_pepites")
+    assert isinstance(service, LLMService)
+    assert (service.effort, service.timeout, service.web_max_uses) == ("medium", 600, 25)
+    assert "tripadvisor.com" in service.blocked_domains
+
+
+def test_the_api_engine_gives_no_web_to_an_agent_without_it(settings, monkeypatch) -> None:
+    """Par l'API, un agent sans recherche web (choose_pepites) ne reçoit aucun outil."""
+    monkeypatch.setenv("LLM_ENGINE", "api")
+    assert llm_config.make_llm_service("choose_pepites").web_max_uses == 0
+
+
+def test_the_api_engine_cannot_serve_an_mcp_agent_yet(settings, monkeypatch) -> None:
+    """Par l'API, un agent qui a besoin de nos outils MCP est refusé tout de suite, avant tout appel."""
+    monkeypatch.setenv("LLM_ENGINE", "api")
+    with pytest.raises(llm_config.LLMConfigError, match="verify_spots"):
+        llm_config.make_llm_service("verify_spots", mcp_servers={"randovango": {}})
+
+
+def test_every_web_agent_has_a_cap() -> None:
+    """Chaque agent web a un plafond de recherches : sans lui, l'API le laisserait chercher sans limite."""
+    assert all(config.max_uses > 0 for config in llm_config.AGENTS.values() if config.web)
 
 
 def test_an_option_forces_the_engine_and_the_model(settings) -> None:
