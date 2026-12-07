@@ -12,6 +12,7 @@ from api.models.fuel_choices import FuelChoice
 from api.trip_limits import DEFAULT_RADIUS_KM, check_day_in_trip, check_radius
 from services.fuel_choice_service import ALLOWED_FUELS, get_fuel_choice, save_fuel_choice
 from services.commerce_selection_service import COMMERCE_SERVICES, OWN_TAB, SHOP_CATEGORY_LABELS, SHOPS_SHOWN
+from services.city_services_store import find_city, find_city_services
 from services.plan_service import insert_or_update_plan
 from services.station_selection_service import (closure_label, is_closed_for_good, is_motorway, price_badges,
                                                 prices_summary, station_maps_url)
@@ -22,8 +23,8 @@ from etl.load.load_pharmacies import PHARMACY_SERVICE, SOURCE_NAME as PHARMACY_S
 from etl.transform.transform_osm import DEFAULT_NAME_BY_TYPE, PUBLIC_FACILITY_TYPES
 from utils.db_utils import MySQLUtils
 from utils import display_utils
-from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, enrich_poi, poi_subtitle
-from utils.geo_utils import city_commune
+from utils.display_utils import enrich_poi, poi_subtitle
+from utils.geo_utils import city_commune, haversine_distance_km
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
 
@@ -260,6 +261,153 @@ def _build_subtitles(categorized_poi: dict) -> dict:
     counts["tout"] = sum(counts.values())
     return {cat: poi_subtitle(cat, count) for cat, count in counts.items()}
 
+# Les onglets de l'étape 4, dans l'ordre où l'API les rend. Une nouvelle catégorie de services s'ajoute ici et dans
+# utils/service_utils.POI_FRONTEND_CATEGORY_MAP, qui dit dans quel onglet va chaque service.
+TABS = ("eau", "vidange", "gasoil", "supermarche", "commerce", "restauration", "cafe", "toilettes", "hygiene", "laverie",
+        "culture", "urgence")
+
+
+def empty_tabs() -> dict:
+    """Un onglet vide pour chaque nom de TABS : la forme de la réponse, même pour une ville inconnue."""
+    return {tab: [] for tab in TABS}
+
+
+def with_subtitles(tabs: dict) -> dict:
+    """
+    Ajoute aux onglets leurs phrases d'en-tête (_build_subtitles). Elles se calculent sur les onglets déjà coupés
+    (sort_tabs), pour compter les services réellement affichés.
+    """
+    tabs["subtitles"] = _build_subtitles(tabs)
+    return tabs
+
+
+def keep_shown(poi_list: list) -> list:
+    """
+    Les règles de masquage, l'une après l'autre : les restaurants et les commerces que leur agent n'a pas retenus,
+    les stations sans données de l'État et les pharmacies d'OSM là où FINESS est passé.
+    """
+    poi_list = keep_checked_restaurants(poi_list)
+    poi_list = keep_checked_commerces(poi_list)
+    poi_list = keep_state_stations(poi_list)
+    return keep_state_pharmacies(poi_list)
+
+
+def trip_day(day_date) -> date:
+    """
+    Le jour du voyage, sinon aujourd'hui. Appelée directement (tests), la valeur par défaut de la route est l'objet
+    Query de FastAPI, pas None : d'où le test isinstance.
+    """
+    return day_date if isinstance(day_date, date) else paris_today()
+
+
+def same_name_counts(poi_list: list) -> Counter:
+    """
+    Combien de lieux différents portent chaque nom autour de la ville (sans majuscules ni espaces en trop). Un nom porté
+    par plusieurs lieux garde l'adresse entière dans son lien Google Maps (maps_link). Un lieu à plusieurs services
+    revient sur plusieurs lignes : on ne le compte qu'une fois, par son id.
+    """
+    places = {poi["id"]: poi for poi in poi_list}.values()
+    return Counter(" ".join((poi["name"] or "").lower().split()) for poi in places)
+
+
+def is_hidden(poi: dict, tab: str, day: date) -> bool:
+    """
+    Un service que l'étape 4 ne montre pas dans cet onglet :
+    - sans position, il ne peut être ni mesuré ni placé sur la carte : un lieu « position introuvable » validé dans
+      /supervision en est un (Biscuiterie de la Pointe Saint-Mathieu, 7 novembre 2026) ;
+    - fermé en cette saison le jour du voyage ;
+    - une toilette ou une douche fermée au public ;
+    - une station que l'État dit fermée pour de bon.
+    """
+    if poi.get("latitude") is None or poi.get("longitude") is None:
+        return True
+    if is_out_of_season(poi.get("statut_saison"), poi.get("mois_ouverture"), day):
+        return True
+    if is_closed_to_public(poi):
+        return True
+    return tab == FUEL_CATEGORY and is_closed_for_good(poi.get("station_fermeture_type"))
+
+
+def maps_link(poi: dict, tab: str, names: Counter) -> str:
+    """
+    Le lien Google Maps de la carte. Celui saisi par un admin dans /supervision passe avant celui que le code fabrique.
+    Une station a le sien, construit avec la marque (station_maps_url). Les autres services cherchent leur nom, avec
+    l'adresse entière si ce nom est porté par plusieurs lieux. Une pharmacie de FINESS garde toujours son adresse
+    entière : avec le nom seul, « Pharmacie Kerros 29200 Brest » donnait une liste, avec la rue la bonne pharmacie
+    (essai du 14 novembre 2026).
+    """
+    if poi.get("maps_saisi"):
+        return poi["maps_saisi"]
+    if tab == FUEL_CATEGORY:
+        return station_maps_url(poi.get("station_marque"), poi["address"], poi.get("station_code_postal"),
+                                poi.get("station_ville"), poi["latitude"], poi["longitude"])
+    name_key = " ".join((poi["name"] or "").lower().split())
+    return maps_url(poi["name"], poi["address"], poi["latitude"], poi["longitude"], generic=is_generic_name(poi["name"]),
+                    several=is_state_pharmacy(poi) or names[name_key] > 1)
+
+
+def service_card(poi: dict, tab: str, reference: tuple, from_spot: bool, names: Counter) -> dict:
+    """
+    La carte d'un service telle que la page de l'étape 4 l'affiche. reference est le point (latitude, longitude) d'où
+    se mesure la distance : le spot choisi, sinon le centre-ville. Une station ajoute ses prix (station_fields).
+    """
+    sheet = sheet_of(poi, tab)
+    distance_km = haversine_distance_km(reference[0], reference[1], poi["latitude"], poi["longitude"])
+    return enrich_poi({
+        "id": poi["id"],
+        "name": poi["name"],
+        # La phrase de l'agent restaurants ou commerces : OSM n'a aucune description pour ces lieux.
+        "description": poi["description"] or sheet["pourquoi"],
+        "latitude": poi["latitude"],
+        "longitude": poi["longitude"],
+        "verifie": shown_verified(poi, tab, sheet),
+        "image_url": poi["image_url"],
+        "url": poi["url"],
+        "address": poi["address"],
+        "service_type": CATEGORY_LABELS.get(sheet["categorie"], poi["service_name"]),
+        "distance_km": round(distance_km, 2),
+        "from_spot": from_spot,
+        "genre": sheet["genre"],
+        "pourquoi": sheet["pourquoi"],
+        "budget": poi["budget"],
+        "jours_fermeture": poi["jours_fermeture"],
+        "distinction": poi["distinction"],
+        "categorie": sheet["categorie"],
+        # Le jour d'un marché (l'analyste des commerces, agents/find_commerces.py), lu sur une page acceptée.
+        "jours": poi.get("jours"),
+        "nouveau": is_new(sheet["registre_depuis"]),
+        "maps_url": maps_link(poi, tab, names),
+        "statut_saison": poi["statut_saison"],
+        "saison_label": season_label(poi["statut_saison"], poi["mois_ouverture"]),
+        "mois_ouverture": poi["mois_ouverture"],
+        # L'étiquette fee d'OSM des toilettes et douches : le badge « Payant » affiché sur le service.
+        "payant": poi.get("payant") == 1,
+        **(station_fields(poi) if tab == FUEL_CATEGORY else {})
+    })
+
+
+def group_by_tab(poi_list: list, reference: tuple, from_spot: bool, day: date) -> dict:
+    """
+    Range chaque service dans son onglet (POI_FRONTEND_CATEGORY_MAP), sous forme de carte. Un service sans onglet
+    est laissé de côté ; un lieu lu deux fois dans un même onglet (deux services de l'onglet) n'y a qu'une carte.
+    """
+    tabs = empty_tabs()
+    seen_ids = {tab: set() for tab in TABS}
+    names = same_name_counts(poi_list)
+    for poi in poi_list:
+        tab = POI_FRONTEND_CATEGORY_MAP.get(poi.get("service_category", "").lower())
+        if not tab or is_hidden(poi, tab, day) or poi["id"] in seen_ids[tab]:
+            continue
+        seen_ids[tab].add(poi["id"])
+        tabs[tab].append(service_card(poi, tab, reference, from_spot, names))
+    return tabs
+
+
+def sort_tabs(tabs: dict, city: dict) -> dict:
+    """Trie chaque onglet et n'en garde que les premiers services (order_category)."""
+    return {tab: order_category(pois, tab, city_commune(city)) for tab, pois in tabs.items()}
+
+
 @router.get("/poi", summary="Les services d'une ville, rangés par catégorie.")
 def get_poi(
     city_id: int = Query(..., description="ID de la ville"),
@@ -269,212 +417,23 @@ def get_poi(
     day_date: date = Query(None, description="Date du jour du voyage (AAAA-MM-JJ) : un lieu fermé en cette saison n'est pas montré")
 ):
     """
-    Retourne les POI (Points d'Intérêt / Services) pour une ville donnée,
-    catégorisés par type de service (eau, vidange, gasoil, supermarche,
-    commerce, restauration, toilettes, hygiene, culture, urgence).
-
-    Tous les POI sont retournés (vérifiés + non vérifiés), quel que soit
-    le statut de connexion de l'utilisateur.
-
-    Les résultats de chaque catégorie sont limités aux MAX_POI_PER_CATEGORY
-    POI les plus proches du spot choisi (ou du centre-ville à défaut), afin
-    d'éviter une liste trop longue dans les grandes villes.
+    Les services d'une ville, rangés par onglet (TABS), avec la phrase d'en-tête de chaque onglet.
+    Tous sont rendus, vérifiés ou non, que le voyageur soit connecté ou pas. Chaque onglet est limité aux services les
+    plus proches du spot choisi (ou du centre-ville à défaut), pour éviter une liste trop longue dans les grandes villes.
     """
     check_radius(distance_km)   # avant toute lecture en base (issue #263)
     # « with » : la connexion se ferme à la sortie du bloc, même si une requête échoue (issue #206).
     with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
-        # Récupérer les coordonnées de la ville
-        cursor.execute(
-            "SELECT name, commune, latitude, longitude FROM cities WHERE id = %s",
-            (city_id,)
-        )
-        city = cursor.fetchone()
-
+        city = find_city(cursor, city_id)
         if not city:
-            empty = {
-                "eau": [], "vidange": [], "gasoil": [], "supermarche": [], "commerce": [],
-                "restauration": [], "cafe": [],
-                "toilettes": [],
-                "hygiene": [], "laverie": [],
-                "culture": [],
-                "urgence": []
-            }
-            empty["subtitles"] = _build_subtitles(empty)
-            return empty
+            return with_subtitles(empty_tabs())
+        poi_list = keep_shown(find_city_services(cursor, city, distance_km))
 
-        # Calculer la bounding box autour de la ville
-        from utils.geo_utils import get_bounding_box, haversine_distance_km
-        min_lat, min_lon, max_lat, max_lon = get_bounding_box(
-            city['latitude'],
-            city['longitude'],
-            distance_km
-        )
-
-        # Point de référence pour trier par proximité : le spot choisi si fourni, sinon le centre-ville
-        ref_lat = spot_lat if spot_lat is not None else city['latitude']
-        ref_lon = spot_lon if spot_lon is not None else city['longitude']
-
-        # Tous les POI (vérifiés et non vérifiés)
-        query = f"""
-            SELECT
-                p.id,
-                p.name,
-                p.description,
-                p.latitude,
-                p.longitude,
-                p.verifie,
-                {PENDING_DOUBT_SQL} AS doute,
-                {PROVED_LINK_SQL} AS lien_prouve,
-                p.image_url,
-                p.url,
-                p.address,
-                p.maps_url AS maps_saisi,
-                p.acces_osm,
-                p.payant,
-                --
-                s.category as service_category,
-                s.name as service_name,
-                r.genre,
-                r.pourquoi,
-                r.budget,
-                r.jours_fermeture,
-                r.distinction,
-                r.categorie,
-                r.registre_depuis,
-                c.genre AS commerce_genre,
-                c.pourquoi AS commerce_pourquoi,
-                c.categorie AS commerce_categorie,
-                c.registre_depuis AS commerce_registre_depuis,
-                c.jours,
-                p.statut_saison,
-                p.mois_ouverture,
-                src.name AS source_name,
-                sc.marque AS station_marque,
-                sc.code_postal AS station_code_postal,
-                sc.ville_etat AS station_ville,
-                sc.automate_24_24 AS station_automate,
-                sc.route AS station_route,
-                sc.fermeture_type AS station_fermeture_type,
-                sc.fermeture_debut AS station_fermeture_debut,
-                sc.fermeture_fin AS station_fermeture_fin,
-                sc.lu_le AS station_lu_le,
-                -- Les prix de la station en une colonne JSON : pas de deuxième requête, pas de ligne en double.
-                (SELECT JSON_ARRAYAGG(JSON_OBJECT('carburant', pc.carburant, 'prix', pc.prix, 'releve_le', pc.releve_le,
-                                                  'rupture_type', pc.rupture_type))
-                 FROM prix_carburants pc WHERE pc.poi_id = sc.poi_id) AS station_prix
-            FROM poi p
-            JOIN poi_service ps ON p.id = ps.poi_id
-            JOIN services s ON ps.service_id = s.id
-            LEFT JOIN sources src ON src.id = p.source_id
-            LEFT JOIN stations_carburant sc ON sc.poi_id = p.id
-            LEFT JOIN restaurants r ON r.poi_id = p.id
-            LEFT JOIN commerces c ON c.poi_id = p.id
-            WHERE p.masque = 0
-            AND (
-                (p.latitude BETWEEN %s AND %s AND p.longitude BETWEEN %s AND %s)
-                -- Une commune déborde de la zone : la Pointe Saint-Mathieu est à 5,2 km du centre de Plougonvelin.
-                OR ((r.poi_id IS NOT NULL OR c.poi_id IS NOT NULL) AND p.address LIKE %s)
-            )
-            ORDER BY s.category, p.name ASC
-        """
-
-        # Une adresse finit par la commune (« 29810 Plouarzel »), jamais par le lieu-dit (Trézien).
-        cursor.execute(query, (min_lat, max_lat, min_lon, max_lon, f"%{city_commune(city)}"))
-        poi_list = keep_state_pharmacies(
-            keep_state_stations(keep_checked_commerces(keep_checked_restaurants(cursor.fetchall()))))
-
-    category_mapping = POI_FRONTEND_CATEGORY_MAP
-
-    # Grouper les POI par catégorie
-    categorized_poi = {
-        "eau": [], "vidange": [], "gasoil": [], "supermarche": [], "commerce": [],
-        "restauration": [], "cafe": [],
-        "toilettes": [],
-        "hygiene": [], "laverie": [],
-        "culture": [],
-        "urgence": []
-    }
-    seen_ids = {cat: set() for cat in categorized_poi}
-
-    # Les noms portés par plusieurs lieux autour de la ville : leur lien Google Maps garde l'adresse entière (maps_url).
-    names = Counter(" ".join((poi["name"] or "").lower().split()) for poi in {poi["id"]: poi for poi in poi_list}.values())
-
-    # Appelée directement (tests), la valeur par défaut est l'objet Query de FastAPI, pas None.
-    day = day_date if isinstance(day_date, date) else paris_today()
-    for poi in poi_list:
-        # Un lieu sans position ne peut être ni mesuré ni placé sur la carte : un lieu « position introuvable »
-        # validé dans /supervision en est un (Biscuiterie de la Pointe Saint-Mathieu, 7 novembre 2026).
-        if poi.get('latitude') is None or poi.get('longitude') is None:
-            continue
-        if is_out_of_season(poi.get('statut_saison'), poi.get('mois_ouverture'), day):
-            continue
-        if is_closed_to_public(poi):
-            continue
-        service_cat = poi.get('service_category', '').lower()
-        frontend_category = category_mapping.get(service_cat)
-        if not frontend_category:
-            continue
-        # Une station que l'État dit fermée pour de bon n'a pas de carte.
-        if frontend_category == FUEL_CATEGORY and is_closed_for_good(poi.get('station_fermeture_type')):
-            continue
-
-        poi_id = poi['id']
-        if poi_id in seen_ids[frontend_category]:
-            continue
-        seen_ids[frontend_category].add(poi_id)
-
-        distance_km = haversine_distance_km(ref_lat, ref_lon, poi['latitude'], poi['longitude'])
-        sheet = sheet_of(poi, frontend_category)
-
-        categorized_poi[frontend_category].append(enrich_poi({
-            "id": poi_id,
-            "name": poi['name'],
-            # La phrase de l'agent restaurants ou commerces : OSM n'a aucune description pour ces lieux.
-            "description": poi['description'] or sheet['pourquoi'],
-            "latitude": poi['latitude'],
-            "longitude": poi['longitude'],
-            "verifie": shown_verified(poi, frontend_category, sheet),
-            "image_url": poi['image_url'],
-            "url": poi['url'],
-            "address": poi['address'],
-            "service_type": CATEGORY_LABELS.get(sheet['categorie'], poi['service_name']),
-            "distance_km": round(distance_km, 2),
-            "from_spot": spot_lat is not None,
-            "genre": sheet['genre'],
-            "pourquoi": sheet['pourquoi'],
-            "budget": poi['budget'],
-            "jours_fermeture": poi['jours_fermeture'],
-            "distinction": poi['distinction'],
-            "categorie": sheet['categorie'],
-            # Le jour d'un marché (l'analyste des commerces, agents/find_commerces.py), lu sur une page acceptée.
-            "jours": poi.get('jours'),
-            "nouveau": is_new(sheet['registre_depuis']),
-            # Le lien Google Maps saisi par un admin dans /supervision passe avant celui que le code fabrique.
-            "maps_url": poi.get('maps_saisi') or (
-                station_maps_url(poi.get('station_marque'), poi['address'], poi.get('station_code_postal'),
-                                 poi.get('station_ville'), poi['latitude'], poi['longitude'])
-                if frontend_category == FUEL_CATEGORY else maps_url(
-                    poi['name'], poi['address'], poi['latitude'], poi['longitude'], generic=is_generic_name(poi['name']),
-                    # Une pharmacie de FINESS garde toujours son adresse entière : avec le nom seul, « Pharmacie
-                    # Kerros 29200 Brest » donnait une liste, avec la rue la bonne pharmacie (essai du 14 novembre 2026).
-                    several=is_state_pharmacy(poi) or names[" ".join((poi['name'] or "").lower().split())] > 1)),
-            "statut_saison": poi['statut_saison'],
-            "saison_label": season_label(poi['statut_saison'], poi['mois_ouverture']),
-            "mois_ouverture": poi['mois_ouverture'],
-            # L'étiquette fee d'OSM des toilettes et douches : le badge « Payant » affiché sur le service.
-            "payant": poi.get('payant') == 1,
-            **(station_fields(poi) if frontend_category == FUEL_CATEGORY else {})
-        }))
-
-    # Ne garder que les premiers POI de chaque catégorie
-    for category, pois in categorized_poi.items():
-        categorized_poi[category] = order_category(pois, category, city_commune(city))
-
-    # Phrases de sous-titre par catégorie, calculées APRÈS la troncature,
-    # pour correspondre au nombre réellement affiché.
-    categorized_poi["subtitles"] = _build_subtitles(categorized_poi)
-
-    return categorized_poi
+    # Le point d'où se mesurent les distances : le spot choisi s'il est donné, sinon le centre-ville.
+    from_spot = spot_lat is not None
+    reference = (spot_lat, spot_lon) if from_spot else (city["latitude"], city["longitude"])
+    tabs = group_by_tab(poi_list, reference, from_spot, trip_day(day_date))
+    return with_subtitles(sort_tabs(tabs, city))
 
 @router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
             dependencies=[Depends(require_plan_owner)])
