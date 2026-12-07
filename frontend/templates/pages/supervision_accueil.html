@@ -3,27 +3,22 @@
 
 {% block page_content %}
 {# Réservé aux admins : supervision_accueil.js renvoie à la connexion, et l'API refuse les autres comptes.
-   L'accueil dit où agir en arrivant : ce qui est à relancer, ce qui attend une décision, ce qui a tourné. #}
+   L'accueil est un tableau de bord : il compte ce qui est à relancer, ce qui attend une décision, et montre ce qui a
+   tourné. Les reprises se font dans l'onglet Agents, les décisions dans leurs files. #}
 <div class="container stack" style="gap:18px;">
 
   {% with active='accueil' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
 
   <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
 
-  {# Les mises à jour en échec, en attente ou jamais lancées dans une commune, chacune avec son bouton, et les lieux
-     sans preuve qui attendent le passage de leur agent. #}
+  {# Le bilan de ce qui est à relancer : une tuile par état (en échec, en attente de l'admin, en file, jamais lancées),
+     qui mène à l'onglet Agents, vue « Passages », où se font les reprises et les lancements. Puis les lieux sans preuve
+     qui attendent le passage de leur agent. #}
   <section class="bilan-block">
     <h2 class="services-title">À relancer</h2>
-    <p class="supervision-msg" id="budgetNote" style="display:none;"></p>
+    <div class="home-tiles" id="relaunchTiles"></div>
     {# Les supermarchés et les laveries sans preuve qui attendent le passage de leur agent, par catégorie. #}
     <p class="muted" id="waitingAgentNote" style="display:none;"></p>
-    {# La liste peut être longue (toutes les villes d'un ajout en file) : elle défile dans son cadre. #}
-    <div class="bilan-table-wrap home-scroll">
-      <table class="bilan-table home-table">
-        <thead><tr><th>Commune</th><th>Quoi</th><th>Raison</th><th>Date</th><th>Coût</th><th></th></tr></thead>
-        <tbody id="relaunchRows"></tbody>
-      </table>
-    </div>
   </section>
 
   <div class="bilan-split">
