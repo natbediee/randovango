@@ -22,6 +22,8 @@ ACCESS = {
     ("POST", "/api/auth/login"): PUBLIC,
     ("POST", "/api/auth/guest"): PUBLIC,
     ("POST", "/api/auth/logout"): PUBLIC,
+    # Le renouvellement vérifie lui-même le jeton de rafraîchissement, pas le jeton d'accès (issue #62).
+    ("POST", "/api/auth/refresh"): PUBLIC,
     # Ce que tout le monde peut consulter : villes, randos, spots, services.
     ("GET", "/api/step1/cities/bounds"): PUBLIC,
     ("GET", "/api/step1/cities"): PUBLIC,
