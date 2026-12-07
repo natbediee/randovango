@@ -187,11 +187,25 @@ BROWSER_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7
 # de Tripadvisor et de Michelin laisse passer ces pages alors que leurs conditions l'interdisent.
 EXCLUDED_SITES = {"tripadvisor", "thefork", "lafourchette", "michelin", "restaurantguru", "restaurant-guru", "petitfute",
                   "gaultmillau", "pagesjaunes", "google", "goo"}
+# Une phrase courte suffit : le moteur api bloque ces sites à la source (excluded_domains), et le code refuse toute
+# adresse qui en vient (is_excluded_site). Le moteur claude-code, lui, ne sait pas les bloquer : la phrase les nomme
+# donc toujours.
 EXCLUDED_SITES_PROMPT = """## Les sites à ne pas utiliser
-N'ouvre jamais les pages de Tripadvisor, TheFork (LaFourchette), Guide Michelin, Restaurant Guru, Petit Futé, Gault & Millau,
-Pages Jaunes et Google (Maps compris). Si l'un d'eux sort dans les résultats de recherche, tu peux seulement retenir le nom du
-lieu affiché dans ce résultat : n'en reprends ni note, ni avis, ni texte, et ne donne jamais son adresse. Cherche ensuite une
-autre page qui parle de ce lieu : sans elle, il ne sera pas gardé."""
+N'utilise jamais Tripadvisor, TheFork (LaFourchette), Guide Michelin, Restaurant Guru, Petit Futé, Gault & Millau, Pages Jaunes
+ni Google (Maps compris), et ne garde pas un lieu que seuls ces sites citent."""
+
+
+# Le moteur api bloque les sites exclus à la source (blocked_domains) : l'agent ne les voit ni dans ses recherches, ni
+# dans les pages qu'il lit. L'API attend des domaines complets, alors que EXCLUDED_SITES garde des morceaux de nom
+# (« michelin » couvre guide.michelin.com) : on leur ajoute ces terminaisons. « gl » sert à goo.gl, les liens courts
+# de Google Maps. Un sous-domaine est bloqué avec son domaine. is_excluded_site reste la garantie : il juge toute
+# adresse que l'agent rend, quelle que soit sa terminaison.
+EXCLUDED_ENDINGS = ("com", "fr", "gl")
+
+
+def excluded_domains() -> list:
+    """Les domaines bloqués par le moteur api : chaque site exclu suivi de chaque terminaison, dans l'ordre alphabétique."""
+    return sorted(f"{site}.{ending}" for site in EXCLUDED_SITES for ending in EXCLUDED_ENDINGS)
 
 
 def is_excluded_site(url: str) -> bool:

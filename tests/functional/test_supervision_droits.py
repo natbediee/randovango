@@ -14,7 +14,8 @@ from jose import jwt
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from api import dependencies
-from api.routers import supervision_decisions, supervision_reviews, supervision_search, supervision_sheets
+from api.routers import (supervision_agents, supervision_decisions, supervision_reviews, supervision_search,
+                         supervision_sheets)
 from services.authentification import ALGORITHM, AUTH_COOKIE_NAME, SECRET_KEY, create_guest_token
 
 scenarios("features/supervision_droits.feature")
@@ -55,12 +56,17 @@ def world(monkeypatch):
     monkeypatch.setattr(supervision_reviews.services_edit, "attach_sheets", lambda reviews: reviews)
     monkeypatch.setattr(supervision_search.spots_edit, "search", review_calls)
     monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", record)
+    monkeypatch.setattr(supervision_agents.agents_found, "get_found", review_calls)
+    monkeypatch.setattr(supervision_agents.agents_cost, "get_cost", review_calls)
+    monkeypatch.setattr(supervision_agents.agents_passages, "list_cities", review_calls)
+    monkeypatch.setattr(supervision_agents.agents_passages, "list_service_passages", review_calls)
 
     app = FastAPI()
     app.include_router(supervision_decisions.router, prefix="/api/supervision")
     app.include_router(supervision_reviews.router, prefix="/api/supervision")
     app.include_router(supervision_search.router, prefix="/api/supervision")
     app.include_router(supervision_sheets.router, prefix="/api/supervision")
+    app.include_router(supervision_agents.router, prefix="/api/supervision")
     state.client = TestClient(app)
     return state
 
