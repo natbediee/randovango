@@ -74,6 +74,14 @@ def add_missing_indexes(cursor, database: str, statement: str) -> list:
     # Chaque index voulu : son nom -> (sa sorte, « INDEX » ou « UNIQUE KEY », et ses colonnes).
     wanted = {name: (kind, columns)
               for kind, name, columns in re.findall(r"^\s*(INDEX|UNIQUE KEY) (\w+) (\([^)]*\))", statement, re.M)}
+    llm_calls.passage_id, le 11 novembre 2026. Une unicité ajoutée après coup aussi : un seul jour 2 par voyage
+    (trip_days), le 6 décembre 2026. Si la table a déjà des doublons, MySQL refuse l'unicité et l'initialisation
+    s'arrête avec l'erreur : rien n'est effacé pour la faire passer.
+    """
+    table = re.search(r"CREATE TABLE IF NOT EXISTS (\w+)", statement).group(1)
+    # Chaque index trouvé donne (genre, nom, colonnes) ; le genre est « INDEX » ou « UNIQUE KEY ».
+    found = re.findall(r"^\s*(INDEX|UNIQUE KEY) (\w+) (\([^)]*\))", statement, re.M)
+    wanted = {name: (kind, columns) for kind, name, columns in found}
     cursor.execute("SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema = %s AND table_name = %s",
                    (database, table))
     existing = {row[0] for row in cursor.fetchall()}
@@ -522,6 +530,8 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 13. trip_days (dépend de trip_plans, hikes, poi)
+            # Un voyage n'a qu'un jour 1, qu'un jour 2… : l'unicité (trip_plan_id, day_number) le garantit même si deux
+            # écritures arrivent en même temps (double clic). Le MCD identifie déjà un jour par son voyage et son numéro.
             """
             CREATE TABLE IF NOT EXISTS trip_days (
                 id INT PRIMARY KEY AUTO_INCREMENT,
@@ -530,6 +540,7 @@ def init_database():
                 hike_id INT,
                 spot_id INT,
                 city_id INT,
+                UNIQUE KEY uq_trip_days_plan_day (trip_plan_id, day_number),
                 FOREIGN KEY (trip_plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE,
                 FOREIGN KEY (hike_id) REFERENCES hikes(id),
                 FOREIGN KEY (spot_id) REFERENCES spots(id),
