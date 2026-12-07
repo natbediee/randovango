@@ -55,3 +55,11 @@ def test_erasing_tokens_twice_is_harmless(db_users, conn):
     conn.execute("INSERT INTO auth_log(username, token, action, route, status_code) VALUES ('camille', 'eyJ.jeton', 'login', '/auth/login', 200)")
     db_users.forget_stored_tokens(conn)
     assert db_users.forget_stored_tokens(conn) == 0
+
+
+def test_deleted_account_loses_its_sessions(conn):
+    """Un compte supprimé perd ses sessions ouvertes (issue #62) : son jeton de rafraîchissement ne retrouve plus rien."""
+    conn.execute("INSERT INTO users(id, username, password_hash) VALUES (7, 'camille', 'hash')")
+    conn.execute("INSERT INTO refresh_sessions(user_id, token_hash) VALUES (7, 'empreinte')")
+    conn.execute("DELETE FROM users WHERE id = 7")
+    assert conn.execute("SELECT COUNT(*) FROM refresh_sessions").fetchone()[0] == 0
