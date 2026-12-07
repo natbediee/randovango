@@ -41,7 +41,9 @@ def load_jwt_secret() -> str:
 # Lu une seule fois, à l'import : une erreur ici arrête le démarrage de l'API, pas une requête.
 SECRET_KEY = load_jwt_secret()
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+# Le jeton d'accès d'un compte vit 15 minutes (issue #62) : volé, il ne sert pas longtemps. Le jeton de
+# rafraîchissement le renouvelle sans redemander le mot de passe (services/refresh_sessions.py).
+ACCESS_TOKEN_EXPIRE_MINUTES = 15
 # Un voyageur sans compte garde son jeton invité 30 jours : il revient à son voyage d'un jour à l'autre.
 GUEST_TOKEN_EXPIRE_DAYS = 30
 
@@ -90,6 +92,40 @@ def clear_auth_cookie(response) -> None:
     response.delete_cookie(
         key=AUTH_COOKIE_NAME,
         path=AUTH_COOKIE_PATH,
+        httponly=True,
+        samesite="lax",
+        secure=cookie_is_secure(),
+    )
+
+
+# --- Cookie du jeton de rafraîchissement (issue #62) ---
+REFRESH_COOKIE_NAME = "refresh_token"
+# Envoyé seulement aux routes de connexion (/api/auth/...) : les autres routes de l'API n'en ont pas
+# besoin, et moins il voyage, moins il a de chances d'être intercepté.
+REFRESH_COOKIE_PATH = "/api/auth"
+
+
+def set_refresh_cookie(response, token: str, expires_delta: timedelta) -> None:
+    """
+    Pose le jeton de rafraîchissement dans son cookie, avec les mêmes protections que le jeton d'accès
+    (httponly, samesite, secure : voir set_auth_cookie). Il disparaît à la fin de la session (12 heures).
+    """
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=token,
+        max_age=int(expires_delta.total_seconds()),
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        samesite="lax",
+        secure=cookie_is_secure(),
+    )
+
+
+def clear_refresh_cookie(response) -> None:
+    """Efface le cookie du jeton de rafraîchissement (déconnexion, session finie)."""
+    response.delete_cookie(
+        key=REFRESH_COOKIE_NAME,
+        path=REFRESH_COOKIE_PATH,
         httponly=True,
         samesite="lax",
         secure=cookie_is_secure(),

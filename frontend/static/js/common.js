@@ -56,12 +56,14 @@
     return fetch(window.API_BASE + path, Object.assign({}, options, { credentials: 'include' }));
   }
 
-  // ===== Session perdue (issue #298) =====
-  // La page ne voit pas le cookie (httpOnly) : elle croit la session ouverte tant que l'heure de fin
-  // notée n'est pas passée. Le cookie peut pourtant disparaître avant (cookies effacés, secret des
-  // jetons changé, compte supprimé) : l'API répond alors 401 à chaque appel.
-  //   - Un compte : on ne peut pas le reconnecter à sa place. La page l'invite à se reconnecter ;
-  //     ses voyages sont liés à son compte, il les retrouve après la connexion.
+  // ===== Session perdue (issues #298 et #62) =====
+  // La page ne voit pas les cookies (httpOnly). L'API répond 401 quand le jeton d'accès manque ou a expiré.
+  //   - Un compte : son jeton d'accès ne vit que 15 minutes. La page demande d'abord un renouvellement
+  //     (/api/auth/refresh), puis relance l'appel une fois. Si le renouvellement est refusé (inactivité,
+  //     12 heures passées, session fermée), on ne peut pas le reconnecter à sa place : la page l'invite à se
+  //     reconnecter, et ne lui donne JAMAIS un jeton invité en silence (issue #62). Sinon, les voyages qu'il
+  //     créerait ensuite iraient à un invité au lieu de son compte. Ses voyages sont liés à son compte : il
+  //     les retrouve après la connexion.
   //   - Un invité : il reçoit un nouveau jeton invité, et l'appel repart une fois. Son voyage en
   //     cours reste lié à l'ancien identifiant invité, que plus personne ne peut présenter : l'API le
   //     refuse (403), et la page lui dit de recommencer un voyage.
@@ -73,10 +75,7 @@
   var MESSAGE_TRIP_LOST = 'Oups, on a perdu la trace de ton voyage. Recommence-en un nouveau : c\'est prêt en quelques minutes.';
 
   async function recoverLostSession(path, options, response) {
-    if (isLoggedIn()) {
-      showSessionNotice(MESSAGE_ACCOUNT_LOST, 'Me reconnecter', window.APP_URLS.contributorLogin);
-      return clearResponse(response.status, MESSAGE_ACCOUNT_LOST);
-    }
+    if (hasAccount()) return recoverAccountSession(path, options, response);
     // L'heure de fin notée ne vaut plus rien : on l'oublie, pour que ensureSession redemande un jeton.
     localStorage.removeItem('guestExpiresAt');
     await ensureSession();
@@ -89,6 +88,65 @@
     }
     if (retried.status === 401) return clearResponse(retried.status, MESSAGE_GUEST_UNRENEWED);
     return retried;
+  }
+
+  // Un compte reçoit 401 : on renouvelle sa session, puis l'appel repart une fois. Si le renouvellement est
+  // refusé, ou si l'appel relancé reçoit encore 401, la session du compte est finie.
+  async function recoverAccountSession(path, options, response) {
+    if (isLoggedIn() && await refreshAccountSession()) {
+      var retried = await sendToApi(path, options);
+      if (retried.status !== 401) return retried;
+    }
+    endAccountSession();
+    return clearResponse(response.status, MESSAGE_ACCOUNT_LOST);
+  }
+
+  // Plusieurs appels partis ensemble peuvent recevoir 401 en même temps : ils attendent tous la même demande
+  // de renouvellement. Deux demandes présenteraient le même jeton de rafraîchissement ; la seconde passerait
+  // pour un vol (jeton déjà servi), et l'API fermerait la session.
+  var refreshRequest = null;
+  function refreshAccountSession() {
+    if (!refreshRequest) {
+      refreshRequest = requestRefresh().finally(function () { refreshRequest = null; });
+    }
+    return refreshRequest;
+  }
+  // L'API remplace les deux cookies ; la page met à jour ce qu'elle affiche (les rôles ont pu changer).
+  // Renvoie true si la session est renouvelée.
+  async function requestRefresh() {
+    try {
+      var response = await fetch(window.API_BASE + '/api/auth/refresh', { method: 'POST', credentials: 'include' });
+      if (!response.ok) return false;
+      storeSession((await response.json()).user);
+      return true;
+    } catch (err) {
+      return false;   // API injoignable : la session n'est pas renouvelée
+    }
+  }
+
+  // La session du compte est finie : on le note, pour que toutes les pages le disent et qu'aucune ne demande
+  // un jeton invité à sa place. Le bandeau propose de se reconnecter, ou de continuer sans compte.
+  function endAccountSession() {
+    localStorage.setItem('accountSessionEnded', '1');
+    showAccountEndedNotice();
+  }
+  function showAccountEndedNotice() {
+    showSessionNotice(MESSAGE_ACCOUNT_LOST, 'Me reconnecter', window.APP_URLS.contributorLogin);
+    var notice = document.querySelector('[data-session-notice]');
+    if (!notice || notice.querySelector('[data-continue-guest]')) return;
+    // Continuer sans compte : un choix fait par le voyageur, jamais par la page. On oublie le compte ;
+    // à la page suivante, il recevra un jeton invité comme tout visiteur.
+    var guestLink = document.createElement('a');
+    guestLink.href = '#';
+    guestLink.setAttribute('data-continue-guest', '');
+    guestLink.textContent = 'Continuer sans compte';
+    guestLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      forgetSession();
+      window.location.href = window.APP_URLS.duration;
+    });
+    notice.appendChild(document.createTextNode(' · '));
+    notice.appendChild(guestLink);
   }
 
   // Une réponse au même code HTTP, dont detail est un message lisible par le voyageur.
@@ -130,8 +188,10 @@
   // Plusieurs appels partent en même temps au chargement d'une page : ils attendent tous la même
   // demande de jeton invité, au lieu d'en demander un chacun.
   var guestRequest = null;
+  // Un compte, même dont la session a pris fin, ne reçoit jamais de jeton invité ici (issue #62) : il se
+  // reconnecte, ou choisit de continuer sans compte (bandeau de endAccountSession).
   function ensureSession() {
-    if (isLoggedIn() || hasGuestSession()) return Promise.resolve();
+    if (hasAccount() || hasGuestSession()) return Promise.resolve();
     if (!guestRequest) {
       guestRequest = requestGuestSession().finally(function () { guestRequest = null; });
     }
@@ -146,25 +206,38 @@
   }
 
   // ===== Session affichée =====
-  // Ce que le front garde de la connexion, pour l'affichage seulement : nom, rôles et heure de fin.
-  // Rien de secret : c'est l'API qui décide des droits, en lisant le cookie.
-  var SESSION_KEYS = ['userId', 'username', 'userRoles', 'sessionExpiresAt', 'guestExpiresAt'];
+  // Ce que le front garde de la connexion, pour l'affichage seulement : nom et rôles, et si la session du
+  // compte a pris fin. Rien de secret : c'est l'API qui décide des droits, en lisant les cookies.
+  // sessionExpiresAt n'est plus écrit (issue #62) : il reste dans la liste pour être effacé des navigateurs
+  // qui l'ont encore.
+  var SESSION_KEYS = ['userId', 'username', 'userRoles', 'sessionExpiresAt', 'guestExpiresAt', 'accountSessionEnded'];
 
-  function storeSession(user, expiresAt) {
+  function storeSession(user) {
     localStorage.setItem('userId', user.id);
     localStorage.setItem('username', user.username);
     localStorage.setItem('userRoles', (user.roles || []).join(','));
-    localStorage.setItem('sessionExpiresAt', expiresAt);
-    // Le cookie du compte a remplacé celui de l'invité : à la fin de la session, il en faudra un nouveau.
+    localStorage.removeItem('sessionExpiresAt');
+    localStorage.removeItem('accountSessionEnded');
+    // Le cookie du compte a remplacé celui de l'invité.
     localStorage.removeItem('guestExpiresAt');
+  }
+  // Oublie tout ce que la page sait de la session (déconnexion, ou « continuer sans compte »).
+  function forgetSession() {
+    SESSION_KEYS.forEach(function (k) { localStorage.removeItem(k); });
   }
   // Une heure de fin (texte ISO) pas encore passée ? Le cookie expire au même moment.
   function isStillValid(expiresAt) {
     var time = Date.parse(expiresAt || '');
     return !isNaN(time) && time > Date.now();
   }
+  // Un compte s'est connecté dans ce navigateur (sa session peut avoir pris fin depuis).
+  function hasAccount() {
+    return !!localStorage.getItem('username');
+  }
+  // Un compte connecté dont la session n'a pas pris fin. L'heure de fin n'est plus connue de la page : la
+  // session se prolonge à chaque renouvellement, et c'est l'API qui dit quand elle prend fin (401 au refresh).
   function isLoggedIn() {
-    return isStillValid(localStorage.getItem('sessionExpiresAt'));
+    return hasAccount() && !localStorage.getItem('accountSessionEnded');
   }
   function hasGuestSession() {
     return isStillValid(localStorage.getItem('guestExpiresAt'));
@@ -177,7 +250,7 @@
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch (err) { /* API injoignable : la session affichée est quand même oubliée */ }
-    SESSION_KEYS.forEach(function (k) { localStorage.removeItem(k); });
+    forgetSession();
   }
 
   // ===== État de session dans le header (accueil / planificateur) =====
@@ -335,6 +408,9 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initBurger();
+    // La session du compte a pris fin sur une page précédente : chaque page le redit, jusqu'à ce que le
+    // voyageur se reconnecte ou choisisse de continuer sans compte. Pas sur la page de connexion elle-même.
+    if (hasAccount() && !isLoggedIn() && !document.getElementById('contribLoginForm')) showAccountEndedNotice();
     initAccountMenu();
     initDayTimeline();
     rememberTripPage();
