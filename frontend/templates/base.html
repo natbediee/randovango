@@ -15,8 +15,6 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
     {% block head_extra %}{% endblock %}
 </head>
@@ -36,16 +34,9 @@
         {% endblock %}
     </div>
 
-    <!-- Positionnement des tuiles en left/top plutôt qu'en transform 3D : supprime les
-         fins liserés blancs entre tuiles sur les écrans à mise à l'échelle fractionnaire
-         (Windows 125/150 %, devicePixelRatio non entier). Seulement dans ce cas : sans
-         accélération graphique, Safari redessine la carte très lentement (info-bulles qui
-         restent ouvertes, déplacements saccadés). Doit être défini AVANT leaflet.js. -->
-    <script>window.L_DISABLE_3D = window.devicePixelRatio % 1 !== 0;</script>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-        crossorigin=""></script>
+    {# La bibliothèque des cartes (Leaflet), seulement sur les pages qui ont une carte :
+       elles remplissent ce bloc avec partials/leaflet.html. Les autres ne la téléchargent pas. #}
+    {% block map_library %}{% endblock %}
 
     <!-- URLs Flask exposées au JS statique (fichiers hors du moteur de templates Jinja) -->
     <script>
