@@ -79,6 +79,9 @@
 </div>
 {% endblock %}
 
+{# Page avec une carte : elle charge la bibliothèque des cartes. #}
+{% block map_library %}{% include 'partials/leaflet.html' %}{% endblock %}
+
 {% block scripts %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
