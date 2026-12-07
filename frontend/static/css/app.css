@@ -814,6 +814,10 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
   justify-content: space-between;
   gap: 20px;
 }
+/* La pastille du jour (« Jour 1/1 ») garde sa largeur : sans cela, une longue
+   introduction à côté d'elle la tassait et la coupait en « Jour » / « 1/1 »
+   (étape Pépites, Annecy). */
+.step-head > .pill { flex-shrink: 0; white-space: nowrap; }
 .step-nav {
   display: flex;
   align-items: center;
