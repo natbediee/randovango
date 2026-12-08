@@ -99,3 +99,19 @@ def test_failed_choice_still_closes_the_connection(monkeypatch) -> None:
 
     assert cursor.closed is True
     assert disconnected == [connection]
+
+
+def test_a_day_is_created_only_if_missing(monkeypatch) -> None:
+    """Le jour est écrit par un INSERT IGNORE sur (voyage, numéro) : un double clic ne crée pas un second jour 2 (issue #398)."""
+    cursor = FakeCursor()
+    monkeypatch.setattr(plan_service.MySQLUtils, "connect", lambda: FakeConnection(cursor))
+    monkeypatch.setattr(plan_service.MySQLUtils, "disconnect", lambda connection: None)
+    plan_service.insert_or_update_plan(1, {"spot_id": 7, "day_number": 2})
+    inserts = [(query, params) for query, params in cursor.queries if "INTO trip_days " in query]
+    assert inserts == [("INSERT IGNORE INTO trip_days (trip_plan_id, day_number) VALUES (%s, %s)", (1, 2))]
+
+
+def test_the_choice_goes_to_the_single_day_of_that_number(monkeypatch) -> None:
+    """Le choix est écrit sur le jour retrouvé par son voyage et son numéro, déjà créé ou non."""
+    updates = save(monkeypatch, {"hike_id": 5, "day_number": 2})
+    assert updates == [("UPDATE trip_days SET hike_id = %s WHERE id = %s", (5, EXISTING_DAY_ID))]
