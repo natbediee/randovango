@@ -877,8 +877,9 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     from agents.find_pepites import search_agenda
     from agents.llm_service import LLMUnavailable
 
-    in_zone = find_candidates(cursor, day)
-    known_names = known_names_for(mode, in_zone)
+    # Cette lecture sert seulement à dire à Vany ce qu'il ne doit pas reproposer : elle aura vieilli de plusieurs
+    # minutes à la fin de sa recherche, l'enregistrement relit donc la base (_save_ideas).
+    known_names = known_names_for(mode, find_candidates(cursor, day))
     try:
         search = search_places if mode == "lieux" else search_agenda
         # La recherche dure plusieurs minutes : la transaction de nos lectures se termine avant (issue #296).
@@ -890,17 +891,22 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
         logger.warning(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : recherche échouée : {error}")
         return None
     # Les idées s'écrivent en une transaction, sous le verrou commun aux étapes de la file (issue #361).
-    MySQLUtils.exclusive_commit(cursor, lambda: _save_ideas(cursor, day, mode, ideas, in_zone, version, model, trip_day_id),
+    MySQLUtils.exclusive_commit(cursor, lambda: _save_ideas(cursor, day, mode, ideas, version, model, trip_day_id),
                                 f"les pépites de {day.get('spot_name') or day.get('city_name')}")
     return len(ideas)
 
 
-def _save_ideas(cursor, day: dict, mode: str, ideas: list, in_zone: list, version: int, model: str,
-                trip_day_id: int | None) -> None:
-    """Place et enregistre chaque idée trouvée par l'agent, puis note la recherche (search_and_store)."""
+def _save_ideas(cursor, day: dict, mode: str, ideas: list, version: int, model: str, trip_day_id: int | None) -> None:
+    """
+    Place et enregistre chaque idée trouvée par l'agent, puis note la recherche (search_and_store).
+    Les pépites de la zone sont relues avant chaque idée, sous le verrou d'écriture : les recherches de deux villes
+    voisines, lancées pendant le même passage, enregistraient chacune la Tour de Moricq, car chacune comparait ses
+    idées aux pépites lues avant sa recherche, avant que l'autre n'écrive (issue #417). Relire avant chaque idée
+    reconnaît aussi un lieu donné deux fois dans la même réponse.
+    """
     for idea in ideas:
         locate(cursor, idea)
-        save_pepite(cursor, idea, in_zone, version, model, part=mode)
+        save_pepite(cursor, idea, find_candidates(cursor, day), version, model, part=mode)
     record_search(cursor, day, mode, len(ideas), version, trip_day_id)
 
 

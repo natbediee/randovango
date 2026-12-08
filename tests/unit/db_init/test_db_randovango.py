@@ -1,4 +1,4 @@
-"""La structure de la base se rejoue sans risque : seules les colonnes absentes sont ajoutées."""
+"""La structure de la base se rejoue sans risque : seuls les colonnes et les index absents sont ajoutés."""
 from db_init.db_randovango import add_missing_columns, add_missing_indexes, parse_create_table
 
 STATEMENT = """
@@ -63,8 +63,8 @@ def test_an_existing_index_is_left_alone():
     assert len(cursor.calls) == 1
 
 
-def test_a_missing_named_unique_key_is_added():
-    """Une unicité nommée absente d'une table existante est ajoutée : une seule météo par ville et par jour."""
+def test_weather_unique_key_is_added_to_an_existing_base():
+    """L'unicité de la météo absente d'une base existante est ajoutée : une seule météo par ville et par jour."""
     statement = """
             CREATE TABLE IF NOT EXISTS weather (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -92,3 +92,33 @@ def test_named_check_constraints_are_not_read_as_columns():
     table, columns, foreign_keys = parse_create_table(statement)
     assert table == "agent_settings"
     assert list(columns) == ["id", "daily_budget_usd"]
+
+
+UNIQUE_STATEMENT = """
+            CREATE TABLE IF NOT EXISTS trip_days (
+                id INT PRIMARY KEY AUTO_INCREMENT,
+                trip_plan_id INT NOT NULL,
+                day_number INT NOT NULL,
+                UNIQUE KEY uq_trip_days_plan_day (trip_plan_id, day_number)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            """
+
+
+def test_a_missing_named_unique_key_is_added():
+    """Une unicité nommée absente d'une base existante est ajoutée en unicité : un seul jour 2 par voyage (issue #398)."""
+    cursor = FakeCursor(["PRIMARY", "trip_plan_id"])
+    assert add_missing_indexes(cursor, "base", UNIQUE_STATEMENT) == ["uq_trip_days_plan_day"]
+    assert cursor.calls[1:] == ["ALTER TABLE trip_days ADD UNIQUE KEY uq_trip_days_plan_day (trip_plan_id, day_number)"]
+
+
+def test_an_existing_unique_key_is_left_alone():
+    """Une unicité déjà là n'est pas recréée : db_init se relance sans erreur."""
+    cursor = FakeCursor(["PRIMARY", "uq_trip_days_plan_day"])
+    assert add_missing_indexes(cursor, "base", UNIQUE_STATEMENT) == []
+    assert len(cursor.calls) == 1
+
+
+def test_a_unique_key_is_not_read_as_a_column():
+    """La ligne de l'unicité n'est pas prise pour une colonne à ajouter."""
+    table, columns, foreign_keys = parse_create_table(UNIQUE_STATEMENT)
+    assert list(columns) == ["id", "trip_plan_id", "day_number"]
