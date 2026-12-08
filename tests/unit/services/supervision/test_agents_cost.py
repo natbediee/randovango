@@ -160,3 +160,47 @@ def test_steps_of_a_service_agent_are_said_plainly():
         "recherche n° 2 des lieux ouverts toute l'année", "recherche des lieux ouverts l'été seulement",
         "relecture de tous les lieux trouvés", "recherche de preuves, lot 1",
         "zone 3 sur 7 : recherche n° 2 des lieux ouverts toute l'année", None]
+
+
+def test_a_commune_costs_all_the_calls_of_its_family_in_the_week(monkeypatch):
+    """Le coût moyen d'une commune réunit recherches, analyse, preuves et échecs de la semaine, divisés par les communes cherchées jusqu'à l'analyse."""
+    no_vat(monkeypatch)
+    calls = [call(passage_id="p1"), call(passage_id="p1", agent="analyze_restaurants"),
+             call(passage_id="p1", agent="prove_restaurants"),
+             call(passage_id="p2", status="erreur"),                                   # un passage coupé : payé, sans commune
+             call(passage_id="p3"), call(passage_id="p3", agent="analyze_restaurants")]
+
+    rows = agents_cost.commune_cost_by_week(calls, {date(2026, 12, 1): RATE})
+
+    assert rows == [{"semaine": date(2026, 11, 30), "restaurants": {"communes": 2, "cout_moyen_eur": 3.0},
+                     "commerces": {"communes": 0, "cout_moyen_eur": None}}]
+
+
+def test_a_big_city_counts_once_even_with_one_analysis_per_zone(monkeypatch):
+    """Une grande ville cherchée par zones a une analyse par zone, mais elle ne compte que pour une commune."""
+    no_vat(monkeypatch)
+    calls = [call(agent="analyze_commerces", etape="zone 1 / 2, analyse"),
+             call(agent="analyze_commerces", etape="zone 2 / 2, analyse")]
+
+    rows = agents_cost.commune_cost_by_week(calls, {date(2026, 12, 1): RATE})
+
+    assert rows[0]["commerces"] == {"communes": 1, "cout_moyen_eur": 2.0}
+
+
+def test_the_weeks_go_from_the_oldest_to_the_newest_and_ignore_the_filters(monkeypatch):
+    """Les semaines vont de la plus ancienne à la plus récente, et le tableau garde l'avant même quand la période choisie est courte."""
+    no_vat(monkeypatch)
+    before = [call(called_at=datetime(2026, 11, 24, 10), passage_id="old"),
+              call(called_at=datetime(2026, 11, 24, 10), passage_id="old", agent="analyze_restaurants")]
+    after = [call(passage_id="new", agent="analyze_restaurants"), call(agent="verify_spots")]
+
+    view = agents_cost.read_cost(before + after, {}, {"jour": date(2026, 12, 1)})
+
+    assert [row["semaine"] for row in view["cout_commune"]] == [date(2026, 11, 23), date(2026, 11, 30)]
+    assert [row["restaurants"]["cout_moyen_eur"] for row in view["cout_commune"]] == [2.0, 1.0]
+
+
+def test_the_new_year_search_step_is_said_plainly():
+    """L'étape « toute l'année (2/2) » se lit « recherche 2 sur 2 des lieux ouverts toute l'année », zone comprise."""
+    assert [agents_cost.step_label(step) for step in ("toute l'année (2/2)", "zone 3 / 7, toute l'année (1/2)")] == [
+        "recherche 2 sur 2 des lieux ouverts toute l'année", "zone 3 sur 7 : recherche 1 sur 2 des lieux ouverts toute l'année"]
