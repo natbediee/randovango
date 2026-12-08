@@ -663,3 +663,42 @@ def test_a_place_given_twice_in_one_answer_is_saved_once(monkeypatch) -> None:
     ideas = [new_place("Dolmen de la Frébouchère", 46.48, -1.38), new_place("Dolmen de la Frébouchère", 46.49, -1.38)]
     pepite_service._save_ideas(table, {"points": [(46.48, -1.38)]}, "lieux", ideas, 1, "modele", None)
     assert len(table.rows) == 1
+
+
+# --- L'encadré « Vany cherche… » sous « Pendant ton séjour » (issue #421) ---
+
+def expo(id: int, nom: str) -> dict:
+    """Une idée du séjour (pas permanente), ouverte le 15 novembre à Plougonvelin."""
+    return idea(id=id, nom=nom, latitude=48.3410, longitude=-4.7190, permanent=0, statut="proposee",
+                date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30), verified_at=datetime.now())
+
+
+def day_state_with(monkeypatch, links: list, searching: bool) -> dict:
+    """L'état de l'étape 5 pour le jour de Plougonvelin, avec ces idées et une recherche en cours ou non."""
+    no_database(monkeypatch, PLOUGONVELIN_DAY)
+    monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: links)
+    monkeypatch.setattr(pepite_service, "recent_search_exists", lambda cursor, day, mode: True)
+    monkeypatch.setattr(pepite_service, "fetch_trail_tips", lambda cursor, mongo_id: [])
+    monkeypatch.setattr(pepite_service, "_completing", {(9001, 1)} if searching else set())
+    return pepite_service.get_day_state(9001, 1)
+
+
+def test_full_sejour_section_hides_the_searching_box(monkeypatch) -> None:
+    """Section du séjour pleine pendant une recherche : plus d'encadré « Vany cherche… » (cas réel du 29 novembre)."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo"), expo(2, "Galerie du port")], searching=True)
+    assert [i["section"] for i in state["ideas"]] == ["sejour", "sejour"]
+    assert state["agenda_pending"] is True
+    assert state["sejour_pending"] is False
+
+
+def test_sejour_section_with_room_shows_the_searching_box(monkeypatch) -> None:
+    """Une place libre dans la section du séjour pendant une recherche : l'encadré « Vany cherche… » reste."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=True)
+    assert state["sejour_pending"] is True
+
+
+def test_no_search_running_hides_the_searching_box(monkeypatch) -> None:
+    """Aucune recherche en cours : pas d'encadré, même si la section du séjour a de la place."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=False)
+    assert state["agenda_pending"] is False
+    assert state["sejour_pending"] is False
