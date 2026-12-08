@@ -26,7 +26,7 @@ relit ces étapes au lieu de rappeler leur agent : les zones finies, et dans la 
 et ses lots de preuves déjà payés. Une petite commune, sans zones, se reprend de la même façon.
 
 UN PASSAGE SE RELIT DE BOUT EN BOUT
-Chaque appel d'agent porte l'identifiant du passage et son étape (« zone 3 / 10, année 2 », « analyse », « preuves, lot 2 »)
+Chaque appel d'agent porte l'identifiant du passage et son étape (« zone 3 / 10, toute l'année (2/2) », « analyse », « preuves, lot 2 »)
 jusque dans la table llm_calls (llm_service.mesure_passage, mesure_etape). Le fichier JSON porte le même identifiant.
 On voit ainsi, en base, qui a cherché quoi, ce qui a été refait, et où naît le doute (llm_calls_service.passage_calls).
 Pourquoi plusieurs recherches, pourquoi la preuve vient après, pourquoi rien n'est jeté : voir find_restaurants.py, où ces
@@ -82,7 +82,11 @@ from utils.db_utils import MySQLUtils
 from utils.geo_utils import city_commune, haversine_distance_km
 
 MAX_PLACES = 15
-YEAR_SEARCHES = 3
+# Deux recherches identiques des lieux ouverts toute l'année, et non plus trois. Mesure du 7 décembre 2026, sur les
+# fichiers des passages (1 096 communes pour les restaurants, 1 202 pour les commerces) : la troisième n'apportait que
+# 8 % des lieux gardés, pour 15 % du coût d'une commune, soit presque le double du coût moyen d'un lieu. La deuxième
+# en apporte 15 %, au coût moyen : elle vaut son prix.
+YEAR_SEARCHES = 2
 SEARCH_PAGE_TYPES = ["site", "office_tourisme", "guide", "presse", "facebook", "instagram", "mairie", "agregateur"]
 PROOF_PAGE_TYPES = ["site", "office_tourisme", "guide", "presse", "facebook", "instagram", "mairie"]
 # Une grande ville, par zones autour de ses spots : le registre de Brest (733 lignes actives, 145 Ko) ne tenait pas
@@ -367,10 +371,10 @@ def _cost(service) -> str:
 
 
 def ask(category, city: dict, search: str, prompt: str, message: str) -> dict:
-    """Une recherche (« année 2 », « été ») : les lieux retenus et les écartés, sous leur nom seul."""
+    """Une recherche (« toute l'année (2/2) », « été ») : les lieux retenus et les écartés, sous leur nom seul."""
     service = make_llm_service(category.find_agent)
     with mesure_objet("commune", city.get("id")), mesure_etape(search):
-        label = etape_courante()        # avec la zone, dans une grande ville : « zone 3 / 10, année 2 »
+        label = etape_courante()        # avec la zone, dans une grande ville : « zone 3 / 10, toute l'année (2/2) »
         answer = service.complete_json(prompt, message, search_schema(category))
     for rows in answer.values():
         for row in rows:
@@ -472,6 +476,28 @@ def finished_answer(category, trace: dict) -> dict:
             "ecartes": [row for part in parts for row in part.get("ecartes", [])]}
 
 
+def year_searches(prompt: str, count: int = YEAR_SEARCHES) -> tuple:
+    """
+    Les recherches des lieux ouverts toute l'année, toutes avec les mêmes consignes, sous leur nom d'étape :
+    « toute l'année (1/2) », « toute l'année (2/2) ». Répéter la même recherche rapporte des adresses que la première
+    n'a pas vues (find_restaurants.py) ; le nom dit ce qui est cherché et combien de fois.
+    """
+    return tuple((f"toute l'année ({number}/{count})", prompt) for number in range(1, count + 1))
+
+
+def current_search_name(category, name: str) -> str:
+    """
+    Le nom d'aujourd'hui d'une recherche lue dans le fichier d'un passage arrêté. Avant #495, les recherches à l'année
+    s'appelaient « année 1 », « année 2 » : « année 2 » devient « toute l'année (2/2) », pour que la reprise ne la
+    repaie pas. Une recherche qui n'existe plus (« année 3 ») garde son ancien nom et n'est donc pas reprise.
+    """
+    old = re.fullmatch(r"année (\d+)", name)
+    if old is None:
+        return name
+    start = f"toute l'année ({old.group(1)}/"
+    return next((new for new, _ in category.searches if new.startswith(start)), name)
+
+
 def paid_searches(category, done: dict) -> dict:
     """
     {nom de la recherche : sa réponse} pour les recherches déjà payées d'une zone ou d'une commune, lues dans le fichier
@@ -479,7 +505,7 @@ def paid_searches(category, done: dict) -> dict:
     n'a que la liste complète « recherches », écrite quand toutes avaient répondu.
     """
     if "recherches_faites" in done:
-        return done["recherches_faites"]
+        return {current_search_name(category, name): answer for name, answer in done["recherches_faites"].items()}
     names = [name for name, _ in category.searches]
     answers = done.get("recherches") or []
     return dict(zip(names, answers)) if len(answers) == len(names) else {}

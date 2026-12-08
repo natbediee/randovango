@@ -167,12 +167,12 @@ def test_a_shop_in_the_register_needs_no_proof_search(monkeypatch, tmp_path):
 
 
 def test_what_was_paid_stays_readable_when_a_step_fails(monkeypatch, tmp_path):
-    """Si l'analyse échoue, la trace garde les cinq recherches déjà payées et la version des consignes."""
+    """Si l'analyse échoue, la trace garde les quatre recherches déjà payées et la version des consignes."""
     _chain(monkeypatch, tmp_path, _Agent(fail_on_analysis=True))
     with pytest.raises(RuntimeError):
         service_chain.search_commune(COMMERCES, CITY)
     trace = _trace(tmp_path)
-    assert len(trace["recherches"]) == 5 and trace["version"] == find_commerces.COMMERCES_PROMPT_VERSION
+    assert len(trace["recherches"]) == 4 and trace["version"] == find_commerces.COMMERCES_PROMPT_VERSION
 
 
 def test_a_bar_line_proves_a_cafe_but_not_a_bakery():
