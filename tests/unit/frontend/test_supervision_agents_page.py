@@ -65,3 +65,9 @@ def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
     last_script = (SCRIPTS / "supervision_agents_passages.js").read_text()
     assert "openAskedView();" not in first_script
     assert last_script.index("'click', openServicePassages") < last_script.index("openAskedView();")
+
+
+def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
+    """La vue « Ce qu'ils ont coûté » montre le coût moyen d'une commune, semaine par semaine, pour comparer avant et après un réglage."""
+    page = agents_page()
+    assert 'id="communeCostTable"' in page and "Coût moyen d'une commune, semaine par semaine" in page

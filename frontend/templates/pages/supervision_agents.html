@@ -119,6 +119,16 @@
       <p class="muted agents-note" id="costChartNote"></p>
     </section>
 
+    {# Le coût moyen d'une commune, semaine par semaine, pour les restaurants et les commerces : il montre l'effet d'un
+       réglage de leurs agents, avant et après. Il ne suit pas les filtres (agents_cost.commune_cost_by_week). #}
+    <section class="bilan-block" aria-labelledby="communeCostTitle">
+      <h2 class="services-title" id="communeCostTitle">Coût moyen d'une commune, semaine par semaine</h2>
+      <p class="muted agents-note">Restaurants et commerces, sur tous les passages, sans les filtres. Tout ce qu'ont coûté
+        leurs agents dans la semaine (recherches, relecture, preuves, échecs compris), divisé par le nombre de communes
+        cherchées jusqu'au bout. Depuis décembre 2026, deux recherches des lieux ouverts toute l'année au lieu de trois.</p>
+      <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="communeCostTable"></table></div>
+    </section>
+
     {# Le bilan par agent, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
        le haut de la vue (chiffres et graphique) reste lisible d'un coup d'œil. #}
     <section class="bilan-block">
