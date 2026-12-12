@@ -2,7 +2,11 @@
 L'onglet Agents de la supervision (issue #260), rendu par le vrai front Flask comme test_free_limit_page.py : sa place
 dans le menu, ses vues « Ce qu'ils ont trouvé » et « Ce qu'ils ont coûté », et le renvoi vers le Bilan.
 """
+from pathlib import Path
+
 from test_free_limit_page import load_front
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js"
 
 
 def agents_page() -> str:
@@ -53,3 +57,11 @@ def test_the_budget_of_the_day_is_shown_above_every_view():
     page = agents_page()
     assert page.index('id="budgetBanner"') < page.index('id="viewFound"')
     assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
+
+
+def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
+    """La vue demandée par une tuile de l'accueil s'ouvre en dernier, une fois son bouton écouté : avant, elle restait sans données."""
+    first_script = (SCRIPTS / "supervision_agents.js").read_text()
+    last_script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "openAskedView();" not in first_script
+    assert last_script.index("'click', openServicePassages") < last_script.index("openAskedView();")

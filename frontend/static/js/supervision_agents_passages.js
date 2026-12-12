@@ -131,7 +131,7 @@ function queuedLine(passage) {
 }
 
 // « En cours » et la file d'attente, toutes chaînes confondues : ce qui tourne maintenant, puis ce qui partira, dans
-// l'ordre donné par l'API. Chaque titre porte son nombre, le même que celui de l'accueil.
+// l'ordre donné par l'API. Chaque titre porte son nombre ; celui d'« En cours » est aussi sur l'accueil.
 function renderRunning(data) {
     document.getElementById('runningTitle').textContent = `En cours (${data.en_cours.length})`;
     document.getElementById('runningPassages').innerHTML = data.en_cours.length
@@ -326,4 +326,5 @@ document.addEventListener('DOMContentLoaded', () => {
     ['relaunchRows', 'lastPassages'].forEach(id => document.getElementById(id).addEventListener('click', onServicePassageClick));
     document.getElementById('copyPassages').addEventListener('click', event => copyTable(event.currentTarget, lastPassagesText()));
     document.querySelector('[data-view="passages"]').addEventListener('click', openServicePassages);
+    openAskedView();    // en dernier : les boutons des trois vues sont maintenant écoutés
 });
