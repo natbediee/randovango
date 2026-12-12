@@ -5,6 +5,8 @@ Le rendu complet (render_trip_pdf_html) n'est pas testé ici : il dépend de Mon
 textes composés à partir des données du séjour et le balisage des descriptifs.
 """
 from services.pdf_service import (
+    AI_NOTICE,
+    _closing_section,
     _pepite_section,
     _cover_subtitle,
     _fr_int,
@@ -143,3 +145,9 @@ def test_pepite_card_carries_vany_sentence_escaped() -> None:
     html = _pepite_section({"pepites": [idea]})
     assert 'class="pepite-why"' in html and "&lt;b&gt;Coucher&lt;/b&gt;" in html
     assert 'class="pepite-why"' not in _pepite_section({"pepites": [idea | {"pourquoi": None}]})
+
+
+def test_closing_section_says_once_what_an_ai_wrote() -> None:
+    """La fin du carnet PDF porte une fois la phrase sur l'IA, la même que le pied de page du site (AI Act, article 50)."""
+    html = _closing_section({"city_name": "Le Conquet"}, [], {"days": 2, "elevation_m": 0})
+    assert html.count(AI_NOTICE) == 1
