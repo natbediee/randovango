@@ -284,3 +284,19 @@ def test_a_never_run_update_is_launched_like_any_other(api):
     api.conflict = "Budget des agents atteint (plafond du jour atteint)."
     response = api.client.post("/api/supervision/passages", json=body)
     assert response.status_code == 409 and response.json()["detail"].startswith("Budget des agents atteint")
+
+
+def test_the_models_and_their_prices_are_read_by_an_admin(api, monkeypatch):
+    """Les modèles des agents et leur tarif se lisent (200), et « models » n'est pas pris pour un passage."""
+    state = {"niveaux": [], "tarif_manquant": "pas de tarif pour le modèle claude-sonnet-6-0 (niveau rapide)"}
+    monkeypatch.setattr(supervision_passages.model_prices_service, "models_state", lambda: state)
+    response = api.client.get("/api/supervision/passages/models")
+    assert response.status_code == 200 and response.json() == state
+
+
+def test_the_average_city_and_trip_are_read(api, monkeypatch):
+    """Le coût moyen d'une ville et d'un voyage se lit (200)."""
+    averages = {"ville": {"nombre": 2}, "voyage": {"nombre": 0}, "taux": None}
+    monkeypatch.setattr(supervision_passages.llm_calls_service, "average_costs", lambda: averages)
+    response = api.client.get("/api/supervision/passages/costs/averages")
+    assert response.status_code == 200 and response.json() == averages
