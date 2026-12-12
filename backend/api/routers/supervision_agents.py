@@ -55,12 +55,12 @@ def get_cities(_admin=Depends(require_admin)):
     return agents_passages.list_cities()
 
 
-@router.get("/agents/passages", summary="Les passages de la chaîne des services : en cours, en file, derniers.")
+@router.get("/agents/passages", summary="Les passages en cours et en file (toutes chaînes), et les derniers des services.")
 def get_service_passages(limite: int = 20, _admin=Depends(require_admin)):
     """
-    La vue « Passages des services » : en_cours, en_file et derniers, comme GET /api/supervision/passages, réduits à la
-    chaîne des services ; derniers compte les `limite` derniers passages
-    finis ou en échec de cette chaîne, sans ceux d'avant les passages (origine « ancien »). Un passage se lance par
+    La vue « Passages » : en_cours (tout ce qui tourne) et en_file (dans l'ordre de départ), toutes chaînes confondues ;
+    derniers compte les `limite` derniers passages finis ou en échec de la chaîne des services, sans ceux d'avant les
+    passages (origine « ancien »). Un passage se lance par
     POST /api/supervision/passages et se reprend par POST /api/supervision/passages/{passage_id}/resume.
     """
     return agents_passages.list_service_passages(limite)

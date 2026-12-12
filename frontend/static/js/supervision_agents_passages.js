@@ -1,6 +1,7 @@
 // Supervision (admin) : l'onglet Agents (issue #260), vue « Passages » et bandeau du budget du jour.
 // La chaîne des services fait chercher par des agents les restaurants, commerces, supermarchés et laveries d'une ville.
-// Ici on lance un passage, on suit celui qui tourne et la file, on voit les villes en attente et les derniers passages.
+// Ici on lance un passage, on suit ce qui tourne et la file (toutes chaînes), on voit les villes en attente et les
+// derniers passages des services.
 // « À relancer » vient de l'accueil, qui n'en garde que le compte : c'est ici qu'on reprend un échec.
 // La page ne fait que lire et lancer : les règles (budget, file, reprise) sont côté API.
 // Routes : GET /agents/passages, GET /agents/cities, GET /passages/chains, GET /passages/settings,
@@ -106,14 +107,15 @@ function passageEuros(passage) {
     return passage.appels ? `≈ ${fmtEur(passage.cout_eur)}` : 'gratuit';
 }
 
-// Un passage qui tourne : chaque catégorie avec son état, l'étape où en est son agent, ses appels et son coût.
+// Un passage qui tourne, de n'importe quelle chaîne (son nom vient en tête) : chaque catégorie avec son état, l'étape où en est son agent, ses appels et son coût.
 function runningCard(passage) {
     const parts = passage.categories.map(part => `<tr>
         <td>${escapeHtml(part.libelle)}</td><td>${stateTag(part.etat)}</td>
         <td class="agents-wrap">${escapeHtml([part.etape, part.detail_etape].filter(Boolean).join(' : ') || part.bilan_texte || '—')}</td>
         <td class="agents-num">${fmtInt(part.appels)}</td><td class="agents-num">${passageEuros(part)}</td></tr>`).join('');
     return `<div class="agents-running">
-        <p><strong>${escapeHtml(passage.ville.nom)}</strong> · ${escapeHtml(PASSAGE_ORIGINS[passage.origine] || passage.origine)}
+        <p><strong>${escapeHtml(passage.libelle_chaine)} · ${escapeHtml(passage.ville.nom)}</strong>
+            · ${escapeHtml(PASSAGE_ORIGINS[passage.origine] || passage.origine)}
             · commencé le ${fmtMoment(passage.debut)} · depuis ${passageDuration(passage)}</p>
         <div class="bilan-table-wrap"><table class="bilan-table agents-table">
             <thead><tr><th scope="col">Catégorie</th><th scope="col">État</th><th scope="col">Où en est l'agent</th>
@@ -121,14 +123,24 @@ function runningCard(passage) {
             <tbody>${parts}</tbody></table></div></div>`;
 }
 
-// « En cours » et la file d'attente : ce qui tourne maintenant, puis ce qui partira, dans l'ordre.
+// Un passage en file, sur une ligne : sa chaîne, sa ville, ses catégories et pourquoi il attend. Une chaîne à une seule
+// partie lui donne souvent son propre nom (« Lieux d'OpenStreetMap ») : on ne le répète pas.
+function queuedLine(passage) {
+    const parts = passage.categories.map(part => part.libelle).filter(label => label !== passage.libelle_chaine).join(', ');
+    return `<li>${escapeHtml([passage.libelle_chaine, passage.ville.nom, parts].filter(Boolean).join(' · '))}
+        · ${escapeHtml(passage.raison_attente || 'attend son tour')}</li>`;
+}
+
+// « En cours » et la file d'attente, toutes chaînes confondues : ce qui tourne maintenant, puis ce qui partira, dans
+// l'ordre donné par l'API. Chaque titre porte son nombre ; celui d'« En cours » est aussi sur l'accueil.
 function renderRunning(data) {
+    document.getElementById('runningTitle').textContent = `En cours (${data.en_cours.length})`;
     document.getElementById('runningPassages').innerHTML = data.en_cours.length
-        ? data.en_cours.map(runningCard).join('') : '<p class="muted">Aucun passage des services ne tourne.</p>';
+        ? data.en_cours.map(runningCard).join('') : '<p class="muted">Aucun passage ne tourne.</p>';
+    document.getElementById('queuedTitle').textContent = `En file, dans l'ordre (${data.en_file.length})`;
     document.getElementById('queuedPassages').innerHTML = data.en_file.length
-        ? `<ol class="agents-list">${data.en_file.map(p => `<li>${escapeHtml(p.ville.nom)} · ${escapeHtml(
-            p.categories.map(part => part.libelle).join(', '))} · ${escapeHtml(p.raison_attente || 'attend son tour')}</li>`).join('')}</ol>`
-        : '<p class="muted">Aucun passage des services en file.</p>';
+        ? `<ol class="agents-list">${data.en_file.map(queuedLine).join('')}</ol>`
+        : '<p class="muted">Aucun passage en file.</p>';
 }
 
 // ---- À relancer (toutes les chaînes) ----
@@ -315,4 +327,5 @@ document.addEventListener('DOMContentLoaded', () => {
     ['relaunchRows', 'lastPassages'].forEach(id => document.getElementById(id).addEventListener('click', onServicePassageClick));
     document.getElementById('copyPassages').addEventListener('click', event => copyTable(event.currentTarget, lastPassagesText()));
     document.querySelector('[data-view="passages"]').addEventListener('click', openServicePassages);
+    openAskedView();    // en dernier : les boutons des trois vues sont maintenant écoutés
 });

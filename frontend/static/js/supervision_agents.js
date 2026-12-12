@@ -196,6 +196,14 @@ function showView(view) {
     document.getElementById('viewPassages').hidden = view !== 'passages';
 }
 
+// ?vue=passages (les tuiles « À relancer » de l'accueil) ouvre directement la vue des passages, comme un clic sur son
+// bouton. C'est le dernier script de la page (supervision_agents_passages.js) qui l'appelle, une fois tous les boutons
+// écoutés : appelée plus tôt, la vue s'affichait sans lire ses données.
+function openAskedView() {
+    const asked = new URLSearchParams(window.location.search).get('vue');
+    if (asked) document.querySelector(`[data-view="${CSS.escape(asked)}"]`)?.click();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
     // L'en-tête commun a une pastille pour le nombre de décisions ; l'onglet Agents ne le compte pas.
@@ -203,7 +211,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fileChoice').addEventListener('change', event => loadFound(event.target.value));
     document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
     loadFound(null);
-    // ?vue=passages (les tuiles « À relancer » de l'accueil) ouvre directement la vue des passages.
-    const asked = new URLSearchParams(window.location.search).get('vue');
-    if (asked) document.querySelector(`[data-view="${CSS.escape(asked)}"]`)?.click();
 });
