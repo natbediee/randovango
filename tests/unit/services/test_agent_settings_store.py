@@ -14,7 +14,7 @@ class _Base:
         self.rows, self.params = rows, None
 
     def execute(self, sql, params=None):
-        self.params = params
+        self.sql, self.params = sql, params
 
     def fetchall(self):
         return self.rows
@@ -50,3 +50,12 @@ def test_the_spending_is_read_from_the_start_given(monkeypatch):
     fake = _plug(monkeypatch, [])
     assert agent_settings_store.spent_by_day(datetime(2026, 11, 26, 23, 0)) == {}
     assert fake.params == (datetime(2026, 11, 26, 23, 0),)
+
+
+def test_the_billed_spending_reads_only_the_api_calls(monkeypatch):
+    """La part facturée ne lit que les appels du moteur API ; sans ce choix, tous les moteurs comptent."""
+    fake = _plug(monkeypatch, [])
+    agent_settings_store.spent_by_day(datetime(2026, 11, 26, 23, 0), billed_only=True)
+    assert "engine IN ('api', 'api-batch')" in fake.sql
+    agent_settings_store.spent_by_day(datetime(2026, 11, 26, 23, 0))
+    assert "engine" not in fake.sql

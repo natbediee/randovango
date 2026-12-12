@@ -23,6 +23,8 @@ Le jour et le mois sont ceux de Paris (#299) : le plafond du jour repart à minu
 l'heure UTC de ce minuit-là.
 Le passage en cours n'est jamais coupé : on peut dépasser d'un passage, soit une ville (2 à 4 €).
 Sans aucun taux connu (site de la BCE jamais lu), la dépense ne peut pas se compter en euros : les passages attendent.
+Un modèle sans tarif (issue #364) : avec le moteur API, ses appels auraient un coût inconnu, compté pour zéro ; les
+passages payants attendent donc qu'un tarif lui soit ajouté dans le code (missing_price_block).
 Vany elle-même n'est pas bloquée ici : sa réserve la protège des chaînes, son propre plafond viendra avec #198.
 
 LE BUDGET COUPÉ, SUR LE POSTE DE DÉVELOPPEMENT (issue #324)
@@ -34,7 +36,9 @@ Sans ce réglage, le budget est actif (préprod, prod), comme les plafonds de RA
 import os
 from datetime import date, datetime, timedelta
 
-from services import agent_settings_store, exchange_rate_service
+from agents import llm_config
+from agents.llm_config import LLMConfigError
+from services import agent_settings_store, exchange_rate_service, model_prices_service
 from services.exchange_rate_service import RateUnavailable
 from utils import paris_time
 
@@ -138,14 +142,34 @@ def next_month(day: date) -> date:
     return (day.replace(day=28) + timedelta(days=4)).replace(day=1)
 
 
+def euros_of(by_day: dict) -> float:
+    """Une dépense jour par jour en dollars, en euros TTC, chaque jour à son propre taux. Lève RateUnavailable."""
+    euros = sum(exchange_rate_service.usd_to_eur(usd, exchange_rate_service.rate_for(day)) for day, usd in by_day.items())
+    return round(euros, 2)
+
+
 def spent_since(start: datetime) -> dict:
     """
-    Ce qu'ont coûté les appels d'agents depuis `start` : {"eur": euros TTC, "usd": dollars}. Chaque jour est converti
-    à son propre taux. Lève RateUnavailable si aucun taux n'est connu.
+    Ce qu'ont coûté les appels d'agents depuis `start` : {"eur": euros TTC, "usd": dollars, "billed_eur": la part
+    facturée par l'API, "equivalent_eur": la part de l'abonnement, un équivalent API non facturé}. Le budget compte
+    les deux ensemble (une seule enveloppe), mais la supervision les montre à part (issue #364). Chaque jour est
+    converti à son propre taux. Lève RateUnavailable si aucun taux n'est connu.
     """
     by_day = agent_settings_store.spent_by_day(start)
-    euros = sum(exchange_rate_service.usd_to_eur(usd, exchange_rate_service.rate_for(day)) for day, usd in by_day.items())
-    return {"eur": round(euros, 2), "usd": round(sum(by_day.values()), 2)}
+    euros, billed = euros_of(by_day), euros_of(agent_settings_store.spent_by_day(start, billed_only=True))
+    return {"eur": euros, "usd": round(sum(by_day.values()), 2), "billed_eur": billed,
+            "equivalent_eur": round(max(0.0, euros - billed), 2)}
+
+
+def with_nature(reason: str | None, month: dict) -> str | None:
+    """
+    La raison du blocage, avec la part de la dépense du mois qui n'est qu'un équivalent API : le facturé et
+    l'équivalent sont comptés ensemble dans l'enveloppe, la phrase le dit (issue #364).
+    """
+    if reason is None or month["equivalent_eur"] == 0:
+        return reason
+    return (f"{reason} (dépense du mois : {month['billed_eur']:.2f} € facturés, "
+            f"{month['equivalent_eur']:.2f} € en équivalent API, non facturé, comptés ensemble)")
 
 
 def block_reason(settings: dict, spent_today: float, spent_month: float, now: datetime) -> str | None:
@@ -166,26 +190,47 @@ def block_reason(settings: dict, spent_today: float, spent_month: float, now: da
     return None
 
 
+def missing_price_block() -> str | None:
+    """
+    Pourquoi un modèle sans tarif retient les passages payants ; None s'il ne les retient pas (issue #364). Seul le
+    moteur API est concerné : ses appels n'ont pas d'autre prix que celui calculé avec le tarif. Avec l'abonnement,
+    `claude` donne le prix de chaque appel, et le tarif manquant n'est que signalé dans la supervision.
+    """
+    try:
+        engine = llm_config.engine()
+    except LLMConfigError:
+        return None
+    if engine != llm_config.ENGINE_API:
+        return None
+    reason = model_prices_service.missing_price_reason()
+    return f"modèle sans tarif, les dépenses ne peuvent pas être comptées : {reason}" if reason else None
+
+
 def budget_state(now: datetime | None = None) -> dict:
     """
     Ce que la supervision montre du réglage et du budget : les montants réglés en euros, ce qui est dépensé (en euros
-    TTC estimés et en dollars) et ce qui reste, le jour et le mois, le taux de la BCE utilisé pour aujourd'hui, et la
+    TTC estimés et en dollars, avec à part la part facturée et la part en équivalent API, non facturé) et ce qui reste, le jour et le mois, le taux de la BCE utilisé pour aujourd'hui, et la
     raison du blocage si le budget est atteint (None sinon).
     Sans aucun taux connu, les montants en euros valent None et la raison du blocage le dit.
     Budget coupé (AGENT_BUDGET_ENABLED=0) : budget_actif vaut False, les dépenses sont comptées comme d'habitude, et la
     raison du blocage vaut toujours None, puisque rien ne retient la file.
+    Un modèle sans tarif avec le moteur API retient les passages avant toute autre raison : sans tarif, les dépenses
+    comptées seraient fausses (issue #364).
     `now` est une heure de la base (UTC, sans fuseau) ; l'heure du changement de réglage (modifie_le) est rendue à
     l'heure de Paris.
     """
     now = now or datetime.now()
     settings = load_settings()
     active = budget_enabled()
+    price_block = missing_price_block() if active else None
     state = {"budget_actif": active, "services_apres_etl": settings["services_after_etl"],
              "enveloppe_du_mois_eur": settings["monthly_budget_eur"],
              "plafond_du_jour_eur": settings["daily_budget_eur"],
              "reserve_vany_eur": settings["vany_reserve_eur"],
              "depense_du_jour_eur": None, "depense_du_mois_eur": None,
              "depense_du_jour_usd": None, "depense_du_mois_usd": None,
+             "depense_du_jour_facturee_eur": None, "depense_du_jour_equivalent_eur": None,
+             "depense_du_mois_facturee_eur": None, "depense_du_mois_equivalent_eur": None,
              "reste_du_jour_eur": None, "reste_du_mois_eur": None, "taux": None,
              "modifie_le": paris_time.to_paris(settings["changed_at"]), "modifie_par": settings["changed_by"],
              "raison_du_changement": settings["reason"]}
@@ -196,8 +241,8 @@ def budget_state(now: datetime | None = None) -> dict:
         today, month = spent_since(day_start), spent_since(month_start)
         state["taux"] = exchange_rate_service.rate_label(exchange_rate_service.rate_for(paris_time.paris_today(now)))
     except RateUnavailable as error:
-        state["budget_atteint"] = None
-        if active:
+        state["budget_atteint"] = price_block
+        if active and price_block is None:
             state["budget_atteint"] = (f"taux du dollar inconnu ({error}) ; "
                                        f"les passages attendent que le site de la BCE réponde")
         return state
@@ -206,9 +251,15 @@ def budget_state(now: datetime | None = None) -> dict:
     usable = settings["monthly_budget_eur"] - settings["vany_reserve_eur"]
     state.update({"depense_du_jour_eur": today["eur"], "depense_du_mois_eur": month["eur"],
                   "depense_du_jour_usd": today["usd"], "depense_du_mois_usd": month["usd"],
+                  "depense_du_jour_facturee_eur": today["billed_eur"],
+                  "depense_du_jour_equivalent_eur": today["equivalent_eur"],
+                  "depense_du_mois_facturee_eur": month["billed_eur"],
+                  "depense_du_mois_equivalent_eur": month["equivalent_eur"],
                   "reste_du_jour_eur": round(max(0.0, settings["daily_budget_eur"] - today["eur"]), 2),
                   "reste_du_mois_eur": round(max(0.0, usable - month["eur"]), 2),
-                  "budget_atteint": block_reason(settings, today["eur"], month["eur"], now) if active else None})
+                  "budget_atteint": None})
+    if active:
+        state["budget_atteint"] = price_block or with_nature(block_reason(settings, today["eur"], month["eur"], now), month)
     return state
 
 
