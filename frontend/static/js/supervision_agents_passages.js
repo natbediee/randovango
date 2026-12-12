@@ -123,9 +123,10 @@ function runningCard(passage) {
             <tbody>${parts}</tbody></table></div></div>`;
 }
 
-// Un passage en file, sur une ligne : sa chaîne, sa ville, ses catégories et pourquoi il attend.
+// Un passage en file, sur une ligne : sa chaîne, sa ville, ses catégories et pourquoi il attend. Une chaîne à une seule
+// partie lui donne souvent son propre nom (« Lieux d'OpenStreetMap ») : on ne le répète pas.
 function queuedLine(passage) {
-    const parts = passage.categories.map(part => part.libelle).join(', ');
+    const parts = passage.categories.map(part => part.libelle).filter(label => label !== passage.libelle_chaine).join(', ');
     return `<li>${escapeHtml([passage.libelle_chaine, passage.ville.nom, parts].filter(Boolean).join(' · '))}
         · ${escapeHtml(passage.raison_attente || 'attend son tour')}</li>`;
 }
