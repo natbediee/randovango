@@ -5,6 +5,7 @@ Le taux de la BCE vient de tests/conftest.py (1,20 $ pour un euro, qui compense 
 sauf quand un test pose le sien.
 """
 from datetime import date, datetime
+from decimal import Decimal
 
 from services import llm_calls_service
 from services.exchange_rate_service import RateUnavailable
@@ -74,3 +75,45 @@ def test_the_daily_report_cuts_the_days_at_midnight_in_paris():
     assert [(row["jour"], row["appels"], row["cout_usd"]) for row in report] == [
         (date(2026, 11, 28), 4, 1.25), (date(2026, 11, 27), 2, 0.5)]
     assert "jour_utc" not in report[0] and report[0]["duree_ms"] == 4000
+
+
+# --- Ce que la supervision montre (#364) ---
+
+def report_row(name, billed, equivalent, searches=4):
+    """Une ligne de bilan telle que la base la rend : des Decimal pour les sommes, None pour une valeur inconnue."""
+    return {"commune": name, "appels": 3, "cout_usd": Decimal(str(billed + equivalent)),
+            "cout_facture_usd": Decimal(str(billed)), "cout_equivalent_usd": Decimal(str(equivalent)),
+            "tokens_entree": Decimal("1000"), "tokens_sortie": Decimal("200"), "tokens_cache_lus": Decimal("500"),
+            "tokens_cache_ecrits": Decimal("0"), "recherches_web": None if searches is None else Decimal(searches)}
+
+
+def test_the_average_city_and_trip_keep_their_two_costs_apart(monkeypatch):
+    """Deux villes (1 $ et 3 $ facturés) coûtent 2 € en moyenne ; un voyage par l'abonnement n'a qu'un équivalent API."""
+    reports = {"commune": [report_row("Guidel", 1.0, 0.0), report_row("Brest", 3.0, 0.0)],
+               "voyage": [report_row("plan 7", 0.0, 0.5)]}
+    monkeypatch.setattr(llm_calls_service, "load_cost_report", lambda by: reports[by])
+    averages = llm_calls_service.average_costs()
+    assert averages["ville"]["nombre"] == 2 and averages["ville"]["cout_facture_eur"] == 2.0
+    assert averages["voyage"]["cout_equivalent_eur"] == 0.5 and averages["voyage"]["cout_facture_eur"] == 0.0
+
+
+def test_an_unknown_value_is_left_out_of_the_average():
+    """Une ville dont les recherches web sont inconnues (avant leur comptage) ne tire pas la moyenne vers zéro."""
+    rows = [{"recherches_web": 4.0, "cout_facture_eur": 1.0}, {"recherches_web": None, "cout_facture_eur": 3.0}]
+    rows = [{**row, "cout_equivalent_eur": 0.0, "cout_facture_usd": 0.0, "cout_equivalent_usd": 0.0,
+             "tokens_entree": 0.0, "tokens_sortie": 0.0} for row in rows]
+    average = llm_calls_service.average_of(rows)
+    assert average["recherches_web"] == 4.0 and average["cout_facture_eur"] == 2.0
+
+
+def test_without_any_city_the_averages_are_empty():
+    """Aucune ville passée par les agents : les moyennes sont vides, pas zéro."""
+    assert llm_calls_service.average_of([]) == {"nombre": 0, "cout_facture_eur": None, "cout_equivalent_eur": None,
+                                                "cout_facture_usd": None, "cout_equivalent_usd": None,
+                                                "tokens_entree": None, "tokens_sortie": None, "recherches_web": None}
+
+
+def test_the_counts_stay_whole_numbers():
+    """Un compte de la base reste entier (3 appels, pas 3.0), un coût garde ses décimales."""
+    assert llm_calls_service.plain_number(Decimal("3")) == 3 and isinstance(llm_calls_service.plain_number(Decimal("3")), int)
+    assert llm_calls_service.plain_number(Decimal("0.7373")) == 0.7373

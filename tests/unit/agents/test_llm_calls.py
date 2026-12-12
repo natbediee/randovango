@@ -266,6 +266,13 @@ def test_every_report_counts_searches_and_pages() -> None:
     assert "l.web_searches" in PASSAGE_CALLS and "l.pages_read" in PASSAGE_CALLS
 
 
+def test_every_report_gives_the_cache_tokens_and_the_two_costs_apart() -> None:
+    """Chaque bilan donne les tokens du cache (lus, écrits) et le coût facturé à part de l'équivalent API de l'abonnement."""
+    for query in QUERIES.values():
+        assert "AS tokens_cache_lus" in query and "AS tokens_cache_ecrits" in query
+        assert "AS cout_facture_usd" in query and "AS cout_equivalent_usd" in query and "AS appels_sans_prix" in query
+
+
 def test_unknown_pages_are_not_shown_as_zero() -> None:
     """Un agent dont les pages lues sont inconnues (vides en base) s'écrit « inconnu » dans le bilan, jamais 0, qui voudrait dire « aucune page »."""
     assert "COALESCE(SUM(l.pages_read)" not in QUERIES["agent"]
