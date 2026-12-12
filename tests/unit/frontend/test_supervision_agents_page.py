@@ -53,3 +53,9 @@ def test_the_budget_of_the_day_is_shown_above_every_view():
     page = agents_page()
     assert page.index('id="budgetBanner"') < page.index('id="viewFound"')
     assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
+
+
+def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
+    """La vue « Ce qu'ils ont coûté » montre le coût moyen d'une commune, semaine par semaine, pour comparer avant et après un réglage."""
+    page = agents_page()
+    assert 'id="communeCostTable"' in page and "Coût moyen d'une commune, semaine par semaine" in page

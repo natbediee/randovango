@@ -69,7 +69,7 @@ from urllib.parse import urlparse
 
 from agents.pepite_common import EXCLUDED_SITES_PROMPT
 from agents.service_category import ServiceCategory
-from agents.service_chain import MAX_PLACES
+from agents.service_chain import MAX_PLACES, year_searches
 from services import service_store
 from services.commerce_selection_service import LAUNDRY, LAUNDRY_SERVICES, SHOP_SERVICES
 from services.service_store import compact_name, same_address, same_name
@@ -100,7 +100,7 @@ REGISTER_ACTIVITY = "96.01B"
 REGISTER_ACTIVITIES = (REGISTER_ACTIVITY,)
 # Une seule recherche par commune. Essai du 14 novembre 2026 à Douarnenez : avec une recherche, la même consigne a rendu
 # trois cabines Revolution Laundry, puis aucune au passage suivant ; deux recherches réunies, comme les restaurants en
-# font trois, ont rendu presque la même liste deux fois, pour un coût doublé. Décision de l'utilisatrice : une seule.
+# faisaient trois, ont rendu presque la même liste deux fois, pour un coût doublé. Décision de l'utilisatrice : une seule.
 SEARCHES = 1
 # Le mot cherché dans l'activité déclarée des annonces du BODACC.
 NOTICE_WORDS = ("laverie",)
@@ -312,7 +312,7 @@ LAVERIES = ServiceCategory(
     key="laveries",
     source="agent_laveries",
     prompt_version=LAVERIES_PROMPT_VERSION,
-    searches=tuple((f"année {number + 1}", SYSTEM_PROMPT) for number in range(SEARCHES)),
+    searches=year_searches(SYSTEM_PROMPT, SEARCHES),        # une seule : « toute l'année (1/1) »
     categories=[LAUNDRY],
     register_activities=REGISTER_ACTIVITIES,
     zone_activity=REGISTER_ACTIVITY,

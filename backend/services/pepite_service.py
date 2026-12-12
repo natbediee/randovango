@@ -1339,8 +1339,11 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
       - 'recherche'    : la préparation tourne encore, ou aucune idée n'est prête ;
       - 'propositions' : les idées (champ "ideas", chacune avec sa "section" et "added"
                          si elle est ajoutée à la journée), éventuellement "removed", le
-                         nom d'une idée ajoutée qui ne tient plus, et "agenda_pending"
-                         tant que les recherches peuvent encore apporter des idées ;
+                         nom d'une idée ajoutée qui ne tient plus, "agenda_pending"
+                         tant que les recherches peuvent encore apporter des idées (la
+                         page continue de redemander), et "sejour_pending" si, en plus,
+                         la section « Pendant ton séjour » a encore une place libre (la
+                         page montre alors l'encadré « Vany cherche… ») ;
       - 'rien'         : Vany a cherché pour ce jour mais n'a rien trouvé ;
       - 'vide'         : pas de recherche pour ce jour (ancien plan).
     "trail_tips" donne les lieux à voir en chemin sur la rando du jour et "reference"
@@ -1383,7 +1386,20 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
     texts = pepite_day_texts(day["day_date"], day["hike_duration_h"], free_time_h(day["hike_duration_h"]),
                              context["reference"]["label"])
     return texts | context | {"state": "propositions", "removed": removed, "agenda_pending": pending,
+                              "sejour_pending": pending and sejour_has_room(ideas),
                               "ideas": [pepite_display(i, top=top) for i, top in arrange_ideas(ideas)]}
+
+
+def sejour_has_room(ideas: list) -> bool:
+    """
+    Vrai si la section « Pendant ton séjour » a encore une place libre (moins de
+    MAX_IDEAS["sejour"] idées). Le second temps de la préparation ne complète que les
+    places vides : une section pleine ne recevra plus rien, même si une recherche tourne
+    encore. L'encadré « Vany cherche… » n'a alors plus lieu d'être (issue #421, cas réel
+    du 29 novembre : deux idées affichées et l'encadré disait encore que Vany cherchait).
+    """
+    in_sejour = [i for i in ideas if pepite_section(i) == "sejour"]
+    return len(in_sejour) < MAX_IDEAS["sejour"]
 
 
 def arrange_ideas(ideas: list) -> list:
