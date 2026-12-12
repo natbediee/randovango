@@ -1,0 +1,73 @@
+"""
+L'onglet Agents de la supervision (issue #260), rendu par le vrai front Flask comme test_free_limit_page.py : sa place
+dans le menu, ses vues « Ce qu'ils ont trouvé » et « Ce qu'ils ont coûté », et le renvoi vers le Bilan.
+"""
+from pathlib import Path
+
+from test_free_limit_page import load_front
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js"
+
+
+def agents_page() -> str:
+    """Le HTML de l'onglet Agents."""
+    return load_front().test_client().get("/supervision/agents").get_data(as_text=True)
+
+
+def test_every_supervision_page_links_to_the_agents_tab():
+    """Le menu de la supervision a un onglet « Agents », placé juste avant Modifier."""
+    page = load_front().test_client().get("/supervision/bilan").get_data(as_text=True)
+    assert '<a href="/supervision/agents" >Agents</a>' in page
+    assert page.index(">Agents</a>") < page.index(">Modifier</a>")
+
+
+def test_the_agents_tab_is_marked_as_the_current_page():
+    """Sur l'onglet Agents, le menu le marque comme la page en cours."""
+    assert 'href="/supervision/agents" class="is-on" aria-current="page">Agents</a>' in agents_page()
+
+
+def test_the_tab_opens_on_what_the_agents_found_with_a_file_menu():
+    """L'onglet s'ouvre sur « Ce qu'ils ont trouvé », avec le menu des fichiers exécutés et son script."""
+    page = agents_page()
+    assert "Ce qu'ils ont trouvé" in page and 'id="fileChoice"' in page
+    assert "js/supervision_agents.js" in page
+
+
+def test_the_found_view_sends_to_the_bilan_for_the_whole_base():
+    """Rien de toute la base dans cette vue : un renvoi mène à l'onglet Bilan."""
+    assert '<a href="/supervision/bilan">voir l\'onglet Bilan</a>' in agents_page()
+
+
+def test_the_cost_view_has_its_filters_and_loads_after_the_shared_formats():
+    """La vue « Ce qu'ils ont coûté » a ses trois filtres (période, agent ou famille, ville) et son script, chargé après les mises en forme."""
+    page = agents_page()
+    assert all(f'id="{name}"' in page for name in ("costPeriod", "costAgent", "costCity"))
+    assert page.index("js/supervision_agents.js") < page.index("js/supervision_agents_cost.js")
+
+
+def test_the_passages_view_launches_and_follows_service_passages():
+    """La vue « Passages » a son formulaire de lancement, ses passages en cours, « À relancer » (venu de l'accueil) et ses derniers passages."""
+    page = agents_page()
+    assert 'data-view="passages"' in page
+    assert all(f'id="{name}"' in page for name in ("launchForm", "launchCity", "runningPassages", "relaunchRows", "lastPassages"))
+
+
+def test_the_budget_of_the_day_is_shown_above_every_view():
+    """Le bandeau du budget du jour est au-dessus des vues, et le script des passages vient après celui du coût, qu'il ouvre."""
+    page = agents_page()
+    assert page.index('id="budgetBanner"') < page.index('id="viewFound"')
+    assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
+
+
+def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
+    """La vue demandée par une tuile de l'accueil s'ouvre en dernier, une fois son bouton écouté : avant, elle restait sans données."""
+    first_script = (SCRIPTS / "supervision_agents.js").read_text()
+    last_script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "openAskedView();" not in first_script
+    assert last_script.index("'click', openServicePassages") < last_script.index("openAskedView();")
+
+
+def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
+    """La vue « Ce qu'ils ont coûté » montre le coût moyen d'une commune, semaine par semaine, pour comparer avant et après un réglage."""
+    page = agents_page()
+    assert 'id="communeCostTable"' in page and "Coût moyen d'une commune, semaine par semaine" in page

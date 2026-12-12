@@ -857,7 +857,13 @@ def vany_note(plan, days, totals) -> dict:
     }
 
 
+# Phrase de transparence sur l'IA (AI Act, article 50), la même que dans le pied de page du site :
+# le carnet se lit hors du site, il doit donc la porter lui aussi. Une seule fois, en fin de carnet.
+AI_NOTICE = "Textes de Vany, résumés des spots et des services, et illustrations de Vany créés avec une IA."
+
+
 def _closing_section(plan, days, totals) -> str:
+    """Fin du carnet : le mot de Vany, puis le pied de page et la phrase sur l'IA."""
     note = vany_note(plan, days, totals)
     city = escape(plan.get("city_name") or "")
     footer = f'RandoVanGo · carnet de voyage · {city} · {_plural(totals["days"], "jour")} · randovango.fr'
@@ -871,7 +877,7 @@ def _closing_section(plan, days, totals) -> str:
             <p class="vany-note__text">{escape(note["text"])}</p>
         </div>
     </div>
-    <div class="footer">{footer}</div>
+    <div class="footer">{footer}<br>{AI_NOTICE}</div>
     """
 
 

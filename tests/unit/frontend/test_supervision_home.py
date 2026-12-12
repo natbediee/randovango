@@ -13,7 +13,7 @@ from test_free_limit_page import load_front
 HOME_JS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js" / "supervision_accueil.js"
 BILAN_JS = HOME_JS.with_name("supervision_bilan.js")
 SUPERVISION_PAGES = ("/supervision/accueil", "/supervision", "/supervision/services", "/supervision/bilan",
-                     "/supervision/modifier")
+                     "/supervision/modifier", "/supervision/agents")
 
 
 def home_page() -> str:
@@ -86,3 +86,18 @@ def test_the_bilan_shows_approximate_pepites_as_information():
     script = BILAN_JS.read_text()
     assert "renderPlace(data.ville, data.sans_preuve, data.pepites_approximatives)" in script
     assert "placePepitesRows" in script
+
+
+def test_the_home_only_counts_what_is_to_relaunch():
+    """L'accueil n'est qu'un tableau de bord : « À relancer » y est un compte en tuiles qui mène à l'onglet Agents, où se font les reprises."""
+    page = home_page()
+    assert 'id="relaunchTiles"' in page and 'id="relaunchRows"' not in page
+    script = HOME_JS.read_text()
+    assert "supervisionAgents}?vue=passages" in script and "method: 'POST'" not in script
+
+
+def test_the_home_counts_running_passages_and_not_the_queue():
+    """L'accueil compte les passages en cours, pas la file : Loqueffret y était « En file » alors qu'il tournait déjà."""
+    script = HOME_JS.read_text()
+    assert "{ label: 'En cours', n: passages.en_cours.length }" in script
+    assert "label: 'En file'" not in script
