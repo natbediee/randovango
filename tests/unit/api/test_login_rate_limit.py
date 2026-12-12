@@ -12,6 +12,7 @@ from passlib.hash import bcrypt
 
 from api import rate_limit
 from api.routers import auth
+from services import refresh_sessions
 
 PASSWORD = "bon-mot-de-passe"
 # Une ligne de la table users : id, username, password_hash, is_active.
@@ -26,6 +27,8 @@ def journal(monkeypatch):
     monkeypatch.setattr(auth, "get_user_by_username", lambda username: ACCOUNT if username == "camille" else None)
     monkeypatch.setattr(auth, "get_roles_for_user", lambda user_id: {"admin"})
     monkeypatch.setattr(auth, "insert_auth_log", lambda *args, **kwargs: lines.append(args))
+    # Une connexion réussie ouvre une session (issue #62), ici sans base des comptes.
+    monkeypatch.setattr(auth, "open_session", lambda user_id: ("jeton-de-rafraichissement", refresh_sessions.now_utc()))
     return lines
 
 

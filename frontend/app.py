@@ -130,6 +130,11 @@ def supervision_modifier():
     """Supervision (admin) : corriger n'importe quel service ou spot, même sans signal à relire"""
     return page('supervision_modifier')
 
+@app.route('/supervision/agents')
+def supervision_agents():
+    """Supervision (admin) : ce que les agents IA ont trouvé, ce qu'ils ont coûté, les passages des services"""
+    return page('supervision_agents')
+
 @app.route('/limite-gratuite')
 def free_limit():
     """Voyage gratuit du jour déjà composé : la limite expliquée, l'offre illimitée annoncée (carte #21)"""

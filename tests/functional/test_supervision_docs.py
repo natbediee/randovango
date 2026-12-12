@@ -20,6 +20,10 @@ SECTIONS = {
                                           "/api/supervision/passages/chains",
                                           # Issue #382 : les mises à jour jamais lancées dans une ville.
                                           "/api/supervision/passages/never-run"},
+    # Issue #260 : l'onglet Agents, ce que les agents ont trouvé et ce qu'ils ont coûté.
+    "Supervision · Agents": {"/api/supervision/agents/found", "/api/supervision/agents/cost",
+                             "/api/supervision/agents/cities",
+                             "/api/supervision/agents/passages"},
 }
 
 

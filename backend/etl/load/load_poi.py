@@ -1,28 +1,42 @@
+from collections import Counter
+
 import pandas as pd
 from etl.load.load_poi_checks import save_check
 from etl.transform.transform_osm import PUBLIC_FACILITY_TYPES
 from utils.logger_util import LoggerUtil
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import address_with_commune
-from utils.service_utils import SERVICE_CATEGORY_LABEL_MAP
+from utils.service_utils import SERVICE_CATEGORY_LABEL_MAP, service_type
 logger = LoggerUtil.get_logger("etl_poi")
 
-def insert_service_and_link(cursor, poi_id, type_value):
+def insert_service_and_link(cursor, poi_id, type_value) -> bool:
     """
-    Crée le service (category+name) si besoin et lie le POI à ce service dans poi_service.
+    Lie le lieu `poi_id` à son type de service (table services), créé s'il n'existe pas encore.
+    Seuls les types qu'on sait nommer en français entrent en base (issue #288) : pour une valeur inconnue (« yes »,
+    « hotel »), rien n'est écrit et la fonction rend False, pour que l'ETL la compte dans son bilan.
     """
-    
-    name_value = SERVICE_CATEGORY_LABEL_MAP.get(type_value, type_value)
-    # Vérifier si la catégorie existe déjà dans services (category + name)
-    cursor.execute("SELECT id FROM services WHERE category = %s AND name = %s", (type_value, name_value))
+    category = service_type(type_value)
+    if category is None:
+        return False
+    name_value = SERVICE_CATEGORY_LABEL_MAP[category]
+    # BINARY : la comparaison de MySQL ignore accents et majuscules, et « cinema » valait « Cinéma ».
+    cursor.execute("SELECT id FROM services WHERE category = %s AND BINARY name = %s", (category, name_value))
     service_res = cursor.fetchone()
     if service_res:
         service_id = service_res[0]
     else:
-        cursor.execute("INSERT INTO services (category, name) VALUES (%s, %s)", (type_value, name_value))
+        cursor.execute("INSERT INTO services (category, name) VALUES (%s, %s)", (category, name_value))
         service_id = cursor.lastrowid
-    # Lier poi et service
     cursor.execute("INSERT IGNORE INTO poi_service (poi_id, service_id) VALUES (%s, %s)", (poi_id, service_id))
+    return True
+
+
+def unknown_types_label(unknown: Counter) -> str:
+    """La partie du bilan qui cite les valeurs sans nom, les plus fréquentes d'abord : « yes ×3, hotel ×1 »."""
+    if not unknown:
+        return ""
+    listed = ", ".join(f"{value} ×{count}" for value, count in unknown.most_common())
+    return f" Valeurs sans type de service (lieux chargés sans type) : {listed}."
 
 
 def insert_histo_poi(cursor, poi_id, city_id):
@@ -84,6 +98,7 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (cnx, cursor):
         source_id = get_or_create_source(cursor, 'osm')
+        unknown = Counter()  # les valeurs que l'ETL ne sait pas nommer, pour le bilan
         for _, row in df_osm.iterrows():
             # Insertion dans poi sans city_id ni type
             cursor.execute(
@@ -115,14 +130,15 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
             if poi_id:
                 insert_histo_poi(cursor, poi_id, city["id"])
                 # Insérer le type dans la table service si besoin, puis lier dans poi_service
-                if row.get('type'):
-                    insert_service_and_link(cursor, poi_id, row.get('type'))
+                # Le lieu reste en base même sans type : les pépites de Vany s'y placent par son nom.
+                if row.get('type') and not insert_service_and_link(cursor, poi_id, row.get('type')):
+                    unknown[row.get('type')] += 1
                 save_public_access(cursor, poi_id, row)
                 # Téléphone et horaires : pas encore de colonne dans poi, gardés pour la vérification.
                 if row.get('osm_details'):
                     save_check(cursor, poi_id, 'osm', {**row.get('osm_details'), 'present': True})
         cnx.commit()
-        logger.info(f"[load_osm_poi] : {len(df_osm)} POI OSM insérés pour {city['name']} ({city['id']}).")
+        logger.info(f"[load_osm_poi] : {len(df_osm)} POI OSM insérés pour {city['name']} ({city['id']}).{unknown_types_label(unknown)}")
 
 def load_wikidata_poi(df_wiki: pd.DataFrame, city: dict):
     """
@@ -141,6 +157,7 @@ def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city: dict) -> None:
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (cnx, cursor):
         source_id = get_or_create_source(cursor, 'wikidata')
+        unknown = Counter()  # les valeurs que l'ETL ne sait pas nommer, pour le bilan
         df_wiki = df_wiki.where(pd.notnull(df_wiki), None)
         for _, row in df_wiki.iterrows():
             # Insertion dans poi sans city_id ni type
@@ -171,7 +188,8 @@ def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city: dict) -> None:
             if poi_id:
                 insert_histo_poi(cursor, poi_id, city["id"])
                 # Insérer le type dans la table service si besoin, puis lier dans poi_service
-                if row.get('type'):
-                    insert_service_and_link(cursor, poi_id, row.get('type'))
+                # Le lieu reste en base même sans type : les pépites de Vany s'y placent par son nom.
+                if row.get('type') and not insert_service_and_link(cursor, poi_id, row.get('type')):
+                    unknown[row.get('type')] += 1
         cnx.commit()
-        logger.info(f"[load_wikidata_poi] : {len(df_wiki)} POI Wikidata insérés pour {city['name']} ({city['id']}).")
+        logger.info(f"[load_wikidata_poi] : {len(df_wiki)} POI Wikidata insérés pour {city['name']} ({city['id']}).{unknown_types_label(unknown)}")

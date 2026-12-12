@@ -109,5 +109,25 @@ def temoignages_commune(spot_id: int) -> str:
     return "\n".join(lines)
 
 
+# LE MÊME OUTIL POUR LE MOTEUR API (issue #131)
+# Le moteur api ne lance pas ce serveur : il déclare l'outil dans la requête, et c'est notre code qui appelle la
+# fonction quand Claude la demande (llm_service.LocalTool). L'autre voie, exposer ce serveur à une adresse publique pour
+# qu'Anthropic l'appelle, demanderait un serveur ouvert sur internet pour un seul outil de lecture.
+# L'outil porte le nom que lui donne le programme `claude` (mcp__<serveur>__<outil>) : les deux moteurs le notent
+# pareil dans llm_calls.tools, et verify_spots.MCP_TOOLS sert aux deux.
+TEMOIGNAGES_DEFINITION = {
+    "name": "mcp__randovango__temoignages_commune",
+    "description": " ".join(temoignages_commune.__doc__.split()),
+    "input_schema": {
+        "type": "object",
+        "properties": {"spot_id": {"type": "integer", "description": "L'identifiant du spot vérifié."}},
+        "required": ["spot_id"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+API_TOOLS = {TEMOIGNAGES_DEFINITION["name"]: (TEMOIGNAGES_DEFINITION, temoignages_commune)}
+
+
 if __name__ == "__main__":
     server.run("stdio")

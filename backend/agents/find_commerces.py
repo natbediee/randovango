@@ -6,7 +6,7 @@ Les supermarchés ont leur propre réglage (find_supermarches.py), à part des c
 CE FICHIER EST LE RÉGLAGE DES COMMERCES
 La chaîne est celle de toutes les catégories (service_chain.py pour les agents, services/service_store.py pour
 l'enregistrement ; find_restaurants.py en donne les raisons) :
-    1. cinq recherches en même temps, trois à l'année, une pour l'été et une pour les cafés, avec le registre comme
+    1. quatre recherches en même temps, deux à l'année, une pour l'été et une pour les cafés, avec le registre comme
        indice ; le code contrôle les pages qu'elles ont trouvées ;
     2. l'analyste relit tous les lieux : fermeture, doublon, vente aux passants, détails ;
     3. seuls les lieux encore sans page acceptée ni ligne au registre à leur nom partent chercher une preuve, par lots.
@@ -50,7 +50,7 @@ from agents import service_chain
 from agents.find_service_links import AUTO_VERDICTS
 from agents.pepite_common import EXCLUDED_SITES_PROMPT
 from agents.service_category import ServiceCategory
-from agents.service_chain import MAX_PLACES, YEAR_SEARCHES
+from agents.service_chain import MAX_PLACES, year_searches
 from services import service_store
 from services.commerce_selection_service import CAFE, MARKET, PRODUCER, SHOP_CATEGORIES, SHOP_SERVICES, SUPERMARKET
 from services.service_store import same_address, same_name
@@ -342,8 +342,8 @@ COMMERCES = ServiceCategory(
     key="commerces",
     source="agent_commerces",
     prompt_version=COMMERCES_PROMPT_VERSION,
-    # Les recherches : trois à l'année, une pour l'été, une pour les cafés et les bars.
-    searches=(*((f"année {number + 1}", SYSTEM_PROMPT) for number in range(YEAR_SEARCHES)),
+    # Les recherches : deux pour les lieux ouverts toute l'année, une pour l'été, une pour les cafés et les bars.
+    searches=(*year_searches(SYSTEM_PROMPT),
               ("été", SEASON_PROMPT), ("cafés", CAFE_PROMPT)),
     categories=SHOP_CATEGORIES,
     register_activities=REGISTER_ACTIVITIES,

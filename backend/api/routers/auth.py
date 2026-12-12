@@ -4,6 +4,9 @@ Connexion et déconnexion des comptes (contributeurs, admins), et session des vo
 Le jeton de connexion est posé dans un cookie httpOnly (services/authentification.py,
 set_auth_cookie) : il n'apparaît jamais dans le JSON renvoyé, donc le JavaScript du front
 ne le voit pas et ne peut pas le ranger dans le localStorage.
+
+Un compte reçoit deux jetons (issue #62) : un jeton d'accès de 15 minutes, et un jeton de rafraîchissement
+qui le renouvelle sur /api/auth/refresh, jusqu'à la fin de la session (services/refresh_sessions.py).
 """
 from fastapi import APIRouter, Request, Body
 from api.models.auth import UserLogin
@@ -15,8 +18,13 @@ from api.rate_limit import (
     login_blocked,
 )
 from services.authentification import (
-    ACCESS_TOKEN_EXPIRE_MINUTES, GUEST_TOKEN_EXPIRE_DAYS, clear_auth_cookie, create_access_token,
-    create_guest_token, get_roles_for_user, get_user_by_username, insert_auth_log, set_auth_cookie,
+    ACCESS_TOKEN_EXPIRE_MINUTES, GUEST_TOKEN_EXPIRE_DAYS, REFRESH_COOKIE_NAME, clear_auth_cookie,
+    clear_refresh_cookie, create_access_token, create_guest_token, get_roles_for_user, get_user_by_id,
+    get_user_by_username, insert_auth_log, set_auth_cookie, set_refresh_cookie,
+)
+from services.refresh_sessions import (
+    get_session, now_utc, open_session, read_session_id, refusal_reason, revoke_session, rotate_session,
+    session_ends_at,
 )
 
 router = APIRouter()
@@ -76,24 +84,74 @@ def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
             status_code=401,
         )
     roles = list(get_roles_for_user(user[0]))
-    token_data = {
-        "user_id": user[0],
-        "username": user[1],
-        "roles": roles
-    }
+    refresh_token, session_created_at = open_session(user[0])
+    insert_auth_log(user[0], user[1], "login", "/auth/login", 200, filename=None)
+    return account_response(user[0], user[1], roles, refresh_token, session_created_at)
+
+
+def account_response(user_id: int, username: str, roles: list, refresh_token: str, session_created_at) -> ORJSONResponse:
+    """
+    La réponse d'une connexion ou d'un renouvellement réussi : un jeton d'accès neuf (15 minutes) et le jeton de
+    rafraîchissement, chacun dans son cookie. Le JSON donne seulement ce que le front affiche (nom, rôles) et
+    l'heure de fin du jeton d'accès.
+    """
+    token_data = {"user_id": user_id, "username": username, "roles": roles}
     expires_delta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     token = create_access_token(token_data, expires_delta)
     expires_at = (datetime.utcnow() + expires_delta).isoformat() + "Z"
-    insert_auth_log(user[0], user[1], "login", "/auth/login", 200, filename=None)
     response = ORJSONResponse(
         content={
             "success": True,
-            "user": {"id": int(user[0]), "username": user[1], "roles": roles},
+            "user": {"id": int(user_id), "username": username, "roles": roles},
             "expires_at": expires_at
         }
     )
     set_auth_cookie(response, token, expires_delta)
+    # Le cookie du jeton de rafraîchissement disparaît à la fin de la session : 12 heures après la connexion.
+    set_refresh_cookie(response, refresh_token, session_ends_at(session_created_at) - now_utc())
     return response
+
+
+def session_over_response() -> ORJSONResponse:
+    """
+    Le refus d'un renouvellement : 401, et les deux cookies effacés. Le front invite alors le voyageur ou
+    l'admin à se reconnecter ; il ne lui donne jamais un jeton invité à sa place (issue #62).
+    """
+    response = ORJSONResponse(content={"detail": "Session terminée : reconnexion nécessaire"}, status_code=401)
+    clear_auth_cookie(response)
+    clear_refresh_cookie(response)
+    return response
+
+
+@router.post("/refresh", summary="Renouvelle la connexion d'un compte : un nouveau jeton d'accès et un nouveau jeton de rafraîchissement.")
+def refresh(request: Request) -> ORJSONResponse:
+    """
+    Appelée par le front quand le jeton d'accès a expiré (401). Le jeton de rafraîchissement du cookie est
+    vérifié en base (services/refresh_sessions.py refusal_reason), puis remplacé par un nouveau (rotation).
+    Refusé (401) quand la session est finie, révoquée, trop longtemps inactive, ou quand le jeton a déjà servi.
+    Les rôles sont relus en base : un rôle retiré vaut au prochain renouvellement.
+
+    Une route « def » : elle lit et écrit la base des comptes sans rendre la main (même raison que login).
+    """
+    token = request.cookies.get(REFRESH_COOKIE_NAME)
+    session_id = read_session_id(token)
+    if session_id is None:
+        return session_over_response()
+    session = get_session(session_id)
+    user = get_user_by_id(session["user_id"]) if session else None
+    roles = list(get_roles_for_user(user[0])) if user else []
+    reason = refusal_reason(session, token, roles, now_utc()) if user else "unknown"
+    # Un compte désactivé depuis la connexion ne garde pas sa session.
+    if reason is None and not user[3]:
+        reason = "inactive"
+    if reason is not None:
+        # La session est fermée pour de bon : même un jeton encore inconnu du voleur ne la rouvrira pas.
+        if session is not None:
+            revoke_session(session_id)
+        insert_auth_log(user[0] if user else None, user[1] if user else None, f"refresh_{reason}", "/auth/refresh", 401)
+        return session_over_response()
+    new_refresh_token = rotate_session(session)
+    return account_response(user[0], user[1], roles, new_refresh_token, session["created_at"])
 
 
 @router.post("/guest", summary="Ouvre une session invité : un JWT pour un voyageur sans compte.")
@@ -111,9 +169,17 @@ async def guest(request: Request) -> ORJSONResponse:
     return response
 
 
-@router.post("/logout", summary="Déconnecte l'utilisateur : le cookie est effacé.")
-async def logout(request: Request) -> ORJSONResponse:
-    """Efface le cookie de connexion : seul le serveur le peut, puisque le JavaScript ne le voit pas."""
+@router.post("/logout", summary="Déconnecte l'utilisateur : la session est fermée et les cookies effacés.")
+def logout(request: Request) -> ORJSONResponse:
+    """
+    Ferme la session en base (issue #62) : un jeton de rafraîchissement copié avant la déconnexion ne vaut plus
+    rien. Puis efface les deux cookies : seul le serveur le peut, puisque le JavaScript ne les voit pas.
+    Une route « def » : elle écrit dans la base des comptes sans rendre la main.
+    """
+    session_id = read_session_id(request.cookies.get(REFRESH_COOKIE_NAME))
+    if session_id is not None:
+        revoke_session(session_id)
     response = ORJSONResponse(content={"success": True, "message": "Logged out"})
     clear_auth_cookie(response)
+    clear_refresh_cookie(response)
     return response

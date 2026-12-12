@@ -609,3 +609,96 @@ def test_ideas_cancelled_for_deadlock_are_saved_again_without_a_new_search(monke
     assert searches == [1]
     assert saved == ["Fest-noz du port", "Fest-noz du port"]
     assert cursor.queries[-1] == "COMMIT"
+
+
+class PepitesTable(RecordingCursor):
+    """Curseur qui garde en mémoire les pépites insérées, comme la table pepites, pour les relire ensuite."""
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+
+    def execute(self, query, params=None):
+        super().execute(query, params)
+        if "INSERT INTO pepites" in query:
+            # Dans l'ordre des valeurs de save_pepite : nom, categorie, …, lieu (5), latitude (7), longitude (8), position_source (9).
+            self.rows.append({"id": len(self.rows) + 1, "nom": params[0], "categorie": params[1], "lieu": params[5],
+                              "latitude": params[7], "longitude": params[8], "position_source": params[9]})
+
+
+def new_place(nom: str, latitude: float, longitude: float) -> dict:
+    """Un lieu tel que Vany le renvoie, avant son enregistrement."""
+    return {"nom": nom, "categorie": "lieu", "description": "", "latitude": latitude, "longitude": longitude,
+            "creneau": "libre", "exterieur": 1, "permanent": 1, "note": 8}
+
+
+def use_pepites_table(monkeypatch, table: PepitesTable) -> None:
+    """Fait lire à find_candidates les pépites de `table`, sans recaler leur position."""
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: list(table.rows))
+    monkeypatch.setattr(pepite_service, "locate", lambda cursor, idea: None)
+    monkeypatch.setattr(pepite_service, "record_search", lambda *args: None)
+
+
+def test_a_place_written_by_a_neighbour_search_during_ours_is_saved_once(monkeypatch) -> None:
+    """La Tour de Moricq, écrite par la recherche d'une ville voisine pendant que Vany cherchait pour la nôtre, n'est enregistrée qu'une fois (×4 en base, 29 novembre 2026)."""
+    from agents import discover_places
+
+    table = PepitesTable()
+    use_pepites_table(monkeypatch, table)
+    neighbour = {"city_name": "Angles", "points": [(46.40, -1.40)]}
+
+    def search_places(day, known_names):
+        # Pendant notre recherche, celle de la ville voisine enregistre le même lieu, 1 km plus loin.
+        pepite_service._save_ideas(table, neighbour, "lieux", [new_place("Tour de Moricq", 46.405, -1.41)], 1, "modele", None)
+        return [new_place("Tour de Moricq", 46.40, -1.40)], "modele", 1
+
+    monkeypatch.setattr(discover_places, "search_places", search_places)
+    pepite_service.search_and_store(table, {"city_name": "Saint-Benoist-sur-Mer", "points": [(46.42, -1.34)]}, "lieux")
+    assert [row["nom"] for row in table.rows] == ["Tour de Moricq"]
+
+
+def test_a_place_given_twice_in_one_answer_is_saved_once(monkeypatch) -> None:
+    """Un lieu que Vany donne deux fois dans la même réponse n'est enregistré qu'une fois."""
+    table = PepitesTable()
+    use_pepites_table(monkeypatch, table)
+    ideas = [new_place("Dolmen de la Frébouchère", 46.48, -1.38), new_place("Dolmen de la Frébouchère", 46.49, -1.38)]
+    pepite_service._save_ideas(table, {"points": [(46.48, -1.38)]}, "lieux", ideas, 1, "modele", None)
+    assert len(table.rows) == 1
+
+
+# --- L'encadré « Vany cherche… » sous « Pendant ton séjour » (issue #421) ---
+
+def expo(id: int, nom: str) -> dict:
+    """Une idée du séjour (pas permanente), ouverte le 15 novembre à Plougonvelin."""
+    return idea(id=id, nom=nom, latitude=48.3410, longitude=-4.7190, permanent=0, statut="proposee",
+                date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30), verified_at=datetime.now())
+
+
+def day_state_with(monkeypatch, links: list, searching: bool) -> dict:
+    """L'état de l'étape 5 pour le jour de Plougonvelin, avec ces idées et une recherche en cours ou non."""
+    no_database(monkeypatch, PLOUGONVELIN_DAY)
+    monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: links)
+    monkeypatch.setattr(pepite_service, "recent_search_exists", lambda cursor, day, mode: True)
+    monkeypatch.setattr(pepite_service, "fetch_trail_tips", lambda cursor, mongo_id: [])
+    monkeypatch.setattr(pepite_service, "_completing", {(9001, 1)} if searching else set())
+    return pepite_service.get_day_state(9001, 1)
+
+
+def test_full_sejour_section_hides_the_searching_box(monkeypatch) -> None:
+    """Section du séjour pleine pendant une recherche : plus d'encadré « Vany cherche… » (cas réel du 29 novembre)."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo"), expo(2, "Galerie du port")], searching=True)
+    assert [i["section"] for i in state["ideas"]] == ["sejour", "sejour"]
+    assert state["agenda_pending"] is True
+    assert state["sejour_pending"] is False
+
+
+def test_sejour_section_with_room_shows_the_searching_box(monkeypatch) -> None:
+    """Une place libre dans la section du séjour pendant une recherche : l'encadré « Vany cherche… » reste."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=True)
+    assert state["sejour_pending"] is True
+
+
+def test_no_search_running_hides_the_searching_box(monkeypatch) -> None:
+    """Aucune recherche en cours : pas d'encadré, même si la section du séjour a de la place."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=False)
+    assert state["agenda_pending"] is False
+    assert state["sejour_pending"] is False
