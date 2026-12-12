@@ -94,3 +94,10 @@ def test_the_home_only_counts_what_is_to_relaunch():
     assert 'id="relaunchTiles"' in page and 'id="relaunchRows"' not in page
     script = HOME_JS.read_text()
     assert "supervisionAgents}?vue=passages" in script and "method: 'POST'" not in script
+
+
+def test_the_home_counts_running_passages_and_not_the_queue():
+    """L'accueil compte les passages en cours, pas la file : Loqueffret y était « En file » alors qu'il tournait déjà."""
+    script = HOME_JS.read_text()
+    assert "{ label: 'En cours', n: passages.en_cours.length }" in script
+    assert "label: 'En file'" not in script
