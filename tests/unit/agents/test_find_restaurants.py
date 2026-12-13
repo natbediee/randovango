@@ -396,7 +396,7 @@ def test_what_was_paid_stays_readable_when_a_step_fails(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         service_chain.search_commune(RESTAURANTS, CITY)
     trace = _trace(tmp_path)
-    assert len(trace["recherches"]) == 4 and "final" not in trace
+    assert len(trace["recherches"]) == len(RESTAURANTS.searches) and "final" not in trace
 
 
 def test_control_row_puts_the_citation_on_the_proof_page(monkeypatch):
@@ -473,7 +473,7 @@ def test_a_big_city_is_searched_zone_by_zone_and_keeps_each_place_once(monkeypat
     searches = [message for message in agent.messages if "ZONE" in message]
     assert len(searches) == 2 * (service_chain.YEAR_SEARCHES + 1)
     # La recherche comme l'analyste ne lisent que les lignes de la zone : 40 sur 101, et aucune pour la zone sans restaurant.
-    assert sorted(message.count('"Table ') for message in searches) == [0] * 4 + [service_chain.ZONE_LINES - 1] * 4
+    assert sorted(message.count('"Table ') for message in searches) == [0] * 3 + [service_chain.ZONE_LINES - 1] * 3
     assert all(message.count('"Table ') <= service_chain.ZONE_LINES for message in agent.messages)
     trace = _trace(tmp_path)
     assert len(trace["zones"]) == 2 and "final" in trace
@@ -548,7 +548,8 @@ def test_every_call_of_a_commune_carries_the_same_passage_and_its_step(monkeypat
     service_chain.search_commune(RESTAURANTS, CITY)
     passages = {passage for passage, _ in agent.calls}
     assert len(passages) == 1 and len(next(iter(passages))) == 32
-    assert sorted(step for _, step in agent.calls) == ["analyse", "année 1", "année 2", "année 3", "preuves, lot 1", "été"]
+    assert sorted(step for _, step in agent.calls) == ["analyse", "preuves, lot 1", "toute l'année (1/2)",
+                                                            "toute l'année (2/2)", "été"]
     assert _trace(tmp_path)["passage"] == next(iter(passages))
     assert passage_courant() is None
 
@@ -564,7 +565,7 @@ def test_the_steps_of_a_big_city_name_their_zone(monkeypatch, tmp_path):
         {"latitude": 48.38, "longitude": -4.5, "address": "A"}, {"latitude": 48.42, "longitude": -4.5, "address": "C"}])
     service_chain.search_commune(RESTAURANTS, CITY)
     steps = {step for _, step in agent.calls}
-    assert {"zone 1 / 2, année 1", "zone 2 / 2, été", "zone 1 / 2, analyse", "zone 2 / 2, analyse"} <= steps
+    assert {"zone 1 / 2, toute l'année (1/2)", "zone 2 / 2, été", "zone 1 / 2, analyse", "zone 2 / 2, analyse"} <= steps
     assert len({passage for passage, _ in agent.calls}) == 1
 
 
@@ -697,6 +698,22 @@ def test_a_search_paid_again_makes_the_analysis_paid_again(monkeypatch, tmp_path
     del stopped["recherches_faites"]["été"]
     service_chain.search_commune(RESTAURANTS, CITY, stopped)
     assert again.kinds == ["recherche", "analyse", "preuve"]
+
+
+def test_a_file_from_before_the_new_search_names_is_resumed_without_paying_again(monkeypatch, tmp_path):
+    """Un passage arrêté avant le changement de nom (« année 1 », « année 2 ») est repris sans repayer ses recherches ; l'ancienne « année 3 » est ignorée."""
+    stopped, again = _cut_small_commune(monkeypatch, tmp_path, "recherches", "analyse", "preuves", "preuves_faites")
+    done = stopped["recherches_faites"]
+    stopped["recherches_faites"] = {"année 1": done["toute l'année (1/2)"], "année 2": done["toute l'année (2/2)"],
+                                    "année 3": done["toute l'année (1/2)"], "été": done["été"]}
+    service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert "recherche" not in again.kinds
+
+
+def test_the_year_searches_say_what_they_look_for_and_how_many_there_are():
+    """Les recherches des lieux ouverts toute l'année s'appellent « toute l'année (1/2) » et « toute l'année (2/2) », plus « année 1 »."""
+    assert [name for name, _ in service_chain.year_searches("consignes")] == ["toute l'année (1/2)", "toute l'année (2/2)"]
+    assert [name for name, _ in RESTAURANTS.searches] == ["toute l'année (1/2)", "toute l'année (2/2)", "été"]
 
 
 def test_a_small_commune_stopped_on_the_way_can_be_resumed(monkeypatch, tmp_path):

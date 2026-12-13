@@ -41,6 +41,13 @@ def test_new_log_lines_hold_no_token(conn, monkeypatch):
     assert stored_tokens(conn) == [None]
 
 
+def test_log_line_keeps_the_visitor_address(conn, monkeypatch):
+    """Une ligne de auth_log garde l'adresse du visiteur : avant l'issue #281, ip_address restait toujours vide."""
+    monkeypatch.setattr(authentification, "connect", lambda: conn)
+    authentification.insert_auth_log(None, "inconnu", "failed_login", "/auth/login", 401, ip_address="203.0.113.5")
+    assert conn.execute("SELECT ip_address FROM auth_log").fetchall() == [("203.0.113.5",)]
+
+
 def test_old_tokens_are_erased(db_users, conn):
     """Les jetons gardés en clair avant la carte #61 sont effacés, les autres colonnes restent."""
     conn.executemany("INSERT INTO auth_log(username, token, action, route, status_code) VALUES (?, ?, 'login', '/auth/login', 200)",

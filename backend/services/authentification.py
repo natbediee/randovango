@@ -162,20 +162,22 @@ def get_roles_for_user(uid):
         return {row[0] for row in c.execute(sql, (uid,))}
 
 
-def insert_auth_log(user_id, username, action, route, status_code, filename=None):
+def insert_auth_log(user_id, username, action, route, status_code, filename=None, ip_address=None):
     """
-    Note une connexion ou une action sensible dans auth_log (qui, quoi, quand, avec quel résultat).
+    Note une connexion ou une action sensible dans auth_log (qui, quoi, quand, avec quel résultat, depuis quelle
+    adresse). ip_address est l'adresse du visiteur, celle que nginx transmet (api/rate_limit.py client_ip) :
+    elle permet de repérer qu'une même machine enchaîne les refus, et de le prouver (issue #281).
 
     Le jeton n'y est jamais écrit (carte #61) : un jeton lu dans la base ou dans les journaux se
     rejoue tel quel jusqu'à son expiration, comme un mot de passe. Pour savoir qui a fait quoi,
     user_id et username suffisent ; la colonne token reste vide.
     """
-    logging.info(f"insert_auth_log: user_id={user_id}, username={username}, action={action}, route={route}, status_code={status_code}, filename={filename}")
+    logging.info(f"insert_auth_log: user_id={user_id}, username={username}, action={action}, route={route}, status_code={status_code}, filename={filename}, ip_address={ip_address}")
     with connect() as c:
         c.execute(
             """INSERT INTO auth_log(user_id, username, action, route, status_code, ip_address, access_type, filename, expires_at)
                      VALUES (?,?,?,?,?,?,?,?,?)""",
-            (user_id, username, action, route, status_code, None, None, filename, None),
+            (user_id, username, action, route, status_code, ip_address, None, filename, None),
         )
         c.commit()
 

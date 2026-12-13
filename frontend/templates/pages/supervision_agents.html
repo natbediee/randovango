@@ -119,6 +119,16 @@
       <p class="muted agents-note" id="costChartNote"></p>
     </section>
 
+    {# Le coût moyen d'une commune, semaine par semaine, pour les restaurants et les commerces : il montre l'effet d'un
+       réglage de leurs agents, avant et après. Il ne suit pas les filtres (agents_cost.commune_cost_by_week). #}
+    <section class="bilan-block" aria-labelledby="communeCostTitle">
+      <h2 class="services-title" id="communeCostTitle">Coût moyen d'une commune, semaine par semaine</h2>
+      <p class="muted agents-note">Restaurants et commerces, sur tous les passages, sans les filtres. Tout ce qu'ont coûté
+        leurs agents dans la semaine (recherches, relecture, preuves, échecs compris), divisé par le nombre de communes
+        cherchées jusqu'au bout. Depuis décembre 2026, deux recherches des lieux ouverts toute l'année au lieu de trois.</p>
+      <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="communeCostTable"></table></div>
+    </section>
+
     {# Le bilan par agent, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
        le haut de la vue (chiffres et graphique) reste lisible d'un coup d'œil. #}
     <section class="bilan-block">
@@ -154,8 +164,8 @@
     </section>
   </div>
 
-  {# « Passages » : lancer la chaîne des services sur une ville, relancer ce qui attend (toutes chaînes), suivre ce qui tourne, voir les derniers
-     passages. Tant qu'un passage tourne ou attend, la vue se relit seule. #}
+  {# « Passages » : lancer la chaîne des services sur une ville, suivre ce qui tourne et la file (toutes chaînes), relancer
+     ce qui attend (toutes chaînes), voir les derniers passages des services. Tant qu'un passage tourne ou attend, la vue se relit seule. #}
   <div id="viewPassages" class="stack" style="gap:18px;" hidden>
     <section class="bilan-block" aria-labelledby="launchTitle">
       <h2 class="services-title" id="launchTitle">Lancer un passage des services</h2>
@@ -174,7 +184,7 @@
         <p class="muted agents-note" id="refreshNote" role="status"></p>
       </div>
       <div id="runningPassages" aria-live="polite"></div>
-      <h3>En file, dans l'ordre</h3>
+      <h3 id="queuedTitle">En file, dans l'ordre</h3>
       <div id="queuedPassages"></div>
     </section>
 

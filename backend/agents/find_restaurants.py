@@ -6,12 +6,14 @@ Vérifier un à un les restaurants d'OSM donne une liste longue et en partie pé
 y figure encore, La Petite Folie non. Pilotes sur 3 communes (novembre 2026) : 8 adresses sur 14 sont
 absentes de nos restaurants ou sous un ancien nom. OSM reste la source des services pratiques.
 
-QUATRE RECHERCHES PAR COMMUNE
-Trois à l'année, une pour l'été, dont les réponses sont réunies. Comparaison à Plougonvelin (novembre 2026,
-12 passages sur 4 versions du prompt, 11 adresses attendues) : une même version donne de 6 à 9 adresses d'un
+TROIS RECHERCHES PAR COMMUNE
+Deux à l'année (« toute l'année (1/2) » et « (2/2) »), une pour l'été, dont les réponses sont réunies.
+Comparaison à Plougonvelin (novembre 2026, 12 passages sur 4 versions du prompt, 11 adresses attendues) : une même version donne de 6 à 9 adresses d'un
 passage à l'autre, et cette variation dépasse l'écart entre les versions. Répéter rapporte donc plus que
 reformuler : les 3 passages de la version la plus simple réunis donnent 9 adresses. L'été est à part : quand
 tout est demandé ensemble, en novembre, les lieux d'été passent à la trappe (La Balise : 1 passage sur 12).
+Trois recherches à l'année jusqu'au 7 décembre 2026 : mesurée sur 1 096 communes, la troisième n'apportait plus que
+8 % des restaurants gardés, pour 15 % du coût d'une commune (service_chain.YEAR_SEARCHES).
 Le prompt reste court : les consignes « où chercher » n'ont rien rapporté et retiennent plus de lieux fermés.
 Répéter fait aussi remonter des lieux fermés. Une recherche qui lit une fermeture ne suffit pourtant pas à écarter
 un lieu qu'une autre retient : l'analyste relit la contradiction. Les Boucaniers (Le Conquet) étaient donnés fermés
@@ -61,7 +63,7 @@ UTILISATION (dans le conteneur backend, depuis /usr/src/app) :
 
 from agents.pepite_common import EXCLUDED_SITES_PROMPT
 from agents.service_category import ServiceCategory
-from agents.service_chain import MAX_PLACES, YEAR_SEARCHES
+from agents.service_chain import MAX_PLACES, year_searches
 from etl.extract import api_registre
 from services import service_store
 from services.restaurant_selection_service import TABLE_CATEGORIES
@@ -267,8 +269,8 @@ RESTAURANTS = ServiceCategory(
     key="restaurants",
     source="agent_restaurants",
     prompt_version=RESTAURANTS_PROMPT_VERSION,
-    # Les recherches : trois à l'année et une pour l'été.
-    searches=(*((f"année {number + 1}", SYSTEM_PROMPT) for number in range(YEAR_SEARCHES)), ("été", SEASON_PROMPT)),
+    # Les recherches : deux pour les lieux ouverts toute l'année, une pour l'été.
+    searches=(*year_searches(SYSTEM_PROMPT), ("été", SEASON_PROMPT)),
     categories=TABLE_CATEGORIES,
     register_activities=api_registre.ACTIVITIES,
     zone_activity=RESTAURATION_ACTIVITY,        # dans une zone, l'agent ne lit que les restaurants du registre

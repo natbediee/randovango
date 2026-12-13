@@ -34,6 +34,8 @@ Les numéros de plan se suivent : sans contrôle, changer le numéro dans l'adre
 | Le cookie ne voyage qu'en HTTPS, sauf sur le poste de développement | même fichier | `tests/unit/api/test_auth.py::test_cookie_is_secure_by_default` |
 | L'en-tête Authorization n'est plus accepté : le jeton passe par le cookie | `backend/api/cors.py` | `tests/unit/api/test_cors.py::test_authorization_header_is_refused` |
 | Le journal des connexions ne garde pas le jeton | `backend/services/authentification.py`, `insert_auth_log` | `tests/unit/api/test_auth.py::test_login_journal_holds_no_token` |
+| Chaque refus d'accès (401, 403) et chaque plafond atteint (429) est noté dans le journal (`auth_log`), avec la route, le code et le compte quand le jeton en porte un | `backend/api/refusal_log.py` | `tests/unit/api/test_refusal_log.py::test_missing_token_is_logged_with_route_code_and_address`, `test_forbidden_account_route_is_logged_for_the_guest`, `test_rate_limit_refusal_is_logged` |
+| Chaque ligne du journal garde l'adresse du visiteur transmise par nginx (`X-Real-IP`), pas celle de nginx | `backend/services/authentification.py`, `insert_auth_log` | `tests/unit/db_init/test_db_users.py::test_log_line_keeps_the_visitor_address`, `tests/unit/api/test_auth.py::test_login_journal_keeps_the_address_sent_by_nginx` |
 | Les essais de connexion manqués sont plafonnés : 5 en 15 minutes par compte, 20 par adresse, puis 429 | `backend/api/rate_limit.py` | `tests/unit/api/test_login_rate_limit.py::test_sixth_failure_on_an_account_is_refused`, `test_address_is_capped_across_account_names` |
 | Un compte bloqué refuse même le bon mot de passe, le temps du blocage | même fichier | `tests/unit/api/test_login_rate_limit.py::test_blocked_account_refuses_even_the_right_password` |
 | Un échec ne dit pas si le compte existe : même message, et même durée, car un mot de passe est vérifié même pour un compte inconnu | `backend/api/routers/auth.py`, `UNKNOWN_ACCOUNT_HASH` | `tests/unit/api/test_auth.py::test_unknown_account_and_wrong_password_get_the_same_answer`, `test_unknown_account_still_checks_a_password` |
@@ -96,7 +98,7 @@ texte ; un lien n'est accepté qu'en `http` ou `https` (`safeLink`, dans la supe
 
 - **Validation des textes à l'entrée** : les corps des requêtes ont des modèles Pydantic, mais la longueur et le
   contenu des textes ne sont presque pas bornés. L'échappement à l'affichage reste la protection principale.
-- **Journal des refus** : seuls les essais de connexion refusés sont notés au journal ; les autres refus (401, 403,
-  422) ne le sont pas encore.
+- **Journal des refus** : les refus d'accès (401, 403) et de plafond (429) sont notés, mais pas encore les requêtes
+  refusées parce que mal formées (422).
 - **Échappement à l'étape 4** : le nom et l'adresse d'un service y sont encore écrits sans `escapeHtml`.
 - **Tests manquants** : `safeLink` et la règle « une page lue est une donnée » n'ont pas de test automatique.

@@ -47,6 +47,8 @@ function formatEuros(euros) {
 
 // Le bilan de ce qui est à relancer : une tuile par état, qui mène à l'onglet Agents, vue « Passages », où se font les
 // reprises et les lancements. L'accueil n'est qu'un tableau de bord : il compte, il ne lance rien.
+// « En cours » compte ce qui tourne, comme le titre de l'onglet Agents. La file n'a pas de tuile : un passage n'y reste
+// en général que quelques secondes, et elle se suit dans l'onglet Agents (issue #504).
 // Les passages d'avant les passages (origine « ancien ») sont déjà finis : ils ne comptent pas.
 function relaunchTiles(passages, neverRun) {
     const waiting = passages.villes_en_attente.filter(passage => passage.origine !== PAST_ORIGIN);
@@ -54,7 +56,7 @@ function relaunchTiles(passages, neverRun) {
     return [
         { label: 'En échec', n: count('echec') },
         { label: 'En attente de l\'admin', n: count('en_attente') },
-        { label: 'En file', n: count('en_file') },
+        { label: 'En cours', n: passages.en_cours.length },
         { label: 'Jamais lancées', n: neverRun.reduce((total, item) => total + item.mises_a_jour.length, 0) },
     ];
 }

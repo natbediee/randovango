@@ -1,6 +1,6 @@
 from datetime import date, time
 
-from utils.meteo_utils import day_picto, meteo_code_to_picto, sunset_time
+from utils.meteo_utils import PICTO_LABELS, day_picto, meteo_code_to_picto, sunset_time
 
 
 def test_meteo_code_to_picto_known_values() -> None:
@@ -11,6 +11,27 @@ def test_meteo_code_to_picto_known_values() -> None:
     assert meteo_code_to_picto(63) == "rain"
     assert meteo_code_to_picto(71) == "snow"
     assert meteo_code_to_picto(95) == "storm"
+
+
+def test_freezing_rain_and_drizzle_are_ice() -> None:
+    """Les pluies et bruines verglaçantes (codes 56, 57, 66, 67) donnent le verglas, plus « indisponible » (115 jours en base le 8 décembre 2026)."""
+    for code in (56, 57, 66, 67):
+        assert meteo_code_to_picto(code) == "ice"
+    assert PICTO_LABELS["ice"] == "verglas"
+
+
+def test_a_freezing_drizzle_without_water_is_not_crachin() -> None:
+    """Une bruine verglaçante à 0 mm reste du verglas : la glace au sol n'est pas du crachin."""
+    assert day_picto(56, 0) == "ice"
+    assert day_picto(57, 0.2) == "ice"
+
+
+def test_no_known_weather_code_is_unavailable() -> None:
+    """Aucun des codes météo connus de la source météo n'affiche « indisponible »."""
+    known_codes = [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67,
+                   71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]
+    for code in known_codes:
+        assert meteo_code_to_picto(code) != "indisponible", code
 
 
 def test_meteo_code_to_picto_unknown_value() -> None:

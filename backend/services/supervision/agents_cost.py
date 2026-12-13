@@ -16,11 +16,19 @@ LA VILLE D'UN APPEL
 Comme le bilan par commune de llm_calls_service : l'objet d'un appel est une commune (cities.id), un spot (sa commune
 dans histo_scrap, la plus petite s'il y en a plusieurs) ou un voyage (sa commune de départ, trip_plans.city_id).
 
+LE COÛT D'UNE COMMUNE, SEMAINE PAR SEMAINE (issue #495)
+Les restaurants et les commerces coûtaient à eux seuls plus de la moitié des agents. Le coût moyen d'une commune, semaine
+par semaine, montre ce que change un réglage de leurs agents, avant et après : en décembre 2026, deux recherches à
+l'année au lieu de trois. Ce tableau lit tous les appels, sans les filtres : avec la période d'un mois proposée à
+l'ouverture, les semaines d'avant un changement disparaîtraient.
+
 LES EUROS
 Chaque appel est converti au taux de la BCE de son jour de Paris, comme llm_calls_service.calls_cost. Les taux sont lus
 une fois par jour présent (rates_by_day), puis servent à tous les regroupements : par agent, par jour, par passage.
 """
+import re
 from collections import Counter, defaultdict
+from datetime import date, timedelta
 
 from services import exchange_rate_service, llm_calls_service
 from services.exchange_rate_service import RateUnavailable
@@ -49,6 +57,9 @@ AGENT_LABELS = {
 SERVICE_ACTIONS = {"find": "Recherche", "analyze": "Analyse", "prove": "Preuves"}
 SERVICE_NAMES = {"restaurants": "restaurants", "commerces": "commerces", "supermarches": "supermarchés",
                  "laveries": "laveries"}
+
+# Les familles dont la vue suit le coût d'une commune, semaine par semaine : les deux plus chères (issue #495).
+COMMUNE_FAMILIES = ("restaurants", "commerces")
 
 # Le détail des appels : les plus récents seulement, la page en montre dix et le reste à la demande.
 SHOWN_CALLS = 50
@@ -108,7 +119,9 @@ def agent_label(agent: str) -> str:
 # Les étapes d'un agent de services (agents/service_chain.py), dites en clair. Un agent de recherche cherche plusieurs
 # fois la même commune : répéter rapporte plus d'adresses que reformuler (essai de Plougonvelin, novembre 2026), et
 # les lieux d'été passent à part, sinon ils passent à la trappe hors saison.
-# « année » est le nom de l'étape dans le code : une recherche des lieux ouverts toute l'année, par opposition à « été ».
+# « année » était le nom de l'étape dans le code jusqu'en décembre 2026 (« année 2 ») : il reste dans les anciens appels.
+# Depuis l'issue #495, l'étape dit elle-même ce qu'elle cherche : « toute l'année (2/2) » (YEAR_STEP).
+YEAR_STEP = re.compile(r"toute l'année \((\d+)/(\d+)\)")
 STEP_WORDS = {"année": "recherche n° {} des lieux ouverts toute l'année", "été": "recherche des lieux ouverts l'été seulement",
               "cafés": "recherche des cafés et bars",
               "analyse": "relecture de tous les lieux trouvés", "preuves": "recherche de preuves, lot {}"}
@@ -126,9 +139,13 @@ def step_label(step: str | None) -> str | None:
     if step.startswith("zone "):
         zone, _, step = step.partition(", ")
         zone = zone.replace(" / ", " sur ")
+    year = YEAR_STEP.fullmatch(step)
     word, _, rest = step.replace(",", "").partition(" ")
     number = rest.replace("lot ", "").strip()
-    label = STEP_WORDS[word].format(number) if word in STEP_WORDS else step
+    if year:
+        label = f"recherche {year.group(1)} sur {year.group(2)} des lieux ouverts toute l'année"
+    else:
+        label = STEP_WORDS[word].format(number) if word in STEP_WORDS else step
     return f"{zone} : {label}" if zone and step else (zone or label)
 
 
@@ -274,6 +291,48 @@ def by_passage(calls: list, rates: dict | None, passages: dict) -> list:
     return sorted(rows, key=lambda row: row["debut"], reverse=True)
 
 
+def week_of(called_at) -> date:
+    """Le lundi de la semaine d'un appel, en jours de Paris : la semaine du lundi 30 novembre au dimanche 6 décembre."""
+    day = paris_today(called_at)
+    return day - timedelta(days=day.weekday())
+
+
+def is_finished_commune(call: dict) -> bool:
+    """
+    Vrai pour l'appel qui marque une commune cherchée jusqu'au bout : l'analyse réussie de ses lieux. Une grande ville
+    cherchée par zones a une analyse par zone : elle compte une fois par passage (commune_cost_by_week).
+    """
+    return call["agent"].startswith("analyze_") and call["status"] == "reussi"
+
+
+def commune_cost_by_week(calls: list, rates: dict | None) -> list:
+    """
+    Le coût moyen d'une commune, semaine par semaine, pour les restaurants et les commerces (COMMUNE_FAMILIES), de la
+    plus ancienne semaine à la plus récente. Pour une famille et une semaine : tout ce qu'ont coûté ses agents
+    (recherches, analyse, preuves, échecs et passages coupés compris), divisé par le nombre de communes cherchées
+    jusqu'à l'analyse. Un passage coupé puis repris coûte ainsi ce qu'il a vraiment coûté, et compte pour une commune.
+    Renvoie [{semaine, restaurants: {communes, cout_moyen_eur}, commerces: {…}}] ; une famille sans commune finie
+    cette semaine-là donne 0 commune et un coût inconnu (None).
+    """
+    weeks = defaultdict(lambda: {family: {"appels": [], "passages": set()} for family in COMMUNE_FAMILIES})
+    for call in calls:
+        family = family_of(call["agent"])
+        if family not in COMMUNE_FAMILIES:
+            continue
+        week = weeks[week_of(call["called_at"])][family]
+        week["appels"].append(call)
+        if is_finished_commune(call) and call["passage_id"]:     # les tout premiers appels n'ont pas de passage
+            week["passages"].add(call["passage_id"])
+    rows = []
+    for week in sorted(weeks):
+        row = {"semaine": week}
+        for family, group in weeks[week].items():
+            communes = len(group["passages"])
+            row[family] = {"communes": communes, "cout_moyen_eur": per_unit(eur(group["appels"], rates), communes)}
+        rows.append(row)
+    return rows
+
+
 def last_calls(calls: list, rates: dict | None) -> list:
     """
     Les appels les plus récents, toutes colonnes : la page en montre d'abord une version courte (heure, agent, étape,
@@ -316,12 +375,16 @@ def choices(calls: list, passages: dict, integrated: dict) -> dict:
 def read_cost(calls: list, passages: dict, filters: dict, integrated: dict | None = None) -> dict:
     """
     La vue entière pour des appels déjà lus et des filtres ({jour, depuis, passage_id, famille, agent, city_id}) : les choix
-    des filtres, les chiffres du haut, le graphique par jour, le bilan par agent, les passages et les derniers appels.
+    des filtres, les chiffres du haut, le graphique par jour, le coût d'une commune par semaine (sans les filtres), le
+    bilan par agent, les passages et les derniers appels.
     """
     kept = keep(calls, **filters)
     rates = rates_by_day(kept)
+    # Le coût d'une commune lit tous les appels de ses familles, sans les filtres : il lui faut donc leurs taux à eux.
+    commune_calls = [call for call in calls if family_of(call["agent"]) in COMMUNE_FAMILIES]
     return {"choix": choices(calls, passages, integrated or {}), "totaux": totals(kept, rates),
             "par_jour": by_day(kept, rates),
+            "cout_commune": commune_cost_by_week(commune_calls, rates_by_day(commune_calls)),
             "par_agent": by_agent(kept, rates), "passages": by_passage(kept, rates, passages),
             "appels": last_calls(kept, rates)}
 
