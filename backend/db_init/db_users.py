@@ -75,6 +75,21 @@ CREATE TABLE IF NOT EXISTS auth_log (
     timestamp    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
+
+-- Les sessions ouvertes des comptes (issue #62, services/refresh_sessions.py) : une ligne par connexion,
+-- sur un appareil. token_hash est l'empreinte SHA-256 du jeton de rafraîchissement en cours, jamais le
+-- jeton lui-même. created_at sert au plafond de 12 heures, last_used_at à l'inactivité, revoked_at à la
+-- déconnexion. Un compte supprimé perd ses sessions (cascade) ; un compte désactivé (is_active = 0) les
+-- garde en base, mais le renouvellement les refuse.
+CREATE TABLE IF NOT EXISTS refresh_sessions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL,
+    token_hash   TEXT    NOT NULL UNIQUE,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked_at   DATETIME NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
 """
 
 

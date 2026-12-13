@@ -56,6 +56,16 @@ EFFORT = "low"
 # tokens du JSON attendu, sinon la réponse serait coupée.
 MAX_TOKENS = 4000
 
+# Avec la recherche web, Claude écrit aussi entre deux recherches et réfléchit plus longtemps : 4000 tokens couperaient
+# la réponse. 16 000 reste sous la limite d'un appel sans flux (au-delà, le SDK refuse de peur d'un délai trop long).
+MAX_TOKENS_WEB = 16000
+
+# Les deux outils web de l'API, exécutés chez Anthropic : Claude cherche et lit lui-même, sans code de notre côté.
+# Ces versions filtrent les résultats avant de les lire (moins de tokens) ; elles demandent un modèle récent
+# (Opus 4.6, Sonnet 4.6 et suivants), ce que sont nos deux niveaux.
+WEB_SEARCH_TOOL = {"type": "web_search_20260209", "name": "web_search"}
+WEB_FETCH_TOOL = {"type": "web_fetch_20260209", "name": "web_fetch"}
+
 
 class LLMUnavailable(RuntimeError):
     """Erreur levée quand on ne peut pas obtenir de réponse exploitable de Claude."""
@@ -333,6 +343,75 @@ def web_measures(measures: dict, tools: list) -> dict:
     }
 
 
+# --- Les outils web du moteur api (issue #131) ----------------------------------
+
+# Requêtes au plus pour une question (voir LLMService._ask) : la première, puis une par relance après une pause et une
+# par réponse de nos propres outils. Chaque pause laisse déjà une dizaine de tours d'outils web : au-delà, l'agent
+# tourne en rond et l'appel coûte sans rien rendre.
+MAX_REQUESTS = 10
+
+# Les outils web de l'API portent d'autres noms que ceux du programme `claude`. On note les noms du programme
+# (WebSearch, WebFetch) : les deux moteurs se lisent de la même façon dans llm_calls.tools et dans le journal.
+API_TOOL_NAMES = {"web_search": SEARCH_TOOL, "web_fetch": FETCH_TOOL}
+
+
+def sum_usage(responses: list) -> dict:
+    """
+    Les mesures (tokens, recherches, pages) de toutes les réponses d'une question, additionnées. Sans aucune réponse
+    (l'API n'a pas répondu), les mesures d'une réponse vide : des tokens inconnus, aucune recherche.
+    """
+    if not responses:
+        return usage_measures(None)
+    total = {}
+    for response in responses:
+        for name, value in usage_measures(_field(response, "usage")).items():
+            total[name] = (total.get(name) or 0) + (value or 0)
+    return total
+
+
+def tools_used(responses: list) -> list:
+    """
+    Les outils appelés par Claude, dans l'ordre, avec les noms du programme `claude` : ceux d'Anthropic (blocs
+    server_tool_use) et les nôtres (blocs tool_use).
+    """
+    names = []
+    for response in responses:
+        for block in _field(response, "content") or []:
+            if _field(block, "type") in ("server_tool_use", "tool_use"):
+                name = _field(block, "name")
+                names.append(API_TOOL_NAMES.get(name, name))
+    return names
+
+
+def web_errors(responses: list) -> list:
+    """
+    Les codes d'erreur des outils web (max_uses_exceeded, too_many_requests, url_not_accessible...). Une erreur ne
+    lève pas d'exception : le bloc de résultat arrive normalement, mais son contenu est un objet avec un code d'erreur
+    au lieu de la liste des résultats (recherche) ou du document (page).
+    """
+    codes = []
+    for response in responses:
+        for block in _field(response, "content") or []:
+            if _field(block, "type") in ("web_search_tool_result", "web_fetch_tool_result"):
+                code = _field(_field(block, "content"), "error_code")
+                if code:
+                    codes.append(code)
+    return codes
+
+
+def api_error(raised: Exception) -> Exception:
+    """
+    L'erreur à lever pour une exception de l'API : un délai dépassé devient LLMTimeout, trop d'appels (429) ou une API
+    surchargée (529) deviennent une limite passagère, que la file sait attendre. Les autres restent telles quelles.
+    """
+    if isinstance(raised, LLMUnavailable):
+        return raised
+    import anthropic  # importé ici, comme dans LLMService._get_client
+    if isinstance(raised, anthropic.APITimeoutError):
+        return LLMTimeout(f"l'API n'a pas répondu dans le délai ({raised})")
+    return limit_reached(str(raised)) or raised
+
+
 def build_call_row(agent: str | None, engine: str, model: str, effort: str | None, run: dict,
                    error: Exception | None, called_at: datetime, objet: tuple | None = None) -> dict:
     """La ligne de llm_calls d'un appel. `objet` force l'objet (lots) ; sinon, celui de mesure_objet."""
@@ -375,12 +454,21 @@ def record_call(row: dict) -> None:
 class LLMService:
     """Appelle Claude via l'API Anthropic (clé ANTHROPIC_API_KEY dans le .env)."""
 
-    def __init__(self, model: str, api_key: str = None, agent: str = None):
+    def __init__(self, model: str, api_key: str = None, agent: str = None, effort: str = EFFORT,
+                 timeout: int = None, web_max_uses: int = 0, blocked_domains: list = None,
+                 local_tools: dict = None):
         self.model = model
         self.api_key = api_key
         self.agent = agent  # nom de l'agent, noté dans llm_calls
+        self.effort = effort
+        self.timeout = timeout  # temps maximum d'attente d'une réponse, en secondes (None : celui du SDK, 10 minutes)
+        # Recherche web : 0 = aucun outil ; sinon, le plafond de recherches et de pages lues par question.
+        self.web_max_uses = web_max_uses
+        self.blocked_domains = blocked_domains or []  # les sites exclus, que l'agent ne voit pas (llm_config.py)
+        # Nos propres outils, exécutés par notre code : {nom: (définition envoyée à l'API, fonction à appeler)}.
+        self.local_tools = local_tools or {}
         self.client = None  # créé seulement au premier appel (voir _get_client)
-        # Mesures du dernier appel (durée, tokens). Le coût de l'API viendra avec #131.
+        # Mesures du dernier appel (durée, tokens, coût).
         self.last_run = {}
 
     def _get_client(self):
@@ -415,18 +503,33 @@ class LLMService:
         - user   : le texte propre à un spot
         - schema : la forme du JSON attendu en réponse
         """
-        return {
+        params = {
             "model": self.model,
-            "max_tokens": MAX_TOKENS,
+            "max_tokens": MAX_TOKENS_WEB if self.web_max_uses else MAX_TOKENS,
             # "cache_control" : les consignes sont les mêmes à chaque appel, donc
             # Anthropic les garde en cache et les facture moins cher dès le 2e appel.
             "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             "output_config": {
-                "effort": EFFORT,
+                "effort": self.effort,
                 "format": {"type": "json_schema", "schema": schema},
             },
             "messages": [{"role": "user", "content": user}],
         }
+        tools = self._web_tools() if self.web_max_uses else []
+        tools += [definition for definition, _ in self.local_tools.values()]
+        if tools:
+            params["tools"] = tools
+        return params
+
+    def _web_tools(self) -> list:
+        """
+        Les outils de recherche et de lecture de page, plafonnés à web_max_uses appels chacun. Les sites exclus sont
+        bloqués à la source : ils ne sortent pas des recherches et leurs pages ne s'ouvrent pas.
+        """
+        settings = {"max_uses": self.web_max_uses}
+        if self.blocked_domains:
+            settings["blocked_domains"] = self.blocked_domains
+        return [{**WEB_SEARCH_TOOL, **settings}, {**WEB_FETCH_TOOL, **settings}]
 
     @staticmethod
     def _read_json(response) -> dict:
@@ -441,11 +544,18 @@ class LLMService:
         if response.stop_reason == "max_tokens":
             raise LLMTruncated("Réponse coupée (MAX_TOKENS atteint).")
 
-        # La réponse est une liste de blocs ; on prend le premier bloc de texte.
+        # La réponse est une liste de blocs : réflexion, texte, recherche web, résultat... Avec la recherche web,
+        # Claude écrit parfois une phrase avant de chercher (« Je cherche les horaires ») : seul le texte écrit après
+        # le dernier outil est la réponse. Le JSON peut y être coupé en plusieurs blocs : on les recolle.
+        texts = []
         for block in response.content:
             if block.type == "text":
-                return json.loads(block.text)
-        raise LLMUnavailable("Réponse sans texte.")
+                texts.append(block.text)
+            else:
+                texts = []    # un autre bloc (outil, réflexion) : le texte d'avant n'était pas la réponse
+        if not texts:
+            raise LLMUnavailable("Réponse sans texte.")
+        return json.loads("".join(texts))
 
     # Appel simple : une question, une réponse
 
@@ -455,28 +565,79 @@ class LLMService:
         announce_call(self.agent)
         step = start_step(self.agent, self.model, {"system": system, "user": user}, passage_courant())
         called_at, started = datetime.now(), time.monotonic()
-        response, answer, error = None, None, None
+        responses, answer, error = [], None, None
         try:
-            response = client.messages.create(**self._build_params(system, user, schema))
+            response = self._ask(client, self._build_params(system, user, schema), responses)
             answer = self._read_json(response)
             return answer
         except Exception as raised:
-            error = raised
-            # Trop d'appels (429) ou API surchargée (529) : une limite passagère, que la file sait attendre.
-            limit = limit_reached(str(raised)) if not isinstance(raised, LLMUnavailable) else None
-            if limit:
-                raise limit from raised
-            raise
+            error = api_error(raised)
+            if error is raised:
+                raise
+            raise error from raised
         finally:
-            # finally : exécuté que l'appel réussisse ou lève une erreur.
-            measures = usage_measures(_field(response, "usage"))
+            # finally : exécuté que l'appel réussisse ou lève une erreur. Une question relancée après une pause a
+            # fait plusieurs requêtes : on additionne leurs mesures.
+            measures = sum_usage(responses)
+            tools, errors = tools_used(responses), web_errors(responses)
+            for code in errors:
+                logger.warning(f"[llm] {self.agent} : un outil web a échoué ({code})")
             # L'API ne donne pas de prix : on le calcule avec le tarif du modèle (llm_prices.py, #275).
             # "engine" dit, dans le journal des agents, si ce coût est une dépense réelle (llm_calls_service.run_cost_text).
+            # "turns" compte les requêtes envoyées : 1, plus une par relance après une pause ou après un de nos outils.
             self.last_run = {"duration_ms": round((time.monotonic() - started) * 1000), **measures,
-                             "cost_usd": api_cost_usd(self.model, measures), "engine": ENGINE_API}
-            row = build_call_row(self.agent, ENGINE_API, self.model, EFFORT, self.last_run, error, called_at)
+                             "cost_usd": api_cost_usd(self.model, measures), "turns": len(responses),
+                             "tools": tools, "web_errors": errors, "engine": ENGINE_API}
+            row = build_call_row(self.agent, ENGINE_API, self.model, self.effort, self.last_run, error, called_at)
             record_call(row)
             end_step(step, answer, row)  # la trace reprend les mesures de la ligne : le même coût des deux côtés
+
+    def _ask(self, client, params: dict, responses: list):
+        """
+        Pose la question et renvoie la réponse finale. Chaque réponse reçue est ajoutée à `responses`, même si une
+        relance échoue ensuite : l'appel compte ce qu'il a déjà consommé.
+
+        POURQUOI RELANCER (pause_turn)
+        Les outils web tournent chez Anthropic, dans une boucle limitée à quelques tours. Quand elle atteint sa limite
+        avant la fin, l'API rend une réponse « en pause » (stop_reason = "pause_turn"). On renvoie alors la question et
+        cette réponse telles quelles, sans rien ajouter : l'API reprend là où elle s'était arrêtée.
+
+        NOS PROPRES OUTILS (tool_use)
+        Un outil de notre code (local_tools, par exemple les témoignages de la commune) tourne chez nous : l'API s'arrête
+        (stop_reason = "tool_use") et attend son résultat. On appelle la fonction, puis on renvoie la réponse et le
+        résultat, et Claude continue.
+        """
+        messages = list(params["messages"])
+        options = {"timeout": self.timeout} if self.timeout else {}   # sans délai : celui du SDK
+        for _ in range(MAX_REQUESTS):
+            response = client.messages.create(**{**params, "messages": messages}, **options)
+            responses.append(response)
+            if response.stop_reason == "pause_turn":
+                messages = messages + [{"role": "assistant", "content": response.content}]
+            elif response.stop_reason == "tool_use":
+                messages = messages + [{"role": "assistant", "content": response.content},
+                                       {"role": "user", "content": self._run_local_tools(response)}]
+            else:
+                return response
+        raise LLMUnavailable(f"pas de réponse finale après {MAX_REQUESTS} requêtes")
+
+    def _run_local_tools(self, response) -> list:
+        """Les résultats de nos outils demandés dans cette réponse, un par demande, dans l'ordre."""
+        return [self._run_local_tool(block) for block in response.content if block.type == "tool_use"]
+
+    def _run_local_tool(self, block) -> dict:
+        """
+        Appelle un de nos outils et rend son résultat à Claude. Un outil inconnu ou en panne ne fait pas échouer la
+        question : Claude reçoit l'erreur (is_error) et peut conclure sans lui, comme avec le programme `claude`.
+        """
+        try:
+            _, function = self.local_tools[block.name]
+            content = function(**block.input)
+            return {"type": "tool_result", "tool_use_id": block.id, "content": content}
+        except Exception as error:
+            logger.warning(f"[llm] {self.agent} : l'outil {block.name} a échoué ({error})")
+            return {"type": "tool_result", "tool_use_id": block.id, "content": f"échec de l'outil : {error}",
+                    "is_error": True}
 
     # Appels groupés (Batch API)
     # On envoie toutes les requêtes d'un coup, Anthropic les traite en arrière-plan
@@ -530,7 +691,7 @@ class LLMService:
             # Une ligne par réponse du lot ; l'objet vient de l'étiquette ("spot-12").
             measures = usage_measures(_field(message, "usage"))
             measures["cost_usd"] = api_cost_usd(self.model, measures, batch=True)
-            row = build_call_row(self.agent, ENGINE_API_BATCH, self.model, EFFORT, measures, error, datetime.now(),
+            row = build_call_row(self.agent, ENGINE_API_BATCH, self.model, self.effort, measures, error, datetime.now(),
                                  objet=object_of_label(item.custom_id))
             record_call(row)
             # Dans un lot, la question est partie bien avant : l'étape ne garde que l'étiquette et la réponse.

@@ -67,6 +67,9 @@
 </div>
 {% endblock %}
 
+{# Page avec une carte : elle charge la bibliothèque des cartes. #}
+{% block map_library %}{% include 'partials/leaflet.html' %}{% endblock %}
+
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
 <script src="{{ url_for('static', filename='js/step2_hike.js') }}"></script>

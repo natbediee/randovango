@@ -63,6 +63,20 @@ def rate_limit_counters():
 
 
 @pytest.fixture(autouse=True)
+def refusal_journal(monkeypatch):
+    """
+    Aucun test n'écrit de refus dans la base des comptes (api/refusal_log.py, issue #281) : les tests qui chargent
+    l'application entière reçoivent des centaines de 401 et de 403. Chaque refus est gardé dans cette liste, que les
+    tests peuvent relire. La vraie écriture est testée à part (tests/unit/db_init/test_db_users.py).
+    """
+    from api import refusal_log
+
+    recorded = []
+    monkeypatch.setattr(refusal_log, "insert_auth_log", lambda *args, **kwargs: recorded.append((args, kwargs)))
+    return recorded
+
+
+@pytest.fixture(autouse=True)
 def no_postcode_api(monkeypatch):
     """
     Aucun test n'interroge geo.api.gouv.fr pour les communes d'un code postal (geo_utils.communes_of_postcode,

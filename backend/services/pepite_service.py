@@ -115,7 +115,8 @@ TRAVEL_MARGIN_H = 0.25
 FORECAST_DAYS = 7
 # Pictos de utils/meteo_utils.py. Le crachin ("drizzle") n'en fait pas partie : les idées en
 # extérieur restent possibles, et Vany sait qu'il bruine (agents/choose_pepites.py).
-BAD_WEATHER = {"rain", "storm", "snow"}
+# Le verglas ("ice") en fait partie : avec de la glace au sol, les idées en extérieur sont écartées.
+BAD_WEATHER = {"rain", "storm", "snow", "ice"}
 
 # Classement : les idées les plus proches du spot ou de la rando d'abord. Un
 # événement (il n'a lieu que ce jour-là) compte comme s'il était 3 km plus près.
@@ -258,7 +259,7 @@ def fits_time(pepite: dict, hike_duration_h: float) -> bool:
 
 
 def is_rainy(day: dict) -> bool:
-    """Pleut-il ce jour-là (pluie, orage, neige) ? Le crachin ne compte pas."""
+    """Fait-il mauvais ce jour-là (pluie, orage, neige, verglas) ? Le crachin ne compte pas."""
     return day.get("weather_picto") in BAD_WEATHER
 
 
@@ -273,7 +274,7 @@ def candidates_radius_km(day: dict) -> float:
 
 
 def fits_weather(pepite: dict, weather_picto: str | None) -> bool:
-    """Une idée en extérieur est écartée s'il est prévu de la pluie, de l'orage ou de la neige."""
+    """Une idée en extérieur est écartée s'il est prévu de la pluie, de l'orage, de la neige ou du verglas."""
     return not (pepite.get("exterieur") and weather_picto in BAD_WEATHER)
 
 
@@ -877,8 +878,9 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     from agents.find_pepites import search_agenda
     from agents.llm_service import LLMUnavailable
 
-    in_zone = find_candidates(cursor, day)
-    known_names = known_names_for(mode, in_zone)
+    # Cette lecture sert seulement à dire à Vany ce qu'il ne doit pas reproposer : elle aura vieilli de plusieurs
+    # minutes à la fin de sa recherche, l'enregistrement relit donc la base (_save_ideas).
+    known_names = known_names_for(mode, find_candidates(cursor, day))
     try:
         search = search_places if mode == "lieux" else search_agenda
         # La recherche dure plusieurs minutes : la transaction de nos lectures se termine avant (issue #296).
@@ -890,17 +892,22 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
         logger.warning(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : recherche échouée : {error}")
         return None
     # Les idées s'écrivent en une transaction, sous le verrou commun aux étapes de la file (issue #361).
-    MySQLUtils.exclusive_commit(cursor, lambda: _save_ideas(cursor, day, mode, ideas, in_zone, version, model, trip_day_id),
+    MySQLUtils.exclusive_commit(cursor, lambda: _save_ideas(cursor, day, mode, ideas, version, model, trip_day_id),
                                 f"les pépites de {day.get('spot_name') or day.get('city_name')}")
     return len(ideas)
 
 
-def _save_ideas(cursor, day: dict, mode: str, ideas: list, in_zone: list, version: int, model: str,
-                trip_day_id: int | None) -> None:
-    """Place et enregistre chaque idée trouvée par l'agent, puis note la recherche (search_and_store)."""
+def _save_ideas(cursor, day: dict, mode: str, ideas: list, version: int, model: str, trip_day_id: int | None) -> None:
+    """
+    Place et enregistre chaque idée trouvée par l'agent, puis note la recherche (search_and_store).
+    Les pépites de la zone sont relues avant chaque idée, sous le verrou d'écriture : les recherches de deux villes
+    voisines, lancées pendant le même passage, enregistraient chacune la Tour de Moricq, car chacune comparait ses
+    idées aux pépites lues avant sa recherche, avant que l'autre n'écrive (issue #417). Relire avant chaque idée
+    reconnaît aussi un lieu donné deux fois dans la même réponse.
+    """
     for idea in ideas:
         locate(cursor, idea)
-        save_pepite(cursor, idea, in_zone, version, model, part=mode)
+        save_pepite(cursor, idea, find_candidates(cursor, day), version, model, part=mode)
     record_search(cursor, day, mode, len(ideas), version, trip_day_id)
 
 
@@ -1333,8 +1340,11 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
       - 'recherche'    : la préparation tourne encore, ou aucune idée n'est prête ;
       - 'propositions' : les idées (champ "ideas", chacune avec sa "section" et "added"
                          si elle est ajoutée à la journée), éventuellement "removed", le
-                         nom d'une idée ajoutée qui ne tient plus, et "agenda_pending"
-                         tant que les recherches peuvent encore apporter des idées ;
+                         nom d'une idée ajoutée qui ne tient plus, "agenda_pending"
+                         tant que les recherches peuvent encore apporter des idées (la
+                         page continue de redemander), et "sejour_pending" si, en plus,
+                         la section « Pendant ton séjour » a encore une place libre (la
+                         page montre alors l'encadré « Vany cherche… ») ;
       - 'rien'         : Vany a cherché pour ce jour mais n'a rien trouvé ;
       - 'vide'         : pas de recherche pour ce jour (ancien plan).
     "trail_tips" donne les lieux à voir en chemin sur la rando du jour et "reference"
@@ -1377,7 +1387,20 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
     texts = pepite_day_texts(day["day_date"], day["hike_duration_h"], free_time_h(day["hike_duration_h"]),
                              context["reference"]["label"])
     return texts | context | {"state": "propositions", "removed": removed, "agenda_pending": pending,
+                              "sejour_pending": pending and sejour_has_room(ideas),
                               "ideas": [pepite_display(i, top=top) for i, top in arrange_ideas(ideas)]}
+
+
+def sejour_has_room(ideas: list) -> bool:
+    """
+    Vrai si la section « Pendant ton séjour » a encore une place libre (moins de
+    MAX_IDEAS["sejour"] idées). Le second temps de la préparation ne complète que les
+    places vides : une section pleine ne recevra plus rien, même si une recherche tourne
+    encore. L'encadré « Vany cherche… » n'a alors plus lieu d'être (issue #421, cas réel
+    du 29 novembre : deux idées affichées et l'encadré disait encore que Vany cherchait).
+    """
+    in_sejour = [i for i in ideas if pepite_section(i) == "sejour"]
+    return len(in_sejour) < MAX_IDEAS["sejour"]
 
 
 def arrange_ideas(ideas: list) -> list:

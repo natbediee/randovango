@@ -92,35 +92,32 @@ def insert_or_update_plan(plan_id, data):
         spot_id = data.get("spot_id")
         services = data.get("services")
 
-        # Récupérer le trip_day correspondant au plan et au jour
+        # Le jour existe d'habitude déjà (créé à l'étape 1). S'il manque, on le crée. « INSERT IGNORE » s'appuie sur
+        # l'unicité (trip_plan_id, day_number) de la base : si le jour est déjà là, même créé par une requête arrivée
+        # au même instant (double clic), la ligne n'est pas ajoutée et il n'y a pas d'erreur (issue #398).
+        cursor.execute(
+            "INSERT IGNORE INTO trip_days (trip_plan_id, day_number) VALUES (%s, %s)",
+            (plan_id, day_number)
+        )
         cursor.execute(
             "SELECT id FROM trip_days WHERE trip_plan_id = %s AND day_number = %s",
             (plan_id, day_number)
         )
-        row = cursor.fetchone()
+        trip_day_id = cursor.fetchone()[0]
 
-        if row is None:
-            # Créer le trip_day s'il n'existe pas encore
+        # On teste la présence de la clé, pas sa valeur : chaque étape n'envoie que
+        # son propre choix, et None veut dire « sans rando » ou « autre hébergement ».
+        if "hike_id" in data:
             cursor.execute(
-                "INSERT INTO trip_days (trip_plan_id, day_number, hike_id, spot_id) VALUES (%s, %s, %s, %s)",
-                (plan_id, day_number, hike_id, spot_id)
+                "UPDATE trip_days SET hike_id = %s WHERE id = %s",
+                (hike_id, trip_day_id)
             )
-            trip_day_id = cursor.lastrowid
-        else:
-            trip_day_id = row[0]
-            # On teste la présence de la clé, pas sa valeur : chaque étape n'envoie que
-            # son propre choix, et None veut dire « sans rando » ou « autre hébergement ».
-            if "hike_id" in data:
-                cursor.execute(
-                    "UPDATE trip_days SET hike_id = %s WHERE id = %s",
-                    (hike_id, trip_day_id)
-                )
-            if "spot_id" in data:
-                # spot_id FK → spots(id) : le spot doit exister dans la table spots (None est permis)
-                cursor.execute(
-                    "UPDATE trip_days SET spot_id = %s WHERE id = %s",
-                    (spot_id, trip_day_id)
-                )
+        if "spot_id" in data:
+            # spot_id FK → spots(id) : le spot doit exister dans la table spots (None est permis)
+            cursor.execute(
+                "UPDATE trip_days SET spot_id = %s WHERE id = %s",
+                (spot_id, trip_day_id)
+            )
 
         # Services / POI sélectionnés à l'étape 4 → trip_day_pois
         if services is not None:

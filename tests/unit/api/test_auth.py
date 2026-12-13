@@ -14,10 +14,16 @@ from fastapi.testclient import TestClient
 from passlib.hash import bcrypt
 
 from api.routers import auth
+from services import refresh_sessions
 
 PASSWORD = "bon-mot-de-passe"
 # Une ligne de la table users : id, username, password_hash, is_active.
 ACCOUNT = (7, "camille", bcrypt.hash(PASSWORD), 1)
+
+
+def fake_open_session(user_id):
+    """Une session ouverte sans base des comptes : les sessions sont testées à part (test_refresh.py)."""
+    return "jeton-de-rafraichissement", refresh_sessions.now_utc()
 
 
 @pytest.fixture
@@ -26,6 +32,7 @@ def client(monkeypatch):
     monkeypatch.setattr(auth, "get_user_by_username", lambda username: ACCOUNT if username == "camille" else None)
     monkeypatch.setattr(auth, "get_roles_for_user", lambda user_id: {"admin"})
     monkeypatch.setattr(auth, "insert_auth_log", lambda *args, **kwargs: None)
+    monkeypatch.setattr(auth, "open_session", fake_open_session)
     app = FastAPI()
     app.include_router(auth.router, prefix="/api/auth")
     return TestClient(app)
@@ -59,6 +66,14 @@ def test_login_journal_holds_no_token(client, monkeypatch):
     token = login(client).cookies["access_token"]
     assert len(journal) == 1
     assert token not in str(journal)
+
+
+def test_login_journal_keeps_the_address_sent_by_nginx(client, monkeypatch):
+    """La connexion est notée avec l'adresse du visiteur que nginx transmet dans X-Real-IP (issue #281)."""
+    journal = []
+    monkeypatch.setattr(auth, "insert_auth_log", lambda *args, **kwargs: journal.append(kwargs))
+    client.post("/api/auth/login", json={"username": "camille", "password": PASSWORD}, headers={"X-Real-IP": "203.0.113.5"})
+    assert journal == [{"ip_address": "203.0.113.5"}]
 
 
 def test_wrong_password_sets_no_cookie(client):
@@ -130,6 +145,7 @@ def slow_login_client(monkeypatch):
     monkeypatch.setattr(auth, "get_user_by_username", get_user_by_username)
     monkeypatch.setattr(auth, "get_roles_for_user", lambda user_id: {"admin"})
     monkeypatch.setattr(auth, "insert_auth_log", lambda *args, **kwargs: None)
+    monkeypatch.setattr(auth, "open_session", fake_open_session)
     app = FastAPI()
     app.include_router(auth.router, prefix="/api/auth")
     # « with » : un seul serveur pour toutes les requêtes du test, comme uvicorn.

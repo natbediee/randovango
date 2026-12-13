@@ -117,6 +117,9 @@ Les routes qui lancent les recherches de Vany et les essais de connexion manqué
 `RATE_LIMIT_ENABLED=0` coupe ces plafonds sur le poste de développement. CORS n'accepte que les origines
 de `ALLOWED_ORIGINS` (`backend/api/cors.py`).
 
+Chaque risque du top 10 OWASP suivi, avec sa mesure et le test qui la prouve, est dans
+[docs/securite.md](docs/securite.md).
+
 ## Structure du projet
 
 ```
