@@ -1,11 +1,12 @@
 // Supervision (admin), onglet Agents, vue « Réglages » (issue #364, maquette #391) : trois blocs.
-// - Le budget des agents : ce qui reste ce mois-ci et aujourd'hui, avec les tokens consommés, ce qui a vraiment été
-//   facturé, le coût moyen d'une ville et d'un voyage, puis les trois montants à régler et qui les a changés.
+// - Le budget des agents : ce qui reste aux chaînes d'agents ce mois-ci et aujourd'hui, et à Vany sur sa part, avec
+//   les tokens consommés, ce qui a vraiment été facturé, le coût moyen d'une ville et d'un voyage, puis les trois
+//   montants à régler et qui les a changés.
 // - La case « Retenir les services payants d'une nouvelle ville » : cochée, leur recherche attend que l'admin la
 //   lance ; par défaut elle part seule, et les services gratuits partent toujours. Elle vaut dès le clic.
 // - Les modèles des agents et leur tarif, en lecture seule : un modèle et son tarif changent ensemble dans le code,
 //   après un pilote (décision du 30 novembre 2026).
-// Se sert de fmtEur, fmtTokens, fmtMoment (supervision_agents.js), d'escapeHtml (map-helpers.js) et de
+// Se sert de fmtEur, fmtSetAmount, fmtTokens, fmtMoment (supervision_agents.js), d'escapeHtml (map-helpers.js) et de
 // renderBudgetBanner (supervision_agents_passages.js), pour remettre à jour le bandeau du haut après un changement.
 // Routes : GET et PUT /passages/settings, GET /passages/models, GET /passages/costs/averages, GET /agents/cost.
 
@@ -44,9 +45,9 @@ function billedText(billed) {
 
 // ---- Budget : jauges ----
 
-// Une jauge : ce qui reste en grand, la barre de ce qui est dépensé sur le maximum, les tokens et ce qui est facturé.
-// La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
-function gauge(title, spent, max, tokens, billed) {
+// Une jauge : ce qui reste en grand, la barre de ce qui est dépensé sur le maximum, ce qui est facturé, et une ligne de
+// tokens si on en donne une (tokensLine, sinon rien). La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
+function gauge(title, spent, max, billed, tokensLine) {
     const rest = Math.max(0, max - spent);
     const percent = max > 0 ? Math.min(100, Math.round((spent / max) * 100)) : 100;
     const tone = rest <= 0 ? ' is-bad' : percent >= 80 ? ' is-warn' : '';
@@ -55,19 +56,23 @@ function gauge(title, spent, max, tokens, billed) {
         <strong>${fmtEur(rest)} restants</strong>
         <div class="settings-track" role="img" aria-label="${percent} % dépensés">
             <div class="settings-fill${tone}" style="width:${percent}%"></div></div>
-        <small>${fmtEur(spent)} dépensés ${billedText(billed)} sur ${fmtEur(max)}</small>
-        <small>${fmtTokens(tokens)} tokens consommés</small>
+        <small>${fmtEur(spent)} dépensés ${billedText(billed)} sur ${fmtSetAmount(max)}</small>
+        ${tokensLine ? `<small>${escapeHtml(tokensLine)}</small>` : ''}
     </div>`;
 }
 
-// Les deux jauges : le mois tout compris et aujourd'hui. Les jauges à part des chaînes d'agents et de Vany viendront
-// avec l'issue #438, qui sépare leurs dépenses.
+// Les trois jauges, comme la maquette (issue #438) : les chaînes d'agents ce mois-ci, sur ce qui leur est permis (
+// l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle l'a dépassée), la part de Vany ce mois-ci,
+// et les chaînes aujourd'hui, sur le plafond du jour. Les voyages de Vany ne comptent pas dans le plafond du jour.
+// Les tokens viennent de la vue « Ce qu'ils ont coûté », qui ne sépare pas les voyages de Vany : la ligne le dit.
 function renderGauges(budget, month, today) {
     document.getElementById('budgetGauges').innerHTML =
-        gauge('Ce mois-ci, tout compris', budget.depense_du_mois_eur, budget.enveloppe_du_mois_eur,
-              tokensOf(month), budget.depense_du_mois_facturee_eur)
-        + gauge('Aujourd\'hui', budget.depense_du_jour_eur, budget.plafond_du_jour_eur,
-                tokensOf(today), budget.depense_du_jour_facturee_eur);
+        gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_eur, budget.permis_aux_chaines_du_mois_eur,
+              budget.depense_chaines_du_mois_facturee_eur, `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
+        + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_eur, budget.reserve_vany_eur,
+                budget.depense_vany_du_mois_facturee_eur, '')
+        + gauge('Chaînes d\'agents, aujourd\'hui', budget.depense_chaines_du_jour_eur, budget.plafond_du_jour_eur,
+                budget.depense_chaines_du_jour_facturee_eur, `${fmtTokens(tokensOf(today))} tokens consommés, Vany compris`);
 }
 
 // ---- Budget : facturé et coûts moyens ----
