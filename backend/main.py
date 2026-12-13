@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from api.access import document_access
 from api.cors import add_cors
 from api.rate_limit import add_rate_limit
+from api.refusal_log import add_refusal_log
 from api.routers import step1, step2, step3, step4, result, auth, etl, pepites, supervision_agents, supervision_decisions, supervision_passages, supervision_reviews, supervision_search, supervision_sheets
 from utils.logger_util import LoggerUtil
 
@@ -62,6 +63,8 @@ app = FastAPI(
 add_cors(app)
 # Plafonds de débit des routes qui lancent les recherches de Vany (api/rate_limit.py).
 add_rate_limit(app)
+# Chaque refus (401, 403, 429) noté dans auth_log, avec la route et l'adresse du visiteur (api/refusal_log.py).
+add_refusal_log(app)
 
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentification"])
 app.include_router(step1.router, prefix="/api/step1", tags=["Étape 1 · Villes"])
