@@ -34,9 +34,35 @@ def tables_tied_to_a_traveller() -> set:
     return tied
 
 
-def test_every_traveller_table_leaves_empty():
-    """Chaque table de db_init rattachée à un voyageur (voyages, jours, choix de carburant) part vide en préproduction."""
-    assert tables_tied_to_a_traveller() == set(dump_preprod.TRAVELLER_TABLES)
+def test_every_traveller_table_leaves_empty_or_filtered():
+    """Chaque table de db_init rattachée à un voyageur part vide en préproduction, ou filtrée si elle y est en partie
+    rattachée (les recherches de pépites, depuis leur clé vers les jours, issue #400)."""
+    expected = set(dump_preprod.TRAVELLER_TABLES) | set(dump_preprod.PARTLY_TRAVELLER_TABLES)
+    assert tables_tied_to_a_traveller() == expected
+
+
+def test_a_partly_tied_table_keeps_only_its_rows_without_a_trip():
+    """Une table en partie rattachée l'est par une seule clé facultative, et seules ses lignes où cette clé est vide
+    partent : une table de voyageur ne peut pas passer pleine par cette liste."""
+    statements = create_statements()
+    for table, condition in dump_preprod.PARTLY_TRAVELLER_TABLES.items():
+        body = statements[table]
+        links = re.findall(r"FOREIGN KEY \((\w+)\) REFERENCES (\w+)\(", body)
+        tied_columns = [column for column, other in links if other in dump_preprod.TRAVELLER_TABLES]
+        assert len(tied_columns) == 1
+        column = tied_columns[0]
+        assert condition == f"{column} IS NULL"
+        definition = re.search(rf"^\s*{column} (.*)$", body, re.M).group(1)
+        assert "NOT NULL" not in definition
+        assert not re.search(r"\buser_(id|token)\b", body)
+
+
+def test_partial_dump_keeps_rows_without_a_trip():
+    """Les recherches de pépites partent avec leurs lignes sans jour seulement, et ne sont pas dans le dump complet."""
+    command = dump_preprod.partial_command("pepite_recherches", "trip_day_id IS NULL")
+    assert '--where="trip_day_id IS NULL"' in command
+    assert command.endswith(" pepite_recherches")
+    assert '--ignore-table="$MYSQL_DATABASE".pepite_recherches' in dump_preprod.data_command()
 
 
 def test_data_dump_skips_the_traveller_tables():
@@ -54,10 +80,12 @@ def test_structure_dump_has_no_rows():
     assert command.endswith(" ".join(dump_preprod.TRAVELLER_TABLES))
 
 
-def test_both_parts_end_in_one_file(tmp_path):
-    """Les deux parties du dump sont réunies dans un seul fichier, la structure des voyages après les données."""
-    first, second, target = tmp_path / "a.sql", tmp_path / "b.sql", tmp_path / "mysql.sql"
+def test_all_parts_end_in_one_file(tmp_path):
+    """Les parties du dump sont réunies dans un seul fichier, dans l'ordre : données, voyages vides, recherches filtrées."""
+    first, second, third = tmp_path / "a.sql", tmp_path / "b.sql", tmp_path / "c.sql"
+    target = tmp_path / "mysql.sql"
     first.write_text("-- données\n")
     second.write_text("-- voyages vides\n")
-    dump_preprod.join_files(first, second, target)
-    assert target.read_text() == "-- données\n-- voyages vides\n"
+    third.write_text("-- recherches sans voyage\n")
+    dump_preprod.join_files([first, second, third], target)
+    assert target.read_text() == "-- données\n-- voyages vides\n-- recherches sans voyage\n"
