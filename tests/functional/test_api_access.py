@@ -76,6 +76,9 @@ ACCESS = {
     ("GET", "/api/supervision/passages/chains"): ADMIN,
     # Les mises à jour jamais lancées dans une ville (issue #382).
     ("GET", "/api/supervision/passages/never-run"): ADMIN,
+    # Les modèles des agents et leur tarif, en lecture seule, et le coût moyen d'une ville et d'un voyage (issue #364).
+    ("GET", "/api/supervision/passages/models"): ADMIN,
+    ("GET", "/api/supervision/passages/costs/averages"): ADMIN,
     # L'onglet Agents : ce que les agents ont trouvé et ce qu'ils ont coûté (issue #260).
     ("GET", "/api/supervision/agents/found"): ADMIN,
     ("GET", "/api/supervision/agents/cost"): ADMIN,

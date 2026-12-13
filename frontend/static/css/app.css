@@ -2213,6 +2213,9 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 
 /* Supervision : la file de relecture des propositions des agents. */
 .supervision-msg { margin: 0; padding: 10px 14px; border-radius: var(--r-card-sm); background: var(--warn-bg); border: 1px solid var(--warn-bd); color: #7A6224; font-weight: 600; font-size: 14px; }
+/* Un message qui retient quelque chose (un modèle sans tarif retient les passages payants) : en rouge. */
+.supervision-msg.is-error { background: #FBEAE7; border-color: #E9C4BD; color: #B4432E; }
+.supervision-msg[hidden] { display: none; }
 .supervision-nav { display: flex; gap: 22px; border-bottom: 1px solid var(--card-border); font-size: 14.5px; }
 .supervision-nav a { color: var(--muted); font-weight: 600; text-decoration: none; padding-bottom: 8px; }
 .supervision-nav a.is-on { color: var(--ink); font-weight: 700; border-bottom: 3px solid var(--teal); }
@@ -2283,7 +2286,7 @@ a.bilan-total:hover { border-color: var(--teal); }
 .agents-select { min-height: 44px; padding: 0 10px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; max-width: 100%; }
 .agents-note { margin: 0; font-size: 14px; align-self: flex-end; }
 /* Onglet Agents, vue du coût : filtres, titre et bouton sur une ligne, tableaux de chiffres, graphique. */
-#viewFound[hidden], #viewCost[hidden], #viewPassages[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
+#viewFound[hidden], #viewCost[hidden], #viewPassages[hidden], #viewSettings[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
 .agents-filters { flex-wrap: wrap; gap: 12px; }
 .agents-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .agents-inline { display: inline; }
@@ -2301,6 +2304,26 @@ a.bilan-total:hover { border-color: var(--teal); }
 .agents-budget { margin: 0; padding: 10px 14px; border-radius: var(--r-card-sm); background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-tx); font-size: 14px; }
 .agents-budget.is-reached { background: #FBEAE5; border-color: #F0CFC5; color: #A3361F; font-weight: 600; }
 .agents-budget[hidden] { display: none; }
+/* Onglet Agents, vue « Réglages » (issue #364) : les jauges du budget, le formulaire des montants et la case des
+   nouvelles villes. Une jauge passe en ocre à 80 % dépensés, en rouge quand il ne reste rien. */
+.settings-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.settings-gauge { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: var(--r-card-sm); }
+.settings-gauge strong { font-size: 20px; }
+.settings-gauge small { color: var(--muted); font-size: 12.5px; }
+/* « (équivalent API, non facturé) » après une somme en grand : à la taille du texte, pas du chiffre. */
+.settings-nature { font-size: 13px; font-weight: 600; line-height: 1.3; display: inline-block; }
+.settings-track { height: 8px; margin: 6px 0 4px; border-radius: var(--r-pill); background: var(--divider); overflow: hidden; }
+.settings-fill { height: 100%; border-radius: var(--r-pill); background: var(--teal); }
+.settings-fill.is-warn { background: var(--warn-tx); }
+.settings-fill.is-bad { background: #A3361F; }
+.settings-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.settings-form .label { display: flex; flex-direction: column; gap: 4px; }
+.settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.settings-form input[aria-invalid="true"] { border-color: #A3361F; }
+.settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.settings-error[hidden] { display: none; }
+.settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
+.settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }
 .agents-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
 .agents-launch fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .agents-launch legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
