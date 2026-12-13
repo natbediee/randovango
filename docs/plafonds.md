@@ -61,6 +61,10 @@ Derrière nginx, l'API ne voit que l'adresse de nginx : nginx transmet la vraie 
 (`nginx/randovango.conf`). Cet en-tête n'est fiable que si l'API n'est joignable que par nginx ; sinon,
 un visiteur pourrait l'écrire lui-même et changer d'adresse à chaque essai.
 
+Cette adresse est aussi notée dans chaque ligne du journal des connexions (`auth_log`). Chaque plafond atteint
+(429), sur n'importe quelle route, y laisse une ligne `rate_limited` avec la route et l'adresse
+(`backend/api/refusal_log.py`) : une même adresse qui enchaîne les refus se repère et se prouve.
+
 ## Sur le poste de développement
 
 `RATE_LIMIT_ENABLED=0` coupe tous les plafonds, celui de la connexion compris : on compose beaucoup de voyages
