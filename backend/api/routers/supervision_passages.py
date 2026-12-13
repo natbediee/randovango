@@ -109,6 +109,11 @@ def get_settings(_admin=Depends(require_admin)):
     Ce que montre le panneau « Budget du jour » de l'espace Agents : la mise à jour automatique à la fin de l'ETL
     (activée ou coupée), l'enveloppe du mois, le plafond du jour, la part gardée pour Vany, ce qui est dépensé et ce
     qui reste le jour et le mois, et, si le budget est atteint, la raison (budget_atteint), sinon null.
+    La dépense est donnée à part pour les chaînes d'agents (depense_chaines_…) et pour les voyages de Vany
+    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Le plafond du jour et l'enveloppe ne
+    comptent que les chaînes : permis_aux_chaines_du_mois_eur est l'enveloppe moins la part de Vany, ou moins ce
+    qu'elle a dépensé si elle a dépassé sa part ; reste_du_jour_eur et reste_du_mois_eur sont les restes des chaînes,
+    reste_vany_du_mois_eur celui de Vany.
     Les montants sont en euros TTC estimés ; la dépense est aussi donnée en dollars, la monnaie du fournisseur, avec le
     taux de la BCE utilisé (taux). Sans aucun taux connu, les montants en euros sont null et budget_atteint le dit.
     budget_actif vaut false quand AGENT_BUDGET_ENABLED=0 coupe le budget (poste de développement) : les dépenses sont

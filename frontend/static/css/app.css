@@ -2298,7 +2298,7 @@ a.bilan-total:hover { border-color: var(--teal); }
 .agents-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
 .agents-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 .agents-list { margin: 0 0 8px; padding-left: 20px; font-size: 14px; }
-.agents-budget { margin: 0; padding: 10px 14px; border-radius: var(--r-card-sm); background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-tx); font-size: 14px; }
+.agents-budget { margin: 0; padding: 10px 14px; white-space: pre-line; border-radius: var(--r-card-sm); background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-tx); font-size: 14px; }
 .agents-budget.is-reached { background: #FBEAE5; border-color: #F0CFC5; color: #A3361F; font-weight: 600; }
 .agents-budget[hidden] { display: none; }
 .agents-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
