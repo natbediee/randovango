@@ -222,7 +222,7 @@ La chaîne (`.github/workflows/ci.yml`) tourne sur GitHub. Ses tâches, dans l'o
 
 | Tâche | Ce qu'elle fait | Quand elle tourne |
 | --- | --- | --- |
-| `Lint and Unit Tests` | ruff, tests unitaires et fonctionnels | toujours |
+| `Lint and Unit Tests` | ruff, tests unitaires, fonctionnels et d'intégration, seuil de couverture (9.5) | toujours |
 | `Image backend`, `Image frontend`, `Image nginx` | construit chaque image, après des tests verts ; la publie sauf pour une PR | PR, fusion sur main, version, lancement à la main |
 | `Note de version` | écrit la note de version : les PR fusionnées depuis la version précédente | version seulement |
 
@@ -278,3 +278,36 @@ connecter pour la télécharger (étape 4.1). Pour la rendre publique : page du 
 
 Une PR suffit : ses tâches « Image … » doivent finir en vert, sans rien publier. Pour la publication, une fusion
 sur main, puis dans « Packages » l'image étiquetée `main` avec la date du jour.
+
+### 9.5 Ce qui bloque une PR
+
+La tâche `Lint and Unit Tests` échoue, et aucune image n'est construite, dès qu'une de ces vérifications échoue :
+
+| Étape | Ce qu'elle vérifie |
+| --- | --- |
+| `Ruff lint` | le code Python, avec les règles de `ruff.toml` |
+| `Tests unitaires` | `tests/unit` : une fonction ou un module seul, sans base ni réseau |
+| `Tests fonctionnels` | `tests/functional` : les scénarios de l'application vus de l'extérieur |
+| `Tests d'intégration` | `tests/integration` : les routes appelées par le site, avec une vraie base MySQL |
+| seuil de couverture | à la fin des trois séries, au moins 79 % des lignes du backend passées par un test |
+
+Pour les tests d'intégration, GitHub démarre un serveur MySQL vide à côté de la tâche, puis le jette à la fin. Son
+mot de passe n'ouvre que ce serveur : ce n'est pas un secret. Aucun de ces tests n'appelle un agent : la chaîne ne
+fait aucun appel payant.
+
+Le seuil de couverture est la valeur mesurée quand il a été posé, arrondie vers le bas. Il empêche la couverture de
+baisser sans qu'on le voie ; quand elle monte, on le remonte à la main dans `ci.yml` (`--cov-fail-under`).
+
+Pour voir le détail d'un échec : onglet Actions, le lancement, la tâche `Lint and Unit Tests`, puis l'étape en rouge.
+
+### 9.6 La surveillance des dépendances
+
+Dependabot, l'outil de GitHub, lit `.github/dependabot.yml`. Chaque lundi, il compare les versions écrites dans le
+dépôt aux dernières publiées, pour trois familles : les bibliothèques Python (`requirements*.txt`), les actions de
+la chaîne et l'image de départ des Dockerfile. S'il trouve plus récent, il ouvre une PR par famille. Cette PR passe
+par la chaîne comme les autres : si elle est verte, on peut la fusionner ; si elle casse un test, on la ferme ou on
+corrige.
+
+Les failles de sécurité connues se règlent dans le site : « Settings », « Code security », puis activer
+« Dependabot alerts » et « Dependabot security updates ». Une faille arrive alors dans sa propre PR, sans attendre
+le lundi.
