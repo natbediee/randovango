@@ -1,8 +1,12 @@
 """
 L'onglet Agents de la supervision (issue #260), rendu par le vrai front Flask comme test_free_limit_page.py : sa place
-dans le menu, ses vues « Ce qu'ils ont trouvé » et « Ce qu'ils ont coûté », et le renvoi vers le Bilan.
+dans le menu, ses vues « Ce qu'ils ont trouvé », « Ce qu'ils ont coûté », « Passages » et « Réglages », et le renvoi vers le Bilan.
 """
+from pathlib import Path
+
 from test_free_limit_page import load_front
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js"
 
 
 def agents_page() -> str:
@@ -53,3 +57,39 @@ def test_the_budget_of_the_day_is_shown_above_every_view():
     page = agents_page()
     assert page.index('id="budgetBanner"') < page.index('id="viewFound"')
     assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
+
+
+def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
+    """La vue demandée par une tuile de l'accueil s'ouvre en dernier, une fois son bouton écouté : avant, elle restait sans données."""
+    first_script = (SCRIPTS / "supervision_agents.js").read_text()
+    last_script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "openAskedView();" not in first_script
+    assert last_script.index("'click', openServicePassages") < last_script.index("openAskedView();")
+
+
+def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
+    """La vue « Ce qu'ils ont coûté » montre le coût moyen d'une commune, semaine par semaine, pour comparer avant et après un réglage."""
+    page = agents_page()
+    assert 'id="communeCostTable"' in page and "Coût moyen d'une commune, semaine par semaine" in page
+
+
+def test_the_settings_view_shows_the_budget_the_new_cities_switch_and_the_models():
+    """La vue « Réglages » montre le budget (jauges, coûts moyens, trois montants et une raison), la case qui retient les services payants d'une nouvelle ville, et les modèles des agents avec leur tarif."""
+    page = agents_page()
+    assert 'data-view="settings"' in page and 'id="viewSettings"' in page
+    assert all(f'id="{name}"' in page for name in ("budgetGauges", "unitCosts", "budgetForm", "budgetMonth", "budgetDay",
+                                                    "budgetVany", "budgetReason", "holdPaidServices", "modelRows", "missingPriceNote"))
+    assert "Enregistrer le budget" in page and "Retenir les services payants d'une nouvelle ville" in page
+
+
+def test_the_settings_script_loads_between_the_shared_formats_and_the_passages():
+    """Le script de Réglages vient après les mises en forme qu'il reprend, et avant les passages qui ouvrent la vue demandée."""
+    page = agents_page()
+    assert page.index("js/supervision_agents.js") < page.index("js/supervision_agents_settings.js")
+    assert page.index("js/supervision_agents_settings.js") < page.index("js/supervision_agents_passages.js")
+
+
+def test_the_home_no_longer_shows_the_models_of_the_agents():
+    """Les modèles des agents sont dans Réglages, pas sur l'accueil de la supervision."""
+    home = load_front().test_client().get("/supervision/accueil").get_data(as_text=True)
+    assert 'id="modelRows"' not in home

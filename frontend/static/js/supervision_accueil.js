@@ -47,6 +47,8 @@ function formatEuros(euros) {
 
 // Le bilan de ce qui est à relancer : une tuile par état, qui mène à l'onglet Agents, vue « Passages », où se font les
 // reprises et les lancements. L'accueil n'est qu'un tableau de bord : il compte, il ne lance rien.
+// « En cours » compte ce qui tourne, comme le titre de l'onglet Agents. La file n'a pas de tuile : un passage n'y reste
+// en général que quelques secondes, et elle se suit dans l'onglet Agents (issue #504).
 // Les passages d'avant les passages (origine « ancien ») sont déjà finis : ils ne comptent pas.
 function relaunchTiles(passages, neverRun) {
     const waiting = passages.villes_en_attente.filter(passage => passage.origine !== PAST_ORIGIN);
@@ -54,7 +56,7 @@ function relaunchTiles(passages, neverRun) {
     return [
         { label: 'En échec', n: count('echec') },
         { label: 'En attente de l\'admin', n: count('en_attente') },
-        { label: 'En file', n: count('en_file') },
+        { label: 'En cours', n: passages.en_cours.length },
         { label: 'Jamais lancées', n: neverRun.reduce((total, item) => total + item.mises_a_jour.length, 0) },
     ];
 }
@@ -116,12 +118,20 @@ function renderDecide(summary) {
 
 // ---- Ce qui a tourné ----
 
+// Ce que vaut un coût, en mots courts : l'abonnement ne paie pas à l'appel, son coût n'est qu'un équivalent API.
+// L'API donne « dépense réelle », l'abonnement « équivalent API, abonnement », un mélange « en partie… » (#275).
+function natureLabel(nature) {
+    if (nature === 'dépense réelle') return 'facturé';
+    if (nature && nature.startsWith('en partie')) return 'en partie facturé, en partie équivalent API';
+    return 'équivalent API, non facturé';
+}
+
 // Le coût d'un passage : « gratuit » quand il n'a appelé aucun agent (une chaîne gratuite, ou la seule source des
-// spots dans la chaîne des spots, payante pour ses autres parties), sinon le coût estimé en euros. Les tokens
-// viendront avec leur route (issue #364) : en attendant, la colonne ne les montre pas.
+// spots dans la chaîne des spots, payante pour ses autres parties), sinon le coût estimé en euros, avec ce qu'il vaut
+// (issue #364). Ses tokens se lisent dans l'onglet Agents, vue « Ce qu'ils ont coûté ».
 function passageCost(passage) {
     if (!passage.payant || passage.appels === 0) return '<span class="home-free">gratuit</span>';
-    return formatEuros(passage.cout_eur);
+    return `${formatEuros(passage.cout_eur)} <small class="muted">(${natureLabel(passage.nature_du_cout)})</small>`;
 }
 
 // Ce qu'a fait un passage : ses parties (« Source des spots »), sinon le nom de sa chaîne.

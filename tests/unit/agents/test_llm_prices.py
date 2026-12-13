@@ -1,6 +1,7 @@
 """Le prix d'un appel fait par l'API d'Anthropic, en dollars (agents/llm_prices.py, issue #275)."""
 import pytest
 
+from agents import llm_prices
 from agents.llm_prices import api_cost_usd
 
 # Un appel d'un million de tokens de chaque sorte, et 100 recherches web : les prix se lisent sans calcul.
@@ -26,3 +27,9 @@ def test_a_call_without_any_answer_costs_nothing():
 def test_a_model_without_a_price_gives_an_unknown_cost():
     """Un modèle absent du tarif donne un coût inconnu (None) plutôt qu'un faux zéro."""
     assert api_cost_usd("modele-inconnu", MILLION_OF_EACH) is None
+
+
+def test_has_price_tells_which_models_have_a_price():
+    """Un modèle du tarif a un prix ; un modèle absent n'en a pas, et la supervision le signalera."""
+    assert llm_prices.has_price("claude-sonnet-5-5") is True
+    assert llm_prices.has_price("modele-inconnu") is False

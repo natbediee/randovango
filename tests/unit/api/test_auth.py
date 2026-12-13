@@ -68,6 +68,14 @@ def test_login_journal_holds_no_token(client, monkeypatch):
     assert token not in str(journal)
 
 
+def test_login_journal_keeps_the_address_sent_by_nginx(client, monkeypatch):
+    """La connexion est notée avec l'adresse du visiteur que nginx transmet dans X-Real-IP (issue #281)."""
+    journal = []
+    monkeypatch.setattr(auth, "insert_auth_log", lambda *args, **kwargs: journal.append(kwargs))
+    client.post("/api/auth/login", json={"username": "camille", "password": PASSWORD}, headers={"X-Real-IP": "203.0.113.5"})
+    assert journal == [{"ip_address": "203.0.113.5"}]
+
+
 def test_wrong_password_sets_no_cookie(client):
     """Un mauvais mot de passe reçoit 401, sans cookie."""
     response = login(client, password="faux")

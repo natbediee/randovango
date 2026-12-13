@@ -17,8 +17,14 @@ PICTO_LABELS = {
     "drizzle": "crachin",
     "rain": "pluie",
     "snow": "neige",
+    "ice": "verglas",
     "storm": "orage",
 }
+
+# Pluie et bruine verglaçantes (codes 56, 57, 66, 67) : l'eau gèle en touchant le sol.
+# Ce n'est ni de la pluie ni du crachin : c'est de la glace au sol, sur les sentiers comme
+# sur la route du van, même quand il tombe presque rien (la plupart de ces jours ont 0 mm).
+ICE_CODES = {56, 57, 66, 67}
 
 def meteo_code_to_picto(code):
     """
@@ -32,6 +38,8 @@ def meteo_code_to_picto(code):
         return 'cloud'
     elif code in [45, 48]:
         return 'fog'
+    elif code in ICE_CODES:
+        return 'ice'
     elif code in [51, 53, 55, 61, 63, 65, 80, 81, 82]:
         return 'rain'
     elif code in [71, 73, 75, 77, 85, 86]:

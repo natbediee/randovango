@@ -68,24 +68,24 @@ def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
     # Trop d'essais manqués pour cette adresse ou ce compte (issue #264) : refusé sans vérifier le
     # mot de passe, sinon un script continuerait d'essayer. Le refus est noté comme les autres essais.
     if login_blocked(ip, username):
-        insert_auth_log(user[0] if user else None, username, "login_rate_limited", "/auth/login", 429, filename=None)
+        insert_auth_log(user[0] if user else None, username, "login_rate_limited", "/auth/login", 429, ip_address=ip)
         return ORJSONResponse(content={"detail": LOGIN_FAILURES_MESSAGE}, status_code=429)
     if not password_matches(user, password):
         count_login_failure(ip, username)
-        insert_auth_log(user[0] if user else None, username, "failed_login", "/auth/login", 401, filename=None)
+        insert_auth_log(user[0] if user else None, username, "failed_login", "/auth/login", 401, ip_address=ip)
         return ORJSONResponse(
             content={"success": False, "message": LOGIN_FAILED_MESSAGE},
             status_code=401,
         )
     if not user[3]:
-        insert_auth_log(user[0], user[1], "login_inactive", "/auth/login", 401, filename=None)
+        insert_auth_log(user[0], user[1], "login_inactive", "/auth/login", 401, ip_address=ip)
         return ORJSONResponse(
             content={"success": False, "message": "Utilisateur inactif"},
             status_code=401,
         )
     roles = list(get_roles_for_user(user[0]))
     refresh_token, session_created_at = open_session(user[0])
-    insert_auth_log(user[0], user[1], "login", "/auth/login", 200, filename=None)
+    insert_auth_log(user[0], user[1], "login", "/auth/login", 200, ip_address=ip)
     return account_response(user[0], user[1], roles, refresh_token, session_created_at)
 
 
@@ -148,7 +148,8 @@ def refresh(request: Request) -> ORJSONResponse:
         # La session est fermée pour de bon : même un jeton encore inconnu du voleur ne la rouvrira pas.
         if session is not None:
             revoke_session(session_id)
-        insert_auth_log(user[0] if user else None, user[1] if user else None, f"refresh_{reason}", "/auth/refresh", 401)
+        insert_auth_log(user[0] if user else None, user[1] if user else None, f"refresh_{reason}", "/auth/refresh", 401,
+                        ip_address=client_ip(request))
         return session_over_response()
     new_refresh_token = rotate_session(session)
     return account_response(user[0], user[1], roles, new_refresh_token, session["created_at"])

@@ -183,17 +183,26 @@ async function loadFound(passageId) {
     }
 }
 
-// Montre une vue (found, cost ou passages) et cache les autres. Chaque vue lit ses données elle-même : la vue du coût écoute
+// Montre une vue (found, cost, passages ou settings) et cache les autres. Chaque vue lit ses données elle-même : la vue du coût écoute
 // aussi son bouton (supervision_agents_cost.js), comme celle des passages (supervision_agents_passages.js).
 function showView(view) {
     document.querySelectorAll('[data-view]').forEach(button => {
         const on = button.dataset.view === view;
         button.setAttribute('aria-pressed', String(on));
-        button.className = `btn ${on ? 'btn--primary' : 'btn--outline'}`;
+        button.className = `btn btn--sm ${on ? 'btn--primary' : 'btn--outline'}`;   // petits, sous le menu
     });
     document.getElementById('viewFound').hidden = view !== 'found';
     document.getElementById('viewCost').hidden = view !== 'cost';
     document.getElementById('viewPassages').hidden = view !== 'passages';
+    document.getElementById('viewSettings').hidden = view !== 'settings';
+}
+
+// ?vue=passages (les tuiles « À relancer » de l'accueil) ouvre directement la vue des passages, comme un clic sur son
+// bouton. C'est le dernier script de la page (supervision_agents_passages.js) qui l'appelle, une fois tous les boutons
+// écoutés : appelée plus tôt, la vue s'affichait sans lire ses données.
+function openAskedView() {
+    const asked = new URLSearchParams(window.location.search).get('vue');
+    if (asked) document.querySelector(`[data-view="${CSS.escape(asked)}"]`)?.click();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -203,7 +212,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fileChoice').addEventListener('change', event => loadFound(event.target.value));
     document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
     loadFound(null);
-    // ?vue=passages (les tuiles « À relancer » de l'accueil) ouvre directement la vue des passages.
-    const asked = new URLSearchParams(window.location.search).get('vue');
-    if (asked) document.querySelector(`[data-view="${CSS.escape(asked)}"]`)?.click();
 });

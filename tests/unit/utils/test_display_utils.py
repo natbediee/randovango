@@ -70,6 +70,13 @@ def test_weather_css_seuils() -> None:
     assert weather_css(66) == "bad-weather"
 
 
+def test_ice_is_bad_weather_with_its_own_advice() -> None:
+    """Le verglas s'affiche en mauvais temps, même pour une bruine verglaçante (code 56), avec un conseil d'éviter les randos."""
+    assert weather_css(56) == "bad-weather"
+    assert weather_css(67) == "bad-weather"
+    assert weather_advice("ice", 2)["text"] == "Sol verglacé, éviter les randos"
+
+
 def test_weather_advice_chaleur() -> None:
     # Beau temps chaud → conseil de partir tôt
     assert weather_advice("sun", 25)["text"] == "Partez de bonne heure"

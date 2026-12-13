@@ -5,8 +5,10 @@
 //   - 'propositions' : des idées, chacune ajoutée ou non à la journée (plusieurs possibles),
 //     en deux sections : les intemporels, puis ce qui dépend des dates du séjour. Tant que
 //     "agenda_pending" est vrai, l'agenda peut encore en apporter : on continue de
-//     redemander, sans bloquer le voyageur (il sera prévenu dans la barre du bas s'il part) ;
-//   - 'rien'         : Vany a cherché sans rien trouver de bon ;
+//     redemander, sans bloquer le voyageur (il sera prévenu dans la barre du bas s'il part).
+//     L'encadré « Vany cherche… » ne s'affiche que si "sejour_pending" est vrai : la section
+//     du séjour a encore une place libre ;
+//   - 'rien'        : Vany a cherché sans rien trouver de bon ;
 //   - 'vide'         : pas de recherche pour ce jour (ancien plan).
 // La page ajoute deux états à elle : 'trop_long' (la recherche a dépassé son délai) et
 // 'erreur' (la route n'a pas répondu, par exemple un 403). Sans pépite, chaque cas a son
@@ -58,7 +60,8 @@ async function loadPepites(polls = 0) {
         const waiting = state.state === 'recherche' || state.agenda_pending;
         if (waiting && polls >= PEPITES_MAX_POLLS) {
             // L'agent a dépassé son délai maximal : on arrête d'annoncer une recherche.
-            renderPepites(state.state === 'recherche' ? { ...state, state: 'trop_long' } : { ...state, agenda_pending: false });
+            renderPepites(state.state === 'recherche' ? { ...state, state: 'trop_long' }
+                : { ...state, agenda_pending: false, sejour_pending: false });
             return;
         }
         renderPepites(state);
@@ -173,14 +176,7 @@ function renderPepites(state) {
             : '';
         const always = ideas.filter(i => i.section === 'saison');
         const dated = ideas.filter(i => i.section === 'sejour');
-        const pending = state.agenda_pending ? `
-            <div class="pepites-pending">
-                <i class="pepite-icon" aria-hidden="true"></i>
-                <div>
-                    <strong>Vany cherche ce qui se passe pendant ton séjour…</strong>
-                    <p>Marchés, concerts, expositions, cinéma. Tu peux continuer : il te préviendra dans la barre du bas.</p>
-                </div>
-            </div>` : '';
+        const pending = state.sejour_pending ? sejourPendingHtml(dated.length) : '';
         list.innerHTML = removed
             + sectionHtml('À voir en toute saison', 'pepites-section--saison', always, 1)
             + sectionHtml('Pendant ton séjour', 'pepites-section--sejour', dated, always.length + 1, pending);
@@ -192,6 +188,24 @@ function renderPepites(state) {
     showMapOnly(noPepite);
     renderCount(ideas.filter(i => i.added).length, noPepite);
     drawMap(state, ideas);
+}
+
+// Encadré sous « Pendant ton séjour », montré seulement quand une recherche tourne encore
+// et que la section a une place libre ("sejour_pending", issue #421). Si des idées y sont
+// déjà, il dit que d'autres peuvent encore arriver : le voyageur ne croit pas que Vany
+// n'a rien trouvé, et le texte ne contredit pas le rappel de la barre du bas.
+function sejourPendingHtml(shownCount) {
+    const title = shownCount === 0
+        ? 'Vany cherche ce qui se passe pendant ton séjour…'
+        : 'Vany cherche encore d\'autres idées pendant ton séjour…';
+    return `
+            <div class="pepites-pending">
+                <i class="pepite-icon" aria-hidden="true"></i>
+                <div>
+                    <strong>${title}</strong>
+                    <p>Marchés, concerts, expositions, cinéma. Tu peux continuer : il te préviendra dans la barre du bas.</p>
+                </div>
+            </div>`;
 }
 
 // Sans pépite, la colonne des idées resterait vide : la carte prend toute la largeur

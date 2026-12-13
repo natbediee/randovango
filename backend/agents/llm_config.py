@@ -101,9 +101,14 @@ def engine() -> str:
     return value
 
 
+def level_model(level: str) -> str:
+    """La version exacte du modèle d'un niveau (qualite ou rapide), lue dans le .env."""
+    return _setting(MODEL_VARS[level])
+
+
 def model_of(agent: str) -> str:
     """La version exacte du modèle de cet agent, selon son niveau."""
-    return _setting(MODEL_VARS[AGENTS[agent].niveau])
+    return level_model(AGENTS[agent].niveau)
 
 
 def blocked_domains() -> list:

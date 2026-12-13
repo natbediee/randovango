@@ -52,3 +52,11 @@ def test_two_deletions_at_the_same_time_do_not_wait_for_each_other(slow_delete_c
 
     assert statuses == [200, 200]
     assert elapsed < 2 * SLOW_DELETE_SECONDS
+
+
+def test_the_deletion_is_logged_with_the_admin_address(slow_delete_client, monkeypatch):
+    """La suppression d'un GPX est notée dans le journal avec l'adresse de l'admin, transmise par nginx (issue #281)."""
+    journal = []
+    monkeypatch.setattr(etl_router, "insert_auth_log", lambda **kwargs: journal.append(kwargs))
+    slow_delete_client.delete("/api/etl/delete_gpx/tour.gpx", headers={"X-Real-IP": "203.0.113.5"})
+    assert journal[0]["ip_address"] == "203.0.113.5"

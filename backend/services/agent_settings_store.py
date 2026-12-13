@@ -39,7 +39,7 @@ def insert(settings: dict, changed_by: str, reason: str | None = None) -> None:
         connection.commit()
 
 
-def spent_by_day(start: datetime) -> dict:
+def spent_by_day(start: datetime, billed_only: bool = False) -> dict:
     """
     Ce qu'ont coûté les appels d'agents depuis `start`, jour par jour, en dollars, en deux parts (#438) :
     {"chains": {jour: dollars}, "vany": {jour: dollars}}. Le prix est celui de llm_calls (réel pour l'API, équivalent
@@ -49,7 +49,10 @@ def spent_by_day(start: datetime) -> dict:
     (objet_type = 'plan', voir agents/llm_service.py) ; tout le reste compte pour les chaînes, même un appel rattaché à
     rien (objet_type vide).
     Le jour est celui de Paris (#299) : un appel fait à 0 h 30 à Paris compte le jour qui commence, au taux de ce jour.
+    billed_only : seulement les appels facturés, ceux du moteur API (issue #364) ; le reste de la dépense n'est qu'un
+    équivalent API, calculé pour l'abonnement, qui n'est pas facturé à l'appel.
     """
+    billed = " AND engine IN ('api', 'api-batch')" if billed_only else ""
     # La base est en UTC. On additionne heure UTC par heure UTC, puis on range chaque heure dans son jour de Paris :
     # Paris est toujours à un nombre entier d'heures de l'UTC, une heure UTC tombe donc entière dans un seul jour de
     # Paris. Lire les appels un par un ferait des dizaines de milliers de lignes par mois.
@@ -57,7 +60,7 @@ def spent_by_day(start: datetime) -> dict:
     with MySQLUtils.open_cursor() as (connection, cursor):
         cursor.execute("""SELECT DATE(called_at), HOUR(called_at), IFNULL(objet_type = 'plan', 0), SUM(cost_usd)
                           FROM llm_calls
-                          WHERE called_at >= %s AND cost_usd IS NOT NULL
+                          WHERE called_at >= %s AND cost_usd IS NOT NULL""" + billed + """
                           GROUP BY DATE(called_at), HOUR(called_at), IFNULL(objet_type = 'plan', 0)""", (start,))
         rows = cursor.fetchall()
     by_day = {"chains": {}, "vany": {}}

@@ -9,14 +9,16 @@ l'écran relit son état. Les règles sont dans services/passage_service.py.
 Un lancement fait toujours une vraie mise à jour, payante : l'essai et le rejeu des règles restent des outils de la
 ligne de commande. Le budget des agents (issue #211, services/budget_service.py) se règle ici aussi, et un lancement
 est refusé quand il est atteint. Les mises à jour jamais lancées dans une ville (issue #382,
-services/never_run_service.py) se lisent ici, pour les lancer de l'accueil. Toutes les routes sont réservées aux
-admins (require_admin).
+services/never_run_service.py) se lisent ici, pour les lancer de l'accueil. Les modèles des agents et leur tarif
+(issue #364, services/model_prices_service.py) se lisent ici, en lecture seule : ils changent dans le code, avec le
+coût moyen d'une ville et d'un voyage (services/llm_calls_service.py).
+Toutes les routes sont réservées aux admins (require_admin).
 """
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import require_admin
 from api.models.supervision import AgentSettingsRequest, PassageRequest
-from services import budget_service, never_run_service, passage_queue, passage_service
+from services import budget_service, llm_calls_service, model_prices_service, never_run_service, passage_queue, passage_service
 from services.exchange_rate_service import RateUnavailable
 from services.passage_service import PassageConflict
 
@@ -120,6 +122,29 @@ def get_settings(_admin=Depends(require_admin)):
     toujours données, mais rien ne retient la file, et budget_atteint vaut null.
     """
     return budget_service.budget_state()
+
+
+@router.get("/passages/models", summary="Les modèles des agents et leur tarif, en lecture seule.")
+def get_models(_admin=Depends(require_admin)):
+    """
+    Ce que montre le bloc « Modèles des agents » : une ligne par niveau (qualite, rapide) avec ce qu'il fait, son
+    modèle exact, ses agents, et son tarif en dollars par million de tokens (input, output, cache_read, cache_write),
+    chacun converti en euros TTC ; le prix des recherches web pour 1 000 ; la date du relevé des prix (releve_le) ;
+    le taux de la BCE de la conversion (taux) ; le moteur en service (moteur : api ou claude-code).
+    tarif_manquant nomme le modèle sans tarif, sinon null : avec le moteur api, il retient les passages payants.
+    Rien ne se change ici : un modèle et son tarif changent ensemble dans le code, après un pilote.
+    """
+    return model_prices_service.models_state()
+
+
+@router.get("/passages/costs/averages", summary="Le coût moyen d'une ville et d'un voyage.")
+def get_average_costs(_admin=Depends(require_admin)):
+    """
+    Ce qu'a coûté en moyenne une ville (dès qu'un agent a travaillé pour elle) et un voyage préparé par Vany : le coût
+    facturé et l'équivalent API à part, les tokens d'entrée et de sortie et les recherches web, et sur combien de
+    villes ou de voyages la moyenne est faite (nombre). À lire à côté des totaux du mois.
+    """
+    return llm_calls_service.average_costs()
 
 
 @router.put("/passages/settings", responses={422: {"description": "Un montant négatif, des montants qui ne vont pas ensemble, ou une enveloppe du mois à 0 sans raison."},
