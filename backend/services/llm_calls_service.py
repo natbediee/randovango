@@ -11,6 +11,9 @@ En ligne de commande, depuis backend/ : python -m services.llm_calls_service age
 Le coût en euros (#275) : calls_cost et run_cost_text convertissent les dollars en euros TTC estimés, au taux de la
 BCE, et disent ce que vaut le coût (dépense réelle par l'API, ou équivalent API pour l'abonnement).
 
+Le coût moyen d'une ville et d'un voyage (#364) : average_costs le donne à partir des bilans « commune » et « voyage »,
+le coût facturé par l'API à part de l'équivalent API de l'abonnement, jamais additionnés.
+
 Un passage de la chaîne des services (agents/find_services.py) se relit de deux façons : le bilan « passage », une
 ligne par passage, et passage_calls, tous ses appels dans l'ordre.
 
@@ -20,6 +23,7 @@ Un appel est rattaché à une commune de trois façons, selon son objet :
     - plan    : la commune de départ du voyage, trip_plans.city_id.
 """
 from datetime import datetime, time
+from decimal import Decimal
 
 from services import exchange_rate_service
 from services.exchange_rate_service import RateUnavailable
@@ -30,16 +34,27 @@ from utils.paris_time import paris_today
 # `claude` passe par l'abonnement, et son coût n'est que ce qu'aurait coûté l'appel par l'API.
 NATURES = {"api": "dépense réelle", "api-batch": "dépense réelle", "claude-code": "équivalent API, abonnement"}
 
-TOTALS = """
+# Les moteurs dont le coût est facturé : leurs appels passent par l'API, payée à l'appel.
+BILLED_ENGINES = "('api', 'api-batch')"
+
+TOTALS = f"""
     COUNT(*) AS appels,
     SUM(l.status <> 'reussi') AS echecs,
     COALESCE(SUM(l.cost_usd), 0) AS cout_usd,
+    COALESCE(SUM(CASE WHEN l.engine IN {BILLED_ENGINES} THEN l.cost_usd END), 0) AS cout_facture_usd,
+    COALESCE(SUM(CASE WHEN l.engine NOT IN {BILLED_ENGINES} THEN l.cost_usd END), 0) AS cout_equivalent_usd,
+    SUM(l.cost_usd IS NULL) AS appels_sans_prix,
     COALESCE(SUM(l.duration_ms), 0) AS duree_ms,
     COALESCE(SUM(l.input_tokens), 0) AS tokens_entree,
     COALESCE(SUM(l.output_tokens), 0) AS tokens_sortie,
+    COALESCE(SUM(l.cache_read_tokens), 0) AS tokens_cache_lus,
+    COALESCE(SUM(l.cache_write_tokens), 0) AS tokens_cache_ecrits,
     SUM(l.web_searches) AS recherches_web,
     SUM(l.pages_read) AS pages_lues
 """
+# cout_usd additionne les deux natures : seule la ligne de commande le montre. La supervision ne reçoit que
+# cout_facture et cout_equivalent, à part (average_costs, issue #364). appels_sans_prix compte les appels dont le coût
+# est inconnu (un modèle sans tarif) : ils ne sont dans aucun des deux coûts.
 # Recherches web et pages lues sans COALESCE (#273) : SUM saute les appels inconnus (NULL) ; un groupe dont tous les
 # appels sont inconnus reste vide, au lieu d'afficher 0, qui voudrait dire « aucune ».
 
@@ -204,6 +219,69 @@ def run_cost_text(run: dict) -> str:
         return f"{seconds:.0f} s, {usd:.2f} $ ({nature} ; euros inconnus, aucun taux de la BCE)"
     eur = exchange_rate_service.usd_to_eur(usd, rate)
     return f"{seconds:.0f} s, {usd:.2f} $ ≈ {eur:.2f} € TTC ({nature} ; {exchange_rate_service.rate_label(rate)})"
+
+
+# --- Ce que la supervision montre (#364) ---
+
+def today_rate() -> dict | None:
+    """Le taux de la BCE du jour (ou le dernier connu) ; None si aucun taux n'a encore pu être lu."""
+    try:
+        return exchange_rate_service.rate_for(paris_today())
+    except RateUnavailable:
+        return None
+
+
+def plain_number(value):
+    """
+    Un nombre de la base en nombre simple : la base rend ses sommes en Decimal. Un compte reste entier (3 appels,
+    pas 3.0), un coût garde ses décimales ; une autre valeur (texte, date, None) ne change pas.
+    """
+    if not isinstance(value, Decimal):
+        return value
+    return int(value) if value == value.to_integral_value() else float(value)
+
+
+def with_euros(row: dict, rate: dict | None) -> dict:
+    """
+    Une ligne de bilan pour la supervision : ses nombres en nombres simples (plain_number), le coût facturé et
+    l'équivalent API convertis en euros TTC au taux donné, et sans cout_usd, qui mêle les deux.
+    """
+    row = {name: plain_number(value) for name, value in row.items()}
+    row.pop("cout_usd", None)
+    for nature in ("facture", "equivalent"):
+        usd = row[f"cout_{nature}_usd"]
+        row[f"cout_{nature}_eur"] = exchange_rate_service.usd_to_eur(usd, rate) if rate else None
+    return row
+
+
+def average_of(rows: list) -> dict:
+    """
+    La moyenne d'un bilan déjà converti (with_euros) : combien de lignes, et par ligne le coût facturé, l'équivalent
+    API, les tokens d'entrée et de sortie et les recherches web. Une valeur inconnue (les recherches web d'avant leur
+    comptage, des euros sans taux) est laissée de côté : la moyenne se fait sur les lignes qui la connaissent, et
+    reste vide si aucune ne la connaît.
+    """
+    count = len(rows)
+    names = ("cout_facture_eur", "cout_equivalent_eur", "cout_facture_usd", "cout_equivalent_usd",
+             "tokens_entree", "tokens_sortie", "recherches_web")
+    average = {"nombre": count}
+    for name in names:
+        values = [row[name] for row in rows if row[name] is not None]
+        average[name] = round(sum(values) / len(values), 2) if values else None
+    return average
+
+
+def average_costs() -> dict:
+    """
+    Le coût moyen d'une ville et d'un voyage, à mettre à côté des totaux du mois : un total seul laisse croire que le
+    projet coûte trop cher, alors qu'il dit surtout combien de villes ont été ajoutées. Une ville compte dès qu'un
+    agent a travaillé pour elle (ses spots, ses services, ses pépites) ; un voyage, dès que Vany l'a préparé.
+    """
+    rate = today_rate()
+    cities = [with_euros(row, rate) for row in load_cost_report("commune")]
+    trips = [with_euros(row, rate) for row in load_cost_report("voyage")]
+    return {"ville": average_of(cities), "voyage": average_of(trips),
+            "taux": exchange_rate_service.rate_label(rate) if rate else None}
 
 
 # --- En ligne de commande (#273) ---

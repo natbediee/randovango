@@ -144,3 +144,8 @@ def test_a_receivership_does_not_close_a_laundry():
 def test_several_cabins_of_one_name_stay_several_laundries():
     """Une commune a souvent plusieurs cabines Revolution Laundry : à nom égal, deux rues font deux laveries."""
     assert LAVERIES.several_per_name
+
+
+def test_the_laundry_search_is_named_like_the_other_year_searches():
+    """La recherche unique des laveries s'appelle « toute l'année (1/1) », comme celles des restaurants et des commerces."""
+    assert [name for name, _ in LAVERIES.searches] == ["toute l'année (1/1)"]

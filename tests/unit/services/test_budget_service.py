@@ -28,16 +28,26 @@ def rate(usd_per_eur, day=TODAY):
 def base(monkeypatch):
     """
     Le réglage en base (None : personne n'a rien réglé), les lignes écrites, les dépenses en dollars du jour et du
-    mois, et le taux de chaque jour (rates, 1,20 par défaut ; None : aucun taux connu).
+    mois des chaînes d'agents (today, month) et des voyages de Vany (vany_today, vany_month), et le taux de chaque
+    jour (rates, 1,20 par défaut ; None : aucun taux connu).
     """
-    state = {"latest": None, "inserted": [], "today": 0.0, "month": 0.0, "rates": {}}
+    state = {"latest": None, "inserted": [], "today": 0.0, "month": 0.0, "vany_today": 0.0, "vany_month": 0.0,
+             "rates": {}, "price_block": None, "billed_today": 0.0, "billed_month": 0.0}
 
-    def spent_by_day(start):
+    def by_day(start, today, month):
         # Le début du jour ou le début du mois (minuit le 1er à Paris, soit 23 h UTC la veille) : chaque test compte
         # à la date NOW.
         if to_paris(start).day != 1:
-            return {TODAY: state["today"]}
-        return {FIRST_OF_MONTH: state["month"] - state["today"], TODAY: state["today"]}
+            return {TODAY: today}
+        return {FIRST_OF_MONTH: month - today, TODAY: today}
+
+    def spent_by_day(start, billed_only=False):
+        # billed_only : la part facturée par l'API (billed_today, billed_month, 0 par défaut), posée sur les chaînes ;
+        # les voyages de Vany n'ont pas de part facturée dans ces tests.
+        if billed_only:
+            return {"chains": by_day(start, state["billed_today"], state["billed_month"]), "vany": {}}
+        return {"chains": by_day(start, state["today"], state["month"]),
+                "vany": by_day(start, state["vany_today"], state["vany_month"])}
 
     def insert(settings, changed_by, reason=None):
         state["inserted"].append((settings, changed_by))
@@ -55,6 +65,8 @@ def base(monkeypatch):
     monkeypatch.setattr(store, "insert", insert)
     monkeypatch.setattr(store, "spent_by_day", spent_by_day)
     monkeypatch.setattr(budget_service.exchange_rate_service, "rate_for", rate_for)
+    # Le modèle sans tarif (price_block) : None par défaut, chaque modèle a son tarif ; le .env du poste n'est pas lu.
+    monkeypatch.setattr(budget_service, "missing_price_block", lambda: state["price_block"])
     return state
 
 
@@ -123,7 +135,8 @@ def test_the_month_envelope_keeps_vany_share(base):
     """Les chaînes d'agents s'arrêtent quand il ne reste que la part de Vany : 75 € dépensés sur 100 €, avec 25 € gardés pour elle."""
     base["today"], base["month"] = 2.0, 75.0
     reason = budget_service.budget_state(NOW)["budget_atteint"]
-    assert reason.startswith("enveloppe du mois atteinte : 75.00 € dépensés, 75.00 € permis aux agents (25.00 € gardés pour Vany)")
+    assert reason.startswith("enveloppe du mois atteinte : 75.00 € dépensés par les chaînes d'agents, 75.00 € permis "
+                             "(25.00 € gardés pour Vany)")
     assert "reprennent le 01/12/2026" in reason
 
 
@@ -206,7 +219,7 @@ def test_on_the_first_of_the_month_in_paris_the_envelope_restarts_before_midnigh
 def test_a_full_envelope_names_the_next_first_of_the_month_in_paris():
     """L'enveloppe atteinte le 1er décembre à 0 h 30 à Paris (le 30 novembre en UTC) reprend le 1er janvier, pas le 1er décembre."""
     settings = {"monthly_budget_eur": 100.0, "vany_reserve_eur": 25.0, "daily_budget_eur": 10.0}
-    reason = budget_service.block_reason(settings, 0.0, 80.0, datetime(2026, 11, 30, 23, 30))
+    reason = budget_service.block_reason(settings, 0.0, 80.0, 0.0, datetime(2026, 11, 30, 23, 30))
     assert "reprennent le 01/01/2027" in reason
 
 
@@ -259,3 +272,121 @@ def test_a_cut_budget_does_not_wait_for_the_exchange_rate(base, monkeypatch):
     monkeypatch.setenv("AGENT_BUDGET_ENABLED", "0")
     base["rates"] = None
     assert budget_service.budget_block() is None
+
+
+def test_vany_trips_do_not_count_against_the_agent_chains(base):
+    """Les voyages de Vany ne pèsent pas deux fois sur les chaînes : 70 € des chaînes et 20 € de Vany laissent passer les passages, avec 25 € gardés pour elle (#438)."""
+    base["today"], base["month"] = 2.0, 70.0
+    base["vany_today"], base["vany_month"] = 1.0, 20.0
+    state = budget_service.budget_state(NOW)
+    assert state["budget_atteint"] is None
+    assert (state["permis_aux_chaines_du_mois_eur"], state["reste_du_mois_eur"]) == (75.0, 5.0)
+
+
+def test_the_daily_cap_counts_only_the_agent_chains(base):
+    """Le plafond du jour ne compte que les chaînes : un voyageur qui prépare son voyage avec Vany ne bloque pas une ville (8 € de Vany, 5 € des chaînes sur 10 €)."""
+    base["today"], base["month"] = 5.0, 40.0
+    base["vany_today"], base["vany_month"] = 8.0, 8.0
+    state = budget_service.budget_state(NOW)
+    assert state["budget_atteint"] is None and state["reste_du_jour_eur"] == 5.0
+
+
+def test_what_vany_spends_beyond_her_share_is_taken_from_the_agent_chains(base):
+    """Quand Vany dépasse sa part (30 € pour 25 € gardés), le dépassement est pris sur les chaînes : elles n'ont plus que 70 € sur 100 €."""
+    base["today"], base["month"] = 2.0, 70.0
+    base["vany_month"] = 30.0
+    state = budget_service.budget_state(NOW)
+    assert state["permis_aux_chaines_du_mois_eur"] == 70.0 and state["reste_vany_du_mois_eur"] == 0
+    assert state["budget_atteint"].startswith("enveloppe du mois atteinte : 70.00 € dépensés par les chaînes d'agents, "
+                                              "70.00 € permis (Vany a dépassé sa part : 30.00 € dépensés pour 25.00 € gardés")
+
+
+def test_the_supervision_gets_the_spending_of_the_chains_and_of_vany_apart(base):
+    """La supervision reçoit à part ce que les chaînes et ce que Vany ont dépensé, le jour et le mois, et le tout sous les anciens noms."""
+    base["today"], base["month"] = 3.0, 40.0
+    base["vany_today"], base["vany_month"] = 0.5, 6.0
+    state = budget_service.budget_state(NOW)
+    assert (state["depense_chaines_du_jour_eur"], state["depense_chaines_du_mois_eur"]) == (3.0, 40.0)
+    assert (state["depense_vany_du_jour_eur"], state["depense_vany_du_mois_eur"]) == (0.5, 6.0)
+    assert (state["depense_du_jour_eur"], state["depense_du_mois_eur"]) == (3.5, 46.0)
+    assert (state["depense_vany_du_mois_usd"], state["reste_vany_du_mois_eur"]) == (6.0, 19.0)
+
+
+PRICE_BLOCK = "modèle sans tarif, les dépenses ne peuvent pas être comptées : pas de tarif pour le modèle claude-sonnet-6-0"
+
+
+def test_a_model_without_a_price_holds_the_paid_passages(base):
+    """Avec le moteur API, un modèle sans tarif retient les passages payants même loin du plafond, et la raison le nomme."""
+    base["price_block"] = PRICE_BLOCK
+    assert budget_service.budget_state(NOW)["budget_atteint"] == PRICE_BLOCK
+    assert budget_service.budget_block() == PRICE_BLOCK
+
+
+def test_a_model_without_a_price_is_said_before_an_unknown_rate(base):
+    """Sans taux de la BCE ni tarif, la supervision dit d'abord le tarif manquant : c'est lui qu'il faut ajouter au code."""
+    base["price_block"], base["rates"] = PRICE_BLOCK, None
+    assert budget_service.budget_state(NOW)["budget_atteint"] == PRICE_BLOCK
+
+
+def test_a_switched_off_budget_does_not_hold_for_a_missing_price(base, monkeypatch):
+    """Budget coupé sur le poste de développement : un tarif manquant ne retient pas la file, comme le plafond du jour."""
+    monkeypatch.setenv("AGENT_BUDGET_ENABLED", "0")
+    base["price_block"] = PRICE_BLOCK
+    assert budget_service.budget_state(NOW)["budget_atteint"] is None
+
+
+@pytest.fixture
+def engine_and_prices(monkeypatch):
+    """Le moteur du .env et le modèle sans tarif, posés par chaque test (aucun .env lu)."""
+    state = {"engine": "api", "missing": "pas de tarif pour le modèle claude-sonnet-6-0 (niveau rapide)"}
+    monkeypatch.setattr(budget_service.llm_config, "engine", lambda: state["engine"])
+    monkeypatch.setattr(budget_service.model_prices_service, "missing_price_reason", lambda: state["missing"])
+    return state
+
+
+def test_with_the_api_a_model_without_a_price_gives_the_reason_to_hold(engine_and_prices):
+    """Moteur API : un modèle sans tarif donne la raison qui retient les passages payants, avec son nom."""
+    assert "claude-sonnet-6-0" in budget_service.missing_price_block()
+
+
+def test_with_the_subscription_a_model_without_a_price_holds_nothing(engine_and_prices):
+    """Moteur claude-code : `claude` donne le prix de chaque appel, un tarif manquant ne retient rien."""
+    engine_and_prices["engine"] = "claude-code"
+    assert budget_service.missing_price_block() is None
+
+
+def test_with_every_model_priced_nothing_is_held(engine_and_prices):
+    """Moteur API, chaque modèle du .env a son tarif : rien ne retient les passages."""
+    engine_and_prices["missing"] = None
+    assert budget_service.missing_price_block() is None
+
+
+def test_the_billed_spending_and_the_api_equivalent_are_shown_apart(base):
+    """Sur 40 € dépensés ce mois-ci, 15 € facturés par l'API et 25 € d'équivalent API (abonnement) sont donnés à part."""
+    base["today"], base["month"], base["billed_today"], base["billed_month"] = 4.0, 40.0, 1.0, 15.0
+    state = budget_service.budget_state(NOW)
+    assert (state["depense_du_mois_facturee_eur"], state["depense_du_mois_equivalent_eur"]) == (15.0, 25.0)
+    assert (state["depense_du_jour_facturee_eur"], state["depense_du_jour_equivalent_eur"]) == (1.0, 3.0)
+    assert state["depense_du_mois_eur"] == 40.0
+
+
+def test_a_reached_envelope_says_what_part_is_only_an_api_equivalent(base):
+    """Une enveloppe atteinte par 50 € facturés et 25 € d'équivalent API le dit : les deux sont comptés ensemble."""
+    base["today"], base["month"], base["billed_month"] = 2.0, 75.0, 50.0
+    reason = budget_service.budget_state(NOW)["budget_atteint"]
+    assert reason.endswith("(dépense du mois : 50.00 € facturés, 25.00 € en équivalent API, non facturé, comptés ensemble)")
+
+
+def test_a_reached_envelope_all_billed_adds_nothing(base):
+    """Une enveloppe atteinte par des dépenses toutes facturées n'ajoute rien à la raison : il n'y a rien à distinguer."""
+    base["today"], base["month"], base["billed_today"], base["billed_month"] = 2.0, 75.0, 2.0, 75.0
+    assert "équivalent API" not in budget_service.budget_state(NOW)["budget_atteint"]
+
+
+def test_each_gauge_gets_its_own_billed_part(base):
+    """Chaque jauge a sa part facturée : 15 € facturés aux chaînes ce mois-ci, rien à Vany, 15 € pour le tout."""
+    base["today"], base["month"], base["billed_month"], base["vany_month"] = 4.0, 40.0, 15.0, 6.0
+    state = budget_service.budget_state(NOW)
+    assert (state["depense_chaines_du_mois_facturee_eur"], state["depense_chaines_du_mois_equivalent_eur"]) == (15.0, 25.0)
+    assert (state["depense_vany_du_mois_facturee_eur"], state["depense_vany_du_mois_equivalent_eur"]) == (0, 6.0)
+    assert state["depense_du_mois_facturee_eur"] == 15.0

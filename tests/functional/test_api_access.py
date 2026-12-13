@@ -22,6 +22,8 @@ ACCESS = {
     ("POST", "/api/auth/login"): PUBLIC,
     ("POST", "/api/auth/guest"): PUBLIC,
     ("POST", "/api/auth/logout"): PUBLIC,
+    # Le renouvellement vérifie lui-même le jeton de rafraîchissement, pas le jeton d'accès (issue #62).
+    ("POST", "/api/auth/refresh"): PUBLIC,
     # Ce que tout le monde peut consulter : villes, randos, spots, services.
     ("GET", "/api/step1/cities/bounds"): PUBLIC,
     ("GET", "/api/step1/cities"): PUBLIC,
@@ -74,6 +76,14 @@ ACCESS = {
     ("GET", "/api/supervision/passages/chains"): ADMIN,
     # Les mises à jour jamais lancées dans une ville (issue #382).
     ("GET", "/api/supervision/passages/never-run"): ADMIN,
+    # Les modèles des agents et leur tarif, en lecture seule, et le coût moyen d'une ville et d'un voyage (issue #364).
+    ("GET", "/api/supervision/passages/models"): ADMIN,
+    ("GET", "/api/supervision/passages/costs/averages"): ADMIN,
+    # L'onglet Agents : ce que les agents ont trouvé et ce qu'ils ont coûté (issue #260).
+    ("GET", "/api/supervision/agents/found"): ADMIN,
+    ("GET", "/api/supervision/agents/cost"): ADMIN,
+    ("GET", "/api/supervision/agents/cities"): ADMIN,
+    ("GET", "/api/supervision/agents/passages"): ADMIN,
 }
 
 # Les paramètres de chemin et de requête des routes, pour les appeler vraiment.

@@ -1,6 +1,7 @@
-from fastapi import APIRouter, UploadFile, File, Form, Depends
+from fastapi import APIRouter, UploadFile, File, Form, Depends, Request
 from api.dependencies import require_admin, require_contributor
 from api.models.etl import GPXUploadResponse, GPXDeleteResponse
+from api.rate_limit import client_ip
 from etl.etl_pipeline import process_upload
 from etl.extract.gpx import UPLOAD_DIR
 from etl.load.load_gpx import delete_hike_with_trace
@@ -35,6 +36,7 @@ def safe_gpx_name(filename) -> str | None:
 
 @router.post("/upload_gpx", summary="Dépose un fichier GPX et lance la chaîne ETL (administratrice et contributeur seulement).", response_model=GPXUploadResponse)
 def upload_gpx(
+    request: Request,
     file: UploadFile = File(..., description="Fichier GPX"),
     load_anyway: bool = Form(False, description="L'admin charge le tracé même s'il suit le chemin d'une rando en base"),
     user=Depends(require_contributor)
@@ -82,7 +84,8 @@ def upload_gpx(
             action="upload_gpx_failed",
             route="/api/etl/upload_gpx",
             status_code=500,
-            filename=filename
+            filename=filename,
+            ip_address=client_ip(request),
         )
         logger.error(f"[ETL] Échec du chargement de {filename} envoyé par {user['username']} : {e}")
         return GPXUploadResponse(success=False, message=UPLOAD_FAILED_MESSAGE, role=user_role)
@@ -95,7 +98,8 @@ def upload_gpx(
             action="upload_gpx_refused",
             route="/api/etl/upload_gpx",
             status_code=200,
-            filename=filename
+            filename=filename,
+            ip_address=client_ip(request),
         )
         same_path = outcome.get("same_path")
         return GPXUploadResponse(success=False, message=f"Fichier {filename} non chargé : {outcome['reason']}.",
@@ -109,7 +113,8 @@ def upload_gpx(
         action="upload_gpx",
         route="/api/etl/upload_gpx",
         status_code=200,
-        filename=filename
+        filename=filename,
+        ip_address=client_ip(request),
     )
     city = outcome["city"]
     # warning : la rando est chargée, mais son départ est hors de France et des services manqueront (issue #272).
@@ -127,6 +132,7 @@ def can_load_anyway(same_path, user_role) -> bool:
 
 @router.delete("/delete_gpx/{filename}", summary="Supprime un fichier GPX (administratrice seulement).", response_model=GPXDeleteResponse)
 def delete_gpx(
+    request: Request,
     filename: str,
     user=Depends(require_admin)
 ):
@@ -155,7 +161,8 @@ def delete_gpx(
         action="delete_gpx",
         route="/api/etl/delete_gpx",
         status_code=200,
-        filename=filename
+        filename=filename,
+        ip_address=client_ip(request),
     )
     msg = f"Suppression en base : MySQL={mysql_deleted}, MongoDB={mongo_deleted}"
     return GPXDeleteResponse(success=True, message=msg, deleted_file=filename)

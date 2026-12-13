@@ -44,7 +44,7 @@
         var data = await res.json();
         if (res.ok && data.success) {
           // Le jeton est déjà dans le cookie posé par l'API : on ne garde que ce qui s'affiche.
-          window.RVG.storeSession(data.user, data.expires_at);
+          window.RVG.storeSession(data.user);
           window.location.href = window.APP_URLS.contributor;
         } else {
           // 401 : la raison est dans message. 429 (trop d'essais manqués, issue #264) : elle est dans detail,

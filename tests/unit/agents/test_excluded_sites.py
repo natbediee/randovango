@@ -2,7 +2,7 @@
 import pytest
 
 from agents import find_restaurants, find_service_links, pepite_common
-from agents.pepite_common import EXCLUDED_SITES_PROMPT, is_excluded_site
+from agents.pepite_common import EXCLUDED_SITES_PROMPT, excluded_domains, is_excluded_site
 
 
 @pytest.mark.parametrize("url", [
@@ -65,3 +65,11 @@ def test_every_restaurant_prompt_names_the_excluded_sites():
     for prompt in (find_restaurants.SYSTEM_PROMPT, find_restaurants.SEASON_PROMPT, find_restaurants.ANALYSIS_PROMPT,
                    find_restaurants.PROOF_PROMPT, find_service_links.SYSTEM_PROMPT):
         assert EXCLUDED_SITES_PROMPT in prompt
+
+
+def test_blocked_domains_come_from_the_excluded_sites():
+    """Les domaines bloqués par le moteur api sont tirés des sites exclus, et chacun est bien reconnu comme exclu."""
+    domains = excluded_domains()
+    assert {"tripadvisor.fr", "michelin.com", "google.com", "goo.gl"} <= set(domains)
+    assert all(is_excluded_site(domain) for domain in domains)
+    assert len(domains) <= 64  # l'API refuse une liste plus longue

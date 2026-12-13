@@ -16,6 +16,8 @@ mettre à jour quand Anthropic change ses prix ou quand un agent passe à un nou
 L'écriture dans le cache coûte 1,25 fois le prix d'entrée (cache de 5 minutes, celui que demande llm_service.py), une
 recherche web 10 $ les 1 000, et les tokens d'un appel groupé (Batch API, moteur api-batch) la moitié du prix.
 """
+from datetime import date
+
 from utils.logger_util import LoggerUtil
 
 logger = LoggerUtil.get_logger("llm_service")
@@ -27,9 +29,19 @@ PRICES_PER_MILLION = {
     # Haiku 5.5 coûte plus cher au-delà de 100 000 tokens envoyés ; nos consignes sont bien plus courtes.
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01},
 }
+# Le jour où ces prix ont été lus sur la page d'Anthropic : la supervision le montre à côté du tarif (issue #364).
+# Un modèle et son tarif changent ensemble, dans ce fichier et dans le .env, après un pilote : changer l'un sans
+# l'autre fait retenir les passages payants (services/model_prices_service.py).
+PRICES_DATE = date(2026, 11, 20)
 CACHE_WRITE_FACTOR = 1.25
-WEB_SEARCH_PRICE = 10.00 / 1000
+WEB_SEARCH_PRICE_PER_THOUSAND = 10.00   # en dollars, pour 1 000 recherches web, quel que soit le modèle
+WEB_SEARCH_PRICE = WEB_SEARCH_PRICE_PER_THOUSAND / 1000
 BATCH_FACTOR = 0.5
+
+
+def has_price(model: str) -> bool:
+    """Ce modèle a-t-il un tarif ici ? Sans tarif, le coût de ses appels par l'API reste inconnu."""
+    return model in PRICES_PER_MILLION
 
 
 def api_cost_usd(model: str, measures: dict, batch: bool = False) -> float | None:

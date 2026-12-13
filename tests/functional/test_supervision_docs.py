@@ -19,7 +19,14 @@ SECTIONS = {
                                           # Issue #276 : les chaînes qu'on peut lancer, gratuites ou payantes.
                                           "/api/supervision/passages/chains",
                                           # Issue #382 : les mises à jour jamais lancées dans une ville.
-                                          "/api/supervision/passages/never-run"},
+                                          "/api/supervision/passages/never-run",
+                                          # Issue #364 : les modèles des agents et leur tarif, le coût moyen.
+                                          "/api/supervision/passages/models",
+                                          "/api/supervision/passages/costs/averages"},
+    # Issue #260 : l'onglet Agents, ce que les agents ont trouvé et ce qu'ils ont coûté.
+    "Supervision · Agents": {"/api/supervision/agents/found", "/api/supervision/agents/cost",
+                             "/api/supervision/agents/cities",
+                             "/api/supervision/agents/passages"},
 }
 
 

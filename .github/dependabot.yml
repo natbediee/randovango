@@ -1,0 +1,40 @@
+# Surveillance des dépendances par Dependabot, l'outil de GitHub (gratuit, aucun appel à un modèle).
+#
+# Chaque lundi, Dependabot compare les versions écrites dans le dépôt aux dernières versions publiées. Quand une
+# version plus récente existe, ou qu'une faille de sécurité est connue, il ouvre une PR qui change la version.
+# Cette PR passe par la CI comme les autres, et c'est l'administratrice qui décide de la fusionner ou non.
+#
+# Pour ne pas noyer le tableau, les mises à jour de chaque famille sont regroupées dans une seule PR par semaine.
+# Les failles de sécurité sont un autre réglage, à activer dans le site (Settings > Code security : « Dependabot
+# alerts » et « Dependabot security updates ») : chaque faille arrive alors dans sa propre PR, sans attendre le lundi.
+version: 2
+updates:
+  # Les bibliothèques Python : requirements.txt et ceux du backend, du front et des tests, à la racine.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      python:
+        patterns: ["*"]
+
+  # Les actions utilisées par la CI (.github/workflows), par exemple actions/checkout.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # L'image de départ des trois Dockerfile de la racine (python:3.12, nginx).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      docker:
+        patterns: ["*"]

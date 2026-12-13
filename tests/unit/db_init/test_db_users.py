@@ -41,6 +41,13 @@ def test_new_log_lines_hold_no_token(conn, monkeypatch):
     assert stored_tokens(conn) == [None]
 
 
+def test_log_line_keeps_the_visitor_address(conn, monkeypatch):
+    """Une ligne de auth_log garde l'adresse du visiteur : avant l'issue #281, ip_address restait toujours vide."""
+    monkeypatch.setattr(authentification, "connect", lambda: conn)
+    authentification.insert_auth_log(None, "inconnu", "failed_login", "/auth/login", 401, ip_address="203.0.113.5")
+    assert conn.execute("SELECT ip_address FROM auth_log").fetchall() == [("203.0.113.5",)]
+
+
 def test_old_tokens_are_erased(db_users, conn):
     """Les jetons gardés en clair avant la carte #61 sont effacés, les autres colonnes restent."""
     conn.executemany("INSERT INTO auth_log(username, token, action, route, status_code) VALUES (?, ?, 'login', '/auth/login', 200)",
@@ -55,3 +62,11 @@ def test_erasing_tokens_twice_is_harmless(db_users, conn):
     conn.execute("INSERT INTO auth_log(username, token, action, route, status_code) VALUES ('camille', 'eyJ.jeton', 'login', '/auth/login', 200)")
     db_users.forget_stored_tokens(conn)
     assert db_users.forget_stored_tokens(conn) == 0
+
+
+def test_deleted_account_loses_its_sessions(conn):
+    """Un compte supprimé perd ses sessions ouvertes (issue #62) : son jeton de rafraîchissement ne retrouve plus rien."""
+    conn.execute("INSERT INTO users(id, username, password_hash) VALUES (7, 'camille', 'hash')")
+    conn.execute("INSERT INTO refresh_sessions(user_id, token_hash) VALUES (7, 'empreinte')")
+    conn.execute("DELETE FROM users WHERE id = 7")
+    assert conn.execute("SELECT COUNT(*) FROM refresh_sessions").fetchone()[0] == 0

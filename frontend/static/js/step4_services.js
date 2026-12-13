@@ -176,11 +176,14 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         const data = await apiGet(poiUrl);
 
-        // --- 5. Affichage : une grille de cartes par catégorie (masquée), puis les
-        // tuiles de choix du type (vue 1). La sous-liste ne s'affiche qu'au clic. ---
+        // --- 5. Affichage : les marqueurs de toutes les catégories sur la carte, puis les
+        // tuiles de choix du type (vue 1). Les cartes de la liste d'une catégorie ne sont
+        // construites qu'à son ouverture (openCategory) : construites toutes d'avance, elles
+        // faisaient plus de 1 000 éléments dans la page pour une ou deux catégories regardées,
+        // et l'étape 4 notée D à l'EcoIndex (mesure du 15 novembre 2026). ---
         subtitlesByCategory = data.subtitles || {};
         poisByCategory = data;
-        POI_CATEGORIES.forEach(category => renderCategory(category, data[category] || []));
+        POI_CATEGORIES.forEach(category => addCategoryMarkers(category, data[category] || []));
         renderCategoryTiles();
 
         // Message d'accueil de la vue tuiles
@@ -232,19 +235,40 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 });
 
-// --- 5. Affichage : cartes d'une catégorie + marqueurs correspondants ---
+// --- 5. Affichage : marqueurs d'une catégorie, puis ses cartes dans la liste ---
 
-function renderCategory(categoryId, poiList) {
-    const grid = document.getElementById(categoryId);
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    if (poiList.length === 0) {
-        grid.style.display = 'none';
-        return;
-    }
-
+// Pose sur la carte un marqueur par service de la catégorie (affiché ou masqué selon la
+// catégorie ouverte, par updateMapMarkersVisibility). Appelée pour toutes les catégories
+// au chargement : la vue tuiles montre tous les services sur la carte.
+function addCategoryMarkers(categoryId, poiList) {
+    if (!serviceMap) return;
     poiList.forEach(poi => {
+        if (!poi.latitude || !poi.longitude) return;
+        // Tooltip d'aperçu au survol : nom + infos de base (type, distance si dispo).
+        const poiTipHtml =
+            `<span class="map-tip__name">${poi.name}</span>` +
+            `<span class="map-tip__stats">${poi.service_type_label || ''}${poi.distance_label ? ' · ' + poi.distance_label : ''}</span>`;
+        const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'map-tip', opacity: 1 };
+        const marker = L.marker([poi.latitude, poi.longitude], {
+            icon: buildPoiDivIcon(categoryId)
+        }).bindPopup(buildPoiPopupContent(poi, selectedPoiIds.has(poi.id)))
+          .bindTooltip(poiTipHtml, TIP_OPTS)
+          // Popup ouvert ⇒ tooltip masqué (pas de doublon), rétabli à la fermeture.
+          .on('popupopen', function () { this.closeTooltip(); this.unbindTooltip(); })
+          .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(poiTipHtml, TIP_OPTS); });
+        poiMarkers.push({ marker, category: categoryId, poi });
+    });
+}
+
+// Construit les cartes de la liste d'une catégorie, une seule fois : à la première
+// ouverture de la catégorie (openCategory). Une catégorie jamais ouverte ne coûte aucun
+// élément dans la page. Les cartes reprennent l'état du moment (service déjà ajouté ou non).
+function renderCategoryCards(categoryId) {
+    const grid = document.getElementById(categoryId);
+    if (!grid || grid.dataset.built) return;
+    grid.dataset.built = 'true';
+
+    (poisByCategory[categoryId] || []).forEach(poi => {
         const safeName = poi.name.replace(/'/g, "\\'");
         const card = document.createElement('div');
         // .selected : la carte du service ajouté reste en teal (comme spot/rando)
@@ -289,42 +313,27 @@ function renderCategory(categoryId, poiList) {
                 </div>
             </div>`;
         grid.appendChild(card);
+        linkCardToMarker(card, poi.id);
+    });
+}
 
-        // Marqueur sur la carte (affiché/masqué selon l'onglet actif via updateMapMarkersVisibility)
-        if (serviceMap && poi.latitude && poi.longitude) {
-            // Tooltip d'aperçu au survol : nom + infos de base (type, distance si dispo).
-            const poiTipHtml =
-                `<span class="map-tip__name">${poi.name}</span>` +
-                `<span class="map-tip__stats">${poi.service_type_label || ''}${poi.distance_label ? ' · ' + poi.distance_label : ''}</span>`;
-            const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'map-tip', opacity: 1 };
-            const marker = L.marker([poi.latitude, poi.longitude], {
-                icon: buildPoiDivIcon(categoryId)
-            }).bindPopup(buildPoiPopupContent(poi, selectedPoiIds.has(poi.id)))
-              .bindTooltip(poiTipHtml, TIP_OPTS)
-              // Popup ouvert ⇒ tooltip masqué (pas de doublon), rétabli à la fermeture.
-              .on('popupopen', function () { this.closeTooltip(); this.unbindTooltip(); })
-              .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(poiTipHtml, TIP_OPTS); });
-            poiMarkers.push({ marker, category: categoryId, poi });
-
-            // Survol du service dans la liste → aperçu de son nom sur la carte. La carte ne bouge que si le service
-            // est hors du cadre, juste assez pour le montrer (comme le survol d'une rando à l'étape 2).
-            // Clic sur le service → la carte se centre sur lui (carte #192).
-            const poiBtn = document.getElementById(`btn-poi-${poi.id}`);
-            const poiCard = poiBtn ? poiBtn.closest('.service-card') : null;
-            if (poiCard) {
-                poiCard.addEventListener('mouseenter', () => {
-                    if (!serviceMap.getBounds().contains(marker.getLatLng())) serviceMap.panTo(marker.getLatLng());
-                    marker.openTooltip();
-                });
-                poiCard.addEventListener('mouseleave', () => marker.closeTooltip());
-                poiCard.addEventListener('click', event => {
-                    // Un clic sur un bouton ou un lien de la carte (« Ajouter », Google Maps) fait déjà son travail :
-                    // « Ajouter » centre la carte lui-même, et un second centrage couperait l'animation du premier.
-                    if (event.target.closest('button, a')) return;
-                    centerMapOnPoi(poi.id);
-                });
-            }
-        }
+// Relie une carte de la liste à son marqueur : le survol montre le nom du service sur la
+// carte (qui ne bouge que si le service est hors du cadre, comme le survol d'une rando à
+// l'étape 2) ; le clic centre la carte sur lui (carte #192).
+function linkCardToMarker(card, poiId) {
+    const markerData = poiMarkers.find(m => m.poi.id === poiId);
+    if (!serviceMap || !markerData) return;
+    const marker = markerData.marker;
+    card.addEventListener('mouseenter', () => {
+        if (!serviceMap.getBounds().contains(marker.getLatLng())) serviceMap.panTo(marker.getLatLng());
+        marker.openTooltip();
+    });
+    card.addEventListener('mouseleave', () => marker.closeTooltip());
+    card.addEventListener('click', event => {
+        // Un clic sur un bouton ou un lien de la carte (« Ajouter », Google Maps) fait déjà son travail :
+        // « Ajouter » centre la carte lui-même, et un second centrage couperait l'animation du premier.
+        if (event.target.closest('button, a')) return;
+        centerMapOnPoi(poiId);
     });
 }
 
@@ -394,6 +403,8 @@ function openCategory(category) {
         activeFuel = savedFuel;
         fuelSort = 'prix';
     }
+    // Les cartes de la catégorie sont construites à sa première ouverture (voir renderCategoryCards).
+    renderCategoryCards(category);
     document.getElementById('categoryTilesView').style.display = 'none';
     const sublist = document.getElementById('serviceSublistView');
     sublist.style.display = 'block';

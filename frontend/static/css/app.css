@@ -814,6 +814,10 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
   justify-content: space-between;
   gap: 20px;
 }
+/* La pastille du jour (« Jour 1/1 ») garde sa largeur : sans cela, une longue
+   introduction à côté d'elle la tassait et la coupait en « Jour » / « 1/1 »
+   (étape Pépites, Annecy). */
+.step-head > .pill { flex-shrink: 0; white-space: nowrap; }
 .step-nav {
   display: flex;
   align-items: center;
@@ -1413,6 +1417,13 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 .pepites-head { display: flex; align-items: center; gap: 16px; }
 .pepites-head__img { width: 72px; height: 72px; object-fit: contain; flex-shrink: 0; }
 .pepites-list { display: flex; flex-direction: column; gap: 12px; }
+/* Aucune pépite ce jour-là : plus de colonne d'idées, la carte prend toute la largeur
+   (classe posée par step5_pepites.js). Sa hauteur suit l'écran, sans le dépasser ; une
+   hauteur fixée plutôt qu'un format 16/9, qui élargissait la carte hors du téléphone. */
+.map-list-layout--map-only { grid-template-columns: minmax(0, 1fr); }
+.map-list-layout--map-only .map-list-layout__main { display: none; }
+.map-list-layout--map-only .map-col { position: static; }
+.map-list-layout--map-only .map-box--square { aspect-ratio: auto; height: clamp(320px, calc(100vh - 320px), 560px); }
 /* Numéro de l'idée, repris sur son marqueur de la carte. */
 .pepite-num, .pepite-marker__num {
   flex: none;
@@ -2202,6 +2213,9 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 
 /* Supervision : la file de relecture des propositions des agents. */
 .supervision-msg { margin: 0; padding: 10px 14px; border-radius: var(--r-card-sm); background: var(--warn-bg); border: 1px solid var(--warn-bd); color: #7A6224; font-weight: 600; font-size: 14px; }
+/* Un message qui retient quelque chose (un modèle sans tarif retient les passages payants) : en rouge. */
+.supervision-msg.is-error { background: #FBEAE7; border-color: #E9C4BD; color: #B4432E; }
+.supervision-msg[hidden] { display: none; }
 .supervision-nav { display: flex; gap: 22px; border-bottom: 1px solid var(--card-border); font-size: 14.5px; }
 .supervision-nav a { color: var(--muted); font-weight: 600; text-decoration: none; padding-bottom: 8px; }
 .supervision-nav a.is-on { color: var(--ink); font-weight: 700; border-bottom: 3px solid var(--teal); }
@@ -2267,6 +2281,58 @@ a.bilan-total:hover { border-color: var(--teal); }
 .bilan-row__bar { height: 8px; border-radius: 4px; background: var(--mint-2); overflow: hidden; }
 .bilan-row__bar span { display: block; height: 100%; background: var(--teal); border-radius: 4px; }
 .bilan-row__n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* L'onglet Agents de la supervision (issue #260) : le menu des fichiers exécutés et la liste des pépites trouvées. */
+.agents-select { min-height: 44px; padding: 0 10px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; max-width: 100%; }
+.agents-note { margin: 0; font-size: 14px; align-self: flex-end; }
+/* Onglet Agents, vue du coût : filtres, titre et bouton sur une ligne, tableaux de chiffres, graphique. */
+#viewFound[hidden], #viewCost[hidden], #viewPassages[hidden], #viewSettings[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
+.agents-filters { flex-wrap: wrap; gap: 12px; }
+.agents-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.agents-inline { display: inline; }
+.agents-table td.agents-wrap { white-space: normal; min-width: 180px; }
+.agents-table th, .agents-table td { white-space: nowrap; }
+.agents-table td:last-child { min-width: 0; }
+.agents-num { text-align: right; font-variant-numeric: tabular-nums; }
+.agents-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.agents-sort:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.agents-chart svg { width: 100%; height: auto; display: block; }
+.agents-axis { font-size: 11px; fill: var(--muted); }
+.agents-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
+.agents-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.agents-list { margin: 0 0 8px; padding-left: 20px; font-size: 14px; }
+.agents-budget { margin: 0; padding: 10px 14px; white-space: pre-line; border-radius: var(--r-card-sm); background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-tx); font-size: 14px; }
+.agents-budget.is-reached { background: #FBEAE5; border-color: #F0CFC5; color: #A3361F; font-weight: 600; }
+.agents-budget[hidden] { display: none; }
+/* Onglet Agents, vue « Réglages » (issue #364) : les jauges du budget, le formulaire des montants et la case des
+   nouvelles villes. Une jauge passe en ocre à 80 % dépensés, en rouge quand il ne reste rien. */
+.settings-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.settings-gauge { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: var(--r-card-sm); }
+.settings-gauge strong { font-size: 20px; }
+.settings-gauge small { color: var(--muted); font-size: 12.5px; }
+/* « (équivalent API, non facturé) » après une somme en grand : à la taille du texte, pas du chiffre. */
+.settings-nature { font-size: 13px; font-weight: 600; line-height: 1.3; display: inline-block; }
+.settings-track { height: 8px; margin: 6px 0 4px; border-radius: var(--r-pill); background: var(--divider); overflow: hidden; }
+.settings-fill { height: 100%; border-radius: var(--r-pill); background: var(--teal); }
+.settings-fill.is-warn { background: var(--warn-tx); }
+.settings-fill.is-bad { background: #A3361F; }
+.settings-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.settings-form .label { display: flex; flex-direction: column; gap: 4px; }
+.settings-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.settings-form input[aria-invalid="true"] { border-color: #A3361F; }
+.settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.settings-error[hidden] { display: none; }
+.settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
+.settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }
+.agents-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.agents-launch fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.agents-launch legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.agents-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; min-height: 44px; }
+.agents-running + .agents-running { margin-top: 14px; }
+.agents-running p { margin: 0 0 8px; }
+.agents-link { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--teal); text-decoration: underline; cursor: pointer; min-height: 44px; }
+.btn.is-copied { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
+.agents-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .bilan-more summary { min-height: 44px; display: flex; align-items: center; color: var(--teal-dark); font-weight: 600; font-size: 14px; cursor: pointer; border-top: 1px solid var(--divider); }
 
 /* Supervision, accueil : les tableaux « À relancer » et « Ce qui a tourné », et les tuiles « À décider ». */

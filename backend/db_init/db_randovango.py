@@ -1,8 +1,9 @@
 """
 Toute la structure de la base MySQL : à relancer sans risque, en « create or alter ».
 Une table absente est créée ; une colonne absente d'une table existante est ajoutée, avec sa clé
-étrangère si elle en a une, et un index nommé absent est ajouté. Le script n'écrit aucune donnée et ne
-supprime ni ne renomme rien.
+étrangère si elle en a une, et un index nommé absent est ajouté. Une clé étrangère absente est ajoutée ; une clé
+dont la règle de suppression a changé est remise avec la nouvelle règle. Le script n'écrit aucune donnée et ne
+supprime ni ne renomme aucune table ni colonne.
 Une colonne existante n'est pas modifiée : changer son type reste un geste à faire à la main.
 """
 import re
@@ -65,19 +66,72 @@ def add_missing_columns(cursor, database: str, statement: str) -> list:
 
 def add_missing_indexes(cursor, database: str, statement: str) -> list:
     """
-    Ajoute à une table existante les index nommés de sa définition qui lui manquent (« INDEX nom (colonnes) »). Renvoie
-    leurs noms. Une colonne ajoutée après coup arrive ainsi avec son index : llm_calls.passage_id, le 11 novembre 2026.
+    Ajoute à une table existante les index nommés de sa définition qui lui manquent (« INDEX nom (colonnes) » ou
+    « UNIQUE KEY nom (colonnes) »). Renvoie leurs noms. Une colonne ajoutée après coup arrive ainsi avec son index :
+    llm_calls.passage_id, le 11 novembre 2026. Une unicité ajoutée après coup aussi : un seul jour 2 par voyage
+    (trip_days), le 6 décembre 2026, et une seule météo par ville et par jour (weather). Si la table a déjà des
+    doublons, MySQL refuse l'unicité et l'initialisation s'arrête avec l'erreur : rien n'est effacé pour la faire passer.
     """
     table = re.search(r"CREATE TABLE IF NOT EXISTS (\w+)", statement).group(1)
-    wanted = dict(re.findall(r"^\s*INDEX (\w+) (\([^)]*\))", statement, re.M))
+    # Chaque index trouvé donne (genre, nom, colonnes) ; le genre est « INDEX » ou « UNIQUE KEY ».
+    found = re.findall(r"^\s*(INDEX|UNIQUE KEY) (\w+) (\([^)]*\))", statement, re.M)
+    wanted = {name: (kind, columns) for kind, name, columns in found}
     cursor.execute("SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema = %s AND table_name = %s",
                    (database, table))
     existing = {row[0] for row in cursor.fetchall()}
     missing = [name for name in wanted if name not in existing]
     for name in missing:
-        cursor.execute(f"ALTER TABLE {table} ADD INDEX {name} {wanted[name]}")
+        kind, columns = wanted[name]
+        cursor.execute(f"ALTER TABLE {table} ADD {kind} {name} {columns}")
         logger.info(f"[MySQL] :→ Index ajouté : {table}.{name}")
     return missing
+
+
+def wanted_delete_rule(foreign_key: str) -> str:
+    """
+    La règle de suppression d'une clé étrangère écrite dans une définition, avec le mot qu'emploie
+    information_schema : « CASCADE » si la ligne dit ON DELETE CASCADE, sinon « NO ACTION » (la règle par défaut
+    de MySQL, qui refuse de supprimer une ligne encore désignée).
+    """
+    return "CASCADE" if "ON DELETE CASCADE" in foreign_key else "NO ACTION"
+
+
+def add_missing_foreign_keys(cursor, database: str, statement: str) -> list:
+    """
+    Met à jour, sur une table existante, les clés étrangères de sa définition. Renvoie les colonnes touchées.
+    - Une clé absente est ajoutée : celle de pepite_recherches.trip_day_id, le 8 décembre 2026, pour qu'une
+      recherche de pépites ne désigne jamais un jour qui n'existe pas.
+    - Une clé déjà là, mais avec une autre règle de suppression, est retirée puis remise avec la bonne règle :
+      MySQL ne sait pas changer la règle d'une clé en place. Cas réel : trip_day_pois.trip_day_id, passée en
+      ON DELETE CASCADE le 8 décembre 2026, pour que supprimer un jour retire aussi ses services retenus.
+    - Une clé déjà conforme n'est pas touchée : le script se relance sans erreur.
+    Si une ligne désigne déjà une ligne absente (une référence orpheline), MySQL refuse la clé et l'initialisation
+    s'arrête avec l'erreur : rien n'est effacé pour la faire passer.
+    """
+    table, columns, foreign_keys = parse_create_table(statement)
+    # Les clés étrangères déjà en base : pour chaque colonne, le nom de sa clé et sa règle de suppression.
+    cursor.execute(
+        "SELECT k.column_name, k.constraint_name, r.delete_rule "
+        "FROM information_schema.key_column_usage k "
+        "JOIN information_schema.referential_constraints r "
+        "ON r.constraint_schema = k.constraint_schema AND r.constraint_name = k.constraint_name "
+        "WHERE k.table_schema = %s AND k.table_name = %s",
+        (database, table))
+    existing = {column: (name, rule) for column, name, rule in cursor.fetchall()}
+    changed = []
+    for column, foreign_key in foreign_keys.items():
+        if column not in existing:
+            cursor.execute(f"ALTER TABLE {table} ADD {foreign_key}")
+            logger.info(f"[MySQL] :→ Clé étrangère ajoutée : {table}.{column}")
+            changed.append(column)
+            continue
+        name, rule = existing[column]
+        if rule != wanted_delete_rule(foreign_key):
+            cursor.execute(f"ALTER TABLE {table} DROP FOREIGN KEY {name}")
+            cursor.execute(f"ALTER TABLE {table} ADD {foreign_key}")
+            logger.info(f"[MySQL] :→ Règle de suppression changée : {table}.{column}")
+            changed.append(column)
+    return changed
 
 
 def init_database():
@@ -485,6 +539,7 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 11. weather (dépend de cities)
+            # Une seule prévision par ville et par jour (uq_weather_city_date) : relire la météo remplace celle du jour.
             """
             CREATE TABLE IF NOT EXISTS weather (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -496,7 +551,8 @@ def init_database():
                 weather_code INT,
                 solar_energy_sum FLOAT,
                 city_id INT NOT NULL,
-                FOREIGN KEY (city_id) REFERENCES cities(id)
+                FOREIGN KEY (city_id) REFERENCES cities(id),
+                UNIQUE KEY uq_weather_city_date (city_id, date)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 12. trip_plans (dépend de cities)
@@ -515,6 +571,8 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 13. trip_days (dépend de trip_plans, hikes, poi)
+            # Un voyage n'a qu'un jour 1, qu'un jour 2… : l'unicité (trip_plan_id, day_number) le garantit même si deux
+            # écritures arrivent en même temps (double clic). Le MCD identifie déjà un jour par son voyage et son numéro.
             """
             CREATE TABLE IF NOT EXISTS trip_days (
                 id INT PRIMARY KEY AUTO_INCREMENT,
@@ -523,6 +581,7 @@ def init_database():
                 hike_id INT,
                 spot_id INT,
                 city_id INT,
+                UNIQUE KEY uq_trip_days_plan_day (trip_plan_id, day_number),
                 FOREIGN KEY (trip_plan_id) REFERENCES trip_plans(id) ON DELETE CASCADE,
                 FOREIGN KEY (hike_id) REFERENCES hikes(id),
                 FOREIGN KEY (spot_id) REFERENCES spots(id),
@@ -530,12 +589,14 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 14. trip_day_pois (dépend de trip_days, poi)
+            # ON DELETE CASCADE (8 décembre 2026) : supprimer un voyage ou un de ses jours retire aussi ses services
+            # retenus, comme ses pépites ; sans elle, la base refusait la suppression.
             """
             CREATE TABLE IF NOT EXISTS trip_day_pois (
                 trip_day_id INT NOT NULL,
                 poi_id INT NOT NULL,
                 PRIMARY KEY (trip_day_id, poi_id),
-                FOREIGN KEY (trip_day_id) REFERENCES trip_days(id),
+                FOREIGN KEY (trip_day_id) REFERENCES trip_days(id) ON DELETE CASCADE,
                 FOREIGN KEY (poi_id) REFERENCES poi(id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
@@ -575,6 +636,9 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 16. pepite_recherches : les recherches déjà faites, pour ne pas rappeler l'agent
+            # trip_day_id : le jour du voyage pour lequel la recherche a été faite ; vide pour une recherche sans voyage
+            # (la plupart). La clé étrangère (8 décembre 2026) refuse un jour qui n'existe pas, et la cascade retire les
+            # recherches d'un jour supprimé : le suivi des recherches de Vany ne compte pas de recherches fantômes.
             """
             CREATE TABLE IF NOT EXISTS pepite_recherches (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -586,7 +650,8 @@ def init_database():
                 nb_trouvees INT NOT NULL,
                 type VARCHAR(10) NOT NULL DEFAULT 'agenda',
                 prompt_version INT NOT NULL,
-                trip_day_id INT
+                trip_day_id INT,
+                FOREIGN KEY (trip_day_id) REFERENCES trip_days(id) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 17. trip_day_pepites : les idées proposées pour un jour (dépend de trip_days, pepites)
@@ -811,6 +876,7 @@ def init_database():
                     pass
                 add_missing_columns(user_cursor, DB_NAME, stmt)
                 add_missing_indexes(user_cursor, DB_NAME, stmt)
+                add_missing_foreign_keys(user_cursor, DB_NAME, stmt)
                 logger.info(f"[MySQL] :→ OK : {stmt.strip().split()[5]}")
             except Exception as table_err:
                 logger.error(f"[MySQL] :✗ [ERREUR SQL] lors de la création: {table_err}\nStatement:\n{stmt}")

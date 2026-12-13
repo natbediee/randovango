@@ -41,7 +41,9 @@ def load_jwt_secret() -> str:
 # Lu une seule fois, à l'import : une erreur ici arrête le démarrage de l'API, pas une requête.
 SECRET_KEY = load_jwt_secret()
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+# Le jeton d'accès d'un compte vit 15 minutes (issue #62) : volé, il ne sert pas longtemps. Le jeton de
+# rafraîchissement le renouvelle sans redemander le mot de passe (services/refresh_sessions.py).
+ACCESS_TOKEN_EXPIRE_MINUTES = 15
 # Un voyageur sans compte garde son jeton invité 30 jours : il revient à son voyage d'un jour à l'autre.
 GUEST_TOKEN_EXPIRE_DAYS = 30
 
@@ -96,6 +98,40 @@ def clear_auth_cookie(response) -> None:
     )
 
 
+# --- Cookie du jeton de rafraîchissement (issue #62) ---
+REFRESH_COOKIE_NAME = "refresh_token"
+# Envoyé seulement aux routes de connexion (/api/auth/...) : les autres routes de l'API n'en ont pas
+# besoin, et moins il voyage, moins il a de chances d'être intercepté.
+REFRESH_COOKIE_PATH = "/api/auth"
+
+
+def set_refresh_cookie(response, token: str, expires_delta: timedelta) -> None:
+    """
+    Pose le jeton de rafraîchissement dans son cookie, avec les mêmes protections que le jeton d'accès
+    (httponly, samesite, secure : voir set_auth_cookie). Il disparaît à la fin de la session (12 heures).
+    """
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=token,
+        max_age=int(expires_delta.total_seconds()),
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        samesite="lax",
+        secure=cookie_is_secure(),
+    )
+
+
+def clear_refresh_cookie(response) -> None:
+    """Efface le cookie du jeton de rafraîchissement (déconnexion, session finie)."""
+    response.delete_cookie(
+        key=REFRESH_COOKIE_NAME,
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        samesite="lax",
+        secure=cookie_is_secure(),
+    )
+
+
 # --- DB ---
 def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(str(DB_PATH))
@@ -126,20 +162,22 @@ def get_roles_for_user(uid):
         return {row[0] for row in c.execute(sql, (uid,))}
 
 
-def insert_auth_log(user_id, username, action, route, status_code, filename=None):
+def insert_auth_log(user_id, username, action, route, status_code, filename=None, ip_address=None):
     """
-    Note une connexion ou une action sensible dans auth_log (qui, quoi, quand, avec quel résultat).
+    Note une connexion ou une action sensible dans auth_log (qui, quoi, quand, avec quel résultat, depuis quelle
+    adresse). ip_address est l'adresse du visiteur, celle que nginx transmet (api/rate_limit.py client_ip) :
+    elle permet de repérer qu'une même machine enchaîne les refus, et de le prouver (issue #281).
 
     Le jeton n'y est jamais écrit (carte #61) : un jeton lu dans la base ou dans les journaux se
     rejoue tel quel jusqu'à son expiration, comme un mot de passe. Pour savoir qui a fait quoi,
     user_id et username suffisent ; la colonne token reste vide.
     """
-    logging.info(f"insert_auth_log: user_id={user_id}, username={username}, action={action}, route={route}, status_code={status_code}, filename={filename}")
+    logging.info(f"insert_auth_log: user_id={user_id}, username={username}, action={action}, route={route}, status_code={status_code}, filename={filename}, ip_address={ip_address}")
     with connect() as c:
         c.execute(
             """INSERT INTO auth_log(user_id, username, action, route, status_code, ip_address, access_type, filename, expires_at)
                      VALUES (?,?,?,?,?,?,?,?,?)""",
-            (user_id, username, action, route, status_code, None, None, filename, None),
+            (user_id, username, action, route, status_code, ip_address, None, filename, None),
         )
         c.commit()
 

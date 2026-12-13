@@ -1,0 +1,308 @@
+// Supervision (admin), onglet Agents, vue « Réglages » (issue #364, maquette #391) : trois blocs.
+// - Le budget des agents : ce qui reste aux chaînes d'agents ce mois-ci et aujourd'hui, et à Vany sur sa part, avec
+//   les tokens consommés, ce qui a vraiment été facturé, le coût moyen d'une ville et d'un voyage, puis les trois
+//   montants à régler et qui les a changés.
+// - La case « Retenir les services payants d'une nouvelle ville » : cochée, leur recherche attend que l'admin la
+//   lance ; par défaut elle part seule, et les services gratuits partent toujours. Elle vaut dès le clic.
+// - Les modèles des agents et leur tarif, en lecture seule : un modèle et son tarif changent ensemble dans le code,
+//   après un pilote (décision du 30 novembre 2026).
+// Se sert de fmtEur, fmtSetAmount, fmtTokens, fmtMoment (supervision_agents.js), d'escapeHtml (map-helpers.js) et de
+// renderBudgetBanner (supervision_agents_passages.js), pour remettre à jour le bandeau du haut après un changement.
+// Routes : GET et PUT /passages/settings, GET /passages/models, GET /passages/costs/averages, GET /agents/cost.
+
+// Les trois montants du formulaire : le nom du champ dans l'API, l'id de la case, et son libellé.
+const BUDGET_FIELDS = [
+    ['enveloppe_du_mois_eur', 'budgetMonth', 'Enveloppe du mois, €'],
+    ['plafond_du_jour_eur', 'budgetDay', 'Plafond du jour, €'],
+    ['reserve_vany_eur', 'budgetVany', 'Part gardée pour Vany, €'],
+];
+
+// Le réglage lu en dernier (GET /passages/settings) : le formulaire n'envoie que ce qui a changé.
+const settingsView = { budget: null };
+
+// ---- Mises en forme ----
+
+// Un prix en dollars, à la française : « 0,10 $ ». Les fournisseurs donnent leurs tarifs en dollars.
+function fmtDollars(usd) {
+    return `${usd.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+}
+
+// La date du jour à Paris, « 2026-12-13 » : les journées du budget sont celles de Paris, pas celles du serveur.
+function parisToday() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+}
+
+// Tous les tokens d'une période : entrée, sortie et cache (lu et écrit).
+function tokensOf(totals) {
+    return totals.tokens_entree + totals.tokens_sortie + totals.tokens_cache;
+}
+
+// Ce que vaut une dépense, entre parenthèses après la somme : avec l'abonnement, rien n'est facturé, ce n'est qu'un
+// équivalent API.
+function billedText(billed) {
+    return billed > 0 ? `(dont ${fmtEur(billed)} facturés)` : '(équivalent API, non facturé)';
+}
+
+// ---- Budget : jauges ----
+
+// Une jauge : ce qui reste en grand, la barre de ce qui est dépensé sur le maximum, ce qui est facturé, et une ligne de
+// tokens si on en donne une (tokensLine, sinon rien). La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
+function gauge(title, spent, max, billed, tokensLine) {
+    const rest = Math.max(0, max - spent);
+    const percent = max > 0 ? Math.min(100, Math.round((spent / max) * 100)) : 100;
+    const tone = rest <= 0 ? ' is-bad' : percent >= 80 ? ' is-warn' : '';
+    return `<div class="settings-gauge">
+        <span class="muted">${escapeHtml(title)}</span>
+        <strong>${fmtEur(rest)} restants</strong>
+        <div class="settings-track" role="img" aria-label="${percent} % dépensés">
+            <div class="settings-fill${tone}" style="width:${percent}%"></div></div>
+        <small>${fmtEur(spent)} dépensés ${billedText(billed)} sur ${fmtSetAmount(max)}</small>
+        ${tokensLine ? `<small>${escapeHtml(tokensLine)}</small>` : ''}
+    </div>`;
+}
+
+// Les trois jauges, comme la maquette (issue #438) : les chaînes d'agents ce mois-ci, sur ce qui leur est permis (
+// l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle l'a dépassée), la part de Vany ce mois-ci,
+// et les chaînes aujourd'hui, sur le plafond du jour. Les voyages de Vany ne comptent pas dans le plafond du jour.
+// Les tokens viennent de la vue « Ce qu'ils ont coûté », qui ne sépare pas les voyages de Vany : la ligne le dit.
+function renderGauges(budget, month, today) {
+    document.getElementById('budgetGauges').innerHTML =
+        gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_eur, budget.permis_aux_chaines_du_mois_eur,
+              budget.depense_chaines_du_mois_facturee_eur, `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
+        + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_eur, budget.reserve_vany_eur,
+                budget.depense_vany_du_mois_facturee_eur, '')
+        + gauge('Chaînes d\'agents, aujourd\'hui', budget.depense_chaines_du_jour_eur, budget.plafond_du_jour_eur,
+                budget.depense_chaines_du_jour_facturee_eur, `${fmtTokens(tokensOf(today))} tokens consommés, Vany compris`);
+}
+
+// ---- Budget : facturé et coûts moyens ----
+
+// Une tuile : un titre court, un chiffre, une phrase qui dit d'où il vient.
+function unitTile(caption, value, meta) {
+    return `<div class="bilan-total"><span>${escapeHtml(caption)}</span><strong>${value}</strong>
+        <small class="muted">${escapeHtml(meta)}</small></div>`;
+}
+
+// Le coût moyen d'une ville ou d'un voyage : le facturé s'il y en a, sinon l'équivalent API ; les deux ne
+// s'additionnent jamais. none : « aucune ville encore », « aucun voyage encore ».
+function averageTile(caption, none, average) {
+    if (average.nombre === 0) return unitTile(caption, '—', none);
+    const billed = average.cout_facture_eur > 0;
+    const value = billed ? average.cout_facture_eur : average.cout_equivalent_eur;
+    const what = billed ? `(facturé, plus ${fmtEur(average.cout_equivalent_eur)} en équivalent API)`
+        : '(équivalent API, non facturé)';
+    return unitTile(caption, `≈ ${fmtEur(value)} <small class="muted settings-nature">${what}</small>`,
+                    `moyenne sur ${average.nombre}`);
+}
+
+// Sous les jauges : ce qui a vraiment été facturé ce mois-ci, puis le coût moyen d'une ville et d'un voyage. Ce sont
+// ces deux coûts qui disent combien de villes et de voyages l'enveloppe permet.
+function renderUnitCosts(budget, averages) {
+    const billedMeta = budget.depense_du_mois_facturee_eur > 0 ? 'appels passés par l\'API, payée à l\'appel'
+        : 'les appels passent par l\'abonnement : les jauges disent ce qu\'ils auraient coûté par l\'API';
+    document.getElementById('unitCosts').innerHTML =
+        unitTile('Facturé ce mois-ci', fmtEur(budget.depense_du_mois_facturee_eur), billedMeta)
+        + averageTile('Une ville ajoutée', 'aucune ville encore', averages.ville)
+        + averageTile('Un voyage', 'aucun voyage encore', averages.voyage);
+}
+
+// ---- Budget : état, formulaire, trace ----
+
+// Le bandeau du budget : rouge quand il est atteint (la phrase de l'API dit pourquoi et quand ça repart), ocre quand
+// il est coupé sur ce poste (AGENT_BUDGET_ENABLED=0), rien sinon.
+function renderBudgetState(budget) {
+    const note = document.getElementById('budgetState');
+    if (budget.budget_atteint) {
+        note.className = 'supervision-msg is-error';
+        note.textContent = `Budget atteint : ${budget.budget_atteint}.`;
+    } else if (!budget.budget_actif) {
+        note.className = 'supervision-msg';
+        note.textContent = 'Budget coupé sur ce poste : les dépenses sont comptées, mais aucun passage n\'est retenu.';
+    }
+    note.hidden = !budget.budget_atteint && budget.budget_actif;
+}
+
+// Qui a changé le réglage en dernier, quand, et pourquoi ; rien tant que personne n'a rien réglé.
+function renderBudgetTrace(budget) {
+    const reason = budget.raison_du_changement ? ` : ${budget.raison_du_changement}` : '';
+    document.getElementById('budgetTrace').textContent = budget.modifie_le
+        ? `Modifié le ${fmtMoment(budget.modifie_le)} par ${budget.modifie_par}${reason}.` : '';
+}
+
+// Remplit les trois montants avec le réglage en vigueur, et la case des nouvelles villes. La case dit « retenir » :
+// elle est cochée quand la recherche ne part PAS seule (services_apres_etl à false).
+function fillBudgetForm(budget) {
+    BUDGET_FIELDS.forEach(([name, id]) => { document.getElementById(id).value = budget[name] ?? ''; });
+    document.getElementById('budgetReason').value = '';
+    document.getElementById('holdPaidServices').checked = !budget.services_apres_etl;
+}
+
+// Tout le bloc du budget, à partir de ce que rendent les routes.
+function renderBudget(budget, month, today, averages) {
+    settingsView.budget = budget;
+    renderBudgetState(budget);
+    renderGauges(budget, month, today);
+    renderUnitCosts(budget, averages);
+    renderBudgetTrace(budget);
+    fillBudgetForm(budget);
+}
+
+// ---- Budget : enregistrer ----
+
+// Montre un refus sous sa case (id de la case), ou l'efface quand text est vide.
+function showFieldError(id, text) {
+    const input = document.getElementById(id);
+    const error = document.getElementById(`${id}Error`);
+    error.textContent = text;
+    error.hidden = !text;
+    input.setAttribute('aria-invalid', String(Boolean(text)));
+}
+
+// Efface tous les refus du formulaire.
+function clearFieldErrors() {
+    [...BUDGET_FIELDS.map(([, id]) => id), 'budgetReason'].forEach(id => showFieldError(id, ''));
+}
+
+// La case concernée par un refus de l'API (422), d'après sa phrase ; la raison pour une enveloppe mise à 0.
+function fieldOfRefusal(message) {
+    if (message.includes('plafond du jour')) return 'budgetDay';
+    if (message.includes('Vany')) return 'budgetVany';
+    if (message.includes('raison')) return 'budgetReason';
+    return 'budgetMonth';
+}
+
+// Les montants qui ont changé, prêts à envoyer ; un montant vide ou négatif est refusé sous sa case, sans appel.
+// Rend null s'il y a un refus.
+function changedAmounts() {
+    const changes = {};
+    let refused = false;
+    BUDGET_FIELDS.forEach(([name, id]) => {
+        const value = document.getElementById(id).valueAsNumber;
+        if (Number.isNaN(value) || value < 0) {
+            showFieldError(id, 'Un montant ne peut être ni vide ni négatif.');
+            refused = true;
+        } else if (value !== settingsView.budget[name]) {
+            changes[name] = value;
+        }
+    });
+    return refused ? null : changes;
+}
+
+// Envoie un changement de réglage (PUT), puis redessine le budget et le bandeau du haut avec le nouvel état.
+async function sendSettings(changes) {
+    const budget = await supervisionCall('/passages/settings', { method: 'PUT', body: JSON.stringify(changes) });
+    renderBudgetBanner(budget);
+    await loadSettings();
+    return budget;
+}
+
+// « Enregistrer le budget » : n'envoie que les montants changés, avec la raison si elle est écrite. Un refus de l'API
+// (montants qui ne vont pas ensemble, enveloppe à 0 sans raison) s'affiche sous la case concernée.
+async function saveBudget(event) {
+    event.preventDefault();
+    clearFieldErrors();
+    const changes = changedAmounts();
+    if (!changes) return;
+    if (Object.keys(changes).length === 0) {
+        document.getElementById('budgetSaved').textContent = 'Rien n\'a changé.';
+        return;
+    }
+    const reason = document.getElementById('budgetReason').value.trim();
+    if (reason) changes.raison = reason;
+    try {
+        const budget = await sendSettings(changes);
+        document.getElementById('budgetSaved').textContent = budget.budget_atteint
+            ? 'Budget enregistré. Il est atteint : les passages payants attendent.'
+            : 'Budget enregistré : les passages en attente repartent si le budget le permet.';
+    } catch (error) {
+        showFieldError(fieldOfRefusal(error.message), error.message);
+    }
+}
+
+// La case « retenir » des nouvelles villes : elle vaut dès le clic, sans bouton ; l'API garde qui l'a changée et
+// quand. Cochée, la recherche des services payants attend l'admin : l'API reçoit services_apres_etl à false.
+async function saveHoldPaidServices(event) {
+    const hold = event.target.checked;
+    try {
+        await sendSettings({ services_apres_etl: !hold });
+        document.getElementById('holdSaved').textContent = hold
+            ? 'Enregistré : la recherche des services payants d\'une nouvelle ville attendra que vous la lanciez dans Passages.'
+            : 'Enregistré : la recherche des services payants d\'une nouvelle ville partira seule, dans la limite du budget.';
+    } catch (error) {
+        event.target.checked = !hold;
+        showMessage(error.message);
+    }
+}
+
+// ---- Modèles des agents ----
+
+// Une case de prix par million de tokens : en dollars, et sa conversion en euros TTC dessous.
+function priceCell(price) {
+    if (!price) return '<td class="muted">—</td>';
+    return `<td>${fmtDollars(price.usd)}<br><small class="muted">${fmtEur(price.eur)}</small></td>`;
+}
+
+// Une ligne par niveau : son modèle, ce qu'il fait, ses agents au survol, et son tarif ; « pas de tarif » en rouge.
+function modelRow(level) {
+    const tarif = level.tarif_par_million;
+    const model = level.modele ? escapeHtml(level.modele) : '<span class="tag services-tag--red">absent du réglage</span>';
+    const prices = tarif
+        ? [tarif.input, tarif.output, tarif.cache_read, tarif.cache_write].map(priceCell).join('')
+        : '<td colspan="4"><span class="tag services-tag--red">pas de tarif</span></td>';
+    const count = `${level.agents.length} agent${level.agents.length > 1 ? 's' : ''}`;
+    return `<tr>
+        <td>${escapeHtml(level.niveau)}</td>
+        <td>${model}</td>
+        <td title="${escapeHtml(level.agents.join(', '))}">${escapeHtml(level.role)} · ${count}</td>
+        ${prices}
+    </tr>`;
+}
+
+// Le bandeau rouge quand un modèle utilisé n'a pas de tarif. Avec l'API, le budget ne saurait pas compter ses
+// passages : ils attendent. Avec l'abonnement, c'est claude qui donne le prix : ils partent quand même.
+function renderMissingPrice(models) {
+    const note = document.getElementById('missingPriceNote');
+    const held = models.moteur === 'api' ? 'les passages payants attendent qu\'il soit ajouté.'
+        : 'avec l\'abonnement, les passages partent quand même : c\'est claude qui donne leur prix.';
+    note.textContent = models.tarif_manquant ? `Tarif manquant : ${models.tarif_manquant} ; ${held}` : '';
+    note.hidden = !models.tarif_manquant;
+}
+
+// Le tableau des modèles, et ce qui accompagne le tarif : les recherches web, la date du relevé, le taux du jour.
+function renderModels(models) {
+    renderMissingPrice(models);
+    document.getElementById('modelRows').innerHTML = models.niveaux.map(modelRow).join('');
+    const web = models.recherches_web_par_mille;
+    const [year, month, day] = models.releve_le.split('-');
+    document.getElementById('modelsNote').textContent =
+        `Prix par million de tokens. Recherches web : ${fmtDollars(web.usd)} (${fmtEur(web.eur)}) les 1 000. `
+        + `Relevé le ${day}/${month}/${year}${models.taux ? ` ; ${models.taux}` : ''}.`;
+}
+
+// ---- Chargement ----
+
+// Lit les routes de la vue en même temps : le réglage, les modèles, les coûts moyens, et les tokens du mois et du
+// jour (la vue « Ce qu'ils ont coûté », filtrée sur la période), puis dessine les blocs.
+async function loadSettings() {
+    const today = parisToday();
+    try {
+        showMessage('');
+        const [budget, models, averages, month, day] = await Promise.all([
+            supervisionCall('/passages/settings'),
+            supervisionCall('/passages/models'),
+            supervisionCall('/passages/costs/averages'),
+            supervisionCall(`/agents/cost?depuis=${today.slice(0, 8)}01`),
+            supervisionCall(`/agents/cost?jour=${today}`),
+        ]);
+        renderBudget(budget, month.totaux, day.totaux, averages);
+        renderModels(models);
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelector('[data-view="settings"]').addEventListener('click', loadSettings);
+    document.getElementById('budgetForm').addEventListener('submit', saveBudget);
+    document.getElementById('holdPaidServices').addEventListener('change', saveHoldPaidServices);
+});

@@ -34,3 +34,11 @@ def test_testimonies_come_from_other_spots_of_the_commune_and_talk_about_night_r
 
 def test_unknown_spot_returns_nothing() -> None:
     assert mcp_randovango.commune_testimonies(FakeCursor(spot_found=False), 999) == []
+
+
+def test_the_testimonies_tool_is_declared_for_the_api_under_its_program_name() -> None:
+    """L'outil des témoignages se déclare au moteur api sous le nom que lui donne le programme claude, avec spot_id requis."""
+    definition, function = mcp_randovango.API_TOOLS["mcp__randovango__temoignages_commune"]
+    assert function is mcp_randovango.temoignages_commune
+    assert definition["input_schema"]["required"] == ["spot_id"]
+    assert "stationnement de nuit" in definition["description"]
