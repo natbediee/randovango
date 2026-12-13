@@ -257,6 +257,28 @@ def missing_price_block() -> str | None:
     return f"modèle sans tarif, les dépenses ne peuvent pas être comptées : {reason}" if reason else None
 
 
+# Les dépenses rendues à la supervision : le début du nom de chaque champ, et le compte de spent_since qu'il lit.
+# « depense » garde le tout, sous les noms d'avant la séparation des chaînes et de Vany (#438).
+SPENDING_PARTS = {"depense": "total", "depense_chaines": "chains", "depense_vany": "vany"}
+# La fin du nom de chaque champ, et le chiffre du compte qu'il lit : euros, dollars, part facturée, équivalent API.
+SPENDING_UNITS = {"eur": "eur", "usd": "usd", "facturee_eur": "billed_eur", "equivalent_eur": "equivalent_eur"}
+
+
+def spending_fields(today: dict | None, month: dict | None) -> dict:
+    """
+    Les champs de dépense que montre la supervision, pour chaque compte (le tout, les chaînes, Vany), chaque période
+    (le jour, le mois) et chaque chiffre : « depense_chaines_du_mois_facturee_eur », par exemple.
+    `today` et `month` sont rendus par spent_since ; None quand la dépense ne se compte pas (aucun taux connu) :
+    chaque champ vaut alors None.
+    """
+    fields = {}
+    for prefix, part in SPENDING_PARTS.items():
+        for period, counts in (("jour", today), ("mois", month)):
+            for suffix, number in SPENDING_UNITS.items():
+                fields[f"{prefix}_du_{period}_{suffix}"] = counts[part][number] if counts else None
+    return fields
+
+
 def budget_state(now: datetime | None = None) -> dict:
     """
     Ce que la supervision montre du réglage et du budget : les montants réglés en euros, ce qui est dépensé (en euros
@@ -264,7 +286,8 @@ def budget_state(now: datetime | None = None) -> dict:
     reste, le jour et le mois, le taux de la BCE utilisé pour aujourd'hui, et la raison du blocage si le budget est
     atteint (None sinon).
     La dépense est donnée en trois comptes (#438) : les chaînes d'agents (depense_chaines_…), les voyages de Vany
-    (depense_vany_…) et le tout (depense_du_jour_…, depense_du_mois_…, gardés pour les branches qui les lisent encore).
+    (depense_vany_…) et le tout (depense_du_jour_…, depense_du_mois_…, gardés pour les branches qui les lisent encore),
+    chacun avec sa part facturée et son équivalent API (spending_fields).
     Les restes (reste_du_jour_eur, reste_du_mois_eur) sont ceux des chaînes, les seules que le budget arrête ;
     reste_vany_du_mois_eur dit ce qui reste de la part de Vany (0 quand elle l'a dépassée).
     Sans aucun taux connu, les montants en euros valent None et la raison du blocage le dit.
@@ -283,14 +306,7 @@ def budget_state(now: datetime | None = None) -> dict:
              "enveloppe_du_mois_eur": settings["monthly_budget_eur"],
              "plafond_du_jour_eur": settings["daily_budget_eur"],
              "reserve_vany_eur": settings["vany_reserve_eur"],
-             "depense_du_jour_eur": None, "depense_du_mois_eur": None,
-             "depense_du_jour_usd": None, "depense_du_mois_usd": None,
-             "depense_du_jour_facturee_eur": None, "depense_du_jour_equivalent_eur": None,
-             "depense_du_mois_facturee_eur": None, "depense_du_mois_equivalent_eur": None,
-             "depense_chaines_du_jour_eur": None, "depense_chaines_du_mois_eur": None,
-             "depense_chaines_du_jour_usd": None, "depense_chaines_du_mois_usd": None,
-             "depense_vany_du_jour_eur": None, "depense_vany_du_mois_eur": None,
-             "depense_vany_du_jour_usd": None, "depense_vany_du_mois_usd": None,
+             **spending_fields(None, None),
              "permis_aux_chaines_du_mois_eur": None,
              "reste_du_jour_eur": None, "reste_du_mois_eur": None, "reste_vany_du_mois_eur": None, "taux": None,
              "modifie_le": paris_time.to_paris(settings["changed_at"]), "modifie_par": settings["changed_by"],
@@ -307,21 +323,13 @@ def budget_state(now: datetime | None = None) -> dict:
             state["budget_atteint"] = (f"taux du dollar inconnu ({error}) ; "
                                        f"les passages attendent que le site de la BCE réponde")
         return state
-    # Les dépenses, compte par compte : « chaines » pour les chaînes d'agents, « vany » pour ses voyages, et le tout
-    # sous les anciens noms.
-    for prefix, part in (("depense", "total"), ("depense_chaines", "chains"), ("depense_vany", "vany")):
-        state.update({f"{prefix}_du_jour_eur": today[part]["eur"], f"{prefix}_du_mois_eur": month[part]["eur"],
-                      f"{prefix}_du_jour_usd": today[part]["usd"], f"{prefix}_du_mois_usd": month[part]["usd"]})
+    state.update(spending_fields(today, month))
     # Dépensé et restant se calculent sur les montants arrondis au centime : sinon 10 − 2,725 donnerait « 2,73 dépensés »
     # et « 7,28 restants » (essai du 19 novembre 2026).
     chains_today, chains_month = today["chains"]["eur"], month["chains"]["eur"]
     vany_month = month["vany"]["eur"]
     allowed = chains_allowance(settings, vany_month)
-    state.update({"depense_du_jour_facturee_eur": today["total"]["billed_eur"],
-                  "depense_du_jour_equivalent_eur": today["total"]["equivalent_eur"],
-                  "depense_du_mois_facturee_eur": month["total"]["billed_eur"],
-                  "depense_du_mois_equivalent_eur": month["total"]["equivalent_eur"],
-                  "permis_aux_chaines_du_mois_eur": round(allowed, 2),
+    state.update({"permis_aux_chaines_du_mois_eur": round(allowed, 2),
                   "reste_du_jour_eur": round(max(0.0, settings["daily_budget_eur"] - chains_today), 2),
                   "reste_du_mois_eur": round(max(0.0, allowed - chains_month), 2),
                   "reste_vany_du_mois_eur": round(max(0.0, settings["vany_reserve_eur"] - vany_month), 2),

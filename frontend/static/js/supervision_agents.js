@@ -25,6 +25,13 @@ function fmtEur(n) {
     return `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }
 
+// Un montant réglé par l'admin (enveloppe, plafond, part de Vany) : « 25 € » quand il est rond, sans « ,00 » ; avec
+// ses centimes sinon (« 22,50 € »). Les dépenses, elles, gardent toujours leurs centimes (fmtEur).
+function fmtSetAmount(n) {
+    if (Number.isInteger(n)) return `${n.toLocaleString('fr-FR')} €`;
+    return fmtEur(n);
+}
+
 // Une durée en millisecondes, en heures et minutes : « 1 h 09 », « 14 min », « 40 s ».
 function fmtDuration(ms) {
     const seconds = Math.round((ms || 0) / 1000);

@@ -381,3 +381,12 @@ def test_a_reached_envelope_all_billed_adds_nothing(base):
     """Une enveloppe atteinte par des dépenses toutes facturées n'ajoute rien à la raison : il n'y a rien à distinguer."""
     base["today"], base["month"], base["billed_today"], base["billed_month"] = 2.0, 75.0, 2.0, 75.0
     assert "équivalent API" not in budget_service.budget_state(NOW)["budget_atteint"]
+
+
+def test_each_gauge_gets_its_own_billed_part(base):
+    """Chaque jauge a sa part facturée : 15 € facturés aux chaînes ce mois-ci, rien à Vany, 15 € pour le tout."""
+    base["today"], base["month"], base["billed_month"], base["vany_month"] = 4.0, 40.0, 15.0, 6.0
+    state = budget_service.budget_state(NOW)
+    assert (state["depense_chaines_du_mois_facturee_eur"], state["depense_chaines_du_mois_equivalent_eur"]) == (15.0, 25.0)
+    assert (state["depense_vany_du_mois_facturee_eur"], state["depense_vany_du_mois_equivalent_eur"]) == (0, 6.0)
+    assert state["depense_du_mois_facturee_eur"] == 15.0

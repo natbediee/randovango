@@ -36,10 +36,10 @@ const servicePassages = { data: null, timer: null, loaded: false, parts: [], act
 function renderBudgetBanner(settings) {
     const banner = document.getElementById('budgetBanner');
     const day = `Budget du jour des chaînes d'agents : ${fmtEur(settings.depense_chaines_du_jour_eur)} dépensés`
-        + ` sur ${fmtEur(settings.plafond_du_jour_eur)} (reste ${fmtEur(settings.reste_du_jour_eur)}).`;
+        + ` sur ${fmtSetAmount(settings.plafond_du_jour_eur)} (reste ${fmtEur(settings.reste_du_jour_eur)}).`;
     const chains = `Ce mois : chaînes d'agents ${fmtEur(settings.depense_chaines_du_mois_eur)}`
-        + ` sur ${fmtEur(settings.permis_aux_chaines_du_mois_eur)},`;
-    let vany = ` part de Vany ${fmtEur(settings.depense_vany_du_mois_eur)} sur ${fmtEur(settings.reserve_vany_eur)}.`;
+        + ` sur ${fmtSetAmount(settings.permis_aux_chaines_du_mois_eur)},`;
+    let vany = ` part de Vany ${fmtEur(settings.depense_vany_du_mois_eur)} sur ${fmtSetAmount(settings.reserve_vany_eur)}.`;
     if (settings.depense_vany_du_mois_eur > settings.reserve_vany_eur) {
         vany = vany.slice(0, -1) + ' : dépassement pris sur les chaînes.';
     }
