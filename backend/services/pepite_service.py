@@ -115,7 +115,8 @@ TRAVEL_MARGIN_H = 0.25
 FORECAST_DAYS = 7
 # Pictos de utils/meteo_utils.py. Le crachin ("drizzle") n'en fait pas partie : les idées en
 # extérieur restent possibles, et Vany sait qu'il bruine (agents/choose_pepites.py).
-BAD_WEATHER = {"rain", "storm", "snow"}
+# Le verglas ("ice") en fait partie : avec de la glace au sol, les idées en extérieur sont écartées.
+BAD_WEATHER = {"rain", "storm", "snow", "ice"}
 
 # Classement : les idées les plus proches du spot ou de la rando d'abord. Un
 # événement (il n'a lieu que ce jour-là) compte comme s'il était 3 km plus près.
@@ -258,7 +259,7 @@ def fits_time(pepite: dict, hike_duration_h: float) -> bool:
 
 
 def is_rainy(day: dict) -> bool:
-    """Pleut-il ce jour-là (pluie, orage, neige) ? Le crachin ne compte pas."""
+    """Fait-il mauvais ce jour-là (pluie, orage, neige, verglas) ? Le crachin ne compte pas."""
     return day.get("weather_picto") in BAD_WEATHER
 
 
@@ -273,7 +274,7 @@ def candidates_radius_km(day: dict) -> float:
 
 
 def fits_weather(pepite: dict, weather_picto: str | None) -> bool:
-    """Une idée en extérieur est écartée s'il est prévu de la pluie, de l'orage ou de la neige."""
+    """Une idée en extérieur est écartée s'il est prévu de la pluie, de l'orage, de la neige ou du verglas."""
     return not (pepite.get("exterieur") and weather_picto in BAD_WEATHER)
 
 
