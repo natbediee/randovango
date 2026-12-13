@@ -1127,6 +1127,38 @@ def spots(monkeypatch):
     return state
 
 
+def test_the_services_of_a_city_wait_for_the_source_of_its_spots(store, chain, spots):
+    """Les services d'une ville attendent la lecture de la source de ses spots, puis partent une fois les spots lus (#435)."""
+    source = passage_service.create_passage("spots", 12, origin="etl")
+    services = passage_service.create_passage("services", 12, ["restaurants"], origin="etl")
+    assert passage_queue.next_for(step("services")) is None
+    assert passage_queue.why_waiting(services) == "attend la lecture de la source des spots de la ville"
+    assert passage_queue.run_step_once(step("source")) is True
+    assert [ran[0] for ran in spots["ran"]] == ["source"] and store.passages[source]["status"] == "en_file"
+    assert passage_queue.next_for(step("services")) == services
+
+
+def test_the_services_say_they_wait_for_osm_before_the_source_of_the_spots(store, chain, spots):
+    """Une ville qui attend OSM et sa source : la supervision dit d'abord qu'elle attend OSM et Wikidata (#435)."""
+    passage_service.create_passage("osm", 12, origin="etl")
+    passage_service.create_passage("spots", 12, origin="etl")
+    services = passage_service.create_passage("services", 12, ["restaurants"], origin="etl")
+    assert passage_queue.why_waiting(services) == "attend OSM et Wikidata de la ville"
+
+
+def test_the_source_of_another_city_does_not_hold_the_services(store, chain, spots):
+    """La source des spots de la ville 13 encore en file ne retient pas les services de la ville 12 (#435)."""
+    passage_service.create_passage("spots", 13, origin="etl")
+    services = passage_service.create_passage("services", 12, ["restaurants"], origin="etl")
+    assert passage_queue.next_for(step("services")) == services
+
+
+def test_a_city_without_any_source_asked_is_ready_for_its_services(store, chain, spots):
+    """Une ville dont la source n'a jamais été demandée (spots lus avant les passages) : ses services partent sans l'attendre (#435)."""
+    services = passage_service.create_passage("services", 12, ["restaurants"], origin="etl")
+    assert passage_queue.why_waiting(services) is None
+
+
 def test_the_spot_chain_runs_its_four_parts_in_order_on_the_city_itself(store, spots):
     """La chaîne des spots passe la source, puis l'harmonisation, les ouvertures et la vérification, sous l'identifiant du passage."""
     passage_id = passage_service.create_passage("spots", 12)

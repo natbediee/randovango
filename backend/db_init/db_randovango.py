@@ -68,8 +68,8 @@ def add_missing_indexes(cursor, database: str, statement: str) -> list:
     Ajoute à une table existante les index nommés de sa définition qui lui manquent (« INDEX nom (colonnes) » ou
     « UNIQUE KEY nom (colonnes) »). Renvoie leurs noms. Une colonne ajoutée après coup arrive ainsi avec son index :
     llm_calls.passage_id, le 11 novembre 2026. Une unicité ajoutée après coup aussi : un seul jour 2 par voyage
-    (trip_days), le 6 décembre 2026. Si la table a déjà des doublons, MySQL refuse l'unicité et l'initialisation
-    s'arrête avec l'erreur : rien n'est effacé pour la faire passer.
+    (trip_days), le 6 décembre 2026, et une seule météo par ville et par jour (weather). Si la table a déjà des
+    doublons, MySQL refuse l'unicité et l'initialisation s'arrête avec l'erreur : rien n'est effacé pour la faire passer.
     """
     table = re.search(r"CREATE TABLE IF NOT EXISTS (\w+)", statement).group(1)
     # Chaque index trouvé donne (genre, nom, colonnes) ; le genre est « INDEX » ou « UNIQUE KEY ».
@@ -491,6 +491,7 @@ def init_database():
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 11. weather (dépend de cities)
+            # Une seule prévision par ville et par jour (uq_weather_city_date) : relire la météo remplace celle du jour.
             """
             CREATE TABLE IF NOT EXISTS weather (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -502,7 +503,8 @@ def init_database():
                 weather_code INT,
                 solar_energy_sum FLOAT,
                 city_id INT NOT NULL,
-                FOREIGN KEY (city_id) REFERENCES cities(id)
+                FOREIGN KEY (city_id) REFERENCES cities(id),
+                UNIQUE KEY uq_weather_city_date (city_id, date)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
             # 12. trip_plans (dépend de cities)

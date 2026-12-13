@@ -19,6 +19,8 @@ import re
 from datetime import date, datetime
 from html import escape
 
+from utils.meteo_utils import ICE_CODES
+
 # ---------------------------------------------------------------------------
 # Petits utilitaires de formatage "à la JavaScript"
 # ---------------------------------------------------------------------------
@@ -89,6 +91,7 @@ WEATHER_ADVICE = {
     "storm":         {"icon": "fa-exclamation-triangle", "text": "Éviter les randos"},
     "rain":          {"icon": "fa-info-circle",          "text": "Équipements conseillés"},
     "snow":          {"icon": "fa-info-circle",          "text": "Équipements conseillés"},
+    "ice":           {"icon": "fa-exclamation-triangle", "text": "Sol verglacé, éviter les randos"},
     "fog":           {"icon": "fa-eye-slash",            "text": "Avec prudence"},
     "cloud":         {"icon": "fa-cloud",                "text": "Conditions correctes"},
     "indisponible":  {"icon": "fa-question-circle",      "text": "Météo indisponible"},
@@ -105,6 +108,9 @@ def weather_css(weather_code) -> str:
     beau temps (fond vert), acceptable (orange), mauvais (rouge)."""
     if weather_code is None:
         return "good-weather"
+    # Le verglas (glace au sol) est du mauvais temps, même quand le code est petit (56, 57).
+    if weather_code in ICE_CODES:
+        return "bad-weather"
     if 45 <= weather_code <= 65:
         return "acceptable-weather"
     if weather_code > 65:

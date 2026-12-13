@@ -167,6 +167,21 @@ function renderChart(days) {
         : 'Total des tokens de chaque jour : entrée, sortie et cache.');
 }
 
+// Le coût moyen d'une commune, une ligne par semaine (la plus récente en haut) : pour les restaurants puis les
+// commerces, le nombre de communes cherchées jusqu'au bout et leur coût moyen. Une semaine sans commune : « — ».
+function renderCommuneCost(weeks) {
+    const families = [['restaurants', 'Restaurants'], ['commerces', 'Commerces']];
+    const head = families.map(([, label]) =>
+        `<th scope="col" class="agents-num">${label} : communes</th><th scope="col" class="agents-num">${label} : coût moyen</th>`).join('');
+    const rows = weeks.slice().reverse().map(week => `<tr><td>Semaine du ${fmtDay(week.semaine)}</td>${families.map(([key]) => {
+        const family = week[key];
+        const average = family.cout_moyen_eur === null ? '—' : `≈ ${fmtEur(family.cout_moyen_eur)}`;
+        return `<td class="agents-num">${fmtInt(family.communes)}</td><td class="agents-num">${average}</td>`;
+    }).join('')}</tr>`).join('');
+    document.getElementById('communeCostTable').innerHTML =
+        `<thead><tr><th scope="col">Semaine</th>${head}</tr></thead><tbody>${rows}</tbody>`;
+}
+
 // Les lignes du bilan par agent, triées sur la colonne choisie (un clic trie, un second inverse).
 function sortedAgents() {
     const { sortKey: key, sortDir: dir } = cost;
@@ -244,6 +259,7 @@ function renderCost(data) {
     renderFilters(data.choix);
     renderFacts(data.totaux);
     renderChart(data.par_jour);
+    renderCommuneCost(data.cout_commune);
     renderAgents();
     renderPassages(data.passages);
     renderCalls(data.appels);

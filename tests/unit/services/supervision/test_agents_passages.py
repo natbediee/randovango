@@ -1,6 +1,6 @@
 """
-L'onglet Agents, vue « Passages des services » (issue #260) : les passages de la seule chaîne des services, et la liste
-des villes où lancer un passage.
+L'onglet Agents, vue « Passages » (issues #260 et #504) : ce qui tourne et la file, toutes chaînes confondues, les
+derniers passages de la chaîne des services, et la liste des villes où lancer un passage.
 """
 from datetime import datetime
 
@@ -24,14 +24,46 @@ def passage(passage_id, chain="services"):
     return {"passage_id": passage_id, "chaine": chain}
 
 
-def test_only_service_passages_are_kept(monkeypatch):
-    """La vue ne garde que les passages de la chaîne des services : un passage OSM ou des spots en cours n'y est pas."""
+def fake_store(monkeypatch, running, queued_ids, last_ids):
+    """Remplace la base : les passages qui tournent, la file dans son ordre de départ, et les derniers des services."""
     monkeypatch.setattr(agents_passages.passage_service, "list_passages", lambda limit: {
-        "en_cours": [passage("a"), passage("b", "osm")], "en_file": [passage("c", "spots")],
-        "villes_en_attente": [], "derniers": []})
-    monkeypatch.setattr(agents_passages, "read_rows", lambda sql, params: [{"passage_id": "e"}])
+        "en_cours": running, "en_file": [], "villes_en_attente": [], "derniers": []})
+    monkeypatch.setattr(agents_passages.passage_store, "queued_next_parts",
+                        lambda: [{"passage_id": passage_id} for passage_id in queued_ids])
+    monkeypatch.setattr(agents_passages, "read_rows", lambda sql, params: [{"passage_id": i} for i in last_ids])
     monkeypatch.setattr(agents_passages.passage_service, "read_passage", lambda passage_id, details: passage(passage_id))
 
-    view = agents_passages.list_service_passages(20)
 
-    assert [[p["passage_id"] for p in view[key]] for key in ("en_cours", "en_file", "derniers")] == [["a"], [], ["e"]]
+def ids(passages):
+    """Les identifiants d'une liste de passages, dans leur ordre."""
+    return [p["passage_id"] for p in passages]
+
+
+def test_running_passages_of_every_chain_are_shown(monkeypatch):
+    """« En cours » montre tout passage qui tourne, des services comme d'OSM : avant #504, seuls les services y étaient."""
+    fake_store(monkeypatch, running=[passage("a"), passage("b", "osm")], queued_ids=[], last_ids=[])
+
+    assert ids(agents_passages.list_service_passages(20)["en_cours"]) == ["a", "b"]
+
+
+def test_queue_keeps_every_chain_in_departure_order(monkeypatch):
+    """« En file » garde toutes les chaînes, dans l'ordre où la file les prendra, et pas du plus récent au plus ancien."""
+    fake_store(monkeypatch, running=[], queued_ids=["spots-1", "services-2", "finess-3"], last_ids=[])
+
+    assert ids(agents_passages.list_service_passages(20)["en_file"]) == ["spots-1", "services-2", "finess-3"]
+
+
+def test_queue_stops_at_the_limit(monkeypatch):
+    """La file montrée s'arrête à la limite demandée, en gardant les premiers à partir."""
+    fake_store(monkeypatch, running=[], queued_ids=["q1", "q2", "q3"], last_ids=[])
+
+    assert ids(agents_passages.list_service_passages(2)["en_file"]) == ["q1", "q2"]
+
+
+def test_last_passages_skip_a_vanished_one(monkeypatch):
+    """Les derniers passages viennent de la requête des services ; un passage disparu entre-temps est sauté."""
+    fake_store(monkeypatch, running=[], queued_ids=[], last_ids=["e", "gone"])
+    monkeypatch.setattr(agents_passages.passage_service, "read_passage",
+                        lambda passage_id, details: None if passage_id == "gone" else passage(passage_id))
+
+    assert ids(agents_passages.list_service_passages(20)["derniers"]) == ["e"]
