@@ -27,6 +27,22 @@ jobs:
     name: Lint and Unit Tests
     runs-on: ubuntu-latest
 
+    # Un serveur MySQL vide et jetable, pour les tests d'intégration (tests/README.md) : il naît avec ce job et
+    # disparaît avec lui. Le mot de passe n'ouvre que ce serveur, ce n'est donc pas un secret. Il écoute sur le port
+    # 3307 de la machine, celui qu'attendent les tests. GitHub attend qu'il réponde avant de lancer les étapes.
+    services:
+      mysql:
+        image: mysql:9.7
+        env:
+          MYSQL_ROOT_PASSWORD: tests-integration
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptests-integration"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -49,6 +65,15 @@ jobs:
 
       - name: Tests fonctionnels
         run: pytest tests/functional --cov=backend --cov-append --cov-report=term-missing
+
+      # Les routes appelées par le site, avec la vraie base : route, droits, SQL, réponse. Aucun agent n'est appelé,
+      # donc aucun appel payant.
+      #
+      # Cette dernière étape fait aussi le total de la couverture des trois séries (--cov-append les additionne). Sous
+      # 79 % (la valeur mesurée le 13 décembre 2026, arrondie vers le bas), la CI échoue : du code nouveau sans tests
+      # ne passe pas sans qu'on le voie. Le seuil se remonte à la main quand la couverture monte.
+      - name: Tests d'intégration
+        run: pytest tests/integration --cov=backend --cov-append --cov-report=term-missing --cov-fail-under=79
 
   # Construit les trois images de la préproduction (docs/livraison.md), après des tests verts, et les publie dans le
   # registre de GitHub (ghcr.io) sauf pour une PR. Aucun secret n'entre dans une image : le .dockerignore écarte les
