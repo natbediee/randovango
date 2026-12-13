@@ -5,16 +5,19 @@
 {# Réservé aux admins : supervision_agents.js renvoie à la connexion, et l'API refuse les autres comptes.
    L'onglet Agents (issue #260) : ce que les agents IA ont trouvé, ce qu'ils ont coûté, les passages des services.
    Une vue à la fois, choisie par les boutons du haut (showView de supervision_agents.js) ; la vue du coût a son
-   script, supervision_agents_cost.js, et celle des passages le sien, supervision_agents_passages.js. #}
+   script, supervision_agents_cost.js, celle des passages le sien, supervision_agents_passages.js, et celle des réglages
+   supervision_agents_settings.js. #}
 <div class="container stack" style="gap:18px;">
 
   {% with active='agents' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
 
   <div class="services-toolbar">
+    {# Les boutons des vues restent petits : ils ne doivent pas peser plus que le menu de la supervision au-dessus. #}
     <div class="services-filters" role="group" aria-label="Quelle vue ?">
-      <button type="button" class="btn btn--primary" data-view="found" aria-pressed="true">Ce qu'ils ont trouvé</button>
-      <button type="button" class="btn btn--outline" data-view="cost" aria-pressed="false">Ce qu'ils ont coûté</button>
-      <button type="button" class="btn btn--outline" data-view="passages" aria-pressed="false">Passages</button>
+      <button type="button" class="btn btn--primary btn--sm" data-view="found" aria-pressed="true">Ce qu'ils ont trouvé</button>
+      <button type="button" class="btn btn--outline btn--sm" data-view="cost" aria-pressed="false">Ce qu'ils ont coûté</button>
+      <button type="button" class="btn btn--outline btn--sm" data-view="passages" aria-pressed="false">Passages</button>
+      <button type="button" class="btn btn--outline btn--sm" data-view="settings" aria-pressed="false">Réglages</button>
     </div>
   </div>
 
@@ -220,6 +223,68 @@
       </details>
     </section>
   </div>
+
+  {# « Réglages » (issue #364, maquette #391) : les dépenses des agents (jauges, coûts moyens), puis à part ce qui se
+     règle (les trois montants du budget et la case des services payants), et les modèles des agents avec leur tarif, en lecture seule (un modèle et son tarif changent
+     ensemble dans le code, après un pilote). Script : supervision_agents_settings.js. #}
+  <div id="viewSettings" class="stack" style="gap:18px;" hidden>
+    {# Les données d'abord : ce que les agents ont dépensé, ce qui reste, ce que coûtent une ville et un voyage. #}
+    <section class="bilan-block" aria-labelledby="spentTitle">
+      <h2 class="services-title" id="spentTitle">Dépenses des agents</h2>
+      <p class="supervision-msg" id="budgetState" role="status" hidden></p>
+      <div class="settings-gauges" id="budgetGauges"></div>
+      <div class="bilan-totals" id="unitCosts"></div>
+    </section>
+
+    {# Puis ce qui se règle, ensemble : les trois montants du budget et la case qui retient les services payants. #}
+    <section class="bilan-block" aria-labelledby="budgetTitle">
+      <div class="agents-head">
+        <h2 class="services-title" id="budgetTitle">Réglages</h2>
+        <p class="muted agents-note" id="budgetTrace"></p>
+      </div>
+      <form id="budgetForm" class="settings-form" novalidate>
+        <div class="settings-fields">
+          {% for id, label in [('budgetMonth', 'Enveloppe du mois, €'), ('budgetDay', 'Plafond du jour, €'), ('budgetVany', 'Part gardée pour Vany, €')] %}
+          <label class="label">{{ label }}
+            <input type="number" id="{{ id }}" class="agents-select" min="0" step="0.01" required
+                   aria-describedby="{{ id }}Error">
+            <span class="settings-error" id="{{ id }}Error" role="alert" hidden></span>
+          </label>
+          {% endfor %}
+        </div>
+        <label class="label">Raison du changement, facultative
+          <input type="text" id="budgetReason" class="agents-select" maxlength="255" autocomplete="off"
+                 placeholder="Exemple : fin du mois serrée" aria-describedby="budgetReasonError">
+          <span class="settings-error" id="budgetReasonError" role="alert" hidden></span>
+        </label>
+        <div class="agents-head">
+          <button type="submit" class="btn btn--primary">Enregistrer le budget</button>
+          <p class="muted agents-note" id="budgetSaved" role="status"></p>
+        </div>
+      </form>
+      {# La case vaut dès le clic, sans le bouton « Enregistrer le budget » : elle reste hors du formulaire. #}
+      <label class="settings-switch">
+        <input type="checkbox" id="holdPaidServices">
+        <span><strong>Retenir les services payants d'une nouvelle ville</strong></span>
+      </label>
+      <p class="muted agents-note" id="holdSaved" role="status"></p>
+    </section>
+
+    <section class="bilan-block" aria-labelledby="modelsTitle">
+      <h2 class="services-title" id="modelsTitle">Modèles des agents</h2>
+      <p class="supervision-msg is-error" id="missingPriceNote" role="alert" hidden></p>
+      <div class="bilan-table-wrap">
+        <table class="bilan-table agents-table">
+          <thead><tr><th scope="col">Niveau</th><th scope="col">Modèle</th><th scope="col">Ce qu'il fait</th>
+            <th scope="col">Entrée</th><th scope="col">Sortie</th><th scope="col">Cache lu</th>
+            <th scope="col">Cache écrit</th></tr></thead>
+          <tbody id="modelRows"></tbody>
+        </table>
+      </div>
+      <p class="muted agents-note" id="modelsNote"></p>
+      <p class="muted agents-note">En lecture seule : un modèle et son tarif se changent ensemble dans le code, après un pilote.</p>
+    </section>
+  </div>
 </div>
 {% endblock %}
 
@@ -229,6 +294,8 @@
 <script src="{{ url_for('static', filename='js/supervision_agents.js') }}"></script>
 {# Après supervision_agents.js : la vue du coût se sert de ses mises en forme dès son chargement. #}
 <script src="{{ url_for('static', filename='js/supervision_agents_cost.js') }}"></script>
+{# Après supervision_agents.js, dont elle reprend fmtEur ; avant les passages, qui ouvrent la vue demandée. #}
+<script src="{{ url_for('static', filename='js/supervision_agents_settings.js') }}"></script>
 {# Après la vue du coût : « Détail du coût » l'ouvre sur un passage (openPassageCost). #}
 <script src="{{ url_for('static', filename='js/supervision_agents_passages.js') }}"></script>
 {% endblock %}

@@ -183,17 +183,18 @@ async function loadFound(passageId) {
     }
 }
 
-// Montre une vue (found, cost ou passages) et cache les autres. Chaque vue lit ses données elle-même : la vue du coût écoute
+// Montre une vue (found, cost, passages ou settings) et cache les autres. Chaque vue lit ses données elle-même : la vue du coût écoute
 // aussi son bouton (supervision_agents_cost.js), comme celle des passages (supervision_agents_passages.js).
 function showView(view) {
     document.querySelectorAll('[data-view]').forEach(button => {
         const on = button.dataset.view === view;
         button.setAttribute('aria-pressed', String(on));
-        button.className = `btn ${on ? 'btn--primary' : 'btn--outline'}`;
+        button.className = `btn btn--sm ${on ? 'btn--primary' : 'btn--outline'}`;   // petits, sous le menu
     });
     document.getElementById('viewFound').hidden = view !== 'found';
     document.getElementById('viewCost').hidden = view !== 'cost';
     document.getElementById('viewPassages').hidden = view !== 'passages';
+    document.getElementById('viewSettings').hidden = view !== 'settings';
 }
 
 // ?vue=passages (les tuiles « À relancer » de l'accueil) ouvre directement la vue des passages, comme un clic sur son
