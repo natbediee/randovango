@@ -132,6 +132,13 @@ def test_rain_rules_out_outdoor_ideas_only() -> None:
     assert pepite_service.fits_weather(idea(exterieur=1), None)
 
 
+def test_ice_rules_out_outdoor_ideas() -> None:
+    """Un jour de verglas, les idées en extérieur sont écartées et Vany propose des idées à l'abri."""
+    assert not pepite_service.fits_weather(idea(exterieur=1), "ice")
+    assert pepite_service.fits_weather(idea(exterieur=0), "ice")
+    assert pepite_service.is_rainy({"weather_picto": "ice"})
+
+
 def test_drizzle_keeps_outdoor_ideas() -> None:
     """Un jour de crachin, la pointe Saint-Mathieu et les plages restent proposées : seule la vraie pluie les retire."""
     assert pepite_service.fits_weather(idea(exterieur=1), "drizzle")
