@@ -327,5 +327,5 @@ document.addEventListener('DOMContentLoaded', () => {
     ['relaunchRows', 'lastPassages'].forEach(id => document.getElementById(id).addEventListener('click', onServicePassageClick));
     document.getElementById('copyPassages').addEventListener('click', event => copyTable(event.currentTarget, lastPassagesText()));
     document.querySelector('[data-view="passages"]').addEventListener('click', openServicePassages);
-    openAskedView();    // en dernier : les boutons des trois vues sont maintenant écoutés
+    openAskedView();    // en dernier : les boutons des vues sont maintenant écoutés
 });
