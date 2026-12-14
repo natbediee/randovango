@@ -63,7 +63,8 @@ function gauge(title, spent, max, billed, tokensLine) {
 
 // Les trois jauges, comme la maquette (issue #438) : les chaînes d'agents ce mois-ci, sur ce qui leur est permis (
 // l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle l'a dépassée), la part de Vany ce mois-ci,
-// et les chaînes aujourd'hui, sur le plafond du jour. Les voyages de Vany ne comptent pas dans le plafond du jour.
+// et la journée, chaînes et Vany ensemble, sur le plafond du jour (issue #198) : Vany va jusqu'au plafond, les chaînes
+// ne partent que sous leur seuil, que la jauge rappelle. Elle passe en ocre quand le plafond approche.
 // Les tokens viennent de la vue « Ce qu'ils ont coûté », qui ne sépare pas les voyages de Vany : la ligne le dit.
 function renderGauges(budget, month, today) {
     document.getElementById('budgetGauges').innerHTML =
@@ -71,8 +72,10 @@ function renderGauges(budget, month, today) {
               budget.depense_chaines_du_mois_facturee_eur, `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
         + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_eur, budget.reserve_vany_eur,
                 budget.depense_vany_du_mois_facturee_eur, '')
-        + gauge('Chaînes d\'agents, aujourd\'hui', budget.depense_chaines_du_jour_eur, budget.plafond_du_jour_eur,
-                budget.depense_chaines_du_jour_facturee_eur, `${fmtTokens(tokensOf(today))} tokens consommés, Vany compris`);
+        + gauge('Aujourd\'hui, chaînes et Vany', budget.depense_du_jour_eur, budget.plafond_du_jour_eur,
+                budget.depense_du_jour_facturee_eur,
+                `Une chaîne ne part que sous ${fmtSetAmount(budget.seuil_chaines_du_jour_eur)}, Vany va jusqu'au`
+                + ` plafond. ${fmtTokens(tokensOf(today))} tokens consommés.`);
 }
 
 // ---- Budget : facturé et coûts moyens ----
@@ -108,18 +111,22 @@ function renderUnitCosts(budget, averages) {
 
 // ---- Budget : état, formulaire, trace ----
 
-// Le bandeau du budget : rouge quand il est atteint (la phrase de l'API dit pourquoi et quand ça repart), ocre quand
-// il est coupé sur ce poste (AGENT_BUDGET_ENABLED=0), rien sinon.
+// Le bandeau du budget : rouge quand Vany ne cherche plus ou que les chaînes attendent (la phrase de l'API dit pourquoi
+// et quand ça repart), ocre quand le plafond du jour approche (issue #198) ou que le budget est coupé sur ce poste
+// (AGENT_BUDGET_ENABLED=0), rien sinon. Vany passe d'abord : c'est la fonction que voient les voyageurs.
 function renderBudgetState(budget) {
     const note = document.getElementById('budgetState');
-    if (budget.budget_atteint) {
-        note.className = 'supervision-msg is-error';
-        note.textContent = `Budget atteint : ${budget.budget_atteint}.`;
-    } else if (!budget.budget_actif) {
-        note.className = 'supervision-msg';
-        note.textContent = 'Budget coupé sur ce poste : les dépenses sont comptées, mais aucun passage n\'est retenu.';
+    const lines = [];
+    if (budget.vany_atteint) lines.push(`Vany ne cherche plus : ${budget.vany_atteint}.`);
+    if (budget.budget_atteint) lines.push(`Chaînes d'agents en attente : ${budget.budget_atteint}.`);
+    if (!lines.length && budget.alerte_plafond_du_jour) lines.push(`Attention, ${budget.alerte_plafond_du_jour}.`);
+    if (!budget.budget_actif) {
+        lines.push('Budget coupé sur ce poste : les dépenses sont comptées, mais rien n\'est retenu, ni les passages ni Vany.');
     }
-    note.hidden = !budget.budget_atteint && budget.budget_actif;
+    const blocked = Boolean(budget.vany_atteint || budget.budget_atteint);
+    note.className = `supervision-msg${blocked ? ' is-error' : ''}`;
+    note.textContent = lines.join(' ');
+    note.hidden = !lines.length;
 }
 
 // Qui a changé le réglage en dernier, quand, et pourquoi ; rien tant que personne n'a rien réglé.
