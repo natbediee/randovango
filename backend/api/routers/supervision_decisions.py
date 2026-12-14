@@ -6,10 +6,11 @@ décision, ou donné dans le corps de la demande. Une route de décision répond
 page : chaque page recharge ensuite sa liste par sa route de lecture (relecture ou recherche), avec ses filtres.
 Toutes sont réservées aux admins (require_admin) ; les règles communes sont dans services/supervision/decisions.py.
 """
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from api.dependencies import require_admin
 from api.models.supervision import Decision, OpeningDecision, ServiceDecision, SpotDecision, TextCorrection
+from services import poi_duplicates_service
 from services.supervision import decisions, rating, services_edit, services_review, spots_edit, spots_review
 
 router = APIRouter()
@@ -40,26 +41,27 @@ def decide_opening(body: OpeningDecision, decided_by: str) -> None:
     spots_edit.decide_opening(body.objet_id, body.statut, body.debut, body.fin, body.note, decided_by, body.convention)
 
 
-def decide_service(body: ServiceDecision, decided_by: str) -> None:
+def decide_service(body: ServiceDecision, decided_by: str) -> list:
     """
     Décide sur un service. Depuis une file de relecture (body.file), la décision tranche aussi les signaux de la file
     (services_review) ; depuis Modifier, elle corrige le service, même sans signal (services_edit).
+    Rend les services que la décision a confirmés et affichés (vide depuis Modifier).
     """
     pertinence, raison = checked_rating(body.pertinence, body.raison)
     if pertinence and (len(body.objet_ids) > 1 or not body.file):
         # La note juge une proposition de l'agent : un lot de liens, ou une correction dans Modifier, n'en a pas.
         raise HTTPException(status_code=400, detail="Seule une décision sur une proposition de l'agent se note")
     if body.file:
-        services_review.decide(body.file, body.objet_ids, body.decision, body.note, decided_by, body.mois, body.url,
-                               body.nom, pertinence, raison)
-        return
+        return services_review.decide(body.file, body.objet_ids, body.decision, body.note, decided_by, body.mois,
+                                      body.url, body.nom, pertinence, raison)
     if len(body.objet_ids) > 1:
         raise ValueError("Dans Modifier, on corrige un service à la fois")
     services_edit.decide(body.objet_ids[0], body.decision, body.note, decided_by, body.mois, body.url, body.nom)
+    return []
 
 
 @router.post("/decisions", summary="Enregistre une décision sur un spot, ses dates d'ouverture ou un service.")
-def post_decision(body: Decision, admin=Depends(require_admin)):
+def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depends(require_admin)):
     """
     Une seule route pour décider, depuis Spots, Services ou Modifier : le champ « objet » dit sur quoi.
     {"objet": "spot", "objet_id": 1368, "decision": "garder", "note": "Vu sur Street View", "pertinence": "fausse",
@@ -70,6 +72,8 @@ def post_decision(body: Decision, admin=Depends(require_admin)):
     {"objet": "service", "objet_ids": [32498], "decision": "autre_nom", "nom": "Cave de Keruzas"}   (depuis Modifier)
     Un spot ou un service inconnu, une action non permise, une date ou un lien mal tapé est refusé (422) avec le motif.
     Répond par la décision reçue ; la page recharge ensuite sa liste (plan de #186, 2.1).
+    Un service confirmé et affiché fait repasser la règle des doublons sur ses villes, après la réponse : elle parcourt
+    toute la base (environ 8 s le 14 décembre 2026), l'admin n'a pas à l'attendre (issue #508).
     """
     try:
         if body.objet == "spot":
@@ -77,7 +81,9 @@ def post_decision(body: Decision, admin=Depends(require_admin)):
         elif body.objet == "ouverture":
             decide_opening(body, admin["username"])
         else:
-            decide_service(body, admin["username"])
+            shown_ids = decide_service(body, admin["username"])
+            if shown_ids:
+                background_tasks.add_task(poi_duplicates_service.after_shown, shown_ids)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
     return body.model_dump()

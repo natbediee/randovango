@@ -25,6 +25,10 @@ son adresse après le code postal. La commune de la position vient du découpage
 UNE DÉCISION HUMAINE PRIME : un service dont une confirmation a été annulée (un humain l'a remis en attente) n'est
 plus repris par la règle.
 
+PUIS LA RÈGLE DES DOUBLONS : les services placés étaient masqués quand la règle des doublons est passée sur leur
+commune. Elle repasse sur leurs villes à la fin (poi_duplicates_service.after_shown) : un service d'agent ne reste pas
+affiché à côté de son jumeau d'OSM (issue #508, 22 doublons fusionnés le 8 décembre 2026).
+
 QUAND ELLE PASSE : après l'enregistrement de chaque catégorie d'un passage (agents/find_services.search_and_save), pour
 les services de la commune ; et à la main pour ceux qui attendaient déjà.
 
@@ -41,7 +45,7 @@ import mysql.connector
 import requests
 
 from agents.pepite_common import BROWSER_HEADERS, is_excluded_site
-from services import service_store
+from services import poi_duplicates_service, service_store
 from services.supervision import services_review as review
 from utils.db_utils import DeadlockRetriesExhausted, MySQLUtils, WriteLockTimeout
 from utils.geo_utils import address_town, get_commune_at, same_spelling
@@ -195,6 +199,7 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
     (trial), les pages sont lues et jugées, rien n'est écrit.
     """
     summary = {outcome: 0 for outcome in (PLACED, NO_PAGE, NO_POSITION, SEVERAL, OUT_OF_COMMUNE, NOT_WRITTEN)}
+    placed_ids = []
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
@@ -204,8 +209,11 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
         for poi in services:
             outcome, position = judge(cursor, poi)
             connection.commit()
-            if outcome == PLACED and not trial and not place_alone(connection, cursor, poi, position):
-                outcome = NOT_WRITTEN
+            if outcome == PLACED and not trial:
+                if place_alone(connection, cursor, poi, position):
+                    placed_ids.append(poi["id"])
+                else:
+                    outcome = NOT_WRITTEN
             summary[outcome] += 1
             logger.info(f"[position] {poi['id']} {poi['name']} : {outcome} {position or ''} ({poi['url']})")
         cursor.close()
@@ -214,6 +222,9 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
         raise
     finally:
         MySQLUtils.disconnect(connection)
+    # Un service affiché passe par la règle des doublons de sa commune (issue #508), une fois par ville, après coup.
+    if placed_ids:
+        poi_duplicates_service.after_shown(placed_ids)
     return summary
 
 
