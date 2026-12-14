@@ -374,13 +374,17 @@
       } catch (e) { /* liste illisible : on garde « Ville » */ }
     }
 
+    // Une pastille par jour. Quand la barre manque de place, le CSS masque le mot « Jour » (.timeline__word),
+    // puis le numéro des jours finis (.timeline__num) : le libellé complet reste dans le title et l'aria-label.
     function chips(from, to) {
       var html = '';
       for (var d = from; d <= to; d++) {
         var done = d <= lastDone;
-        html += '<span class="timeline__chip' + (done ? ' is-done' : '') + '">'
+        var title = 'Jour ' + d + (done ? ' : composé' : ' : à composer');
+        html += '<span class="timeline__chip' + (done ? ' is-done' : '') + '" title="' + title
+          + '" aria-label="' + title + '">'
           + (done ? '<i class="fas fa-check" aria-hidden="true"></i> ' : '')
-          + 'Jour ' + d + '</span>';
+          + '<span class="timeline__word">Jour </span><span class="timeline__num">' + d + '</span></span>';
       }
       return html;
     }
@@ -395,6 +399,13 @@
       if (html) book.insertAdjacentHTML('beforebegin', html);
     }
 
+    // Mesurée tout de suite, puis de nouveau une fois les polices chargées (elles changent la largeur
+    // des libellés) et à chaque changement de taille de la fenêtre.
+    fitDayTimeline(timeline);
+    ['load', 'resize'].forEach(function (event) {
+      window.addEventListener(event, function () { fitDayTimeline(timeline); });
+    });
+
     // Séjour complet (toutes les journées composées) : le carnet devient une étape
     // franchie, coche comprise, comme les jours terminés. Vrai sur le carnet final,
     // mais aussi si on revient éditer un jour d'un séjour déjà bouclé. Sur les
@@ -405,6 +416,17 @@
       var bookIcon = book.querySelector('i');
       if (bookIcon) bookIcon.className = 'fas fa-check';
     }
+  }
+
+  // Resserre la timeline tant qu'elle déborde de la barre, pour que tout le séjour reste visible
+  // sans la faire défiler (un séjour de 7 jours sur un écran étroit). Les trois degrés sont décrits
+  // dans app.css ; on repart du plus large à chaque appel et on n'ajoute un degré que s'il le faut.
+  var TIMELINE_LEVELS = ['is-compact', 'is-tight', 'is-tightest'];
+  function fitDayTimeline(timeline) {
+    TIMELINE_LEVELS.forEach(function (level) { timeline.classList.remove(level); });
+    TIMELINE_LEVELS.forEach(function (level) {
+      if (timeline.scrollWidth > timeline.clientWidth) timeline.classList.add(level);
+    });
   }
 
   // ===== Bandeau du séjour en mobile (partials/stepper.html) =====

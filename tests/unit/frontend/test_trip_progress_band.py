@@ -66,3 +66,25 @@ def test_mobile_band_is_readable_by_screen_readers():
     band = mobile_band("/step3")
     assert 'aria-label="Progression du voyage"' in band
     assert 'aria-hidden="true"' not in band.split(">", 1)[0]
+
+
+def desktop_timeline(path):
+    """Le bloc de la timeline desktop dans une page du parcours."""
+    html = page_html(path)
+    start = html.index('<div class="timeline"')
+    return html[start:html.index('<div class="rvg-header__right">', start)]
+
+
+@pytest.mark.parametrize("path", [path for path, _, _ in DAY_STEPS])
+def test_desktop_steps_keep_their_name_in_a_tooltip(path):
+    """Chaque étape du jour garde son nom au survol, pour quand la barre resserrée ne montre plus que sa coche."""
+    timeline = desktop_timeline(path)
+    for label in ("Ville", "Rando", "Spot", "Services", "Pépites"):
+        assert f'title="{label}"' in timeline
+
+
+def test_desktop_book_can_shrink_to_its_icon():
+    """Le mot « Carnet » peut s'effacer derrière son icône sur un écran étroit, son nom restant au survol."""
+    timeline = desktop_timeline("/step2")
+    assert 'title="Carnet" aria-label="Carnet"' in timeline
+    assert '<span class="timeline__word">Carnet</span>' in timeline

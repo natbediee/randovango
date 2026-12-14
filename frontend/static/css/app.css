@@ -402,6 +402,31 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 700;
 }
 
+/* Barre trop étroite pour tout le séjour : common.js (fitDayTimeline) la resserre degré par degré,
+   tant qu'elle déborde. Les libellés masqués restent dans les title et aria-label.
+     1. is-compact : les autres jours réduits à leur numéro, le carnet à son icône ;
+     2. is-tight : dans le jour en cours, seule l'étape active garde son nom ; les étapes faites
+        gardent leur coche, celles à venir deviennent un petit rond ; tirets raccourcis ;
+     3. is-tightest : les jours finis ne gardent que leur coche. */
+.timeline.is-compact .timeline__word { display: none; }
+.timeline.is-compact .timeline__chip { padding: 6px 10px; }
+
+.timeline.is-tight > * + * { margin-left: 14px; }
+.timeline.is-tight > * + *::before { left: -11px; width: 8px; }
+.timeline.is-tight .timeline__current { gap: 8px; padding: 6px 12px; }
+.timeline.is-tight .timeline__steps { gap: 7px; }
+.timeline.is-tight .timeline__step:not(.is-active) > span { display: none; }
+.timeline.is-tight .timeline__step + .timeline__step::before { content: none; }
+.timeline.is-tight .timeline__step:not(.is-done):not(.is-active)::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.timeline.is-tightest .timeline__chip.is-done .timeline__num { display: none; }
+
 /* Bandeau du séjour mobile (partials/stepper.html) - masqué en desktop */
 .stepper-mobile { display: none; }
 
@@ -1997,8 +2022,7 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
    ========================================================================== */
 @media (max-width: 1000px) {
   .container, .rvg-header__inner, .rvg-footer__inner { padding-left: 20px; padding-right: 20px; }
-  /* Timeline resserrée : tirets plus courts, jours à venir réduits à leur numéro
-     (leur libellé complet reste dans le title/aria). */
+  /* Timeline resserrée : tirets plus courts, pastilles plus étroites. */
   .timeline > * + * { margin-left: 18px; }
   .timeline > * + *::before { left: -15px; width: 10px; }
   .timeline__current { gap: 9px; padding: 6px 12px; }
