@@ -361,6 +361,37 @@ def after_load(city_id: int) -> None:
         logger.error(f"[doublons] ville {city_id} : règle des doublons en échec, à relancer à la main ({error})")
 
 
+def cities_of(cursor, poi_ids: list) -> list:
+    """Les numéros des villes (cities.id) d'où un passage a créé ces services (histo_poi), sans doublon et dans l'ordre."""
+    if not poi_ids:
+        return []
+    marks = ", ".join(["%s"] * len(poi_ids))
+    cursor.execute(f"SELECT DISTINCT city_id FROM histo_poi WHERE poi_id IN ({marks}) ORDER BY city_id", tuple(poi_ids))
+    return [row["city_id"] for row in cursor.fetchall()]
+
+
+def after_shown(poi_ids: list) -> None:
+    """
+    Des services masqués viennent d'être affichés (confirmés par la règle de la position lue sur la page, ou dans la
+    supervision) : la règle des doublons repasse sur leurs villes. Sans elle, un service d'agent affiché après coup
+    restait à côté de son jumeau d'OSM (issue #508 : 22 doublons, Le Coq Noir, Carrefour Market...).
+    À appeler après l'enregistrement de l'affichage : la règle ouvre sa propre transaction, sous le verrou commun.
+    Une erreur ne défait pas l'affichage, déjà enregistré ; elle est notée dans le journal (after_load).
+    """
+    connection = MySQLUtils.connect()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        city_ids = cities_of(cursor, poi_ids)
+        cursor.close()
+    except Exception as error:
+        logger.error(f"[doublons] services {poi_ids} : villes illisibles, règle des doublons à relancer à la main ({error})")
+        return
+    finally:
+        MySQLUtils.disconnect(connection)
+    for city_id in city_ids:
+        after_load(city_id)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--essai", action="store_true", help="Compte et liste, n'écrit rien en base")
