@@ -58,6 +58,14 @@ LES RECHERCHES DU PARCOURS SONT LANCÉES EN TÂCHE DE FOND :
       finies, les idées qu'elles apportent s'ajoutent, et la barre du bas le signale
       (day_news) si le voyageur a quitté l'étape 5.
 La page de l'étape 5 interroge régulièrement l'API (get_day_state) pendant ce temps.
+
+VANY EN PAUSE (issue #198)
+Avant chaque recherche d'un voyage, on demande au budget si Vany peut encore chercher (budget_service.vany_block) :
+le plafond du jour vaut pour tous les voyageurs ensemble. Si le budget est épuisé, la recherche n'est pas lancée ; si
+l'agent ne répond pas (quota, délai, panne), rien n'est trouvé. Dans les deux cas, le jour est noté « en pause »
+(_paused_days) et l'étape 5 dit au voyageur que Vany ne peut plus chercher aujourd'hui : ce qu'elle a déjà trouvé
+reste affiché. Sans budget, le choix des idées par Vany est sauté aussi : le code prend les plus proches.
+La note vit dans la mémoire de l'API : un redémarrage l'efface, et la page retombe alors sur « pas d'idée ».
 """
 import json
 import re
@@ -67,7 +75,7 @@ import unicodedata
 from datetime import date, datetime, timedelta
 
 from agents.llm_service import mesure_objet, mesure_passage, new_passage_id
-from services import passage_store
+from services import budget_service, passage_store
 from services.map_service import fetch_hike_trace
 from utils.db_utils import MySQLUtils
 from utils.display_utils import (HIKE_START_H, pepite_news_text, pepite_section, pepite_day_texts, pepite_display, pepite_nothing_texts, pepite_reference_label, spot_name_label,
@@ -911,6 +919,35 @@ def _save_ideas(cursor, day: dict, mode: str, ideas: list, version: int, model: 
     record_search(cursor, day, mode, len(ideas), version, trip_day_id)
 
 
+# Les jours du voyage (trip_days.id) où Vany n'a pas pu chercher : budget épuisé ou agent sans réponse (issue #198).
+_paused_days = set()
+
+
+def trip_search(cursor, day: dict, mode: str, trip_day_id: int = None) -> None:
+    """
+    Une recherche de Vany pour un jour du voyage, seulement si le budget le permet (issue #198).
+    Sans budget, ou si l'agent ne répond pas, le jour est noté « en pause » ; une recherche réussie retire la note.
+    Les recherches des chaînes (lieux d'une ville) ne passent pas par ici : c'est la file des passages qui les retient.
+    """
+    reason = budget_service.vany_block()
+    if reason:
+        logger.info(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : pas de recherche, {reason}")
+        found = None
+    else:
+        found = search_and_store(cursor, day, mode, trip_day_id=trip_day_id)
+    with _running_lock:
+        if found is None:
+            _paused_days.add(day["trip_day_id"])
+        else:
+            _paused_days.discard(day["trip_day_id"])
+
+
+def is_paused(trip_day_id: int) -> bool:
+    """Vany a-t-elle dû renoncer à une recherche de ce jour (budget épuisé, agent sans réponse) ?"""
+    with _running_lock:
+        return trip_day_id in _paused_days
+
+
 def search_zone(plan_id: int, day_number: int) -> None:
     """
     Recherches autour de la ville du jour, lancées dès qu'elle est choisie (étape 1) :
@@ -923,7 +960,7 @@ def search_zone(plan_id: int, day_number: int) -> None:
         if day is None:
             return
         for mode in missing_searches(cursor, day):
-            search_and_store(cursor, day, mode)
+            trip_search(cursor, day, mode)
             connection.commit()
     finally:
         cursor.close()
@@ -1108,7 +1145,8 @@ def _top_up(cursor, day: dict, proposed: set, section: str) -> int:
     already = [c["nom"] for c in links if c["id"] in proposed]
     # Vany prend jusqu'à une minute pour choisir : la transaction se termine avant (issue #296).
     MySQLUtils.end_transaction(cursor)
-    choice = choose_pepites(day, pool, slots, already, program)
+    # Budget de Vany épuisé (issue #198) : pas d'appel pour choisir, le code prend les plus proches.
+    choice = None if budget_service.vany_block() else choose_pepites(day, pool, slots, already, program)
     if choice is None:
         choice = {"ids": [i["id"] for i in pool[:slots]], "why": {}, "moment": {}, "favorite": None}
     # Un coup de cœur par section : celui d'un choix précédent est gardé.
@@ -1182,12 +1220,12 @@ def search_spot_zone(cursor, connection, day: dict, free: dict) -> None:
     """
     missing = missing_searches(cursor, day)
     for mode in searches_to_run(missing, free):
-        search_and_store(cursor, day, mode)
+        trip_search(cursor, day, mode)
         connection.commit()
     if free["saison"] > 0 and "lieux" not in missing:
         in_zone = {c["id"] for c in find_candidates(cursor, day)}
         if in_zone & ids_used_elsewhere(cursor, day) and not complementary_search_done(cursor, day["trip_day_id"]):
-            search_and_store(cursor, day, "lieux", trip_day_id=day["trip_day_id"])
+            trip_search(cursor, day, "lieux", trip_day_id=day["trip_day_id"])
             connection.commit()
 
 
@@ -1345,8 +1383,12 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
                          page continue de redemander), et "sejour_pending" si, en plus,
                          la section « Pendant ton séjour » a encore une place libre (la
                          page montre alors l'encadré « Vany cherche… ») ;
+      - 'pause'        : aucune idée, et Vany n'a pas pu chercher (budget du jour épuisé, agent sans réponse,
+                         issue #198) ; la page dit que Vany ne peut plus chercher aujourd'hui ;
       - 'rien'         : Vany a cherché pour ce jour mais n'a rien trouvé ;
       - 'vide'         : pas de recherche pour ce jour (ancien plan).
+    Avec des idées, "vany_pause" dit aussi que Vany n'a pas pu chercher : la page garde les idées et remplace
+    l'encadré « Vany cherche… » par le même message.
     "trail_tips" donne les lieux à voir en chemin sur la rando du jour et "reference"
     le point sur lequel Vany se base (le spot, ou le centre de la commune sans spot) :
     la page cadre sa carte dessus sans attendre la fin de la recherche.
@@ -1365,6 +1407,7 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
         links = day_links(cursor, day["trip_day_id"])
         searched = any(recent_search_exists(cursor, day, mode) for mode in SEARCH_FRESH_DAYS)
         trail_tips = fetch_trail_tips(cursor, day["hike_mongo_id"])
+        paused = is_paused(day["trip_day_id"])
     finally:
         cursor.close()
         MySQLUtils.disconnect(connection)
@@ -1381,13 +1424,16 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
     ideas = [i for i in (evaluate(c, day) for c in links if c["statut"] in ("proposee", "choisie")) if i]
     if not ideas and pending:
         return {"state": "recherche"} | context
+    if not ideas and not removed and paused:
+        return {"state": "pause"} | context
     if not ideas and not removed:
         state = pepite_nothing_texts(day["day_date"], context["reference"]["label"]) | {"state": "rien"} if searched else {"state": "vide"}
         return state | context
     texts = pepite_day_texts(day["day_date"], day["hike_duration_h"], free_time_h(day["hike_duration_h"]),
                              context["reference"]["label"])
     return texts | context | {"state": "propositions", "removed": removed, "agenda_pending": pending,
-                              "sejour_pending": pending and sejour_has_room(ideas),
+                              "sejour_pending": pending and not paused and sejour_has_room(ideas),
+                              "vany_pause": paused and not pending,
                               "ideas": [pepite_display(i, top=top) for i, top in arrange_ideas(ideas)]}
 
 
