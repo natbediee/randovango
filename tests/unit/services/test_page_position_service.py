@@ -121,3 +121,33 @@ def test_placing_goes_through_the_common_write_lock(monkeypatch):
     monkeypatch.setattr(rule.MySQLUtils, "exclusive_commit", lambda cursor, write, label: locked.append(label))
     assert rule.place_alone(MagicMock(), MagicMock(), MAC_LUDO, (48.4567179, -5.0957935)) is True
     assert locked == ["la position de Mac Ludo"]
+
+
+def _place_waiting(monkeypatch, outcomes, written=True, trial=False):
+    """Passe la règle sur des services aux issues données (poi.id -> issue) ; rend les services envoyés aux doublons."""
+    services = [{**MAC_LUDO, "id": poi_id} for poi_id in outcomes]
+    shown = []
+    monkeypatch.setattr(rule.MySQLUtils, "connect", lambda: MagicMock())
+    monkeypatch.setattr(rule.MySQLUtils, "disconnect", lambda connection: None)
+    monkeypatch.setattr(rule, "waiting_services", lambda cursor, city, poi_ids, limit: services)
+    monkeypatch.setattr(rule, "judge", lambda cursor, poi: (outcomes[poi["id"]], (48.4567179, -5.0957935)))
+    monkeypatch.setattr(rule, "place_alone", lambda connection, cursor, poi, position: written)
+    monkeypatch.setattr(rule.poi_duplicates_service, "after_shown", lambda poi_ids: shown.append(poi_ids))
+    rule.place_waiting(trial=trial)
+    return shown
+
+
+def test_placed_services_go_through_the_duplicates_rule(monkeypatch):
+    """Les services placés passent ensuite par la règle des doublons de leur commune (issue #508 : Le Coq Noir restait à côté de son jumeau d'OSM)."""
+    assert _place_waiting(monkeypatch, {32017: rule.PLACED, 32018: rule.SEVERAL, 32019: rule.PLACED}) == [[32017, 32019]]
+
+
+def test_nothing_placed_runs_no_duplicates_rule(monkeypatch):
+    """Sans service placé (pages sans position, ou écriture impossible), la règle des doublons ne repasse pas."""
+    assert _place_waiting(monkeypatch, {32017: rule.NO_POSITION}) == []
+    assert _place_waiting(monkeypatch, {32017: rule.PLACED}, written=False) == []
+
+
+def test_a_trial_runs_no_duplicates_rule(monkeypatch):
+    """À l'essai, rien n'est affiché : la règle des doublons ne repasse pas."""
+    assert _place_waiting(monkeypatch, {32017: rule.PLACED}, trial=True) == []

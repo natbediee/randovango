@@ -570,7 +570,13 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         MySQLUtils.disconnect(connection)
 
 
+# Les gestes qui confirment et affichent un service masqué : « Confirmer et afficher le lieu », et un lien Google Maps
+# qui le confirme du même geste (confirm_located). Après eux, la règle des doublons repasse (issue #508).
+CONFIRMING_ACTIONS = ("valider_pepite", "autre_maps")
+
+
 def _masked_ids(cursor, poi_ids: list) -> set:
+    """Ceux de ces services qui sont masqués (poi.masque = 1)."""
     if not poi_ids:
         return set()
     marks = ",".join(["%s"] * len(poi_ids))
@@ -829,10 +835,12 @@ def confirm_located(cursor, poi_id: int, fields: dict, decided_by: str) -> bool:
 
 def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, months: list | None = None,
            url: str | None = None, name: str | None = None, pertinence: str | None = None,
-           raison: str | None = None) -> None:
+           raison: str | None = None) -> list:
     """
     Enregistre et applique une décision, sur un lieu ou sur un lot de liens contrôlés, en une transaction.
     pertinence et raison : la note facultative de la proposition, pour un seul lieu (un lot n'est pas noté, #201).
+    Rend les services que la décision a confirmés et affichés (shown_ids) : la règle des doublons doit repasser sur
+    leurs villes, ce que fait la route après sa réponse (issue #508).
     """
     if tab not in TAB_SIGNALS or action not in ACTIONS or action in RULE_ACTIONS:
         raise ValueError("Décision inconnue")
@@ -841,8 +849,10 @@ def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, mon
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        hidden_before = _masked_ids(cursor, poi_ids) if action in CONFIRMING_ACTIONS else set()
         for poi_id in poi_ids:
             decide_one(cursor, tab, poi_id, action, note, decided_by, months, url, name, pertinence, raison)
+        shown_ids = sorted(hidden_before - _masked_ids(cursor, poi_ids)) if hidden_before else []
         connection.commit()
         cursor.close()
     except Exception:
@@ -850,6 +860,7 @@ def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, mon
         raise
     finally:
         MySQLUtils.disconnect(connection)
+    return shown_ids
 
 
 def undo_service_decision(cursor, poi_id: int, detail: dict) -> None:

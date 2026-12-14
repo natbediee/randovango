@@ -248,3 +248,38 @@ def test_a_doubt_settled_by_a_human_on_the_kept_place_is_not_taken_back():
     """Un doute qu'un humain a tranché sur le lieu qui reste (« Deux lieux ») n'est pas repris par la règle."""
     # Rien de tranché sur la pharmacie d'OSM ; le doute de la pharmacie du registre a été tranché « Deux lieux ».
     assert duplicates._already_handled(_Cursor(None, {"id": 7, "statut": "rejete"}), 5001, 90001)
+
+
+def _after_shown(monkeypatch, city_ids, failing=False):
+    """Appelle after_shown avec ces villes en base ; rend (les villes passées à la règle, la requête lue)."""
+    from unittest.mock import MagicMock
+    cursor = MagicMock()
+    if failing:
+        cursor.execute.side_effect = RuntimeError("base injoignable")
+    cursor.fetchall.return_value = [{"city_id": city_id} for city_id in city_ids]
+    connection = MagicMock()
+    connection.cursor.return_value = cursor
+    monkeypatch.setattr(duplicates.MySQLUtils, "connect", lambda: connection)
+    monkeypatch.setattr(duplicates.MySQLUtils, "disconnect", lambda connection: None)
+    ran = []
+    monkeypatch.setattr(duplicates, "after_load", ran.append)
+    duplicates.after_shown([65099, 64634])
+    return ran, cursor.execute.call_args
+
+
+def test_a_shown_service_runs_the_rule_on_each_of_its_cities(monkeypatch):
+    """Un service affiché après coup fait repasser la règle des doublons sur chaque ville d'où un passage l'a créé (issue #508)."""
+    ran, call = _after_shown(monkeypatch, [262, 290])
+    assert ran == [262, 290]
+    assert "histo_poi" in call.args[0] and call.args[1] == (65099, 64634)
+
+
+def test_unreadable_cities_do_not_undo_the_display(monkeypatch):
+    """Si les villes ne se lisent pas, l'erreur est notée et rien ne remonte : l'affichage, déjà enregistré, reste."""
+    ran, _ = _after_shown(monkeypatch, [], failing=True)
+    assert ran == []
+
+
+def test_no_service_reads_no_city():
+    """Sans service, aucune ville n'est lue."""
+    assert duplicates.cities_of(None, []) == []
