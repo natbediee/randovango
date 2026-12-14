@@ -60,6 +60,8 @@ def base(monkeypatch):
 
     # Le .env du poste peut couper le budget (AGENT_BUDGET_ENABLED=0) : chaque test part du budget actif par défaut.
     monkeypatch.delenv("AGENT_BUDGET_ENABLED", raising=False)
+    # De même, le seuil des chaînes du jour est celui par défaut, 1 €, sauf si un test le règle (CHAINS_DAILY_LIMIT_EUR).
+    monkeypatch.delenv("CHAINS_DAILY_LIMIT_EUR", raising=False)
     store = budget_service.agent_settings_store
     monkeypatch.setattr(store, "load_latest", lambda: state["latest"])
     monkeypatch.setattr(store, "insert", insert)
@@ -123,12 +125,15 @@ def test_an_envelope_set_to_zero_with_a_reason_is_accepted(base):
     assert state["enveloppe_du_mois_eur"] == 0 and state["raison_du_changement"] == "plus de crédit ce mois-ci"
 
 
-def test_the_daily_cap_blocks_until_tomorrow(base):
-    """Quand le plafond du jour est atteint, la raison le dit en euros et annonce la reprise pour demain."""
-    base["today"], base["month"] = 10.4, 40.0
+def test_the_chains_daily_limit_blocks_until_tomorrow(base):
+    """Quand la journée a coûté 1 € ou plus, les chaînes attendent demain : la raison le dit en euros et garde le reste du plafond à Vany."""
+    base["today"], base["month"] = 1.2, 40.0
     state = budget_service.budget_state(NOW)
-    assert state["budget_atteint"].startswith("plafond du jour atteint : 10.40 € dépensés sur 10.00 €")
+    assert state["budget_atteint"].startswith("seuil du jour des chaînes atteint : la journée a coûté 1.20 € "
+                                              "(chaînes et Vany), une chaîne ne part que sous 1.00 € ; le reste du "
+                                              "plafond du jour (10.00 €) est gardé pour Vany ; les passages reprennent demain")
     assert state["reste_du_jour_eur"] == 0 and state["reste_du_mois_eur"] == 35.0
+    assert state["seuil_chaines_du_jour_eur"] == 1.0
 
 
 def test_the_month_envelope_keeps_vany_share(base):
@@ -140,12 +145,21 @@ def test_the_month_envelope_keeps_vany_share(base):
     assert "reprennent le 01/12/2026" in reason
 
 
-def test_a_raised_cap_lets_passages_go_again(base):
-    """Relever le plafond du jour débloque tout de suite, sans redémarrer : le réglage est relu à chaque décision."""
-    base["today"], base["month"] = 10.4, 40.0
+def test_a_raised_chains_limit_lets_passages_go_again(base, monkeypatch):
+    """Un seuil des chaînes relevé à 2 € dans le .env laisse repartir les passages d'une journée qui a coûté 1,20 €."""
+    base["today"], base["month"] = 1.2, 40.0
     assert budget_service.budget_state(NOW)["budget_atteint"] is not None
-    budget_service.save_settings({"daily_budget_eur": 20.0}, "camille")
+    monkeypatch.setenv("CHAINS_DAILY_LIMIT_EUR", "2")
     assert budget_service.budget_state(NOW)["budget_atteint"] is None
+
+
+def test_the_chains_limit_never_goes_above_the_daily_cap(base):
+    """Un plafond du jour baissé à 0,50 €, sous le seuil de 1 €, arrête aussi les chaînes à 0,50 € : Vany n'a pas moins que les chaînes."""
+    budget_service.save_settings({"daily_budget_eur": 0.5}, "camille")
+    base["today"], base["month"] = 0.6, 40.0
+    state = budget_service.budget_state(NOW)
+    assert state["seuil_chaines_du_jour_eur"] == 0.5
+    assert "une chaîne ne part que sous 0.50 €" in state["budget_atteint"]
 
 
 def test_each_day_of_spending_is_converted_at_its_own_rate(base):
@@ -238,10 +252,10 @@ def test_the_reason_of_a_change_is_kept_with_it(base):
 
 
 def test_what_is_left_adds_up_with_what_is_spent(base):
-    """Dépensé et restant s'additionnent au centime près : 2,73 € dépensés sur 10 € laissent 7,27 € (essai du 19 novembre, où 2,725 donnait 7,28)."""
+    """Dépensé et restant s'additionnent au centime près : 2,73 € dépensés sur 10 € laissent 7,27 € à Vany (essai du 19 novembre, où 2,725 donnait 7,28)."""
     base["today"], base["month"] = 2.725, 40.0
     state = budget_service.budget_state(NOW)
-    assert state["depense_du_jour_eur"] + state["reste_du_jour_eur"] == pytest.approx(10.0)
+    assert state["depense_du_jour_eur"] + state["reste_vany_du_jour_eur"] == pytest.approx(10.0)
 
 
 def test_without_the_setting_the_budget_is_active(base):
@@ -276,19 +290,67 @@ def test_a_cut_budget_does_not_wait_for_the_exchange_rate(base, monkeypatch):
 
 def test_vany_trips_do_not_count_against_the_agent_chains(base):
     """Les voyages de Vany ne pèsent pas deux fois sur les chaînes : 70 € des chaînes et 20 € de Vany laissent passer les passages, avec 25 € gardés pour elle (#438)."""
-    base["today"], base["month"] = 2.0, 70.0
-    base["vany_today"], base["vany_month"] = 1.0, 20.0
+    base["today"], base["month"] = 0.5, 70.0
+    base["vany_today"], base["vany_month"] = 0.3, 20.0
     state = budget_service.budget_state(NOW)
     assert state["budget_atteint"] is None
     assert (state["permis_aux_chaines_du_mois_eur"], state["reste_du_mois_eur"]) == (75.0, 5.0)
 
 
-def test_the_daily_cap_counts_only_the_agent_chains(base):
-    """Le plafond du jour ne compte que les chaînes : un voyageur qui prépare son voyage avec Vany ne bloque pas une ville (8 € de Vany, 5 € des chaînes sur 10 €)."""
-    base["today"], base["month"] = 5.0, 40.0
-    base["vany_today"], base["vany_month"] = 8.0, 8.0
+def test_what_vany_spends_today_holds_the_chains(base):
+    """Vany passe en priorité : 1,50 € de voyages dans la journée suffisent à faire attendre les chaînes, alors que Vany continue (choix du 14 décembre 2026)."""
+    base["vany_today"], base["vany_month"] = 1.5, 1.5
     state = budget_service.budget_state(NOW)
-    assert state["budget_atteint"] is None and state["reste_du_jour_eur"] == 5.0
+    assert state["budget_atteint"].startswith("seuil du jour des chaînes atteint : la journée a coûté 1.50 €")
+    assert state["vany_atteint"] is None and state["reste_vany_du_jour_eur"] == 8.5
+
+
+def test_vany_searches_up_to_the_daily_cap(base):
+    """Vany cherche tant que la journée, chaînes et Vany ensemble, a coûté moins que le plafond du jour : 9,90 € sur 10 € la laissent chercher."""
+    base["today"], base["month"] = 2.0, 40.0
+    base["vany_today"], base["vany_month"] = 7.9, 7.9
+    assert budget_service.vany_block() is None
+
+
+def test_vany_stops_at_the_daily_cap_until_tomorrow(base):
+    """À 10 € dépensés sur 10 €, chaînes et Vany ensemble, Vany ne lance plus de recherche et la raison annonce la reprise pour demain."""
+    base["today"], base["month"] = 2.0, 40.0
+    base["vany_today"], base["vany_month"] = 8.0, 8.0
+    assert budget_service.vany_block() == ("plafond du jour épuisé : 10.00 € dépensés sur 10.00 € (chaînes et Vany) ; "
+                                           "Vany reprend demain, ou plus tôt si le plafond est relevé")
+
+
+def test_vany_may_go_beyond_her_share_until_the_envelope_is_spent(base):
+    """Vany peut dépasser sa part du mois (30 € pour 25 € gardés) tant que l'enveloppe n'est pas épuisée : elle a droit à toute l'enveloppe."""
+    base["month"], base["vany_month"] = 40.0, 30.0
+    assert budget_service.vany_block() is None
+
+
+def test_vany_stops_when_the_month_envelope_is_spent(base):
+    """Quand l'enveloppe du mois est épuisée (70 € des chaînes et 30 € de Vany sur 100 €), Vany s'arrête jusqu'au 1er du mois suivant."""
+    base["month"], base["vany_month"] = 70.0, 30.0
+    reason = budget_service.budget_state(NOW)["vany_atteint"]
+    assert reason.startswith("enveloppe du mois épuisée : 100.00 € dépensés sur 100.00 € ; Vany reprend le 01/12/2026")
+
+
+def test_a_cut_budget_does_not_stop_vany(base, monkeypatch):
+    """Budget coupé sur le poste de développement : Vany cherche même au-delà du plafond du jour et de l'enveloppe."""
+    monkeypatch.setenv("AGENT_BUDGET_ENABLED", "0")
+    base["month"], base["vany_today"], base["vany_month"] = 90.0, 12.0, 30.0
+    assert budget_service.vany_block() is None
+
+
+def test_without_any_known_rate_vany_waits_too(base):
+    """Sans aucun taux de la BCE, la dépense de Vany ne se compte pas : elle attend avec les chaînes, pour la même raison."""
+    base["rates"] = None
+    state = budget_service.budget_state(NOW)
+    assert state["vany_atteint"] is not None and state["vany_atteint"] == state["budget_atteint"]
+
+
+def test_a_model_without_a_price_stops_vany_too(base):
+    """Avec le moteur API, un modèle sans tarif arrête aussi Vany : le coût de ses recherches ne se compterait pas."""
+    base["price_block"] = PRICE_BLOCK
+    assert budget_service.vany_block() == PRICE_BLOCK
 
 
 def test_what_vany_spends_beyond_her_share_is_taken_from_the_agent_chains(base):
@@ -390,3 +452,17 @@ def test_each_gauge_gets_its_own_billed_part(base):
     assert (state["depense_chaines_du_mois_facturee_eur"], state["depense_chaines_du_mois_equivalent_eur"]) == (15.0, 25.0)
     assert (state["depense_vany_du_mois_facturee_eur"], state["depense_vany_du_mois_equivalent_eur"]) == (0, 6.0)
     assert state["depense_du_mois_facturee_eur"] == 15.0
+
+
+def test_the_supervision_is_warned_when_the_daily_cap_comes_near(base):
+    """À 8,50 € sur 10 €, chaînes et Vany ensemble, la supervision est prévenue que Vany va bientôt s'arrêter."""
+    base["today"], base["vany_today"], base["month"], base["vany_month"] = 1.0, 7.5, 40.0, 7.5
+    assert budget_service.budget_state(NOW)["alerte_plafond_du_jour"] == (
+        "plafond du jour bientôt atteint : 8.50 € dépensés sur 10.00 € (chaînes et Vany) ; Vany s'arrêtera à 10.00 €")
+
+
+@pytest.mark.parametrize("vany_today", [5.0, 9.0])
+def test_no_warning_far_from_the_daily_cap_nor_once_it_is_reached(base, vany_today):
+    """Pas d'alerte loin du plafond (6 € sur 10 €), ni une fois atteint (10 € sur 10 €) : vany_atteint le dit alors."""
+    base["today"], base["vany_today"], base["month"], base["vany_month"] = 1.0, vany_today, 40.0, vany_today
+    assert budget_service.budget_state(NOW)["alerte_plafond_du_jour"] is None
