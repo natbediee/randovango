@@ -9,6 +9,9 @@
 //     L'encadré « Vany cherche… » ne s'affiche que si "sejour_pending" est vrai : la section
 //     du séjour a encore une place libre ;
 //   - 'rien'        : Vany a cherché sans rien trouver de bon ;
+//   - 'pause'        : aucune idée, et Vany n'a pas pu chercher : budget du jour épuisé pour
+//     toute l'application, ou agent sans réponse (issue #198). Avec des idées, "vany_pause"
+//     dit la même chose : elles restent affichées, avec le même message sous la liste ;
 //   - 'vide'         : pas de recherche pour ce jour (ancien plan).
 // La page ajoute deux états à elle : 'trop_long' (la recherche a dépassé son délai) et
 // 'erreur' (la route n'a pas répondu, par exemple un 403). Sans pépite, chaque cas a son
@@ -87,10 +90,22 @@ function showReturnFromNews() {
 
 // --- 5. Affichage ---
 
+// Le message de Vany en pause quand elle a déjà trouvé des idées (issue #198). Sans idée,
+// l'état 'pause' dit la même chose (NO_PEPITE_TEXTS). Le message est le même que le budget
+// du jour soit épuisé ou que l'agent ne réponde pas : le voyageur sait qu'il peut continuer
+// et quand revenir.
+const PAUSE_TEXT = 'Ce qu\'elle a déjà trouvé reste affiché. Tu peux continuer ton voyage'
+    + ' (rando, spots, services, carnet) et revenir demain pour de nouvelles pépites.';
+
 // Titre et phrase des états sans pépite que la page décide seule. Pour 'rien', les
 // textes viennent de l'API (ils nomment le jour et l'endroit où Vany a cherché).
 const NO_PEPITE_TEXTS = {
     vide: { title: 'Pas de pépite pour ce jour', intro: 'Vany n\'a pas cherché d\'idée pour cette journée.' },
+    pause: {
+        title: 'Vany ne peut plus chercher aujourd\'hui',
+        intro: 'Elle n\'a pas pu chercher de pépites pour cette journée. Tu peux continuer ton voyage'
+            + ' (rando, spots, services, carnet) et revenir demain pour de nouvelles pépites.',
+    },
     trop_long: { title: 'Pas de pépite pour ce jour', intro: 'Vany n\'a pas fini sa recherche à temps.' },
     erreur: { title: 'Les pépites ne s\'affichent pas', intro: 'Recharge la page dans un instant.' },
 };
@@ -179,7 +194,8 @@ function renderPepites(state) {
         const pending = state.sejour_pending ? sejourPendingHtml(dated.length) : '';
         list.innerHTML = removed
             + sectionHtml('À voir en toute saison', 'pepites-section--saison', always, 1)
-            + sectionHtml('Pendant ton séjour', 'pepites-section--sejour', dated, always.length + 1, pending);
+            + sectionHtml('Pendant ton séjour', 'pepites-section--sejour', dated, always.length + 1, pending)
+            + (state.vany_pause ? pausedHtml() : '');
         // Le voyageur a ces idées sous les yeux : pas de rappel dans la barre du bas.
         if (ideas.length) apiPut(`/api/pepites/seen/${planId}`, { day_number: currentDay }).catch(() => {});
     }
@@ -204,6 +220,19 @@ function sejourPendingHtml(shownCount) {
                 <div>
                     <strong>${title}</strong>
                     <p>Marchés, concerts, expositions, cinéma. Tu peux continuer : il te préviendra dans la barre du bas.</p>
+                </div>
+            </div>`;
+}
+
+// Encadré sous les idées quand Vany n'a pas pu chercher (« vany_pause », issue #198) : il prend
+// la place de l'encadré « Vany cherche… », qui annoncerait une recherche qui ne viendra pas.
+function pausedHtml() {
+    return `
+            <div class="pepites-pending">
+                <i class="pepite-icon" aria-hidden="true"></i>
+                <div>
+                    <strong>Vany ne peut plus chercher aujourd'hui</strong>
+                    <p>${PAUSE_TEXT}</p>
                 </div>
             </div>`;
 }
