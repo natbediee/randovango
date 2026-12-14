@@ -1,6 +1,18 @@
 from datetime import date, datetime, timedelta
 
+import pytest
+
 from services import pepite_service
+
+
+@pytest.fixture(autouse=True)
+def budget_left(monkeypatch):
+    """
+    Le budget laisse Vany chercher, sans lire la base ; un test qui veut un budget épuisé pose sa raison (issue #198).
+    Aucun jour n'est en pause au départ : la note d'un test ne passe pas au suivant.
+    """
+    monkeypatch.setattr(pepite_service.budget_service, "vany_block", lambda: None)
+    monkeypatch.setattr(pepite_service, "_paused_days", set())
 
 NOW = datetime(2026, 11, 1, 12, 0)
 
@@ -709,3 +721,75 @@ def test_no_search_running_hides_the_searching_box(monkeypatch) -> None:
     state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=False)
     assert state["agenda_pending"] is False
     assert state["sejour_pending"] is False
+
+
+# --- Vany en pause : budget du jour épuisé ou agent sans réponse (issue #198) ---
+
+SPENT = "plafond du jour épuisé : 3.00 € dépensés sur 3.00 € (chaînes et Vany) ; Vany reprend demain"
+
+
+def test_a_spent_budget_launches_no_search_and_pauses_the_day(monkeypatch) -> None:
+    """Budget du jour épuisé : Vany ne lance pas de recherche, et le jour est noté en pause."""
+    def paid_search(*args, **kwargs):
+        raise AssertionError("aucune recherche de l'agent quand le budget est épuisé")
+
+    monkeypatch.setattr(pepite_service.budget_service, "vany_block", lambda: SPENT)
+    monkeypatch.setattr(pepite_service, "search_and_store", paid_search)
+    pepite_service.trip_search(None, PLOUGONVELIN_DAY, "agenda")
+    assert pepite_service.is_paused(40)
+
+
+def test_an_agent_without_answer_pauses_the_day(monkeypatch) -> None:
+    """L'agent ne répond pas (quota, délai, panne) : le jour est noté en pause, comme pour un budget épuisé (analyse du 16 novembre 2026)."""
+    monkeypatch.setattr(pepite_service, "search_and_store", lambda cursor, day, mode, trip_day_id=None: None)
+    pepite_service.trip_search(None, PLOUGONVELIN_DAY, "agenda")
+    assert pepite_service.is_paused(40)
+
+
+def test_a_search_that_succeeds_lifts_the_pause(monkeypatch) -> None:
+    """Une recherche réussie le lendemain retire la pause du jour : Vany a pu chercher."""
+    pepite_service._paused_days.add(40)
+    monkeypatch.setattr(pepite_service, "search_and_store", lambda cursor, day, mode, trip_day_id=None: 2)
+    pepite_service.trip_search(None, PLOUGONVELIN_DAY, "agenda")
+    assert not pepite_service.is_paused(40)
+
+
+def test_without_any_idea_a_paused_day_says_vany_cannot_search(monkeypatch) -> None:
+    """Sans idée et en pause, l'étape 5 reçoit l'état « pause », et non « Pas d'idée de Vany pour cette journée »."""
+    pepite_service._paused_days.add(40)
+    state = day_state_with(monkeypatch, [], searching=False)
+    assert state["state"] == "pause"
+
+
+def test_a_paused_day_keeps_the_ideas_already_found(monkeypatch) -> None:
+    """En pause, les idées déjà trouvées restent affichées, et l'encadré « Vany cherche… » laisse la place au message de pause."""
+    pepite_service._paused_days.add(40)
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=False)
+    assert state["state"] == "propositions" and [i["nom"] for i in state["ideas"]] == ["Exposition photo"]
+    assert state["vany_pause"] is True and state["sejour_pending"] is False
+
+
+def test_a_day_not_paused_has_no_pause_message(monkeypatch) -> None:
+    """Un jour où Vany a pu chercher n'affiche pas le message de pause."""
+    state = day_state_with(monkeypatch, [expo(1, "Exposition photo")], searching=False)
+    assert state["vany_pause"] is False
+
+
+def test_a_spent_budget_skips_the_choice_of_vany(monkeypatch) -> None:
+    """Budget épuisé : Vany ne choisit pas parmi les idées possibles, le code prend les plus proches sans appel payant."""
+    from agents import choose_pepites
+
+    def paid_choice(*args, **kwargs):
+        raise AssertionError("aucun choix de Vany quand le budget est épuisé")
+
+    monkeypatch.setattr(pepite_service.budget_service, "vany_block", lambda: SPENT)
+    monkeypatch.setattr(choose_pepites, "choose_pepites", paid_choice)
+    saint_mathieu = idea(id=1, nom="Pointe Saint-Mathieu", latitude=48.3301, longitude=-4.7733)
+    monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: [])
+    monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
+    monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day, radius: [saint_mathieu])
+    monkeypatch.setattr(pepite_service.MySQLUtils, "end_transaction", lambda cursor: None)
+    proposed = set()
+    pepite_service._top_up(RecordingCursor(), dict(PLOUGONVELIN_DAY), proposed, "saison")
+    assert proposed == {1}
