@@ -402,7 +402,7 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 700;
 }
 
-/* Barre de progression mobile (5 segments) - masquée en desktop */
+/* Bandeau du séjour mobile (partials/stepper.html) - masqué en desktop */
 .stepper-mobile { display: none; }
 
 /* ===== BOUTONS ===== */
@@ -2010,7 +2010,7 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
   body { font-size: 14px; }
 
   /* Header compact : burger visible, nav desktop masquée. La timeline cède la place
-     à la barre de progression 5 segments (partials/stepper.html). */
+     au bandeau du séjour mobile (partials/stepper.html). */
   .burger { display: flex; }
   .rvg-nav.rvg-nav--desktop { display: none; }
   .timeline { display: none; }
@@ -2021,13 +2021,20 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
   /* La nav desktop est masquée : le menu compte porte aussi les liens publics. */
   .account__menu-public { display: flex; }
 
-  /* Stepper mobile : barre 5 segments + libellé « x/5 · Nom » */
+  /* Bandeau du séjour mobile (partials/stepper.html) : « Jour 2 sur 4 · Étape 3/5 · Spot »
+     et les pastilles des jours sur une ligne, la barre des 5 étapes du jour dessous. */
   .stepper-mobile {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 14px 20px;
+    padding: 12px 20px 14px;
     background: var(--ink);
+  }
+  .stepper-mobile__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
   .stepper-mobile__bar { display: flex; gap: 5px; }
   .stepper-mobile__seg {
@@ -2042,6 +2049,29 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
     font-weight: 700;
     color: var(--on-dark);
   }
+  /* Pastilles des jours : rondes, numérotées, cochées une fois le jour composé. */
+  .stepper-mobile__days { display: flex; gap: 4px; flex: none; }
+  .stepper-mobile__dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid rgba(249, 248, 241, 0.25);
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--on-dark-soft);
+  }
+  .stepper-mobile__dot i { font-size: 8px; }
+  .stepper-mobile__dot.is-done { color: var(--done-light); border-color: rgba(167, 217, 108, 0.45); }
+  .stepper-mobile__dot.is-active {
+    color: var(--ink);
+    background: var(--accent-light);
+    border-color: var(--accent-light);
+  }
+  /* Le carnet, un peu à l'écart des jours : il vient après tout le séjour. */
+  .stepper-mobile__dot--book { margin-left: 4px; border-style: dashed; }
 
   .card { padding: 20px; }
   .vany-banner {
