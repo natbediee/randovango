@@ -1,4 +1,4 @@
-Flask==3.1.2  # Micro-framework web Python
+Flask==3.1.3  # Micro-framework web Python
 Jinja2==3.1.6  # Moteur de templates (Flask, FastAPI)
-python-dotenv==1.1.1  # Chargement de variables d'environnement
-gunicorn==23.0.0  # Serveur web de production pour Flask (préproduction), à la place du serveur de développement
+python-dotenv==1.2.4  # Chargement de variables d'environnement
+gunicorn==27.0.1  # Serveur web de production pour Flask (préproduction), à la place du serveur de développement

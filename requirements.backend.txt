@@ -1,27 +1,27 @@
-bcrypt==4.0.1 # Hachage de mots de passe sécurisé
-fastapi==0.119.1 # Framework API web asynchrone
-geopy==2.4.1 # Géocodage et calculs géographiques
+bcrypt==5.1.0 # Hachage de mots de passe sécurisé
+fastapi==0.167.0 # Framework API web asynchrone
+geopy==2.5.0 # Géocodage et calculs géographiques
 gpxpy==1.6.2 # Lecture et manipulation de fichiers GPX
-pydantic==2.12.3 # Validation de données et modèles
+pydantic==2.14.4 # Validation de données et modèles
 python-jose==3.5.0  # JWT et cryptographie pour l'authentification
-mysql-connector-python==9.4.0 # Connecteur MySQL natif
-pymongo==4.15.3 # Client MongoDB
-pandas==2.3.3 # Analyse et manipulation de données
-selenium==4.36.0 # Automatisation de navigateur web
-uvicorn==0.38.0 # Serveur ASGI pour FastAPI
-requests==2.32.5 # Requêtes HTTP simples
-python-dotenv==1.1.1  # Chargement de variables d'environnement
-numpy==2.3.4 # Calcul scientifique et manipulation de matrices
-passlib==1.7.4  # Hachage de mots de passe
-python-multipart==0.0.20  # Gestion des formulaires multipart (FastAPI)
-slowapi==0.1.9  # Plafonds de débit des routes qui lancent les agents (carte #21)
-orjson==3.11.4 # Sérialisation JSON ultra-rapide
-ijson==3.4.0 # Lecture en flux du gros fichier JSON de FINESS (pharmacies), sans tout charger en mémoire
-folium==0.20.0  # Visualisation de données géospatiales
-weasyprint==69.0 # Génération de PDF à partir de HTML/CSS
+mysql-connector-python==26.10.0 # Connecteur MySQL natif
+pymongo==4.20.3 # Client MongoDB
+pandas==3.1.2 # Analyse et manipulation de données
+selenium==4.55.0 # Automatisation de navigateur web
+uvicorn==0.56.0 # Serveur ASGI pour FastAPI
+requests==2.34.2 # Requêtes HTTP simples
+python-dotenv==1.2.4  # Chargement de variables d'environnement
+numpy==2.5.5 # Calcul scientifique et manipulation de matrices
+passlib==1.9.6  # Hachage de mots de passe
+python-multipart==0.0.34  # Gestion des formulaires multipart (FastAPI)
+slowapi==0.1.10  # Plafonds de débit des routes qui lancent les agents (carte #21)
+orjson==3.13.0 # Sérialisation JSON ultra-rapide
+ijson==3.6.0 # Lecture en flux du gros fichier JSON de FINESS (pharmacies), sans tout charger en mémoire
+folium==1.0.0  # Visualisation de données géospatiales
+weasyprint==70.0 # Génération de PDF à partir de HTML/CSS
 staticmap==0.5.7 # Carte statique (tuiles OSM + marqueurs) pour le carnet PDF
-fontawesomefree==6.4.0 # Police Font Awesome (mêmes icônes que le site) pour les marqueurs de la carte PDF
+fontawesomefree==6.6.0 # Police Font Awesome (mêmes icônes que le site) pour les marqueurs de la carte PDF
 mcp==2.3.0 # Serveur MCP : outils de lecture de la base pour les agents Claude (agents/mcp_randovango.py)
-anthropic==0.75.0 # Client Anthropic (harmonisation des descriptions des spots)
+anthropic==2.20.0 # Client Anthropic (harmonisation des descriptions des spots)
 langfuse==5.3.0 # Traces des appels d'agents dans Langfuse auto-hébergé (agents/llm_trace.py), facultatif
-pypdf==5.1.0 # Texte des PDF lus par les agents (guides d'office de tourisme, bulletins municipaux)
+pypdf==7.3.1 # Texte des PDF lus par les agents (guides d'office de tourisme, bulletins municipaux)
