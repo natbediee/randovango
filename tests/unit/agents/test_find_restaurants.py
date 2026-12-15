@@ -253,8 +253,12 @@ class _Agent:
             return {"lieux": [{"numero": 1, "preuve_url": "https://nous.fr", "type_preuve": "site", "adresse": "10 rue Saint-Yves"}]}
         if self.fail_on_analysis:
             raise RuntimeError("quota")
-        return {"lieux": [{"numero": 1, "ferme": False}, {"numero": 2, "ferme": False, "adresse": "2 bd de la Mer"},
-                          {"numero": 3, "ferme": False, "pas_un_restaurant": True}]}
+        # L'analyste juge chaque lieu par son nom, quel que soit son numéro : la seconde zone d'une grande ville ne
+        # lui envoie que les lieux que la première n'a pas gardés, et les numéros changent.
+        verdicts = {"NOUS": {"ferme": False}, "Riboul": {"ferme": False, "adresse": "2 bd de la Mer"},
+                    "La Vinotière": {"ferme": False, "pas_un_restaurant": True}}
+        places = json.loads(message.split("LIEUX : ", 1)[1].split("\n", 1)[0])
+        return {"lieux": [{"numero": place["numero"], **verdicts[place["nom"]]} for place in places]}
 
 
 CITY = {"name": "Plougonvelin", "department": "Finistère", "latitude": 48.3, "longitude": -4.7}
@@ -756,6 +760,90 @@ def test_a_zone_cut_on_the_way_keeps_its_paid_searches(monkeypatch, tmp_path):
     monkeypatch.setattr(service_chain.api_registre, "load_register", lambda city, codes, *zones: pytest.fail("le registre du passage arrêté est repris"))
     answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
     assert again.kinds == ["analyse"] and [row["nom"] for row in answer["restaurants"]] == ["NOUS", "Riboul"]
+
+
+# --- Un service déjà traité par une zone n'est pas retraité par la zone voisine ---
+
+class _NeighbourAgent(_ZoneAgent):
+    """
+    La seconde zone (repère « C », à 48,42) retrouve les restaurants de la première, comme deux zones voisines qui se
+    chevauchent. `only_known` : elle ne trouve que NOUS et Riboul ; `says_closed` : une de ses recherches dit NOUS fermé.
+    """
+    def __init__(self, only_known=False, says_closed=False):
+        super().__init__()
+        self.only_known, self.says_closed = only_known, says_closed
+        self.places = []
+
+    def complete_json(self, system, message, schema):
+        answer = super().complete_json(system, message, schema)
+        if "lieux" in schema["properties"]:
+            # Chaque appel à l'analyste ou à la preuve, avec les noms des restaurants reçus.
+            kind = "preuve" if "preuve_url" in schema["properties"]["lieux"]["items"]["properties"] else "analyse"
+            names = [place["nom"] for place in json.loads(message.split("LIEUX : ", 1)[1].split("\n", 1)[0])]
+            self.places.append((kind, names))
+        if "restaurants" in schema["properties"] and "(48.42000" in message:
+            if self.only_known:
+                answer["restaurants"] = [row for row in answer["restaurants"] if row["nom"] != "La Vinotière"]
+            if self.says_closed:
+                answer["ecartes"] = [{"nom": "NOUS", "ferme": True}]
+        return answer
+
+
+def _sent(agent, kind, name):
+    """Le nombre d'appels à l'analyste (« analyse ») ou à la preuve (« preuve ») qui ont reçu ce restaurant."""
+    return sum(1 for call, names in agent.places if call == kind and name in names)
+
+
+def test_a_place_kept_by_a_previous_zone_is_neither_analysed_nor_proved_again(monkeypatch, tmp_path):
+    """Un restaurant gardé par la première zone et retrouvé par la seconde n'est ni réanalysé ni reprouvé, et garde la fiche de la première (Nice, 11 zones qui se chevauchent, 30 novembre 2026)."""
+    agent = _NeighbourAgent()
+    _two_zones(monkeypatch, tmp_path, agent)
+    # Ni NOUS ni Riboul au registre : NOUS part chercher sa preuve dans la première zone.
+    no_nous = {"actifs": [_line(f"Table {number}", 48.38) for number in range(RESTAURANTS.zone_from + 1)],
+               "enseignes_fermees": [], "radies": []}
+    monkeypatch.setattr(service_chain.api_registre, "load_register", lambda city, codes, *zones: no_nous)
+    answer = service_chain.search_commune(RESTAURANTS, CITY)
+    assert _sent(agent, "analyse", "NOUS") == 1 and _sent(agent, "analyse", "Riboul") == 1
+    assert _sent(agent, "preuve", "NOUS") == 1
+    trace = _trace(tmp_path)
+    by_name = {row["nom"]: row for row in answer["restaurants"]}
+    assert list(by_name) == ["NOUS", "Riboul"] and by_name["NOUS"]["adresse"] == "10 rue Saint-Yves"
+    assert trace["zones"][1]["deja_traites"] == ["NOUS", "Riboul"]
+
+
+def test_the_log_counts_the_places_already_treated_zone_by_zone(monkeypatch, tmp_path, caplog):
+    """Le journal dit, zone par zone, combien de restaurants une zone précédente avait déjà traités, et lesquels."""
+    _two_zones(monkeypatch, tmp_path, _NeighbourAgent())
+    with caplog.at_level("INFO"):
+        service_chain.search_commune(RESTAURANTS, CITY)
+    assert "(zone 1 / 2, déjà traités) : 0 services déjà traités par une zone précédente []" in caplog.text
+    assert "(zone 2 / 2, déjà traités) : 2 services déjà traités par une zone précédente ['NOUS', 'Riboul']" in caplog.text
+
+
+def test_a_zone_whose_places_are_all_treated_does_not_call_the_analyst(monkeypatch, tmp_path):
+    """Une zone qui ne retrouve que des restaurants déjà gardés par la précédente n'appelle pas l'analyste."""
+    agent = _NeighbourAgent(only_known=True)
+    _two_zones(monkeypatch, tmp_path, agent)
+    answer = service_chain.search_commune(RESTAURANTS, CITY)
+    assert [call for call, _ in agent.places].count("analyse") == 1
+    assert [row["nom"] for row in answer["restaurants"]] == ["NOUS", "Riboul"]
+
+
+def test_a_closure_seen_by_the_next_zone_is_logged_and_the_first_result_kept(monkeypatch, tmp_path, caplog):
+    """Une recherche de la seconde zone qui dit fermé un restaurant gardé par la première : la fiche de la première reste, et le doute est écrit au journal."""
+    _two_zones(monkeypatch, tmp_path, _NeighbourAgent(says_closed=True))
+    with caplog.at_level("INFO"):
+        answer = service_chain.search_commune(RESTAURANTS, CITY)
+    assert [row["nom"] for row in answer["restaurants"]] == ["NOUS", "Riboul"]
+    assert "(zone 2 / 2, déjà traités) : NOUS dit fermé par une recherche de cette zone" in caplog.text
+
+
+def test_a_commune_without_zones_counts_nothing(monkeypatch, tmp_path, caplog):
+    """Une petite commune, sans zones, n'a aucun restaurant déjà traité ni ligne de journal à ce sujet."""
+    _chain(monkeypatch, tmp_path, _Agent())
+    with caplog.at_level("INFO"):
+        service_chain.search_commune(RESTAURANTS, CITY)
+    assert "déjà traités" not in caplog.text and _trace(tmp_path)["deja_traites"] == []
 
 
 def _zone_register(asked, agent, latitude):
