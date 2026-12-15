@@ -350,15 +350,16 @@ def merge(cursor, place: dict, details: list) -> None:
     review.decide_one(cursor, TAB, place["id"], "fusionner", "", RULE_AUTHOR, None)
 
 
-def after_load(city_id: int) -> None:
+def after_load(city_id: int | None) -> None:
     """
-    Après le chargement OSM ou Wikidata de la ville `city_id` : ses nouveaux doublons sont traités tout de suite. Une
-    erreur ici ne doit pas faire échouer le chargement, déjà fait.
+    Après le chargement OSM, Wikidata ou des pharmacies de la ville `city_id` : ses nouveaux doublons sont traités tout
+    de suite. None : toutes les villes, en un seul passage (la relecture des pharmacies du jour, etl/etl_pharmacies.py).
+    Une erreur ici ne doit pas faire échouer le chargement, déjà fait.
     """
     try:
         run(False, city_id)
     except Exception as error:
-        logger.error(f"[doublons] ville {city_id} : règle des doublons en échec, à relancer à la main ({error})")
+        logger.error(f"[doublons] {city_label(city_id)} : règle des doublons en échec, à relancer à la main ({error})")
 
 
 def cities_of(cursor, poi_ids: list) -> list:
