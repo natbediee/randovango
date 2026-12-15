@@ -13,6 +13,7 @@ from etl.load.load_poi import get_or_create_source, insert_histo_poi, insert_ser
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import address_with_commune, get_bounding_box
 from utils.logger_util import LoggerUtil
+from utils.text_rules import checked_place
 
 logger = LoggerUtil.get_logger("etl_pharmacies")
 
@@ -52,10 +53,17 @@ def osm_pharmacies_near(latitude: float, longitude: float, distance_km: float) -
         MySQLUtils.disconnect(cnx)
 
 
-def _upsert_poi(cursor, source_id: int, finess: str, poi: dict, protected: dict) -> int:
-    """Crée le poi d'une pharmacie, ou remet à jour ses colonnes, sauf celles qu'un humain a corrigées (protected)."""
+def _upsert_poi(cursor, source_id: int, finess: str, poi: dict, protected: dict) -> int | None:
+    """
+    Crée le poi d'une pharmacie, ou remet à jour ses colonnes, sauf celles qu'un humain a corrigées (protected).
+    Rend None si le nom est refusé par les règles des textes : rien n'est écrit pour ce lieu.
+    """
     # La commune après le code postal, le lieu-dit sur sa propre ligne (issue #184) : « ..., 29760 Penmarch ».
     poi = {**poi, "address": address_with_commune(poi["address"], poi["latitude"], poi["longitude"])}
+    # Le nom et l'adresse passent les règles de text_rules (issue #190) : un nom refusé écarte le lieu, journalisé.
+    poi = checked_place(poi, SOURCE_NAME, ref=finess)
+    if poi is None:
+        return None
     cursor.execute("SELECT id FROM poi WHERE original_id = %s AND source_id = %s", (finess, source_id))
     found = cursor.fetchone()
     if found is None:
@@ -96,6 +104,8 @@ def _load_pharmacy_rows_once(rows: list, city_id: int) -> None:
         protected = human_fields(cursor, source_id)
         for row in rows:
             poi_id = _upsert_poi(cursor, source_id, row["finess"], row["poi"], protected)
+            if poi_id is None:   # nom refusé par les règles des textes (journalisé) : les autres pharmacies continuent
+                continue
             insert_service_and_link(cursor, poi_id, PHARMACY_SERVICE)
             insert_histo_poi(cursor, poi_id, city_id)
         cnx.commit()
