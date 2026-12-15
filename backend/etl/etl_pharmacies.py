@@ -10,7 +10,7 @@ La règle de transition est à l'étape 4 (step4.keep_state_pharmacies) : les ph
 cachées qu'une fois ce passage fait sur elle. Avant, elles restent : une pharmacie, c'est l'urgence du voyageur.
 
 À chaque passage, les pharmacies déjà en base qui ont fermé (ou sont sorties du fichier) sont masquées, dans toute
-la France : le fichier est national.
+la France : le fichier est national. Puis la règle des doublons passe, comme après OSM (run_duplicates).
 
 DEUX DÉCLENCHEURS AUTOMATIQUES, COMME LES CARBURANTS (carte #241)
     une ville ajoutée   : la chaîne « finess » lance run_new_city_etl, après OSM dans la file des passages ;
@@ -104,20 +104,41 @@ def run_new_city_etl(city: dict) -> int | None:
     if pharmacies is None:
         return None
     with write_lock:
-        return run_city_etl(city, pharmacies)
+        loaded = run_city_etl(city, pharmacies)
+    # Hors du verrou des pharmacies : la règle a son propre verrou, commun à toutes les écritures de la file.
+    run_duplicates([city])
+    return loaded
 
 
 def run_cities(cities: list, pharmacies: list, dry_run: bool = False) -> int:
     """
     Le passage sur plusieurs villes (des lignes de cities) : leurs pharmacies ouvertes chargées, puis les fermées masquées
-    partout.
+    partout, puis la règle des doublons (sauf en essai).
     Renvoie le nombre de pharmacies chargées (une pharmacie de deux villes voisines compte deux fois).
     """
     loaded = 0
     for city in cities:
         loaded += run_city_etl(city, pharmacies, dry_run=dry_run) or 0
     hide_closed_pharmacies(pharmacies, dry_run=dry_run)
+    if not dry_run:
+        run_duplicates(cities)
     return loaded
+
+
+def run_duplicates(cities: list) -> None:
+    """
+    La règle des doublons après le chargement des pharmacies (issue #464), comme après OSM (etl_osm.py) : sans elle, la
+    pharmacie du registre restait à côté de sa jumelle d'OSM (353 paires de même nom à moins de 25 m le 6 décembre 2026).
+    Une ville seule (une ville ajoutée, --ville) : la règle passe sur elle. Plusieurs villes (la relecture du jour,
+    --toutes) : un seul passage sur toute la base. La règle lit de toute façon tous les lieux pour trouver les paires :
+    la lancer ville par ville referait ce travail autant de fois qu'il y a de villes.
+    """
+    # Import ici, comme dans etl_osm.py : la règle charge les services de la supervision, inutiles pour lire ce module.
+    from services import poi_duplicates_service
+    if len(cities) == 1:
+        poi_duplicates_service.after_load(cities[0]["id"])
+    elif cities:
+        poi_duplicates_service.after_load(None)
 
 
 def refresh_pharmacies() -> int | None:
