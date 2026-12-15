@@ -257,13 +257,21 @@ document.addEventListener('DOMContentLoaded', async function () {
             </div>`;
     }
 
-    // Pastilles numérotées des lieux en chemin d'une rando (survolée ou choisie).
+    // Lieux en chemin d'une rando (survolée ou choisie) : le chapeau de Vany sur la carte,
+    // et le nom du lieu dans une infobulle au survol, sans avoir à cliquer.
+    // Au clavier, Leaflet rend chaque marqueur atteignable avec Tab et ouvre la même
+    // infobulle quand il reçoit le focus ; le lecteur d'écran la lit après le nom.
     function showTipsOnMap(hikeId) {
         if (!hikeMap) return;
         if (tipsLayer) tipsLayer.remove();
-        tipsLayer = L.layerGroup((tipsByHikeId[hikeId] || []).map((tip, i) =>
-            L.marker([tip.latitude, tip.longitude], { icon: buildTrailTipIcon(i + 1) })
-                .bindPopup(`<b>${escapeHtml(tip.nom)}</b><br>En chemin, la recommandation de Vany`)
+        // Décalage vers le haut : la moitié de la pastille (26 px) et un peu d'air.
+        const tipOptions = { direction: 'top', offset: [0, -14], className: 'map-tip', opacity: 1 };
+        tipsLayer = L.layerGroup((tipsByHikeId[hikeId] || []).map(tip =>
+            L.marker([tip.latitude, tip.longitude], { icon: buildTrailTipIcon(tip.nom) })
+                .bindTooltip(
+                    `<span class="map-tip__name">${escapeHtml(tip.nom)}</span>` +
+                    '<span class="map-tip__stats">En chemin, la recommandation de Vany</span>',
+                    tipOptions)
         )).addTo(hikeMap);
     }
 
