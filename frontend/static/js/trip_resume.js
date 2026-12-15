@@ -1,4 +1,4 @@
-/* Front RandoVanGo - reprendre ou oublier le voyage en cours (issue #262).
+/* Front RandoVanGo - reprendre ou oublier le voyage en cours (issues #262 et #525).
    Le voyage en cours vit dans le navigateur (localStorage) : son numéro (planId), le jour en cours,
    la ville, la rando et le spot du jour. Deux pages s'en servent :
      - « Durée » (step_duration.js) propose de le reprendre ou d'en commencer un nouveau ;
@@ -74,18 +74,64 @@
     return { planId: saved.planId, currentDay: parseInt(saved.currentDay || '1', 10), fromBackup: true };
   }
 
-  // Demande le voyage à l'API. Elle ne le rend qu'à son propriétaire (compte ou invité) :
-  // après une déconnexion ou un jeton invité expiré, elle refuse, et on ne propose pas la reprise.
-  // Renvoie le voyage (ville, durée, date de départ…) ou null.
-  async function fetchTrip(trip) {
-    try {
-      var response = await window.RVG.apiFetch('/api/result/?plan_id=' + encodeURIComponent(trip.planId)
-        + '&up_to_day=' + trip.currentDay);
-      if (!response.ok) return null;
-      return await response.json();
-    } catch (e) {
-      return null; // API injoignable : on ne propose rien plutôt qu'une reprise qui échouerait
+  // Oublie pour de bon un voyage qui ne pourra plus être repris (issue #525) : refusé par l'API,
+  // introuvable ou terminé. Contrairement à forgetTrip, rien n'est rangé dans le secours : le voyage
+  // ne servirait plus à rien. Si le secours porte ce même voyage, il est effacé lui aussi.
+  function discardTrip(trip) {
+    if (trip.fromBackup || (backupTrip() || {}).planId === trip.planId) dropBackup();
+    if (!trip.fromBackup) {
+      TRIP_KEYS.forEach(function (k) { localStorage.removeItem(k); });
+      sessionStorage.removeItem('step1_cityId');
     }
+  }
+
+  // Une date au format AAAA-MM-JJ, comme start_date dans la réponse de l'API, à l'heure du voyageur.
+  // Pas toISOString : elle donne la date en heure universelle, qui peut être la veille ou le lendemain.
+  function dateString(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+      + '-' + String(date.getDate()).padStart(2, '0');
+  }
+
+  // Le voyage est-il terminé, c'est-à-dire sa dernière journée passée ?
+  // Dernière journée = date de départ + durée - 1 (un voyage d'un jour finit le jour du départ).
+  // Sans date de départ ou sans durée, on ne peut pas savoir : le voyage reste proposé.
+  function isTripOver(plan) {
+    if (!plan.start_date || !plan.duration_days) return false;
+    var lastDay = new Date(plan.start_date + 'T00:00:00');
+    if (isNaN(lastDay.getTime())) return false;
+    lastDay.setDate(lastDay.getDate() + plan.duration_days - 1);
+    // Deux dates AAAA-MM-JJ se comparent comme du texte : la plus petite est la plus ancienne.
+    return dateString(lastDay) < dateString(new Date());
+  }
+
+  // Demande le voyage à l'API. Elle ne le rend qu'à son propriétaire (compte ou invité).
+  // Renvoie le voyage (ville, durée, date de départ…) ou null s'il n'y a rien à proposer.
+  // Selon la réponse (issue #525) :
+  //   - 403 (voyage d'un autre voyageur, par exemple d'un ancien jeton invité) ou 404 (voyage
+  //     introuvable) : le voyage ne reviendra jamais. On l'oublie, sinon la page le redemanderait
+  //     à chaque visite ;
+  //   - voyage terminé : on l'oublie aussi, il n'y a plus rien à reprendre ;
+  //   - 401 (connexion d'un compte terminée), autre erreur, API injoignable : on le garde. Le compte
+  //     le retrouvera après s'être reconnecté, et une panne passagère ne doit pas faire perdre un voyage.
+  async function fetchTrip(trip) {
+    var response, plan;
+    try {
+      response = await window.RVG.apiFetch('/api/result/?plan_id=' + encodeURIComponent(trip.planId)
+        + '&up_to_day=' + trip.currentDay);
+      if (response.status === 403 || response.status === 404) {
+        discardTrip(trip);
+        return null;
+      }
+      if (!response.ok) return null;
+      plan = await response.json();
+    } catch (e) {
+      return null; // API injoignable ou réponse illisible : on ne propose rien, mais on garde le voyage
+    }
+    if (!plan || isTripOver(plan)) {
+      discardTrip(trip);
+      return null;
+    }
+    return plan;
   }
 
   // La phrase qui décrit le voyage, ex. « Le Conquet · 3 jours à partir du jeu. 19 nov. · jour 2 sur 3 ».
