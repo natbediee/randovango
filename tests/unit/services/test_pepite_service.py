@@ -793,3 +793,17 @@ def test_a_spent_budget_skips_the_choice_of_vany(monkeypatch) -> None:
     proposed = set()
     pepite_service._top_up(RecordingCursor(), dict(PLOUGONVELIN_DAY), proposed, "saison")
     assert proposed == {1}
+
+
+def test_an_idea_with_a_tag_in_its_name_is_not_kept():
+    """Une idée de Vany dont le nom porte une balise n'est pas enregistrée : checked_idea rend None (issue #190)."""
+    assert pepite_service.checked_idea({"nom": "<script>x</script>", "description": "Concert"}) is None
+
+
+def test_an_idea_keeps_its_name_and_loses_its_bad_source():
+    """« Fest-noz à L'Escale » garde son nom ; une source javascript: est retirée, la vraie reste."""
+    idea = {"nom": "Fest-noz à L'Escale", "description": "Danses bretonnes.",
+            "sources": ["https://www.ot-leconquet.fr/agenda", "javascript:alert(1)"]}
+    checked = pepite_service.checked_idea(idea)
+    assert checked["nom"] == "Fest-noz à L'Escale"
+    assert checked["sources"] == ["https://www.ot-leconquet.fr/agenda"]

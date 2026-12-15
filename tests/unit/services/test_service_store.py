@@ -495,3 +495,16 @@ def test_a_service_proved_by_its_saved_link_stays_verified(monkeypatch):
 def test_a_service_without_saved_proof_follows_the_passage(monkeypatch):
     """Sans lien validé en base, le badge suit les seules pages du passage : registre sans page, le service est « Non vérifié »."""
     assert _redescribed(monkeypatch, proved=False) == [(0, 47844)]
+def test_an_agent_service_with_a_tag_in_its_name_is_not_saved():
+    """Un restaurant proposé par l'agent dont le nom porte une balise n'est pas enregistré (issue #190)."""
+    assert service_store.checked_agent_row({"nom": "<img src=x onerror=alert(1)>", "genre": "Crêperie", "pages": []},
+                                           "agent restaurants") is None
+
+
+def test_an_agent_service_loses_only_its_bad_link_and_page():
+    """« Bar & Grill » est gardé ; son lien javascript: est vidé et la page de preuve au lien refusé retirée."""
+    row = {"nom": "Bar & Grill", "genre": "Grill", "lien": "javascript:alert(1)",
+           "pages": [{"url": "https://www.bar-grill.fr", "citation": "Ouvert midi et soir"}, {"url": "javascript:x"}]}
+    checked = service_store.checked_agent_row(row, "agent restaurants")
+    assert checked["nom"] == "Bar & Grill" and checked["lien"] is None
+    assert [page["url"] for page in checked["pages"]] == ["https://www.bar-grill.fr"]
