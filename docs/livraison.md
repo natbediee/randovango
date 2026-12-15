@@ -29,7 +29,7 @@ Ce que le compose de préproduction change par rapport au poste de développemen
 | Images | construites sur le poste | téléchargées, publiées par la chaîne |
 | Code | dossier `backend/` branché, `--reload` | dans l'image, aucun rechargement automatique |
 | Front | serveur de développement de Flask | gunicorn |
-| Ports publiés | nginx (80), API (8000) ; MySQL, Mongo et Adminer sur `127.0.0.1` seulement, joignables depuis la machine elle-même | nginx seulement |
+| Ports publiés | nginx (80) ; API (8000), MySQL, Mongo et Adminer sur `127.0.0.1` seulement, joignables depuis la machine elle-même | nginx seulement |
 | Création des bases au démarrage | oui (`ENV=dev`) | non (`ENV=preprod`) : elles viennent d'un dump |
 | Cookie de connexion | HTTP accepté (`COOKIE_SECURE=0`) | HTTPS seulement (`COOKIE_SECURE=1`) |
 | Passages des agents | conteneur `passage_worker` | conteneur `passage_worker`, de la même façon |

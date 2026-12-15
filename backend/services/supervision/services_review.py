@@ -46,6 +46,7 @@ from services.commerce_selection_service import SHOP_CATEGORY_LABELS
 from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
+from utils.text_rules import check_link, check_name, check_source_link
 from utils.geo_utils import address_town, communes_only, town_choices, town_key
 from utils.paris_time import paris_date_text
 
@@ -346,33 +347,21 @@ def offer_mixed_place(card: dict) -> None:
                          " avec ses deux fiches, dans les deux onglets.")
 
 
-# La longueur d'un lien tapé par l'admin : la colonne en garde 512, on laisse une marge.
-LINK_MAX_LENGTH = 490
-
-
 def typed_link(url: str | None) -> str:
     """
-    Le lien qu'un admin a trouvé lui-même : une adresse web complète, et rien d'autre. Une apostrophe ou un guillemet sont
-    encodés comme le fait un navigateur : le lien Google Maps de « A Fleur d'Eau » contient « d'Eau » (8 novembre 2026).
-    Encodés, ils ne peuvent plus sortir d'un attribut href. Une espace reste refusée : ce n'est pas une adresse.
+    Le lien qu'un admin a trouvé lui-même : une adresse web complète, et rien d'autre. Les règles sont celles de tous
+    les liens qui entrent en base (utils/text_rules.check_link, issue #190) : http(s) seulement, 490 caractères au plus,
+    une apostrophe ou un guillemet encodés. Une espace reste refusée : ce n'est pas une adresse.
     """
-    url = (url or "").strip().replace("'", "%27").replace('"', "%22")
-    # Un lien trop long a son propre message : la page le coupait en silence à 490 caractères, et le lien enregistré
-    # ne menait plus au lieu (boucherie Chez Sylvain, n° 48016, 14 novembre 2026). Les liens de partage sont courts.
-    if len(url) > LINK_MAX_LENGTH:
-        raise ValueError(f"Lien trop long ({len(url)} caractères, {LINK_MAX_LENGTH} au plus) : colle un lien plus "
-                         "court ; dans Google Maps, « Partager » puis « Copier le lien » en donne un")
-    if not re.fullmatch(r"https?://[^\s\"'<>]{4,}", url):
-        raise ValueError("Lien invalide : colle une adresse complète, qui commence par https://")
-    return url
+    return check_link(url)
 
 
 def typed_name(name: str | None) -> str:
-    """Le nom qu'un admin a trouvé lui-même : du texte court, sans balise."""
-    name = " ".join((name or "").split())
-    if not 2 <= len(name) <= 150 or re.search(r"[<>]", name):
-        raise ValueError("Nom invalide : entre 2 et 150 caractères, sans < ni >")
-    return name
+    """
+    Le nom qu'un admin a trouvé lui-même : du texte court, sans balise (utils/text_rules.check_name, issue #190).
+    Au moins 2 caractères : une lettre seule tapée ici est une faute de frappe.
+    """
+    return check_name(name, min_length=2)
 
 
 GOOGLE_MAPS_HOSTS = re.compile(r"^(www\.)?google\.[a-z.]{2,6}/maps|^maps\.google\.[a-z.]{2,6}/|^maps\.app\.goo\.gl/|^goo\.gl/maps/")
@@ -417,6 +406,7 @@ def applied_fields(action: str, card: dict, months: list | None, url: str | None
     """
     Ce qu'une décision change sur le lieu. Le lien et le nom viennent du signal, jamais du navigateur, sauf un lien
     ou d'un nom que l'admin a trouvé lui-même (« Mettre ce lien », « Renommer ainsi ») : contrôlés par typed_link et typed_name.
+    Tous passent les règles de utils/text_rules (issue #190).
     """
     if action == "autre_lien":
         return {"url": typed_link(url)}
@@ -425,13 +415,16 @@ def applied_fields(action: str, card: dict, months: list | None, url: str | None
     # Renommer à la main dit aussi que le lieu existe, comme « Renommer », mais seulement là où l'existence était en doute.
     if action == "autre_nom":
         return {"name": typed_name(name), "masque": 0} if card.get("tab") == "fermetures" else {"name": typed_name(name)}
+    # Le lien et le nom d'un signal viennent d'un agent ou d'OSM : ils passent les règles des textes avant d'entrer
+    # dans poi (issue #190). Refusés, la décision l'est aussi (422) avec le motif ; un site d'OSM écrit sans http
+    # reçoit https://, comme au chargement.
     if action == "valider_lien":
-        return {"url": card["url"]}
+        return {"url": check_source_link(card["url"])}
     if action == "valider_lien_nom":
-        return {"url": card["url"], "name": card["autre_nom"]}
+        return {"url": check_source_link(card["url"]), "name": check_name(card["autre_nom"])}
     # Renommer ou garder décide que le lieu existe : il est de nouveau affiché s'il était masqué.
     if action == "renommer":
-        return {"name": card["new_name"], "masque": 0}
+        return {"name": check_name(card["new_name"]), "masque": 0}
     if action == "retirer":
         return {"masque": 1}
     if action == "garder":

@@ -245,9 +245,12 @@ function addCategoryMarkers(categoryId, poiList) {
     poiList.forEach(poi => {
         if (!poi.latitude || !poi.longitude) return;
         // Tooltip d'aperçu au survol : nom + infos de base (type, distance si dispo).
+        // Chaque texte passe par escapeHtml (map-helpers.js) : un nom piégé venu d'OSM ou
+        // d'un agent (balise, script) s'affiche en texte, sans s'exécuter chez le voyageur.
+        const distance = poi.distance_label ? ' · ' + escapeHtml(poi.distance_label) : '';
         const poiTipHtml =
-            `<span class="map-tip__name">${poi.name}</span>` +
-            `<span class="map-tip__stats">${poi.service_type_label || ''}${poi.distance_label ? ' · ' + poi.distance_label : ''}</span>`;
+            `<span class="map-tip__name">${escapeHtml(poi.name)}</span>` +
+            `<span class="map-tip__stats">${escapeHtml(poi.service_type_label)}${distance}</span>`;
         const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'map-tip', opacity: 1 };
         const marker = L.marker([poi.latitude, poi.longitude], {
             icon: buildPoiDivIcon(categoryId)
@@ -268,8 +271,10 @@ function renderCategoryCards(categoryId) {
     if (!grid || grid.dataset.built) return;
     grid.dataset.built = 'true';
 
+    // Le nom, l'adresse, le type et la distance passent par escapeHtml : ils s'affichent en texte.
+    // Les boutons « Voir » et « Ajouter » ne reçoivent que l'id du service, jamais son nom :
+    // une apostrophe ou un guillemet dans le nom ne peut donc plus casser leur onclick.
     (poisByCategory[categoryId] || []).forEach(poi => {
-        const safeName = poi.name.replace(/'/g, "\\'");
         const card = document.createElement('div');
         // .selected : la carte du service ajouté reste en teal (comme spot/rando)
         // .service-card--near-spot : à pied du spot, la carte est entourée comme un spot sur la rando
@@ -281,8 +286,8 @@ function renderCategoryCards(categoryId) {
                 <!-- Comme la fiche spot : catégorie et vérifié sur une ligne, puis le nom, le texte et le lien -->
                 <div class="service-center">
                     <div class="spot-tags">
-                        ${poi.reference_distance_label ? `<span class="hike-distance${poi.near_spot ? ' hike-distance--on' : ''}">${poi.reference_distance_label}</span>` : ''}
-                        <span class="spot-type">${poi.service_type_label}</span>
+                        ${poi.reference_distance_label ? `<span class="hike-distance${poi.near_spot ? ' hike-distance--on' : ''}">${escapeHtml(poi.reference_distance_label)}</span>` : ''}
+                        <span class="spot-type">${escapeHtml(poi.service_type_label)}</span>
                         <span class="status-badge ${poi.badge.css}">${poi.badge.text}</span>
                         ${poi.nouveau ? '<span class="status-badge top">Nouveau</span>' : ''}
                         ${poi.automate_24_24 ? '<span class="status-badge fuel-open">24h/24</span>' : ''}
@@ -290,8 +295,8 @@ function renderCategoryCards(categoryId) {
                         ${poi.payant ? '<span class="status-badge planned"><i class="fas fa-euro-sign"></i> Payant</span>' : ''}
                         ${poi.fermeture_label ? `<span class="status-badge pending">${escapeHtml(poi.fermeture_label)}</span>` : ''}
                         ${previousPoiDay.has(poi.id) ? `<span class="status-badge planned"><i class="fas fa-check"></i> J${previousPoiDay.get(poi.id)} déjà planifié</span>` : ''}                    </div>
-                    <h4>${poi.name}</h4>
-                    ${poi.address && !poi.maps_url ? `<p class="service-address"><i class="fas fa-map-marker-alt"></i> ${poi.address}</p>` : ''}
+                    <h4>${escapeHtml(poi.name)}</h4>
+                    ${poi.address && !poi.maps_url ? `<p class="service-address"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(poi.address)}</p>` : ''}
                     ${poi.prix ? fuelPricesHtml(poi) : ''}
                     ${poi.description ? `<p class="service-description">${escapeHtml(poi.description)}</p>` : ''}
                     ${poi.distinction ? `<p class="service-address"><i class="fas fa-star"></i> ${escapeHtml(poi.distinction)}</p>` : ''}
@@ -303,11 +308,11 @@ function renderCategoryCards(categoryId) {
                     <!-- Essai de mise en page : pour un restaurant, le bouton Voir ouvre Google Maps -->
                     ${poi.maps_url ? `<a href="${escapeHtml(poi.maps_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm btn-external">Voir sur Google Maps ↗
                     </a>` : `<button class="btn btn-outline btn-sm"
-                        onclick="showPoiOnMap(${poi.latitude}, ${poi.longitude}, '${safeName}')">
+                        onclick="showPoiOnMap(${poi.id})">
                         <i class="fas fa-map"></i> Voir
                     </button>`}
                     <button class="${selectedPoiIds.has(poi.id) ? 'btn btn-selected btn-sm' : 'btn btn-primary btn-sm'}" id="btn-poi-${poi.id}"
-                        onclick="toggleService(${poi.id}, '${safeName}')">
+                        onclick="toggleService(${poi.id})">
                         ${selectedPoiIds.has(poi.id) ? 'Retirer' : 'Ajouter'}
                     </button>
                 </div>
@@ -384,8 +389,9 @@ function renderPreviousServices() {
                 const rawType = (p.service_type || '').trim();
                 const kind = rawType && rawType.toLowerCase() !== (p.name || '').toLowerCase()
                     ? rawType : (meta.label || '');
-                return `<span class="previous-chip"><i class="fas ${meta.icon}"></i>${p.name}` +
-                       `${kind ? ` <small class="previous-chip__type">· ${kind}</small>` : ''}</span>`;
+                // Le nom et le type passent par escapeHtml : ils s'affichent en texte.
+                return `<span class="previous-chip"><i class="fas ${meta.icon}"></i>${escapeHtml(p.name)}` +
+                       `${kind ? ` <small class="previous-chip__type">· ${escapeHtml(kind)}</small>` : ''}</span>`;
             }).join('');
             return `<div class="previous-day">
                         <div class="previous-day__label">Jour ${d.day}</div>
@@ -686,7 +692,9 @@ function saveToDB() {
 // Déclarées au niveau du fichier (et donc accessibles via window.*) : les popups
 // les appellent par leur nom dans des attributs onclick.
 
-function toggleService(poiId, poiName) {
+// Bouton « Ajouter »/« Retirer » d'un service (liste ou popup) : il ne reçoit que l'id du
+// service, le seul dont il a besoin.
+function toggleService(poiId) {
     const btn = document.getElementById(`btn-poi-${poiId}`);
     const card = document.getElementById(`poi-card-${poiId}`);
     if (selectedPoiIds.has(poiId)) {
@@ -723,13 +731,16 @@ async function goToPepites() {
     window.location.href = window.APP_URLS.step5;
 }
 
-// Bouton "Voir" d'un service : centre la carte sur le service
-function showPoiOnMap(lat, lon, name) {
-    if (serviceMap) {
-        document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        serviceMap.setView([lat, lon], 15);
-        L.popup().setLatLng([lat, lon]).setContent(`<b>${name}</b>`).openOn(serviceMap);
-    }
+// Bouton "Voir" d'un service : centre la carte sur le service et affiche son nom.
+// Le bouton ne passe que l'id : le service (position, nom) est retrouvé parmi les marqueurs,
+// et son nom passe par escapeHtml pour s'afficher en texte.
+function showPoiOnMap(poiId) {
+    const markerData = poiMarkers.find(m => m.poi.id === poiId);
+    if (!serviceMap || !markerData) return;
+    const poi = markerData.poi;
+    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    serviceMap.setView([poi.latitude, poi.longitude], 15);
+    L.popup().setLatLng([poi.latitude, poi.longitude]).setContent(`<b>${escapeHtml(poi.name)}</b>`).openOn(serviceMap);
 }
 
 // Bouton "Détail" du popup carte : amène à la carte du service dans la liste et l'encadre
@@ -747,14 +758,14 @@ function showPoiDetail(poiId) {
     setTimeout(() => card.classList.remove('highlight-flash'), 1400);
 }
 
-// Contenu du popup d'un POI, avec le bouton "Ajouter"/"Retirer" qui reflète l'état sélectionné
+// Contenu du popup d'un POI, avec le bouton "Ajouter"/"Retirer" qui reflète l'état sélectionné.
+// Le nom, le type et l'adresse passent par escapeHtml ; les boutons ne reçoivent que l'id.
 function buildPoiPopupContent(poi, isSelected) {
-    const safeName = poi.name.replace(/'/g, "\\'");
-    return `<b>${poi.name}</b><br>${poi.service_type || ''}
-        ${poi.address ? `<br><small>📍 ${poi.address}</small>` : ''}
+    return `<b>${escapeHtml(poi.name)}</b><br>${escapeHtml(poi.service_type)}
+        ${poi.address ? `<br><small>📍 ${escapeHtml(poi.address)}</small>` : ''}
         <div style="margin-top:6px;display:flex;gap:6px;">
             <button class="btn btn-outline btn-sm" onclick="showPoiDetail(${poi.id})">Détail</button>
-            <button class="btn btn-sm ${isSelected ? 'btn-selected' : 'btn-primary'}" onclick="toggleService(${poi.id}, '${safeName}')">
+            <button class="btn btn-sm ${isSelected ? 'btn-selected' : 'btn-primary'}" onclick="toggleService(${poi.id})">
                 ${isSelected ? 'Retirer' : 'Ajouter'}
             </button>
         </div>`;

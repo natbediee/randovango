@@ -7,6 +7,7 @@ from utils.logger_util import LoggerUtil
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import address_with_commune
 from utils.service_utils import SERVICE_CATEGORY_LABEL_MAP, service_type
+from utils.text_rules import kept_address, kept_link, kept_name, kept_text, refused
 logger = LoggerUtil.get_logger("etl_poi")
 
 def insert_service_and_link(cursor, poi_id, type_value) -> bool:
@@ -100,6 +101,12 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
         source_id = get_or_create_source(cursor, 'osm')
         unknown = Counter()  # les valeurs que l'ETL ne sait pas nommer, pour le bilan
         for _, row in df_osm.iterrows():
+            # Les textes passent les règles de text_rules avant la base (issue #190) : un texte refusé est noté dans
+            # le journal et laissé vide ; un lieu dont le nom est refusé n'entre pas en base, les autres continuent.
+            osm_id = row.get('osm_id')
+            name = kept_name(row.get('name'), 'osm', ref=osm_id)
+            if refused(row.get('name'), name):
+                continue
             # Insertion dans poi sans city_id ni type
             cursor.execute(
                 """
@@ -107,15 +114,15 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
                 VALUES (%s, %s, %s, %s, %s, %s, %s,1, %s)
                 """,
                 (
-                    row.get('osm_id'),
-                    row.get('name'),
-                    row.get('description'),
+                    osm_id,
+                    name,
+                    kept_text(row.get('description'), 'osm', ref=osm_id),
                     row.get('lat'),
                     row.get('lon'),
-                    row.get('website'),
+                    kept_link(row.get('website'), 'osm', 'website', osm_id),
                     source_id,
                     # La commune après le code postal, le lieu-dit sur sa propre ligne (issue #184).
-                    address_with_commune(row.get('address'), row.get('lat'), row.get('lon'))
+                    kept_address(address_with_commune(row.get('address'), row.get('lat'), row.get('lon')), 'osm', ref=osm_id)
                 )
             )
             # Récupérer l'id du poi inséré
@@ -160,6 +167,11 @@ def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city: dict) -> None:
         unknown = Counter()  # les valeurs que l'ETL ne sait pas nommer, pour le bilan
         df_wiki = df_wiki.where(pd.notnull(df_wiki), None)
         for _, row in df_wiki.iterrows():
+            # Les mêmes règles que pour OSM (issue #190) : un nom refusé écarte le lieu, un autre texte refusé est vidé.
+            wikidata_id = row.get('wikidata_id')
+            name = kept_name(row.get('name'), 'wikidata', ref=wikidata_id)
+            if refused(row.get('name'), name):
+                continue
             # Insertion dans poi sans city_id ni type
             cursor.execute(
                 """
@@ -167,12 +179,12 @@ def _load_wikidata_poi_once(df_wiki: pd.DataFrame, city: dict) -> None:
                 VALUES (%s, %s, %s, %s, %s, %s, %s,1)
                 """,
                 (
-                    row.get('wikidata_id'),
-                    row.get('name'),
-                    row.get('description'),
+                    wikidata_id,
+                    name,
+                    kept_text(row.get('description'), 'wikidata', ref=wikidata_id),
                     row.get('lat'),
                     row.get('lon'),
-                    row.get('image_url'),
+                    kept_link(row.get('image_url'), 'wikidata', 'image_url', wikidata_id),
                     source_id
                 )
             )

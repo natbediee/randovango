@@ -1,7 +1,11 @@
 """Tests du chargement des services d'OSM dans la table poi (etl/load/load_poi.py)."""
 from collections import Counter
+from contextlib import contextmanager
 from unittest.mock import MagicMock
 
+import pandas as pd
+
+from etl.load import load_poi
 from etl.load.load_poi import insert_service_and_link, save_public_access, unknown_types_label
 
 
@@ -54,3 +58,35 @@ def test_unknown_types_are_listed_in_the_report() -> None:
     assert unknown_types_label(Counter({"hotel": 1, "yes": 3})) == \
         " Valeurs sans type de service (lieux chargés sans type) : yes ×3, hotel ×1."
     assert unknown_types_label(Counter()) == ""
+
+
+def _osm_inserts(monkeypatch, rows: list) -> list:
+    """Charge des lieux d'OSM sur un faux curseur et rend les paramètres de chaque INSERT dans poi."""
+    cursor = MagicMock()
+    cursor.fetchone.return_value = (1,)   # la source osm existe déjà
+    cursor.lastrowid = 0                  # aucun lieu n'est vraiment créé : la suite du chargement est sautée
+
+    @contextmanager
+    def open_cursor(**options):
+        yield MagicMock(), cursor
+
+    monkeypatch.setattr(load_poi.MySQLUtils, "open_cursor", open_cursor)
+    monkeypatch.setattr(load_poi, "address_with_commune", lambda address, lat, lon: address)
+    load_poi._load_osm_poi_once(pd.DataFrame(rows), {"id": 3, "name": "Le Conquet"})
+    return [call.args[1] for call in cursor.execute.call_args_list if "INSERT IGNORE INTO poi" in call.args[0]]
+
+
+def test_an_osm_place_with_a_tag_in_its_name_is_left_out(monkeypatch) -> None:
+    """Un lieu d'OSM dont le nom porte une balise n'entre pas en base ; le lieu suivant, « L'Escale », est chargé (issue #190)."""
+    inserts = _osm_inserts(monkeypatch, [
+        {"osm_id": "node/1", "name": "<img src=x onerror=alert(1)>", "lat": 48.36, "lon": -4.77},
+        {"osm_id": "node/2", "name": "L'Escale", "lat": 48.36, "lon": -4.77}])
+    assert [insert[1] for insert in inserts] == ["L'Escale"]
+
+
+def test_an_osm_javascript_website_is_emptied_and_the_place_kept(monkeypatch) -> None:
+    """Un site javascript: d'OSM est vidé, le lieu reste ; un site écrit sans http (« www.kermoor.com ») reçoit https://."""
+    inserts = _osm_inserts(monkeypatch, [
+        {"osm_id": "node/1", "name": "Bar & Grill", "website": "javascript:alert(1)", "lat": 48.36, "lon": -4.77},
+        {"osm_id": "node/2", "name": "Kermoor", "website": "www.kermoor.com", "lat": 48.36, "lon": -4.77}])
+    assert [(insert[1], insert[5]) for insert in inserts] == [("Bar & Grill", None), ("Kermoor", "https://www.kermoor.com")]

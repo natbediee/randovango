@@ -24,6 +24,12 @@ def test_the_note_is_trimmed_cut_and_empty_becomes_null(note, expected):
     assert decisions.clean_note(note) == expected
 
 
+def test_a_note_with_a_tag_is_refused():
+    """Une note de l'admin qui porte une balise HTML est refusée avant d'entrer en base (issue #190)."""
+    with pytest.raises(ValueError):
+        decisions.clean_note("Vu <script>alert(1)</script>")
+
+
 def test_a_service_decision_is_recorded_with_its_detail_in_json():
     """Un service retiré : la décision garde son type, son auteur, sa note nettoyée et l'état d'avant en JSON."""
     cursor = MagicMock()
