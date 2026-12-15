@@ -39,6 +39,8 @@ def _save(monkeypatch, row, known=()):
     monkeypatch.setattr(service_store, "_save_season", lambda cursor, poi_id, row: None)
     monkeypatch.setattr(service_store, "save_sheet", lambda category, cursor, poi_id, row, version, model: calls["sheet"].append(poi_id))
     monkeypatch.setattr(service_store, "_save_proofs", lambda cursor, poi_id, pages: None)
+    # Aucun lien validé avant en base : le badge suit les seules pages du passage (issue #474).
+    monkeypatch.setattr(service_store, "proved_by_saved_link", lambda cursor, poi_id: False)
     return service_store.save_commune(COMMERCES, CITY, {"commerces": [row]}, 1, "modele"), calls
 
 

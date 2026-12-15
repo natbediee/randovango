@@ -150,8 +150,9 @@ class _Base:
     """Une base factice : garde les requêtes, ne trouve ni signal, ni décision, ni correction humaine."""
     lastrowid = 99
 
-    def __init__(self, waiting=False, deadlocks=0):
+    def __init__(self, waiting=False, deadlocks=0, proved=False):
         self.queries, self.waiting, self.last, self.ended = [], waiting, "", []
+        self.proved = proved            # le service est-il déjà prouvé par son lien en base (PROVED_LINK_SQL) ?
         self.deadlocks = deadlocks      # combien de commits MySQL annule pour interblocage avant d'en accepter un
 
     def cursor(self):
@@ -162,6 +163,8 @@ class _Base:
         self.queries.append((self.last, params))
 
     def fetchone(self):
+        if self.proved and self.last.startswith("SELECT 1 FROM poi p WHERE p.id"):
+            return (1,)
         return (1,) if self.waiting and "FROM poi_signals" in self.last else None
 
     def fetchall(self):
@@ -183,9 +186,9 @@ class _Base:
         return [params for sql, params in self.queries if sql.startswith(start)]
 
 
-def _save(monkeypatch, category, row, known=(), sheets=(), waiting=False, trial=False, deadlocks=0):
+def _save(monkeypatch, category, row, known=(), sheets=(), waiting=False, trial=False, deadlocks=0, proved=False):
     """Enregistre un lieu de Ploudalmézeau. Rend la base, les lieux créés et les services ajoutés à un lieu existant."""
-    base, created, linked = _Base(waiting, deadlocks), [], []
+    base, created, linked = _Base(waiting, deadlocks, proved), [], []
     monkeypatch.setattr(db_utils.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(service_store.MySQLUtils, "connect", staticmethod(lambda: base))
     monkeypatch.setattr(service_store.MySQLUtils, "disconnect", staticmethod(lambda connection: None))
@@ -473,6 +476,25 @@ def test_a_service_saved_under_a_passage_is_noted_in_its_journal(monkeypatch):
     assert base.wrote("INSERT INTO passage_items")[0][:5] == ("p1", "service", 99, "ajout", "restaurants")
 
 
+# --- Un lien validé avant garde le badge quand l'agent repasse (issue #474) ---
+
+def _redescribed(monkeypatch, proved):
+    """Le Galion redécrit par l'agent des restaurants : au registre, sans page acceptée à ce passage. Rend le badge écrit."""
+    known = _poi("Le Galion", GALION_ADDRESS, GALION_SPOT, poi_id=47844)
+    row = {**RESTAURANT, "pages": [], "au_registre": True}
+    _, base, created, _ = _save(monkeypatch, RESTAURANTS, row, known=[known], proved=proved)
+    assert created == []
+    return base.wrote("UPDATE poi SET verifie")
+
+
+def test_a_service_proved_by_its_saved_link_stays_verified(monkeypatch):
+    """Un service dont un lien validé avant prouve l'existence reste « Vérifié » quand l'agent le redécrit sans retrouver sa page."""
+    assert _redescribed(monkeypatch, proved=True) == [(1, 47844)]
+
+
+def test_a_service_without_saved_proof_follows_the_passage(monkeypatch):
+    """Sans lien validé en base, le badge suit les seules pages du passage : registre sans page, le service est « Non vérifié »."""
+    assert _redescribed(monkeypatch, proved=False) == [(0, 47844)]
 def test_an_agent_service_with_a_tag_in_its_name_is_not_saved():
     """Un restaurant proposé par l'agent dont le nom porte une balise n'est pas enregistré (issue #190)."""
     assert service_store.checked_agent_row({"nom": "<img src=x onerror=alert(1)>", "genre": "Crêperie", "pages": []},
