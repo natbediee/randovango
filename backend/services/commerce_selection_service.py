@@ -9,6 +9,7 @@ L'agent des commerces ne cherche que les commerces de proximité et les cafés (
 écrivent leurs fiches dans la table commerces : la catégorie de la fiche dit l'onglet (OWN_TAB).
 Les laveries aussi, depuis le 14 novembre 2026 (agents/find_laveries.py, carte #195).
 """
+from utils.display_utils import proved_by_its_link
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 
 # Les services OSM de l'onglet « commerce » (pas les supermarchés, qui ont le leur) : là où l'agent est passé,
@@ -53,3 +54,11 @@ OWN_TAB = {CAFE: CAFE_SERVICES, SUPERMARKET: SUPERMARKET_SERVICES, LAUNDRY: LAUN
 # pressing qu'OSM montrait est fermé au registre depuis le 31 mars 2026. La règle vaut tout de suite, avant le passage
 # de leur agent : l'onglet reste vide là où il n'est pas encore passé.
 PROVEN_ONLY_TABS = (SUPERMARKET, LAUNDRY)
+
+
+def keep_proven(poi_list: list, services: tuple, has_sheet) -> list:
+    """
+    Ces services ne sont montrés à l'étape 4 (api/routers/step4.py) qu'avec leur fiche, où qu'ils soient : un lieu
+    d'OSM sans preuve n'est jamais montré. Une page qui le prouve vaut une fiche (proved_by_its_link).
+    """
+    return [poi for poi in poi_list if poi["service_category"] not in services or has_sheet(poi) or proved_by_its_link(poi)]
