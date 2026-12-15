@@ -4,6 +4,7 @@ celui que la page montre.
 """
 from datetime import date
 
+from services.commerce_selection_service import LAUNDRY_SERVICES, SUPERMARKET_SERVICES
 from services.supervision import services_review
 from services.supervision import summary as summary
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
@@ -157,6 +158,31 @@ def test_a_service_outside_step_4_counts_as_masked() -> None:
                     {"service_category": "drinking_water", "masque": 0, "statut_saison": None}]
     services = summary.inventory([], service_rows, "Le Conquet", set())["services"]
     assert (services["affiches"], services["masques"]) == (1, 1)
+
+
+def test_an_unproven_supermarket_or_laundry_counts_as_masked() -> None:
+    """Un supermarché ou une laverie d'OSM sans preuve, que l'étape 4 cache, compte dans les services masqués (#459)."""
+    service_rows = [{"service_category": SUPERMARKET_SERVICES[0], "masque": 0, "shop_categorie": None},
+                    {"service_category": LAUNDRY_SERVICES[0], "masque": 0, "shop_categorie": None},
+                    {"service_category": "drinking_water", "masque": 0, "shop_categorie": None}]
+    services = summary.inventory([], service_rows, "Le Conquet", set())["services"]
+    assert (services["total"], services["affiches"], services["masques"]) == (3, 1, 2)
+
+
+def test_a_supermarket_with_its_sheet_or_a_proving_page_counts_as_shown() -> None:
+    """Un supermarché qui a sa fiche d'agent, ou une page qui le prouve sans doute en attente, est affiché au voyageur."""
+    service_rows = [{"service_category": SUPERMARKET_SERVICES[0], "masque": 0, "shop_categorie": "supermarche"},
+                    {"service_category": SUPERMARKET_SERVICES[0], "masque": 0, "lien_prouve": 1, "doute": 0},
+                    {"service_category": SUPERMARKET_SERVICES[0], "masque": 0, "lien_prouve": 1, "doute": 1}]
+    services = summary.inventory([], service_rows, "Le Conquet", set())["services"]
+    assert (services["total"], services["affiches"], services["masques"]) == (3, 2, 1)
+
+
+def test_a_masked_supermarket_with_its_sheet_counts_as_masked() -> None:
+    """Un supermarché prouvé mais masqué par une décision reste compté une seule fois, avec les masqués."""
+    service_rows = [{"service_category": SUPERMARKET_SERVICES[0], "masque": 1, "shop_categorie": "supermarche"}]
+    services = summary.inventory([], service_rows, "Le Conquet", set())["services"]
+    assert (services["total"], services["affiches"], services["masques"]) == (1, 0, 1)
 
 
 def test_unverified_spots_are_counted_as_left_to_settle() -> None:
