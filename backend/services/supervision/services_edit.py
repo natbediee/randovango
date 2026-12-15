@@ -25,7 +25,7 @@ from services.restaurant_selection_service import CONFIRMED_SEASON, PROBABLE_SEA
 from services.station_selection_service import STATION_VIEW_SQL, station_view
 from utils.db_utils import MySQLUtils
 from utils.paris_time import paris_date_text
-from utils.display_utils import PENDING_DOUBT_SQL, shown_verified
+from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, shown_verified
 from utils.geo_utils import (address_town, city_commune, communes_only, get_bounding_box, haversine_distance_km,
                              town_choices, town_key)
 from utils.paris_time import paris_today
@@ -148,7 +148,10 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
                 WHERE ps.poi_id = p.id) AS service_category,
                (SELECT r.categorie FROM restaurants r WHERE r.poi_id = p.id) AS table_categorie,
                (SELECT c.categorie FROM commerces c WHERE c.poi_id = p.id) AS shop_categorie,
-               (SELECT MIN(c.name) FROM histo_poi h JOIN cities c ON c.id = h.city_id WHERE h.poi_id = p.id) AS commune
+               (SELECT MIN(c.name) FROM histo_poi h JOIN cities c ON c.id = h.city_id WHERE h.poi_id = p.id) AS commune,
+               -- Ce que l'étape 4 lit pour montrer un supermarché ou une laverie sans fiche (keep_proven) : le bilan
+               -- compte les services affichés au voyageur avec la même règle (summary.inventory).
+               {PROVED_LINK_SQL} AS lien_prouve, {PENDING_DOUBT_SQL} AS doute
         FROM poi p WHERE {' AND '.join(filters) or 'TRUE'}
     """, tuple(params))
     # Sans aucun filtre (TRUE), tous les services viennent : seul le bilan de toute la base le demande
