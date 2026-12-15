@@ -53,6 +53,7 @@ from utils.logger_util import LoggerUtil
 from utils.review_utils import PROMPT_SELECTION, select_reviews
 from utils.service_utils import SERVICE_CATEGORY_MAP, ServiceUtil
 from utils.paris_time import paris_today
+from utils.text_rules import kept_text
 
 logger = LoggerUtil.get_logger("etl_harmonize_spots")
 
@@ -438,6 +439,9 @@ def write_harmonization(cursor, spot_id: int, payload: dict) -> None:
     avant nuit_interdite, pour lire son ancienne valeur.
     """
     fields = normalize(payload)
+    # La description réécrite par l'agent passe les règles des textes (issue #190) : refusée, elle est vidée (journalisé)
+    # et le site affiche la description d'origine, comme pour une description vide.
+    fields["description_ia"] = kept_text(fields["description_ia"], "agent harmonisation des spots", "description_ia", spot_id)
     cursor.execute(
         """
         UPDATE spots

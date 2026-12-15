@@ -337,3 +337,11 @@ def test_a_spot_cancelled_for_deadlock_is_written_again_without_a_new_agent_call
     assert written == [1, 1]
     assert CountingLLM.calls == 1
     assert summary["faits"] == 1
+
+
+def test_a_rewritten_description_with_a_tag_is_emptied() -> None:
+    """Une description réécrite par l'agent qui porte une balise est vidée : le site montre celle d'origine (issue #190)."""
+    cursor = FakeCursor()
+    harmonize_spots.write_harmonization(cursor, 1, {**PAYLOAD, "description": 'Vue <img src=x onerror="alert(1)">'})
+    _, params = cursor.calls[0]
+    assert params[0] is None
