@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, Query, Body
 from services.commerce_selection_service import (COMMERCE_SERVICES, OWN_TAB, PROVEN_ONLY_TABS, SHOP_CATEGORY_LABELS,
-                                                 SHOPS_SHOWN)
+                                                 SHOPS_SHOWN, keep_proven)
 from fastapi import APIRouter, Query, Body, Depends, HTTPException
 from api.dependencies import get_current_traveller, require_plan_owner
 from api.models.fuel_choices import FuelChoice
@@ -23,7 +23,7 @@ from etl.load.load_pharmacies import PHARMACY_SERVICE, SOURCE_NAME as PHARMACY_S
 from etl.transform.transform_osm import DEFAULT_NAME_BY_TYPE, PUBLIC_FACILITY_TYPES
 from utils.db_utils import MySQLUtils
 from utils import display_utils
-from utils.display_utils import enrich_poi, poi_subtitle
+from utils.display_utils import enrich_poi, poi_subtitle, proved_by_its_link
 from utils.geo_utils import city_commune, haversine_distance_km
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
@@ -58,15 +58,6 @@ def postcode_of(address: str | None) -> str | None:
     return match.group(1) if match else None
 
 
-def proved_by_its_link(poi: dict) -> bool:
-    """
-    Un service sans fiche que son lien prouve (display_utils.PROVED_LINK_SQL, issue #310) : il reste montré là où l'agent
-    de sa catégorie est passé sans le décrire (Akira à Quimper). Pas tant qu'un doute attend une relecture (un doublon,
-    une fermeture) : dans le doute, on n'affiche pas.
-    """
-    return bool(poi.get("lien_prouve")) and not poi.get("doute")
-
-
 def keep_checked(poi_list: list, services: tuple, has_sheet, keep_proved_links: bool = True) -> list:
     """
     Là où l'agent d'une chaîne est passé (une de ses fiches a ce code postal), ses services sans fiche ne sont plus
@@ -80,14 +71,6 @@ def keep_checked(poi_list: list, services: tuple, has_sheet, keep_proved_links: 
     return [poi for poi in poi_list if poi["service_category"] not in services or has_sheet(poi)
             or (keep_proved_links and proved_by_its_link(poi))
             or postcode_of(poi.get("address")) not in treated | {None}]
-
-
-def keep_proven(poi_list: list, services: tuple, has_sheet) -> list:
-    """
-    Ces services ne sont montrés qu'avec leur fiche, où qu'ils soient : un lieu d'OSM sans preuve n'est jamais montré.
-    Une page qui le prouve vaut une fiche (proved_by_its_link).
-    """
-    return [poi for poi in poi_list if poi["service_category"] not in services or has_sheet(poi) or proved_by_its_link(poi)]
 
 
 def keep_state_stations(poi_list: list) -> list:
