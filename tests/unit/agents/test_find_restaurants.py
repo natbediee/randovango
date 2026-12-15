@@ -838,6 +838,33 @@ def test_a_closure_seen_by_the_next_zone_is_logged_and_the_first_result_kept(mon
     assert "(zone 2 / 2, déjà traités) : NOUS dit fermé par une recherche de cette zone" in caplog.text
 
 
+def _cut_second_zone(monkeypatch, tmp_path, *removed):
+    """Une grande ville de deux zones coupée après l'analyse de la seconde, dont on retire aussi les clés nommées. Rend le fichier et l'agent de la reprise."""
+    _two_zones(monkeypatch, tmp_path, _ZoneAgent())
+    service_chain.search_commune(RESTAURANTS, CITY)
+    stopped = _trace(tmp_path)
+    del stopped["final"]
+    for key in ("final", *removed):
+        del stopped["zones"][1][key]
+    again = _CountingAgent()
+    monkeypatch.setattr(service_chain, "make_llm_service", lambda name: again)
+    return stopped, again
+
+
+def test_a_resumed_zone_keeps_its_analysis_when_the_same_places_were_skipped(monkeypatch, tmp_path):
+    """Reprise d'une zone coupée après son analyse : les mêmes restaurants sont reconnus comme déjà traités, l'analyse payée est reprise sans rappeler l'agent."""
+    stopped, again = _cut_second_zone(monkeypatch, tmp_path)
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == [] and [row["nom"] for row in answer["restaurants"]] == ["NOUS", "Riboul"]
+
+
+def test_a_resumed_zone_written_before_the_skip_rule_is_analysed_again(monkeypatch, tmp_path):
+    """Un fichier écrit avant cette règle n'a pas la liste des déjà traités : son analyse portait sur la liste entière, ses numéros ne correspondent plus, elle est refaite."""
+    stopped, again = _cut_second_zone(monkeypatch, tmp_path, "deja_traites")
+    answer = service_chain.search_commune(RESTAURANTS, CITY, stopped)
+    assert again.kinds == ["analyse"] and [row["nom"] for row in answer["restaurants"]] == ["NOUS", "Riboul"]
+
+
 def test_a_commune_without_zones_counts_nothing(monkeypatch, tmp_path, caplog):
     """Une petite commune, sans zones, n'a aucun restaurant déjà traité ni ligne de journal à ce sujet."""
     _chain(monkeypatch, tmp_path, _Agent())

@@ -586,7 +586,10 @@ def search_zone(category, city: dict, register: dict | None, zone: dict | None, 
     trace["controle"] = [{"nom": row["nom"], "pages": row["pages"]} for row in answer[category.key]]
     # L'analyse du passage arrêté ne se reprend que si toutes les recherches l'ont été : une recherche refaite change
     # la liste des lieux, et l'analyste répond lieu par lieu, sous leur numéro dans cette liste.
-    kept_analysis = done.get("analyse") if all_kept else None
+    # Pour la même raison, il faut que les mêmes lieux aient été retirés comme déjà traités (skip_treated) : un fichier
+    # écrit avant cette règle n'a pas la clé « deja_traites », et son analyse portait sur la liste entière.
+    same_skipped = done.get("deja_traites", []) == trace["deja_traites"]
+    kept_analysis = done.get("analyse") if all_kept and same_skipped else None
     rows = answer[category.key] = analyze_commune(category, city, answer[category.key], seen, trace, kept_analysis, keep)
     missing = rows_to_prove(category, rows, register, name)
     for row, proof in zip(missing, find_proofs(category, city, missing, trace, done.get("preuves_faites"), keep)):
