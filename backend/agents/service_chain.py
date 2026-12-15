@@ -233,6 +233,32 @@ def merge_zones(category, answers: list) -> dict:
     return {category.key: places, "ecartes": [row for answer in answers for row in answer["ecartes"]]}
 
 
+def skip_treated(category, rows: list, treated: list | None, commune: str, trace: dict) -> list:
+    """
+    Les lieux d'une zone qui restent à traiter : sans ceux qu'une zone précédente de la même commune a déjà gardés
+    (même règle que merge_zones). Ceux-là ne repassent ni par l'analyse ni par la preuve, et gardent la fiche de la
+    première zone : dans une grande ville, deux zones voisines se chevauchent, et un même restaurant était analysé et
+    prouvé deux fois, en payant (Nice, 11 zones, 30 novembre 2026).
+    Leurs noms sont gardés dans le fichier de la zone (« deja_traites ») et comptés au journal, zone par zone.
+    `treated` vaut None pour une commune sans zones : il n'y a rien à compter.
+    """
+    fresh, known = [], []
+    for row in rows:
+        same = _same_among(row["nom"], treated or [], row.get("adresse"), category.several_per_name)
+        (known if same else fresh).append(row)
+    trace["deja_traites"] = [row["nom"] for row in known]
+    if treated is not None:
+        category.logger.info(f"[{category.key}] {commune} ({etape_courante()}déjà traités) : {len(known)} services déjà"
+                             f" traités par une zone précédente {trace['deja_traites']}")
+    # Une recherche de cette zone dit fermé un lieu gardé par une zone précédente : la première fiche reste, mais le
+    # doute est écrit au journal plutôt que perdu sans trace.
+    for row in known:
+        if row.get("dit_ferme"):
+            category.logger.info(f"[{category.key}] {commune} ({etape_courante()}déjà traités) : {row['nom']} dit fermé"
+                                 f" par une recherche de cette zone, la fiche de la zone précédente est gardée")
+    return fresh
+
+
 def clean_name(name: str) -> str:
     """« Le Pêcheur (18 rue Saint-Yves) » ou « L'Archipel - Hôtel du Large » -> le nom seul : il reconnaît le lieu et s'affiche."""
     return re.split(r"\s+[-–/]\s+", re.sub(r"\s*\([^)]*\)\s*$", "", name).strip())[0] or name
@@ -536,11 +562,13 @@ def run_searches(category, city: dict, message: str, trace: dict, done: dict, ke
 
 
 def search_zone(category, city: dict, register: dict | None, zone: dict | None, trace: dict, done: dict | None = None,
-                keep=keep_in_memory) -> dict:
+                keep=keep_in_memory, treated: list | None = None) -> dict:
     """
     Les recherches d'une commune ou d'une de ses zones, en même temps, puis le contrôle, l'analyse et les preuves.
     `done` : la même zone (ou la commune) dans le fichier du passage arrêté, pour ne pas repayer ce qu'il avait fini.
     `keep` : range chaque étape payée dans le fichier du passage, aussitôt (trace_keeper).
+    `treated` : les lieux déjà gardés par les zones précédentes de la commune (None hors d'une grande ville) ; ils ne
+    sont pas traités une seconde fois.
     """
     done = done or {}
     name = city_commune(city)
@@ -549,6 +577,7 @@ def search_zone(category, city: dict, register: dict | None, zone: dict | None, 
     answers, all_kept = run_searches(category, city, message, trace, done, keep)
     trace["recherches"] = answers
     answer = merge_answers(category, *answers)
+    answer[category.key] = skip_treated(category, answer[category.key], treated, name, trace)
     disputed = [row["nom"] for row in answer[category.key] if row.get("dit_ferme")]
     if disputed:
         category.logger.info(f"[{category.key}] {name} : retenus et dits fermés par une autre recherche {disputed}")
@@ -557,7 +586,10 @@ def search_zone(category, city: dict, register: dict | None, zone: dict | None, 
     trace["controle"] = [{"nom": row["nom"], "pages": row["pages"]} for row in answer[category.key]]
     # L'analyse du passage arrêté ne se reprend que si toutes les recherches l'ont été : une recherche refaite change
     # la liste des lieux, et l'analyste répond lieu par lieu, sous leur numéro dans cette liste.
-    kept_analysis = done.get("analyse") if all_kept else None
+    # Pour la même raison, il faut que les mêmes lieux aient été retirés comme déjà traités (skip_treated) : un fichier
+    # écrit avant cette règle n'a pas la clé « deja_traites », et son analyse portait sur la liste entière.
+    same_skipped = done.get("deja_traites", []) == trace["deja_traites"]
+    kept_analysis = done.get("analyse") if all_kept and same_skipped else None
     rows = answer[category.key] = analyze_commune(category, city, answer[category.key], seen, trace, kept_analysis, keep)
     missing = rows_to_prove(category, rows, register, name)
     for row, proof in zip(missing, find_proofs(category, city, missing, trace, done.get("preuves_faites"), keep)):
@@ -681,6 +713,8 @@ def search_zones(category, city: dict, register: dict, zones: list, crowded: boo
     """
     Une grande ville, zone après zone, et leurs lieux réunis. Une zone finie par le passage arrêté (`resume`) est
     reprise telle quelle ; une zone qu'il avait commencée reprend ses étapes déjà payées (search_zone).
+    Chaque zone reçoit les lieux gardés par les précédentes : elle ne les analyse ni ne les prouve une seconde fois
+    (skip_treated).
     """
     name = city_commune(city)
     stopped = {json.dumps(part["zone"], sort_keys=True): part for part in (resume or {}).get("zones", [])}
@@ -701,7 +735,9 @@ def search_zones(category, city: dict, register: dict, zones: list, crowded: boo
             read_zone_register(category, city, register, zone, notices)
         with mesure_etape(f"zone {number} / {len(zones)}, "):
             done = stopped.get(json.dumps(zone, sort_keys=True))
-            answers.append(search_zone(category, city, register, zone, zone_trace, done, keep))
+            # Les lieux gardés par les zones déjà faites, y compris celles reprises du passage arrêté.
+            treated = [row for before in answers for row in before[category.key]]
+            answers.append(search_zone(category, city, register, zone, zone_trace, done, keep, treated))
     return merge_zones(category, answers)
 
 

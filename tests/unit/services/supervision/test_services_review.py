@@ -522,3 +522,14 @@ def test_a_google_maps_link_that_confirms_the_service_returns_it(monkeypatch):
 def test_a_decision_that_shows_nothing_returns_nothing(monkeypatch):
     """Retirer un service n'affiche rien : la règle des doublons n'a pas à repasser."""
     assert _decide_and_show(monkeypatch, "retirer", set(), set()) == []
+
+
+def test_a_name_proposed_by_an_agent_with_a_tag_is_refused_on_rename():
+    """« Renommer » avec un nom d'agent qui porte une balise est refusé : le nom n'entre pas dans poi (issue #190)."""
+    with pytest.raises(ValueError):
+        review.applied_fields("renommer", {"new_name": "<script>x</script>"}, None)
+
+
+def test_an_osm_link_without_http_is_validated_with_https():
+    """Valider un lien d'OSM écrit sans http (« www.kermoor.com ») l'enregistre en https://."""
+    assert review.applied_fields("valider_lien", {"url": "www.kermoor.com"}, None) == {"url": "https://www.kermoor.com"}

@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import date
 
 from services import never_run_service, passage_store, service_store
-from services.commerce_selection_service import LAUNDRY, OWN_TAB, SUPERMARKET
+from services.commerce_selection_service import LAUNDRY, OWN_TAB, PROVEN_ONLY_TABS, SUPERMARKET, keep_proven
 from services.pepite_service import TO_LOCATE_POSITIONS
 from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
@@ -76,8 +76,9 @@ NAME_DOUBT_SIGNALS = ("renommage_osm",)
 
 
 # LES SUPERMARCHÉS ET LES LAVERIES SANS PREUVE (issue #452, 6 décembre 2026) : l'étape 4 ne montre un supermarché ou
-# une laverie d'OSM que si son agent l'a retenu (step4.keep_proven). Les autres sont déjà cachés au voyageur, et rien
-# n'est à trancher à leur sujet : ils ne sont donc plus une tuile « À décider ». Le bilan les range en deux :
+# une laverie d'OSM que si son agent l'a retenu (commerce_selection_service.keep_proven). Les autres sont déjà cachés
+# au voyageur, et rien n'est à trancher à leur sujet : ils ne sont donc plus une tuile « À décider ». Le bilan les
+# range en deux :
 #   - « écartés par l'agent » : l'agent est passé dans leur commune sans les retenir ;
 #   - « en attente d'un passage » : l'agent n'est pas encore passé dans leur commune ; l'accueil les montre avec ce
 #     qui reste à faire tourner (« À relancer »).
@@ -382,6 +383,26 @@ def spot_hidden_reason(row: dict, hidden_ids: set) -> str | None:
     return None
 
 
+def proven_services(service_rows: list) -> list:
+    """
+    Les services que l'étape 4 garde une fois la règle des preuves passée (keep_proven, la même fonction) : un
+    supermarché ou une laverie n'y reste qu'avec sa fiche d'agent, ou une page qui le prouve. La fiche d'un service
+    se lit dans shop_categorie (services_edit._search_rows). Les autres services ne sont pas touchés.
+    """
+    for sheet in PROVEN_ONLY_TABS:
+        def has_sheet(row: dict, sheet: str = sheet) -> bool:
+            """Le service a sa fiche de cet onglet (supermarché ou laverie)."""
+            return row.get("shop_categorie") == sheet
+
+        service_rows = keep_proven(service_rows, OWN_TAB[sheet], has_sheet)
+    return service_rows
+
+
+def shown_to_traveller(row: dict) -> bool:
+    """Le service n'est pas masqué et un onglet de l'étape 4 le montre (un lavoir, une église n'en ont pas)."""
+    return not row.get("masque") and services_review.step4_tab(row.get("service_category")) != services_review.NO_TAB
+
+
 def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) -> dict:
     """
     Ce qu'il y a dans la ville choisie (ou toute la base), compté à partir des lignes lues en base (testable seul).
@@ -394,10 +415,11 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
     categories = Counter(spot_category(row.get("type")) for row in proposed)
     verified = sum(1 for row in proposed if row.get("verifie"))
     tabs = Counter(services_review.step4_tab(row.get("service_category")) for row in service_rows)
-    # Un service masqué, ou rangé hors de l'étape 4 (lavoir, église, fortification : aucun onglet ne le montre),
-    # n'est pas vu du voyageur : les deux comptent dans les masqués.
-    masked = sum(1 for row in service_rows
-                 if row.get("masque") or services_review.step4_tab(row.get("service_category")) == services_review.NO_TAB)
+    # Un service masqué, rangé hors de l'étape 4 (lavoir, église, fortification : aucun onglet ne le montre), ou
+    # supermarché et laverie sans preuve (environ 3 440 d'OSM le 6 décembre 2026, issue #459) n'est pas vu du
+    # voyageur : tous comptent dans les masqués. Le total ne change pas.
+    shown = sum(1 for row in proven_services(service_rows) if shown_to_traveller(row))
+    masked = len(service_rows) - shown
     return {
         "lieu": place,
         "spots": {
@@ -411,7 +433,7 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
         },
         "services": {
             "total": len(service_rows),
-            "affiches": len(service_rows) - masked,
+            "affiches": shown,
             "masques": masked,
             "saisonniers": sum(1 for row in service_rows if row.get("statut_saison")),
             "par_type": ranked(Counter({RATING_CATEGORIES.get(tab, tab): n for tab, n in tabs.items()})),

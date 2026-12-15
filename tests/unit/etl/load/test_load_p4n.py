@@ -4,6 +4,8 @@ Cas réel (issue #206) : la fonction ouvrait deux connexions et ne fermait jamai
 ses « return » anticipés (ville absente) laissaient aussi la seconde ouverte. Elle tourne aussi dans l'API, à l'envoi
 d'un GPX, où une connexion oubliée reste prise tant que l'API tourne.
 """
+from unittest.mock import MagicMock
+
 import pandas as pd
 
 from etl.load import load_p4n
@@ -91,3 +93,13 @@ def test_spots_cancelled_for_deadlock_are_loaded_again(deadlocked_base) -> None:
     load_p4n.load_p4n_to_mysql(day_only, CONQUET)
 
     assert deadlocked_base.commit.call_count == 2
+
+
+def test_a_review_with_a_tag_is_left_out_and_the_others_are_saved() -> None:
+    """Un commentaire de spot qui porte une balise <script> n'est pas enregistré ; le commentaire suivant l'est (issue #190)."""
+    cursor = MagicMock()
+    reviews = [{"p4n_review_id": "1", "review_date": "2026-07-01", "rating": 5, "text": "<script>alert(1)</script>"},
+               {"p4n_review_id": "2", "review_date": "2026-07-02", "rating": 4, "text": "Manger au <bistrot du port>"}]
+    load_p4n.save_reviews(cursor, 1368, reviews)
+    cursor.execute.assert_called_once()
+    assert cursor.execute.call_args.args[1][1] == "2"
