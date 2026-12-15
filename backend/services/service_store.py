@@ -36,6 +36,7 @@ from utils.geo_utils import (address_with_commune, city_commune, geocode_address
                              geocode_sure_address_ban, geocode_way_ban, get_bounding_box, haversine_distance_km)
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
+from utils.text_rules import kept_address, kept_link, kept_name, kept_text, refused
 
 MAX_KM = 15                 # au-delà, l'adresse géocodée n'est pas celle de la commune cherchée
 SAME_PLACE_KM = 0.05        # même nom, sans numéro de rue : à moins de 50 m, c'est le même lieu
@@ -837,6 +838,42 @@ def flag_possible_duplicates(category, cursor, rows: list, saved: dict) -> int:
     return flagged
 
 
+# Les champs d'une ligne d'agent qui sont des lignes de texte courtes (une balise y est refusée comme dans un texte long).
+AGENT_SHORT_TEXTS = ("genre", "jours", "distinction", "categorie")
+
+
+def checked_page(page: dict, source: str, ref) -> dict | None:
+    """Une page de preuve de l'agent : son lien et sa citation contrôlés ; None si son lien est refusé (page inutile)."""
+    url = kept_link(page.get("url"), source, "page", ref)
+    if not url:
+        return None
+    return {**page, "url": url, "citation": kept_text(page.get("citation"), source, "citation", ref)}
+
+
+def checked_agent_row(row: dict, source: str) -> dict | None:
+    """
+    Une ligne de la réponse d'un agent des services, ses textes passés aux règles de utils/text_rules (issue #190) :
+    la sortie d'un agent est traitée comme une saisie extérieure, il a pu recopier le code d'une page piégée.
+    Rend None si le nom ou le genre (obligatoire dans la fiche) est refusé : le lieu n'est pas enregistré.
+    Un autre texte refusé est vidé, une page de preuve au lien refusé est retirée. Chaque refus est journalisé.
+    """
+    name = kept_name(row.get("nom"), source, "nom")
+    genre = kept_text(row.get("genre"), source, "genre", name)
+    if refused(row.get("nom"), name) or refused(row.get("genre"), genre):
+        return None
+    checked = {**row, "nom": name, "genre": genre,
+               "ancien_nom": kept_name(row.get("ancien_nom"), source, "ancien_nom", name),
+               "adresse": kept_address(row.get("adresse"), source, "adresse", name),
+               "lien": kept_link(row.get("lien"), source, "lien", name),
+               "pourquoi": kept_text(row.get("pourquoi"), source, "pourquoi", name)}
+    for field in AGENT_SHORT_TEXTS:
+        if field in row:
+            checked[field] = kept_text(row[field], source, field, name)
+    pages = [checked_page(page, source, name) for page in row.get("pages") or []]
+    checked["pages"] = [page for page in pages if page is not None]
+    return checked
+
+
 def save_commune(category, city: dict, answer: dict, version: int, model: str, trial: bool = False) -> dict:
     """
     Enregistre une commune en une transaction. Renvoie le nombre de fiches, de lieux à relire et de lieux écartés.
@@ -864,6 +901,9 @@ def _save_commune_once(category, city: dict, answer: dict, version: int, model: 
         elsewhere = {kind: known_sheets(cursor, city, table, kinds)
                      for kind, (table, kinds, _, _) in category.shown_elsewhere.items()}
         for row in answer[category.key]:
+            row = checked_agent_row(row, f"agent {category.key}")
+            if row is None:   # nom ou genre refusé, journalisé dans text_rules : les autres lieux continuent
+                continue
             position = _position(city, row.get("adresse"))
             if row.get("categorie") in elsewhere and find_known(row, position, city, elsewhere[row["categorie"]]):
                 _, _, count, why = category.shown_elsewhere[row["categorie"]]

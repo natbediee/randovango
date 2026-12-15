@@ -49,6 +49,7 @@ from utils.display_utils import HIDDEN_SPOT_TYPES, spot_name_label
 from utils.logger_util import LoggerUtil
 from utils.service_utils import ServiceUtil
 from utils.paris_time import paris_today
+from utils.text_rules import kept_links, kept_text
 
 logger = LoggerUtil.get_logger("etl_verify_spots")
 
@@ -350,8 +351,21 @@ def clean_reopening(value: str | None) -> str | None:
         return None
 
 
+# Le nom de l'agent dans le journal des textes refusés (utils/text_rules).
+VERIFY_SOURCE = "agent vérification des spots"
+
+
+def checked_a_savoir(items: list, spot_id: int) -> list:
+    """Les phrases « À savoir » de l'agent, sans celles que les règles des textes refusent (issue #190, journalisé)."""
+    return [item for item in items if kept_text(item["texte"], VERIFY_SOURCE, "a_savoir", spot_id)]
+
+
 def write_verification(cursor, spot_id: int, payload: dict, model: str) -> None:
-    """Enregistre une vérification (une nouvelle ligne : on garde l'historique)."""
+    """
+    Enregistre une vérification (une nouvelle ligne : on garde l'historique).
+    Les textes de l'agent passent les règles de utils/text_rules (issue #190) : un texte refusé est vidé, une phrase
+    « À savoir » ou une source refusée est retirée. La vérification est enregistrée quand même.
+    """
     usable = payload["utilisable"] == "oui"
     cursor.execute(
         """
@@ -360,13 +374,13 @@ def write_verification(cursor, spot_id: int, payload: dict, model: str) -> None:
         VALUES (%s, NOW(), %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
-            spot_id, payload["statut"], payload["resume"].strip(),
-            json.dumps(payload.get("sources") or [], ensure_ascii=False),
+            spot_id, payload["statut"], kept_text(payload["resume"].strip(), VERIFY_SOURCE, "resume", spot_id),
+            json.dumps(kept_links(payload.get("sources"), VERIFY_SOURCE, "sources", spot_id), ensure_ascii=False),
             VERIFY_PROMPT_VERSION, model,
-            json.dumps(clean_a_savoir(payload["a_savoir"]), ensure_ascii=False),
+            json.dumps(checked_a_savoir(clean_a_savoir(payload["a_savoir"]), spot_id), ensure_ascii=False),
             payload["utilisable"],
             None if usable else clean_reopening(payload.get("utilisable_a_partir")),
-            None if usable else (payload.get("raison") or "").strip(),
+            None if usable else kept_text((payload.get("raison") or "").strip(), VERIFY_SOURCE, "raison", spot_id),
         ),
     )
 

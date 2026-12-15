@@ -99,6 +99,14 @@ def test_correcting_the_text_of_a_service_decision_is_refused():
     assert not any(call[0][0].startswith("UPDATE") for call in cursor.execute.call_args_list)
 
 
+def test_a_corrected_text_with_a_tag_is_refused_before_the_database():
+    """Un « À savoir » corrigé qui porte une balise est refusé avant toute connexion à la base (issue #190)."""
+    connect = patch.object(supervision.MySQLUtils, "connect")
+    with connect as opened, pytest.raises(ValueError):
+        supervision.correct_a_savoir(2915, "Barrière <img src=x onerror=alert(1)>")
+    opened.assert_not_called()
+
+
 def test_a_spot_removed_by_the_rule_says_so_to_cancel_it():
     """Dans Modifier, un spot retiré par la règle (l'agent était sûr) l'affiche, avec sa décision à annuler."""
     verification = {"id": 10, "statut": "toujours_valable", "utilisable": "non"}
