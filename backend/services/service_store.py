@@ -828,6 +828,37 @@ def close_superseded(category, cursor, row: dict, position: tuple | None, city: 
     return True
 
 
+def close_placed_elsewhere(category, cursor, poi_id: int) -> bool:
+    """
+    Le service vient d'être placé et affiché avec la fiche de cet agent. Si un AUTRE agent attend encore qu'on le
+    confirme, pour sa seule « position introuvable », ce doute n'a plus d'objet : la règle le classe sans suite, sous
+    son nom, annulable dans /supervision (le signal revient alors à relire). Renvoie True si elle l'a classé.
+
+    POURQUOI (issue #510, 8 décembre 2026) : chaque agent ne fermait que son propre signal. L'agent des restaurants
+    trouvait le Café du Midi (Quiberon) sans adresse et le mettait en attente, masqué ; quelques minutes plus tard,
+    l'agent des commerces le retrouvait avec une adresse, le plaçait et l'affichait. Le signal des restaurants restait
+    ouvert : 18 services affichés étaient encore dans « À confirmer » pour une position qu'ils avaient, sans badge
+    « Vérifié » pour le voyageur.
+
+    POURQUOI « SANS SUITE » ET PAS « CONFIRMER » : confirmer écrirait la fiche préparée par l'autre agent, et annuler
+    ne la retirerait pas. Pour Sherpa (Samoëns), la fiche en attente (épicerie) aurait même écrasé la fiche supermarché,
+    rangée dans la même table. La fiche de l'autre agent viendra à son prochain passage, qui trouvera le service placé.
+
+    Un doute d'une autre sorte (une alerte du registre) n'est pas touché : il reste à l'humain.
+    """
+    from services.supervision import services_review        # ici pour éviter une boucle d'imports, comme close_superseded
+    rows = _DictRows(cursor)
+    rows.execute("""SELECT detail FROM poi_signals WHERE poi_id = %s AND signal_type = 'a_confirmer'
+                    AND statut = 'a_relire'""", (poi_id,))
+    reasons = [services_review.signal_detail(signal).get("raison") for signal in rows.fetchall()]
+    if not reasons or any(reason != NO_POSITION for reason in reasons):
+        return False
+    services_review.decide_one(rows, "confirmer", poi_id, "sans_suite",
+                               f"placé et affiché par l'agent « {category.key} »", RULE_AUTHOR, None)
+    category.logger.info(f"[{category.key}] {poi_id} : l'attente « {NO_POSITION} » d'un autre agent est classée sans suite")
+    return True
+
+
 def flag_possible_duplicates(category, cursor, rows: list, saved: dict) -> int:
     """
     Les doublons que l'analyste voit et que le code refuse, faute de même adresse : un signal (doublon_commerce) sur le
@@ -967,6 +998,8 @@ def _save_commune_once(category, city: dict, answer: dict, version: int, model: 
             # Le lieu a maintenant sa fiche : il n'attend plus de relecture.
             cursor.execute("DELETE FROM poi_signals WHERE poi_id = %s AND source = %s AND signal_type = 'a_confirmer'",
                            (poi_id, category.source))
+            # Celle qu'un autre agent attendait pour sa seule position non plus (issue #510).
+            close_placed_elsewhere(category, cursor, poi_id)
             close_superseded(category, cursor, row, position, city, known, poi_id)
             sheets.add(poi_id)
             saved[row["nom"]] = {"id": poi_id, "latitude": (position or (None, None))[0], "longitude": (position or (None, None))[1]}
