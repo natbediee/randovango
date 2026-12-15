@@ -34,6 +34,7 @@ from datetime import date
 from services.supervision import rating
 from services.supervision.decisions import record_decision
 from utils.db_utils import MySQLUtils
+from utils.text_rules import check_text
 from utils.display_utils import HIDDEN_SPOT_TYPES, a_savoir_on, spot_category, spot_name_label
 from utils.geo_utils import address_town, communes_only, town_key
 from utils.paris_time import paris_date_text
@@ -494,6 +495,9 @@ def decide(spot_id: int, decision: str, note: str, decided_by: str, a_savoir: st
     """
     if decision not in DECISIONS:
         raise ValueError(f"Décision inconnue : {decision}")
+    # Le texte corrigé passe les règles de tous les textes qui entrent en base (issue #190) : refusé, rien n'est écrit.
+    if a_savoir is not None:
+        a_savoir = check_text(a_savoir)
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
@@ -519,7 +523,9 @@ def correct_a_savoir(decision_id: int, a_savoir: str) -> None:
     """
     Corrige le texte d'une décision déjà prise sur un spot, sans la refaire. Refuse (ValueError) un numéro qui n'est
     pas celui d'une décision de spot encore valable : un service ou une décision annulée n'a pas de texte « À savoir ».
+    Le texte passe les règles de tous les textes qui entrent en base (issue #190) : une balise est refusée.
     """
+    a_savoir = check_text(a_savoir)
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor()

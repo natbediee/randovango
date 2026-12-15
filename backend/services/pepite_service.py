@@ -84,6 +84,7 @@ from utils.geo_utils import geocode_address_ban, get_bounding_box, haversine_dis
 from utils.logger_util import LoggerUtil
 from utils.meteo_utils import day_picto, sunset_time
 from utils.paris_time import paris_today
+from utils.text_rules import kept_address, kept_link, kept_links, kept_name, kept_text, refused
 
 logger = LoggerUtil.get_logger("pepite_service")
 
@@ -660,6 +661,8 @@ def _save_positions(cursor, places: list, found: dict, version: int) -> None:
     for place in places:
         if place["id"] in found:
             latitude, longitude, url = found[place["id"]]
+            # Le lien de la page qui donne la position vient de l'agent : contrôlé comme tout lien (issue #190).
+            url = kept_link(url, "agent positions des pépites", "position_url", place["id"])
             cursor.execute("UPDATE pepites SET latitude = %s, longitude = %s, position_source = 'source',"
                            " position_url = %s, located_version = %s, located_at = NOW() WHERE id = %s",
                            (latitude, longitude, url, version, place["id"]))
@@ -741,13 +744,40 @@ def same_place(idea: dict, existing: list) -> dict | None:
                 None)
 
 
+# Le nom de l'agent dans le journal des textes refusés (utils/text_rules).
+PEPITES_SOURCE = "agent pépites"
+
+
+def checked_idea(idea: dict) -> dict | None:
+    """
+    Une idée de Vany, ses textes passés aux règles de utils/text_rules avant la base (issue #190) : la sortie de l'agent
+    est traitée comme une saisie extérieure. Rend None si son nom ou sa description est refusé : l'idée n'est pas
+    enregistrée. Un autre texte refusé est vidé, une source au lien refusé est retirée. Chaque refus est journalisé.
+    """
+    name = kept_name(idea.get("nom"), PEPITES_SOURCE, "nom")
+    description = kept_text(idea.get("description"), PEPITES_SOURCE, "description", name)
+    if refused(idea.get("nom"), name) or refused(idea.get("description"), description):
+        return None
+    return {**idea, "nom": name, "description": description,
+            "lieu": kept_name(idea.get("lieu"), PEPITES_SOURCE, "lieu", name),
+            "commune": kept_name(idea.get("commune"), PEPITES_SOURCE, "commune", name),
+            "adresse": kept_address(idea.get("adresse"), PEPITES_SOURCE, "adresse", name),
+            "horaires": kept_text(idea.get("horaires"), PEPITES_SOURCE, "horaires", name),
+            "tarif": kept_text(idea.get("tarif"), PEPITES_SOURCE, "tarif", name),
+            "sources": kept_links(idea.get("sources"), PEPITES_SOURCE, "sources", name)}
+
+
 def save_pepite(cursor, idea: dict, existing: list, prompt_version: int, model: str, part: str = "lieux") -> None:
     """
     Enregistre une idée trouvée par l'agent. Si elle est déjà en base (same_place),
     on la met à jour : c'est ainsi qu'une idée ancienne est revérifiée (verified_at
     repart de maintenant).
     `part` : la recherche qui l'a trouvée (« lieux » ou « agenda »), notée dans le journal des passages (#276).
+    Une idée dont le nom ou la description est refusé par les règles des textes n'est pas enregistrée (checked_idea).
     """
+    idea = checked_idea(idea)
+    if idea is None:
+        return
     same = same_place(idea, existing)
     if same and same.get("position_source") in PRECISE_POSITIONS and idea.get("position_source") not in PRECISE_POSITIONS:
         # Retrouvée un an plus tard, l'idée revient avec une estimation : on garde la

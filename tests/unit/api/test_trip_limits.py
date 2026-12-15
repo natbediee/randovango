@@ -160,3 +160,17 @@ def test_trail_tips_for_eight_hikes_are_refused(world):
     response = world.client.get("/api/pepites/trail-tips?hike_ids=1,2,3,4,5,6,7,8")
     assert response.status_code == 422
     assert response.json() == {"detail": trip_limits.TOO_MANY_HIKES_MESSAGE}
+
+
+def test_a_hike_choice_does_not_touch_the_spot_of_the_day(world):
+    """L'étape 2 n'envoie que la rando : le service ne reçoit ni spot_id ni services, qui restent en base (issue #190)."""
+    response = world.client.put("/api/step2/update_plan/1", json={"hike_id": 12, "day_number": 2})
+    assert response.status_code == 200
+    assert world.writes == [(1, {"hike_id": 12, "day_number": 2})]
+
+
+def test_an_unknown_body_is_refused_before_writing(world):
+    """Un corps d'un mauvais type (services en texte) est refusé (422) sans rien écrire ni lancer Vany."""
+    response = world.client.put("/api/step4/update_plan/1", json={"services": "8", "day_number": 1})
+    assert response.status_code == 422
+    assert world.writes == []

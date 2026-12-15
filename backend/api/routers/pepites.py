@@ -5,9 +5,10 @@ Toutes ces routes exigent un jeton, de compte ou d'invité (carte #103) : la dé
 sur le router entier, pour qu'une route ajoutée plus tard ne puisse pas l'oublier. Celles qui
 touchent un plan vérifient en plus qu'il appartient au voyageur (require_plan_owner, carte #104).
 """
-from fastapi import APIRouter, Body, Depends, Query
+from fastapi import APIRouter, Depends, Query
 
 from api.dependencies import get_current_traveller, require_plan_owner
+from api.models.trip_days import DaySeen, PepiteChoice
 from api.trip_limits import check_trail_tips_count
 from services import pepite_service
 
@@ -47,19 +48,18 @@ def get_news(plan_id: int = Query(...)):
 
 @router.put("/seen/{plan_id}", summary="Le voyageur a vu les idées d'un jour du voyage.",
             dependencies=[Depends(require_plan_owner)])
-def mark_seen(plan_id: int, data: dict = Body(...)):
-    """data = {"day_number": 2} : le rappel de ce jour disparaît."""
-    pepite_service.mark_seen(plan_id, data.get("day_number", 1))
+def mark_seen(plan_id: int, body: DaySeen):
+    """body = {"day_number": 2} : le rappel de ce jour disparaît."""
+    pepite_service.mark_seen(plan_id, body.day_number)
     return {"ok": True}
 
 
 @router.put("/choose/{plan_id}", summary="Ajoute une idée à un jour du voyage, ou la retire.",
             dependencies=[Depends(require_plan_owner)])
-def choose_pepite(plan_id: int, data: dict = Body(...)):
+def choose_pepite(plan_id: int, body: PepiteChoice):
     """
-    data = {"day_number": 2, "pepite_id": 15, "added": true} pour ajouter une idée
+    body = {"day_number": 2, "pepite_id": 15, "added": true} pour ajouter une idée
     à la journée, "added": false pour la retirer. Plusieurs idées peuvent être ajoutées.
     """
-    day_number = data.get("day_number", 1)
-    pepite_service.set_added(plan_id, day_number, data["pepite_id"], bool(data.get("added", True)))
-    return pepite_service.get_day_state(plan_id, day_number)
+    pepite_service.set_added(plan_id, body.day_number, body.pepite_id, body.added)
+    return pepite_service.get_day_state(plan_id, body.day_number)
