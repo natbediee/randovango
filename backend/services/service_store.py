@@ -31,11 +31,12 @@ from etl.load.load_poi_checks import save_signal
 from services import passage_store
 from services.pepite_service import is_generic, name_key
 from utils.db_utils import MySQLUtils
-from utils.display_utils import HIDDEN_SPOT_TYPES
+from utils.display_utils import HIDDEN_SPOT_TYPES, PROVED_LINK_SQL
 from utils.geo_utils import (address_with_commune, city_commune, geocode_address_ban, geocode_locality_ban,
                              geocode_sure_address_ban, geocode_way_ban, get_bounding_box, haversine_distance_km)
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
+from utils.text_rules import kept_address, kept_link, kept_name, kept_text, refused
 
 MAX_KM = 15                 # au-delà, l'adresse géocodée n'est pas celle de la commune cherchée
 SAME_PLACE_KM = 0.05        # même nom, sans numéro de rue : à moins de 50 m, c'est le même lieu
@@ -604,6 +605,16 @@ def set_verified(cursor, poi_id: int, verified: bool) -> None:
     cursor.execute("UPDATE poi SET verifie = %s WHERE id = %s", (int(verified), poi_id))
 
 
+def proved_by_saved_link(cursor, poi_id: int) -> bool:
+    """
+    Le service est déjà prouvé par son lien en base (PROVED_LINK_SQL, la règle de l'étape 4) : une page d'agent acceptée
+    avant, ou un lien validé à la main, et ce lien est encore là. Un nouveau passage qui ne retrouve pas cette page
+    ne doit pas lui retirer son badge (issue #474). Un doute en attente le cache déjà à l'affichage (PENDING_DOUBT_SQL).
+    """
+    cursor.execute(f"SELECT 1 FROM poi p WHERE p.id = %s AND {PROVED_LINK_SQL}", (poi_id,))
+    return cursor.fetchone() is not None
+
+
 def validated_by_human(cursor, poi_id: int) -> bool:
     """Un humain a validé ce lieu dans /supervision (valider_pepite) : sa décision prime sur un nouveau passage."""
     cursor.execute("""
@@ -868,6 +879,42 @@ def flag_possible_duplicates(category, cursor, rows: list, saved: dict) -> int:
     return flagged
 
 
+# Les champs d'une ligne d'agent qui sont des lignes de texte courtes (une balise y est refusée comme dans un texte long).
+AGENT_SHORT_TEXTS = ("genre", "jours", "distinction", "categorie")
+
+
+def checked_page(page: dict, source: str, ref) -> dict | None:
+    """Une page de preuve de l'agent : son lien et sa citation contrôlés ; None si son lien est refusé (page inutile)."""
+    url = kept_link(page.get("url"), source, "page", ref)
+    if not url:
+        return None
+    return {**page, "url": url, "citation": kept_text(page.get("citation"), source, "citation", ref)}
+
+
+def checked_agent_row(row: dict, source: str) -> dict | None:
+    """
+    Une ligne de la réponse d'un agent des services, ses textes passés aux règles de utils/text_rules (issue #190) :
+    la sortie d'un agent est traitée comme une saisie extérieure, il a pu recopier le code d'une page piégée.
+    Rend None si le nom ou le genre (obligatoire dans la fiche) est refusé : le lieu n'est pas enregistré.
+    Un autre texte refusé est vidé, une page de preuve au lien refusé est retirée. Chaque refus est journalisé.
+    """
+    name = kept_name(row.get("nom"), source, "nom")
+    genre = kept_text(row.get("genre"), source, "genre", name)
+    if refused(row.get("nom"), name) or refused(row.get("genre"), genre):
+        return None
+    checked = {**row, "nom": name, "genre": genre,
+               "ancien_nom": kept_name(row.get("ancien_nom"), source, "ancien_nom", name),
+               "adresse": kept_address(row.get("adresse"), source, "adresse", name),
+               "lien": kept_link(row.get("lien"), source, "lien", name),
+               "pourquoi": kept_text(row.get("pourquoi"), source, "pourquoi", name)}
+    for field in AGENT_SHORT_TEXTS:
+        if field in row:
+            checked[field] = kept_text(row[field], source, field, name)
+    pages = [checked_page(page, source, name) for page in row.get("pages") or []]
+    checked["pages"] = [page for page in pages if page is not None]
+    return checked
+
+
 def save_commune(category, city: dict, answer: dict, version: int, model: str, trial: bool = False) -> dict:
     """
     Enregistre une commune en une transaction. Renvoie le nombre de fiches, de lieux à relire et de lieux écartés.
@@ -895,6 +942,9 @@ def _save_commune_once(category, city: dict, answer: dict, version: int, model: 
         elsewhere = {kind: known_sheets(cursor, city, table, kinds)
                      for kind, (table, kinds, _, _) in category.shown_elsewhere.items()}
         for row in answer[category.key]:
+            row = checked_agent_row(row, f"agent {category.key}")
+            if row is None:   # nom ou genre refusé, journalisé dans text_rules : les autres lieux continuent
+                continue
             position = _position(city, row.get("adresse"))
             if row.get("categorie") in elsewhere and find_known(row, position, city, elsewhere[row["categorie"]]):
                 _, _, count, why = category.shown_elsewhere[row["categorie"]]
@@ -943,7 +993,8 @@ def _save_commune_once(category, city: dict, answer: dict, version: int, model: 
             _save_season(cursor, poi_id, row)
             save_sheet(category, cursor, poi_id, row, version, model)
             _save_proofs(cursor, poi_id, row["pages"])
-            set_verified(cursor, poi_id, is_verified(row, accepted))
+            # La preuve de ce passage, ou un lien déjà validé : lu après _update_poi, un lien retiré ne prouve plus rien.
+            set_verified(cursor, poi_id, is_verified(row, accepted) or proved_by_saved_link(cursor, poi_id))
             # Le lieu a maintenant sa fiche : il n'attend plus de relecture.
             cursor.execute("DELETE FROM poi_signals WHERE poi_id = %s AND source = %s AND signal_type = 'a_confirmer'",
                            (poi_id, category.source))

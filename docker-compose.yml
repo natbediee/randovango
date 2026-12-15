@@ -68,8 +68,12 @@ services:
       - ./data:/usr/src/data
       - ./storage:/usr/src/storage
       - ./logs:/usr/src/logs
+    # Port publié sur 127.0.0.1 seulement : la documentation de l'API (http://localhost:8000/docs) reste ouverte
+    # depuis le Mac, mais aucun autre appareil du réseau ne joint l'API en direct. Il passe par nginx, qui écrit
+    # lui-même l'en-tête X-Real-IP : un appel direct pourrait le falsifier et contourner les plafonds comptés par
+    # adresse IP (backend/api/rate_limit.py). Le pare-feu ufw ne protège pas un port publié par Docker.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     networks:
       - randovango
     restart: always
@@ -131,7 +135,7 @@ services:
         condition: service_healthy
 
   # Point d'entrée unique (front + API sous /api). C'est CE service qu'on tunnelise
-  # (ngrok http 80). Le backend n'est plus exposé directement à l'extérieur.
+  # (ngrok http 80). Le backend n'est joignable en direct que depuis la machine elle-même (127.0.0.1:8000).
   nginx:
     image: nginx:alpine
     container_name: nginx_randovango

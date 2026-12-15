@@ -203,3 +203,17 @@ def test_each_saved_verification_goes_through_the_removal_rule(monkeypatch) -> N
                "a_savoir": [], "utilisable_a_partir": None, "raison": "Interdit la nuit"}
     verify_spots._save_verification(FakeCursor(), 374, payload, "modele-test")
     assert checked == [374]
+
+
+def test_a_verification_drops_the_agent_sentence_or_source_with_a_tag() -> None:
+    """Une phrase « À savoir » avec une balise et une source javascript: sont retirées ; la vérification est gardée (issue #190)."""
+    cursor = FakeCursor()
+    verify_spots.write_verification(
+        cursor, 374, {"statut": "toujours_valable", "resume": "Toujours ouvert.",
+                      "sources": ["https://www.ot-leconquet.fr", "javascript:alert(1)"],
+                      "a_savoir": [{"texte": "Barrière à 2 m"}, {"texte": "<script>alert(1)</script>"}],
+                      "utilisable": "oui", "utilisable_a_partir": None, "raison": ""}, "m",
+    )
+    _, params = cursor.calls[0]
+    assert params[3] == '["https://www.ot-leconquet.fr"]'
+    assert "Barrière à 2 m" in params[6] and "script" not in params[6]

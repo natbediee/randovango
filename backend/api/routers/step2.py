@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Query, Body, Depends
+from fastapi import APIRouter, Query, Depends
+from api.models.trip_days import DayChoice
 from api.dependencies import require_plan_owner
 from api.trip_limits import DEFAULT_RADIUS_KM, check_day_in_trip, check_radius
 from services.plan_service import insert_or_update_plan
@@ -106,8 +107,10 @@ def get_hike_trace(hike_id: int):
 
 @router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
             dependencies=[Depends(require_plan_owner)])
-def update_plan(plan_id: int, data: dict = Body(...)):
+def update_plan(plan_id: int, body: DayChoice):
+    # Seuls les champs envoyés passent au service : un champ absent laisse la colonne telle quelle (issue #190).
+    data = body.model_dump(exclude_unset=True)
     # Un jour hors du séjour est refusé : insert_or_update_plan en créerait la ligne (issue #263).
-    check_day_in_trip(plan_id, data.get("day_number", 1))
+    check_day_in_trip(plan_id, body.day_number)
     plan_id = insert_or_update_plan(plan_id, data)
     return {"status": "updated", "plan_id": plan_id, "recap": data}
