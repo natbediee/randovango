@@ -31,7 +31,7 @@ from etl.load.load_poi_checks import save_signal
 from services import passage_store
 from services.pepite_service import is_generic, name_key
 from utils.db_utils import MySQLUtils
-from utils.display_utils import HIDDEN_SPOT_TYPES
+from utils.display_utils import HIDDEN_SPOT_TYPES, PROVED_LINK_SQL
 from utils.geo_utils import (address_with_commune, city_commune, geocode_address_ban, geocode_locality_ban,
                              geocode_sure_address_ban, geocode_way_ban, get_bounding_box, haversine_distance_km)
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
@@ -604,6 +604,16 @@ def set_verified(cursor, poi_id: int, verified: bool) -> None:
     cursor.execute("UPDATE poi SET verifie = %s WHERE id = %s", (int(verified), poi_id))
 
 
+def proved_by_saved_link(cursor, poi_id: int) -> bool:
+    """
+    Le service est déjà prouvé par son lien en base (PROVED_LINK_SQL, la règle de l'étape 4) : une page d'agent acceptée
+    avant, ou un lien validé à la main, et ce lien est encore là. Un nouveau passage qui ne retrouve pas cette page
+    ne doit pas lui retirer son badge (issue #474). Un doute en attente le cache déjà à l'affichage (PENDING_DOUBT_SQL).
+    """
+    cursor.execute(f"SELECT 1 FROM poi p WHERE p.id = %s AND {PROVED_LINK_SQL}", (poi_id,))
+    return cursor.fetchone() is not None
+
+
 def validated_by_human(cursor, poi_id: int) -> bool:
     """Un humain a validé ce lieu dans /supervision (valider_pepite) : sa décision prime sur un nouveau passage."""
     cursor.execute("""
@@ -912,7 +922,8 @@ def _save_commune_once(category, city: dict, answer: dict, version: int, model: 
             _save_season(cursor, poi_id, row)
             save_sheet(category, cursor, poi_id, row, version, model)
             _save_proofs(cursor, poi_id, row["pages"])
-            set_verified(cursor, poi_id, is_verified(row, accepted))
+            # La preuve de ce passage, ou un lien déjà validé : lu après _update_poi, un lien retiré ne prouve plus rien.
+            set_verified(cursor, poi_id, is_verified(row, accepted) or proved_by_saved_link(cursor, poi_id))
             # Le lieu a maintenant sa fiche : il n'attend plus de relecture.
             cursor.execute("DELETE FROM poi_signals WHERE poi_id = %s AND source = %s AND signal_type = 'a_confirmer'",
                            (poi_id, category.source))
