@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Query, Body, Depends, Request
+from fastapi import APIRouter, Query, Depends, Request
+from api.models.trip_days import DayChoice
 from api.dependencies import require_plan_owner
 from api.trip_limits import DEFAULT_RADIUS_KM, check_day_in_trip, check_radius
 from api.rate_limit import DAY_CHOICE_MESSAGE, DAY_SPOT_LIMIT, limiter
@@ -142,13 +143,15 @@ def _spots_around_city(connection, cursor, city_id, distance_km, get_bounding_bo
             dependencies=[Depends(require_plan_owner)])
 # Le spot choisi lance la préparation des pépites de Vany (carte #21).
 @limiter.limit(DAY_SPOT_LIMIT, error_message=DAY_CHOICE_MESSAGE)
-def update_plan(request: Request, plan_id: int, data: dict = Body(...)):
+def update_plan(request: Request, plan_id: int, body: DayChoice):
+    # Seuls les champs envoyés passent au service : un champ absent laisse la colonne telle quelle (issue #190).
+    data = body.model_dump(exclude_unset=True)
     # Un jour hors du séjour est refusé avant d'écrire et avant de lancer Vany (issue #263).
-    check_day_in_trip(plan_id, data.get("day_number", 1))
+    check_day_in_trip(plan_id, body.day_number)
     plan_id = insert_or_update_plan(plan_id, data)
     # Le spot est choisi, ou « autre hébergement » (spot_id à None) : on prépare tout de
     # suite, en tâche de fond, les idées (pépites de Vany) du jour, autour du spot ou du
     # centre de la commune, pour qu'elles soient prêtes au récap (carte #231).
     if "spot_id" in data:
-        start_preparation(plan_id, data.get("day_number", 1))
+        start_preparation(plan_id, body.day_number)
     return {"status": "updated", "plan_id": plan_id, "recap": data}

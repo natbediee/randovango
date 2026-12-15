@@ -265,3 +265,11 @@ def test_pharmacies_cancelled_for_deadlock_are_loaded_again(deadlocked_base, mon
     assert load_pharmacies.load_pharmacy_rows(rows, PLOUGONVELIN) == 1
     assert histories == [2, 2]       # la pharmacie est réécrite au second essai, rattachée au numéro de la ville
     assert deadlocked_base.commit.call_count == 2
+
+
+def test_a_pharmacy_with_a_tag_in_its_name_is_not_written():
+    """Une pharmacie dont le nom porte une balise n'est pas écrite en base : _upsert_poi rend None (issue #190)."""
+    cursor = MagicMock()
+    poi = {"name": "<script>x</script>", "latitude": 48.34, "longitude": -4.72, "address": "Place, 29217 Plougonvelin"}
+    assert load_pharmacies._upsert_poi(cursor, 7, "290011048", poi, {}) is None
+    cursor.execute.assert_not_called()

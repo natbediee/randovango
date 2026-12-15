@@ -6,6 +6,12 @@ from utils.db_utils import MySQLUtils
 from services import passage_store
 from utils.display_utils import EXCLUDED_SPOT_TYPES
 from utils.geo_utils import commune_of_town
+from utils.text_rules import kept_link, kept_name, kept_text, refused
+
+# Le nom de la source des spots dans le journal des textes refusés (utils/text_rules).
+SPOTS_SOURCE = "source des spots"
+# Les ouvertures et les prix d'un spot tiennent dans des colonnes de 255 caractères.
+LINE_MAX_LENGTH = 255
 
 
 def save_reviews(cursor, spot_id: int, reviews: list) -> None:
@@ -14,10 +20,15 @@ def save_reviews(cursor, spot_id: int, reviews: list) -> None:
     en base (même identifiant p4n) n'est pas ajouté une seconde fois.
     """
     for review in reviews or []:
+        # Un commentaire est un texte venu de l'extérieur, contrôlé comme une description (issue #190) :
+        # un commentaire refusé n'est pas enregistré, les autres le sont.
+        text = kept_text(review["text"], SPOTS_SOURCE, "review", spot_id)
+        if refused(review["text"], text):
+            continue
         cursor.execute(
             "INSERT IGNORE INTO spot_reviews (spot_id, p4n_review_id, review_date, rating, text)"
             " VALUES (%s, %s, %s, %s, %s)",
-            (spot_id, review["p4n_review_id"], review["review_date"], review["rating"], review["text"]),
+            (spot_id, review["p4n_review_id"], review["review_date"], review["rating"], text),
         )
 
 
@@ -107,23 +118,28 @@ def _load_spots_once(df: pd.DataFrame, city: dict, logger) -> None:
         city_id = city["id"]
         logger.info(f"[load] : Ville utilisée pour l'insertion : {city['name']} (id={city_id})")
         for _, row in df_new.iterrows():
+            # Les textes passent les règles de text_rules avant la base (issue #190). Un spot dont le nom est refusé
+            # n'entre pas ; un autre texte refusé est vidé. Chaque refus est journalisé.
+            name = kept_name(row['Nom_Place'], SPOTS_SOURCE, ref=row['p4n_id'])
+            if refused(row['Nom_Place'], name):
+                continue
             # 1. Insert spot
             spot_values = (
-                row['Nom_Place'],
-                row['Description'],
+                name,
+                kept_text(row['Description'], SPOTS_SOURCE, ref=row['p4n_id']),
                 row['Type_Place'],
                 row['latitude'],
                 row['longitude'],
                 row['p4n_id'],
                 row['note'],
-                row['URL_fiche'],
+                kept_link(row['URL_fiche'], SPOTS_SOURCE, ref=row['p4n_id']),
                 source_id,
                 row.get('postal_code'),
-                commune_label(row),
-                row.get('place_label'),
-                row.get('Ouverture'),
-                row.get('Prix_stationnement'),
-                row.get('Prix_services'),
+                kept_name(commune_label(row), SPOTS_SOURCE, 'city_label', row['p4n_id']),
+                kept_name(row.get('place_label'), SPOTS_SOURCE, 'place_label', row['p4n_id']),
+                kept_text(row.get('Ouverture'), SPOTS_SOURCE, 'opening_period', row['p4n_id'], LINE_MAX_LENGTH),
+                kept_text(row.get('Prix_stationnement'), SPOTS_SOURCE, 'price_parking', row['p4n_id'], LINE_MAX_LENGTH),
+                kept_text(row.get('Prix_services'), SPOTS_SOURCE, 'price_services', row['p4n_id'], LINE_MAX_LENGTH),
             )
             cursor.execute(insert_spot_sql, spot_values)
             spot_id = cursor.lastrowid

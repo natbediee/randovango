@@ -26,6 +26,7 @@ from etl.load.load_poi_checks import save_signal
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import address_with_commune
 from utils.logger_util import LoggerUtil
+from utils.text_rules import checked_place
 
 logger = LoggerUtil.get_logger("etl_carburants")
 
@@ -62,10 +63,17 @@ def human_fields(cursor, source_id: int) -> dict:
     return fields
 
 
-def _upsert_poi(cursor, source_id: int, pdv_id: str, poi: dict, protected: dict) -> int:
-    """Crée le poi d'une station, ou remet à jour ses colonnes, sauf celles qu'un humain a corrigées (protected)."""
+def _upsert_poi(cursor, source_id: int, pdv_id: str, poi: dict, protected: dict) -> int | None:
+    """
+    Crée le poi d'une station, ou remet à jour ses colonnes, sauf celles qu'un humain a corrigées (protected).
+    Rend None si le nom est refusé par les règles des textes : rien n'est écrit pour ce lieu.
+    """
     # La commune après le code postal, le lieu-dit sur sa propre ligne (issue #184) : « ..., 29760 Penmarch ».
     poi = {**poi, "address": address_with_commune(poi["address"], poi["latitude"], poi["longitude"])}
+    # Le nom et l'adresse passent les règles de text_rules (issue #190) : un nom refusé écarte le lieu, journalisé.
+    poi = checked_place(poi, SOURCE_NAME, ref=pdv_id)
+    if poi is None:
+        return None
     cursor.execute("SELECT id FROM poi WHERE original_id = %s AND source_id = %s", (pdv_id, source_id))
     found = cursor.fetchone()
     if found is None:
@@ -155,6 +163,8 @@ def _load_stations_once(rows: list, city: dict | None) -> None:
         signals_source = SIGNALS_FROM_OSM if city else SIGNALS_FROM_STATE
         for row in rows:
             poi_id = _upsert_poi(cursor, source_id, row["station"]["pdv_id"], row["poi"], protected)
+            if poi_id is None:   # nom refusé par les règles des textes (journalisé) : les autres stations continuent
+                continue
             insert_service_and_link(cursor, poi_id, FUEL_SERVICE)
             if city:
                 insert_histo_poi(cursor, poi_id, city["id"])
