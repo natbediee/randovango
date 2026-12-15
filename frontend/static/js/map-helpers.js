@@ -403,13 +403,24 @@ function buildPepiteIcon(number) {
     });
 }
 
-// Marqueur « En chemin », recommandé par Vany : petite pastille sable, avec le numéro
-// du lieu dans la liste (étape 2) ou le chapeau de Vany (carte du jour, carnet).
-function buildTrailTipIcon(number) {
-    const inner = number ? `<span>${number}</span>` : '<i class="pepite-icon"></i>';
+// Marqueur « En chemin », recommandé par Vany : petite pastille sable avec son chapeau.
+// Le nom du lieu (facultatif) ne s'affiche pas : il est lu par le lecteur d'écran quand
+// le marqueur reçoit le focus au clavier. La pastille est construite élément par élément
+// et le nom posé avec setAttribute : le navigateur le range tel quel, sans le lire comme
+// du HTML, si bien qu'un guillemet ou un chevron dans le nom ne casse rien.
+function buildTrailTipIcon(name) {
+    const hat = document.createElement('i');
+    hat.className = 'pepite-icon';
+    const badge = document.createElement('div');
+    badge.className = 'trail-tip-marker';
+    badge.appendChild(hat);
+    if (name) {
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', name);
+    }
     return L.divIcon({
         className: 'custom-map-marker',
-        html: `<div class="trail-tip-marker">${inner}</div>`,
+        html: badge,
         iconSize: [26, 26],
         iconAnchor: [13, 13],
         popupAnchor: [0, -12]

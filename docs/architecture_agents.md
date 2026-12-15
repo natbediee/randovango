@@ -298,12 +298,18 @@ dépendent pas de ce réglage.
   chacun à son taux : le plafond ne bouge pas quand le dollar varie. Un passage payant ne part pas quand le budget
   est atteint (`services/budget_service.py`). Les montants sont aussi écrits en dollars dans `agent_settings`, pour le
   code qui lit encore les anciennes colonnes.
+- **Vany d'abord, les chaînes avec ce qui reste.** Ce qui distingue l'application, c'est Vany : le budget lui est
+  réservé en priorité. Sur le jour, chaînes et Vany se comptent ensemble. Une chaîne ne part que si la journée a coûté
+  moins que le seuil des chaînes (`CHAINS_DAILY_LIMIT_EUR` dans le `.env`, 1 € par défaut), alors que Vany cherche
+  jusqu'au plafond du jour. Sur le mois, les chaînes ont droit à l'enveloppe moins la part de Vany, et Vany à toute
+  l'enveloppe. Ce plafond, tous voyageurs confondus, protège le budget d'un abus réparti sur beaucoup d'adresses, que
+  les plafonds de débit par voyageur ne voient pas.
 - **Une enveloppe du mois à zéro demande une raison.** Elle bloque tous les passages payants : un changement qui la
   met à 0 sans raison écrite (champ `raison`, des espaces seuls ne comptent pas) est refusé (422). Les montants qui ne
   vont pas ensemble le sont aussi : un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois.
 - **Le budget coupé, sur le poste de développement.** Par l'abonnement, la dépense n'est qu'un équivalent :
-  `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois, et plus aucun passage n'attend à
-  cause du budget. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
+  `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois : plus aucun passage n'attend à
+  cause du budget, et Vany n'est plus arrêtée. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
   `GET /api/supervision/passages/settings`. Sans ce réglage, le budget est actif (préprod, prod). Le réglage se lit
   au démarrage du conteneur de l'API : on le change avant un gros envoi, pas pendant un passage.
 - **Sans aucun taux.** Si le site de la BCE n'a jamais pu être lu, la dépense ne peut pas se compter en euros : les

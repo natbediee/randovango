@@ -495,3 +495,41 @@ def test_validating_an_agent_page_sets_the_badge_and_keeps_it_for_the_undo() -> 
     assert ("UPDATE poi SET url = %s, verifie = %s WHERE id = %s", (url, 1, 16684)) in sql
     detail = json.loads(next(params[-1] for query, params in sql if query.startswith("INSERT INTO decisions")))
     assert detail["avant"] == {"url": None, "verifie": 0}
+
+
+def _decide_and_show(monkeypatch, action, masked_before, masked_after):
+    """Décide sur des services masqués avant (masked_before) et après (masked_after) la décision ; rend les services affichés."""
+    reads = iter([masked_before, masked_after])
+    connection = MagicMock()
+    monkeypatch.setattr(review.MySQLUtils, "connect", lambda: connection)
+    monkeypatch.setattr(review.MySQLUtils, "disconnect", lambda connection: None)
+    monkeypatch.setattr(review, "decide_one", lambda *args: None)
+    monkeypatch.setattr(review, "_masked_ids", lambda cursor, poi_ids: next(reads))
+    return review.decide("confirmer", [65099], action, "", "admin")
+
+
+def test_a_confirmed_and_shown_service_is_returned_for_the_duplicates_rule(monkeypatch):
+    """« Confirmer et afficher le lieu » rend le service affiché, pour que la règle des doublons repasse sur sa ville (issue #508)."""
+    assert _decide_and_show(monkeypatch, "valider_pepite", {65099}, set()) == [65099]
+
+
+def test_a_google_maps_link_that_confirms_the_service_returns_it(monkeypatch):
+    """Un lien Google Maps qui confirme le service du même geste le rend aussi ; s'il ne l'affiche pas, rien n'est rendu."""
+    assert _decide_and_show(monkeypatch, "autre_maps", {65099}, set()) == [65099]
+    assert _decide_and_show(monkeypatch, "autre_maps", {65099}, {65099}) == []
+
+
+def test_a_decision_that_shows_nothing_returns_nothing(monkeypatch):
+    """Retirer un service n'affiche rien : la règle des doublons n'a pas à repasser."""
+    assert _decide_and_show(monkeypatch, "retirer", set(), set()) == []
+
+
+def test_a_name_proposed_by_an_agent_with_a_tag_is_refused_on_rename():
+    """« Renommer » avec un nom d'agent qui porte une balise est refusé : le nom n'entre pas dans poi (issue #190)."""
+    with pytest.raises(ValueError):
+        review.applied_fields("renommer", {"new_name": "<script>x</script>"}, None)
+
+
+def test_an_osm_link_without_http_is_validated_with_https():
+    """Valider un lien d'OSM écrit sans http (« www.kermoor.com ») l'enregistre en https://."""
+    assert review.applied_fields("valider_lien", {"url": "www.kermoor.com"}, None) == {"url": "https://www.kermoor.com"}

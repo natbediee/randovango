@@ -86,6 +86,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Auto-afficher les spots
     document.getElementById('spotsSection').style.display = 'block';
+
+    // « Autre hébergement » déjà choisi pour ce jour (retour sur l'étape) : la page le
+    // montre, même quand la commune n'a aucun spot à lister.
+    if (localStorage.getItem('selectedSpot') === 'autre_hebergement') showOtherLodgingChosen();
 });
 
 // --- 5. Affichage : liste des cartes de spots + marqueurs correspondants ---
@@ -291,10 +295,30 @@ function filterSpotsByType(filter) {
 
 // Un spot est retenu : bouton « étape suivante » et météo de la nuit. Appelé au clic
 // de sélection comme à la restauration d'un choix existant.
+// Contrairement aux étapes 2 et 4, on n'appelle pas showNextOrSkip, qui cacherait le
+// bouton « Autre hébergement » : une voyageuse qui apprend qu'elle dormira chez des
+// amis doit pouvoir le choisir après coup, même avec un spot déjà retenu.
 function revealNextStep() {
     const nightWeather = document.getElementById('nightWeather');
     if (nightWeather) nightWeather.style.display = 'block';
-    showNextOrSkip(true);
+    document.getElementById('nextStepBtn').style.display = '';
+    markOtherLodgingButton(false);
+}
+
+// Rouverte après « autre hébergement », l'étape montre ce choix : le bouton apparaît
+// choisi, comme un spot « ✓ Sélectionné », et la voyageuse peut continuer sans le refaire.
+function showOtherLodgingChosen() {
+    document.getElementById('nextStepBtn').style.display = '';
+    markOtherLodgingButton(true);
+}
+
+// Le bouton « Autre hébergement » de la barre du bas, marqué choisi ou non.
+// Il reste cliquable dans les deux cas : un clic enregistre le choix et passe aux services.
+function markOtherLodgingButton(isChosen) {
+    const button = document.getElementById('skipBtn');
+    if (!button) return;
+    button.textContent = isChosen ? '✓ Autre hébergement' : 'Autre hébergement (ami, hôtel, chez soi…)';
+    button.classList.toggle('btn-selected', isChosen);
 }
 
 // Met à jour l'icône des marqueurs, le contenu des popups et les boutons des cartes

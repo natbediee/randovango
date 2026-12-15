@@ -12,6 +12,7 @@ from etl.load.load_carburants import prices_read_at
 from etl.etl_pharmacies import refresh_pharmacies
 from etl.load.load_pharmacies import pharmacies_read_at
 from api.models.cities import CityList
+from api.models.trip_days import DayCity
 from utils.meteo_utils import meteo_code_to_picto
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.display_utils import enrich_meteo_forecasts, city_stats_labels
@@ -464,12 +465,12 @@ def insert_plan_with_days(cursor, plan_start_date, duration_days, city_id, user_
             dependencies=[Depends(require_plan_owner)])
 # Chaque ville choisie lance les recherches de Vany (carte #21).
 @limiter.limit(DAY_CITY_LIMIT, error_message=DAY_CHOICE_MESSAGE)
-def update_day_city(request: Request, plan_id: int, data: dict = Body(...)):
-    """Fixe la ville d'un jour du séjour, appelé à chaque transition de jour depuis /results."""
-    day_number = data.get("day_number")
-    city_id = data.get("city_id")
-    if day_number is None or city_id is None:
-        raise HTTPException(status_code=400, detail="day_number et city_id sont requis.")
+def update_day_city(request: Request, plan_id: int, body: DayCity):
+    """
+    Fixe la ville d'un jour du séjour, appelé à chaque transition de jour depuis /results.
+    Un corps sans day_number ou sans city_id est refusé par le modèle DayCity (422).
+    """
+    day_number, city_id = body.day_number, body.city_id
     # Un jour hors du séjour est refusé avant d'écrire et avant de lancer Vany (issue #263).
     check_day_in_trip(plan_id, day_number)
     set_day_city(plan_id, day_number, city_id)

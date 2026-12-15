@@ -239,12 +239,13 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Première phrase de la description seulement : la seconde redit souvent que le
         // lieu est sur le parcours, ce que l'encadré dit déjà, et la carte s'allongeait.
         const firstSentence = text => (text || '').split(/(?<=[.!?])\s/)[0];
-        const line = (tip, i) => `
-            <p class="vany-tips__item"><span class="vany-tips__num">${i + 1}</span>
-               <span><strong>${escapeHtml(tip.nom)}</strong>${tip.description ? ' - ' + escapeHtml(firstSentence(tip.description)) : ''}</span></p>`;
+        // Pas de numéro devant les lieux : la carte montre le chapeau de Vany, pas de
+        // numéro, et un « 2 » ici ne renverrait à rien.
+        const line = tip => `
+            <p class="vany-tips__item"><strong>${escapeHtml(tip.nom)}</strong>${tip.description ? ' - ' + escapeHtml(firstSentence(tip.description)) : ''}</p>`;
         const more = tips.length > TIPS_SHOWN
             ? `<details class="vany-tips__more"><summary>+ ${tips.length - TIPS_SHOWN} autre${tips.length - TIPS_SHOWN > 1 ? 's' : ''}</summary>
-                 ${tips.slice(TIPS_SHOWN).map((t, i) => line(t, i + TIPS_SHOWN)).join('')}</details>`
+                 ${tips.slice(TIPS_SHOWN).map(line).join('')}</details>`
             : '';
         return `
             <div class="vany-tips">
@@ -257,13 +258,21 @@ document.addEventListener('DOMContentLoaded', async function () {
             </div>`;
     }
 
-    // Pastilles numérotées des lieux en chemin d'une rando (survolée ou choisie).
+    // Lieux en chemin d'une rando (survolée ou choisie) : le chapeau de Vany sur la carte,
+    // et le nom du lieu dans une infobulle au survol, sans avoir à cliquer.
+    // Au clavier, Leaflet rend chaque marqueur atteignable avec Tab et ouvre la même
+    // infobulle quand il reçoit le focus ; le lecteur d'écran la lit après le nom.
     function showTipsOnMap(hikeId) {
         if (!hikeMap) return;
         if (tipsLayer) tipsLayer.remove();
-        tipsLayer = L.layerGroup((tipsByHikeId[hikeId] || []).map((tip, i) =>
-            L.marker([tip.latitude, tip.longitude], { icon: buildTrailTipIcon(i + 1) })
-                .bindPopup(`<b>${escapeHtml(tip.nom)}</b><br>En chemin, la recommandation de Vany`)
+        // Décalage vers le haut : la moitié de la pastille (26 px) et un peu d'air.
+        const tipOptions = { direction: 'top', offset: [0, -14], className: 'map-tip', opacity: 1 };
+        tipsLayer = L.layerGroup((tipsByHikeId[hikeId] || []).map(tip =>
+            L.marker([tip.latitude, tip.longitude], { icon: buildTrailTipIcon(tip.nom) })
+                .bindTooltip(
+                    `<span class="map-tip__name">${escapeHtml(tip.nom)}</span>` +
+                    '<span class="map-tip__stats">En chemin, la recommandation de Vany</span>',
+                    tipOptions)
         )).addTo(hikeMap);
     }
 

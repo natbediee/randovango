@@ -1,4 +1,6 @@
 """Un agent enrichit, il ne recrée pas : le service déjà en base est retrouvé dans tous les services, au même endroit."""
+import json
+
 import mysql.connector
 import pytest
 
@@ -150,8 +152,9 @@ class _Base:
     """Une base factice : garde les requêtes, ne trouve ni signal, ni décision, ni correction humaine."""
     lastrowid = 99
 
-    def __init__(self, waiting=False, deadlocks=0):
+    def __init__(self, waiting=False, deadlocks=0, proved=False):
         self.queries, self.waiting, self.last, self.ended = [], waiting, "", []
+        self.proved = proved            # le service est-il déjà prouvé par son lien en base (PROVED_LINK_SQL) ?
         self.deadlocks = deadlocks      # combien de commits MySQL annule pour interblocage avant d'en accepter un
 
     def cursor(self):
@@ -162,6 +165,8 @@ class _Base:
         self.queries.append((self.last, params))
 
     def fetchone(self):
+        if self.proved and self.last.startswith("SELECT 1 FROM poi p WHERE p.id"):
+            return (1,)
         return (1,) if self.waiting and "FROM poi_signals" in self.last else None
 
     def fetchall(self):
@@ -183,9 +188,9 @@ class _Base:
         return [params for sql, params in self.queries if sql.startswith(start)]
 
 
-def _save(monkeypatch, category, row, known=(), sheets=(), waiting=False, trial=False, deadlocks=0):
+def _save(monkeypatch, category, row, known=(), sheets=(), waiting=False, trial=False, deadlocks=0, proved=False):
     """Enregistre un lieu de Ploudalmézeau. Rend la base, les lieux créés et les services ajoutés à un lieu existant."""
-    base, created, linked = _Base(waiting, deadlocks), [], []
+    base, created, linked = _Base(waiting, deadlocks, proved), [], []
     monkeypatch.setattr(db_utils.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(service_store.MySQLUtils, "connect", staticmethod(lambda: base))
     monkeypatch.setattr(service_store.MySQLUtils, "disconnect", staticmethod(lambda connection: None))
@@ -404,6 +409,56 @@ def test_a_twin_masked_by_a_human_is_left_alone(monkeypatch):
     assert not closed and decided == []
 
 
+# --- L'attente d'un autre agent pour la seule position, quand le service est placé et affiché (issue #510) ---
+
+class _Signals(_Base):
+    """Une base factice dont les signaux « à confirmer » encore ouverts disent ces raisons."""
+
+    def __init__(self, reasons):
+        super().__init__()
+        self.reasons = reasons
+        self.description = [("detail",)]
+
+    def fetchall(self):
+        return [(json.dumps({"raison": reason}),) for reason in self.reasons] if "FROM poi_signals" in self.last else []
+
+
+def _placed_elsewhere(monkeypatch, reasons):
+    """Le Café du Midi (52404) vient d'être affiché par l'agent des commerces ; les autres agents attendent pour ces raisons."""
+    from services.supervision import services_review
+    decided = []
+    monkeypatch.setattr(services_review, "decide_one",
+                        lambda cursor, tab, poi_id, action, note, author, months: decided.append((tab, poi_id, action, author)))
+    closed = service_store.close_placed_elsewhere(COMMERCES, _Signals(reasons), 52404)
+    return closed, decided
+
+
+def test_a_wait_for_the_position_only_is_closed_once_another_agent_shows_the_service(monkeypatch):
+    """Le Café du Midi, en attente des restaurants pour « position introuvable » puis affiché par les commerces, est classé sans suite par la règle (issue #510)."""
+    closed, decided = _placed_elsewhere(monkeypatch, [service_store.NO_POSITION])
+    assert closed and decided == [("confirmer", 52404, "sans_suite", service_store.RULE_AUTHOR)]
+
+
+def test_a_wait_for_a_register_alert_stays_for_a_human(monkeypatch):
+    """Une alerte du registre posée par un autre agent reste à relire, même si le service vient d'être placé : ce doute ne porte pas sur la position."""
+    closed, decided = _placed_elsewhere(monkeypatch, [service_store.NO_POSITION, "registre : enseigne fermée"])
+    assert not closed and decided == []
+
+
+def test_a_service_with_nothing_waiting_gets_no_decision(monkeypatch):
+    """Un service affiché sans aucune attente d'un autre agent ne reçoit aucune décision de la règle."""
+    closed, decided = _placed_elsewhere(monkeypatch, [])
+    assert not closed and decided == []
+
+
+def test_saving_a_sheet_closes_the_other_agents_wait(monkeypatch):
+    """Enregistrer la fiche d'un service passe la règle de l'attente des autres agents sur ce service (issue #510)."""
+    checked = []
+    monkeypatch.setattr(service_store, "close_placed_elsewhere", lambda category, cursor, poi_id: checked.append(poi_id))
+    _save(monkeypatch, RESTAURANTS, RESTAURANT)
+    assert checked == [99]
+
+
 # --- La même règle du nom pour retrouver un service que pour réunir les réponses ---
 
 RIBOUL_SPOT = (48.3488, -4.70276)
@@ -471,3 +526,37 @@ def test_a_service_saved_under_a_passage_is_noted_in_its_journal(monkeypatch):
         _, base, created, _ = _save(monkeypatch, RESTAURANTS, RESTAURANT)
     assert created == ["Le Galion"]
     assert base.wrote("INSERT INTO passage_items")[0][:5] == ("p1", "service", 99, "ajout", "restaurants")
+
+
+# --- Un lien validé avant garde le badge quand l'agent repasse (issue #474) ---
+
+def _redescribed(monkeypatch, proved):
+    """Le Galion redécrit par l'agent des restaurants : au registre, sans page acceptée à ce passage. Rend le badge écrit."""
+    known = _poi("Le Galion", GALION_ADDRESS, GALION_SPOT, poi_id=47844)
+    row = {**RESTAURANT, "pages": [], "au_registre": True}
+    _, base, created, _ = _save(monkeypatch, RESTAURANTS, row, known=[known], proved=proved)
+    assert created == []
+    return base.wrote("UPDATE poi SET verifie")
+
+
+def test_a_service_proved_by_its_saved_link_stays_verified(monkeypatch):
+    """Un service dont un lien validé avant prouve l'existence reste « Vérifié » quand l'agent le redécrit sans retrouver sa page."""
+    assert _redescribed(monkeypatch, proved=True) == [(1, 47844)]
+
+
+def test_a_service_without_saved_proof_follows_the_passage(monkeypatch):
+    """Sans lien validé en base, le badge suit les seules pages du passage : registre sans page, le service est « Non vérifié »."""
+    assert _redescribed(monkeypatch, proved=False) == [(0, 47844)]
+def test_an_agent_service_with_a_tag_in_its_name_is_not_saved():
+    """Un restaurant proposé par l'agent dont le nom porte une balise n'est pas enregistré (issue #190)."""
+    assert service_store.checked_agent_row({"nom": "<img src=x onerror=alert(1)>", "genre": "Crêperie", "pages": []},
+                                           "agent restaurants") is None
+
+
+def test_an_agent_service_loses_only_its_bad_link_and_page():
+    """« Bar & Grill » est gardé ; son lien javascript: est vidé et la page de preuve au lien refusé retirée."""
+    row = {"nom": "Bar & Grill", "genre": "Grill", "lien": "javascript:alert(1)",
+           "pages": [{"url": "https://www.bar-grill.fr", "citation": "Ouvert midi et soir"}, {"url": "javascript:x"}]}
+    checked = service_store.checked_agent_row(row, "agent restaurants")
+    assert checked["nom"] == "Bar & Grill" and checked["lien"] is None
+    assert [page["url"] for page in checked["pages"]] == ["https://www.bar-grill.fr"]

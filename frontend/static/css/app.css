@@ -837,6 +837,8 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 /* Bouton pour passer l'étape (« Pas de rando aujourd'hui »...) : poussé à droite,
    à côté du bouton principal qui le remplace dès qu'un choix est fait. */
 .step-nav__back + #skipBtn { margin-left: auto; }
+/* Étape 3 : « Autre hébergement » déjà choisi, marqué comme un spot « ✓ Sélectionné ». */
+.step-nav .btn-selected { background: var(--mint); color: var(--teal); border-color: var(--teal); }
 @media (min-width: 769px) {
   /* Comme en mobile, la barre d'action reste atteignable pendant le défilement : sans
      ça, une sélection faite en haut d'une longue liste oblige à tout dérouler pour
@@ -2085,6 +2087,14 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
     flex: none;
   }
   .mobile-nav .btn { flex: 1; }
+  /* Étape 3 : « Autre hébergement » reste affiché à côté de « Étape suivante » une fois
+     un choix fait. Sur une seule ligne, « Étape suivante » sortait de l'écran : il passe
+     sur sa propre ligne, et « Autre hébergement » garde la première à côté du retour. */
+  .step-nav--two-choices { flex-wrap: wrap; row-gap: 8px; }
+  .step-nav--two-choices #skipBtn { min-width: 0; white-space: normal; }
+  .step-nav--two-choices #nextStepBtn { flex-basis: 100%; }
+  /* La barre peut alors faire deux rangées : on réserve plus de hauteur sous la page. */
+  .page-main.has-two-choices-nav { padding-bottom: 150px; }
   /* Réserve l'espace de la nav basse pour ne pas masquer le contenu */
   .page-main.has-mobile-nav { padding-bottom: 92px; }
 
@@ -2164,18 +2174,7 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 .vany-tips__head > div { display: flex; flex-direction: column; }
 .vany-tips__eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #7A6224; }
 .vany-tips__title { font-family: var(--font-head); font-weight: 800; font-size: 16px; color: var(--ink); }
-.vany-tips__item { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 13.5px; }
-.vany-tips__num {
-  flex: none;
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  background: var(--white);
-  border: 1.5px solid var(--warn-bd);
-  color: #7A6224;
-  font-weight: 700;
-  font-size: 12px;
-  display: flex; align-items: center; justify-content: center;
-}
+.vany-tips__item { margin: 0; font-size: 13.5px; }
 .vany-tips__more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #7A6224; }
 .vany-tips__more[open] { display: flex; flex-direction: column; gap: 8px; }
 

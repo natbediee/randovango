@@ -5,8 +5,19 @@ ouvertes et proches sont chargées, une pharmacie fermée est masquée, une corr
 from datetime import date
 from unittest.mock import MagicMock
 
+import pytest
+
 from etl import etl_pharmacies
 from etl.load import load_pharmacies
+from services import poi_duplicates_service
+
+
+@pytest.fixture(autouse=True)
+def duplicates(monkeypatch):
+    """La règle des doublons remplacée par un faux qui note ses appels : aucun test ne touche MySQL par elle."""
+    calls = []
+    monkeypatch.setattr(poi_duplicates_service, "after_load", calls.append)
+    return calls
 
 
 def _pharmacy(finess, name, latitude, longitude, etat="A", fermeture=None, postcode="29217"):
@@ -153,6 +164,35 @@ def test_the_daily_reading_repasses_every_city_hides_closures_and_notes_the_date
     assert len(marks) == 1
 
 
+def test_a_new_city_gets_the_duplicates_rule_after_its_pharmacies(monkeypatch, duplicates):
+    """Une ville ajoutée : après ses pharmacies, la règle des doublons passe sur elle, comme après OSM (353 paires
+    pharmacie du registre / pharmacie d'OSM jamais vues le 6 décembre 2026)."""
+    monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: [RIVOALEN])
+    monkeypatch.setattr(etl_pharmacies, "run_city_etl", lambda city, pharmacies: 1)
+    etl_pharmacies.run_new_city_etl(PLOUGONVELIN)
+    assert duplicates == [PLOUGONVELIN["id"]]
+
+
+def test_the_daily_reading_runs_the_duplicates_rule_once_for_every_city(monkeypatch, duplicates):
+    """La relecture du jour : un seul passage de la règle des doublons sur toute la base, pas un par ville."""
+    brest = {"id": 1, "name": "Brest", "latitude": 48.39, "longitude": -4.49}
+    monkeypatch.setattr(etl_pharmacies, "read_pharmacies", lambda: [RIVOALEN])
+    monkeypatch.setattr(etl_pharmacies, "get_all_cities", lambda: [PLOUGONVELIN, brest])
+    monkeypatch.setattr(etl_pharmacies, "run_city_etl", lambda city, pharmacies, dry_run=False: 1)
+    monkeypatch.setattr(etl_pharmacies, "hide_closed_pharmacies", lambda pharmacies, dry_run=False: 0)
+    monkeypatch.setattr(etl_pharmacies, "mark_pharmacies_read", lambda read_at: None)
+    etl_pharmacies.refresh_pharmacies()
+    assert duplicates == [None]
+
+
+def test_a_trial_run_does_not_run_the_duplicates_rule(monkeypatch, duplicates):
+    """L'essai (--essai) sur Plougonvelin ne lance pas la règle des doublons : il n'écrit rien."""
+    monkeypatch.setattr(etl_pharmacies, "run_city_etl", lambda city, pharmacies, dry_run=False: 1)
+    monkeypatch.setattr(etl_pharmacies, "hide_closed_pharmacies", lambda pharmacies, dry_run=False: 0)
+    etl_pharmacies.run_cities([PLOUGONVELIN], [RIVOALEN], dry_run=True)
+    assert duplicates == []
+
+
 def test_a_missing_finess_file_writes_nothing_and_notes_no_date(monkeypatch):
     """Le fichier FINESS manque : aucune ville n'est repassée, et la date n'est pas notée, pour réessayer plus tard."""
     writes = []
@@ -225,3 +265,11 @@ def test_pharmacies_cancelled_for_deadlock_are_loaded_again(deadlocked_base, mon
     assert load_pharmacies.load_pharmacy_rows(rows, PLOUGONVELIN) == 1
     assert histories == [2, 2]       # la pharmacie est réécrite au second essai, rattachée au numéro de la ville
     assert deadlocked_base.commit.call_count == 2
+
+
+def test_a_pharmacy_with_a_tag_in_its_name_is_not_written():
+    """Une pharmacie dont le nom porte une balise n'est pas écrite en base : _upsert_poi rend None (issue #190)."""
+    cursor = MagicMock()
+    poi = {"name": "<script>x</script>", "latitude": 48.34, "longitude": -4.72, "address": "Place, 29217 Plougonvelin"}
+    assert load_pharmacies._upsert_poi(cursor, 7, "290011048", poi, {}) is None
+    cursor.execute.assert_not_called()
