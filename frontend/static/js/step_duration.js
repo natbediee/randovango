@@ -25,7 +25,8 @@ document.addEventListener('DOMContentLoaded', function () {
     lockDuration(true);
     const plan = await window.RVG.trip.fetch(trip);
     if (!plan) {
-      // Voyage introuvable ou plus à ce voyageur (déconnexion, jeton expiré) : rien à proposer.
+      // Voyage introuvable, plus à ce voyageur (déconnexion, jeton expiré) ou terminé : rien à proposer.
+      // S'il ne pourra plus jamais être repris, trip_resume.js l'a déjà oublié (issue #525).
       lockDuration(false);
       return;
     }

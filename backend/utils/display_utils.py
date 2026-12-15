@@ -62,6 +62,16 @@ PROVED_LINK_SQL = """(p.url IS NOT NULL AND (
                AND lien.decided_by <> 'règle automatique')))"""
 
 
+def proved_by_its_link(poi: dict) -> bool:
+    """
+    Un service sans fiche que son lien prouve (PROVED_LINK_SQL, issue #310) : il reste montré là où l'agent
+    de sa catégorie est passé sans le décrire (Akira à Quimper). Pas tant qu'un doute attend une relecture (un doublon,
+    une fermeture) : dans le doute, on n'affiche pas.
+    Les colonnes lien_prouve et doute se lisent avec PROVED_LINK_SQL et PENDING_DOUBT_SQL.
+    """
+    return bool(poi.get("lien_prouve")) and not poi.get("doute")
+
+
 def shown_verified(verified, pending_doubt) -> bool:
     """Le badge montré : celui de la base, sauf si un doute attend une relecture (PENDING_DOUBT_SQL)."""
     return bool(verified) and not pending_doubt
