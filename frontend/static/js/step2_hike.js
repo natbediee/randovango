@@ -239,12 +239,13 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Première phrase de la description seulement : la seconde redit souvent que le
         // lieu est sur le parcours, ce que l'encadré dit déjà, et la carte s'allongeait.
         const firstSentence = text => (text || '').split(/(?<=[.!?])\s/)[0];
-        const line = (tip, i) => `
-            <p class="vany-tips__item"><span class="vany-tips__num">${i + 1}</span>
-               <span><strong>${escapeHtml(tip.nom)}</strong>${tip.description ? ' - ' + escapeHtml(firstSentence(tip.description)) : ''}</span></p>`;
+        // Pas de numéro devant les lieux : la carte montre le chapeau de Vany, pas de
+        // numéro, et un « 2 » ici ne renverrait à rien.
+        const line = tip => `
+            <p class="vany-tips__item"><strong>${escapeHtml(tip.nom)}</strong>${tip.description ? ' - ' + escapeHtml(firstSentence(tip.description)) : ''}</p>`;
         const more = tips.length > TIPS_SHOWN
             ? `<details class="vany-tips__more"><summary>+ ${tips.length - TIPS_SHOWN} autre${tips.length - TIPS_SHOWN > 1 ? 's' : ''}</summary>
-                 ${tips.slice(TIPS_SHOWN).map((t, i) => line(t, i + TIPS_SHOWN)).join('')}</details>`
+                 ${tips.slice(TIPS_SHOWN).map(line).join('')}</details>`
             : '';
         return `
             <div class="vany-tips">
