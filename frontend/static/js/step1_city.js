@@ -463,6 +463,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // classe CSS de fond arrivent prêts à afficher de l'API : on ne fait qu'insérer.
     // Une tendance (J+7 à J+15) ou un temps habituel (au-delà) porte sa mention sous l'entête et une bordure
     // en pointillés : le voyageur voit que ce n'est pas une prévision (issue #371).
+    // Le texte de remplacement du picto (picto_label) est en français : c'est lui qu'un lecteur d'écran
+    // lit à la place de l'image (« pluie », « ensoleillé »…).
     function updateWeatherDisplay(meteoData) {
         const weatherGrid = document.getElementById('weatherGrid');
         weatherGrid.innerHTML = '';
@@ -480,7 +482,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <div class="day-name">${forecast.day_label}</div>
                 ${forecast.kind_label ? `<div class="weather-kind">${forecast.kind_label}</div>` : ''}
                 <div class="weather-icon">
-                    <img src="/static/images/wheather/${forecast.picto}.png" alt="${forecast.picto}"
+                    <img src="/static/images/wheather/${forecast.picto}.png" alt="${forecast.picto_label}"
                          style="width: 100%; max-width: 80px; height: auto;">
                 </div>
                 <div class="temperatures">
