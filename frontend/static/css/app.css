@@ -794,6 +794,15 @@ input.duration-card__num {
   color: var(--muted-2);
 }
 input.duration-card__num::placeholder { color: var(--muted-2); }
+/* Le champ « Personnalisée » n'a ni bordure ni contour par défaut (il se fond dans sa case) : au clavier, ce contour
+   teal montre qu'il a le focus (WCAG 2.4.7). Le teal fait 4,8 pour 1 sur le blanc de la case et 4,2 sur le fond
+   menthe de la case choisie, au-dessus des 3 pour 1 demandés pour un repère visuel (WCAG 1.4.11).
+   :focus-visible et non :focus : un clic à la souris ne l'affiche pas, la case choisie suffit alors. */
+input.duration-card__num:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
 
 .duration-footer {
   display: flex;
