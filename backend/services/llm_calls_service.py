@@ -8,6 +8,10 @@ consommé du quota.
 
 En ligne de commande, depuis backend/ : python -m services.llm_calls_service agent
 
+Le coût d'un voyage et d'une ville ajoutée (#207) : les bilans « voyage_zone » (un voyage, ses jours, sa zone nouvelle
+ou déjà cherchée), « ville » (une ville et ses spots, sans les voyages) et « ville_agent » (la ville, agent par agent),
+résumés par trip_and_city_costs ; en ligne de commande : python -m services.llm_calls_service cout_voyage_ville
+
 Le coût en euros (#275) : calls_cost et run_cost_text convertissent les dollars en euros TTC estimés, au taux de la
 BCE, et disent ce que vaut le coût (dépense réelle par l'API, ou équivalent API pour l'abonnement).
 
@@ -24,6 +28,7 @@ Un appel est rattaché à une commune de trois façons, selon son objet :
 """
 from datetime import datetime, time
 from decimal import Decimal
+from statistics import median
 
 from services import exchange_rate_service
 from services.exchange_rate_service import RateUnavailable
@@ -57,6 +62,14 @@ TOTALS = f"""
 # est inconnu (un modèle sans tarif) : ils ne sont dans aucun des deux coûts.
 # Recherches web et pages lues sans COALESCE (#273) : SUM saute les appels inconnus (NULL) ; un groupe dont tous les
 # appels sont inconnus reste vide, au lieu d'afficher 0, qui voudrait dire « aucune ».
+
+# La ville d'un appel fait pour une ville ou pour un spot (#207) : cities.id pour une commune, la commune du spot dans
+# histo_scrap (la plus petite s'il y en a plusieurs) pour un spot, comme le bilan « commune ».
+SPOT_CITY = """
+        LEFT JOIN (SELECT spot_id, MIN(city_id) AS city_id FROM histo_scrap GROUP BY spot_id) hs
+               ON l.objet_type = 'spot' AND hs.spot_id = l.objet_id
+"""
+CITY_OF_CALL = "CASE l.objet_type WHEN 'commune' THEN l.objet_id WHEN 'spot' THEN hs.city_id END"
 
 QUERIES = {
     "agent": f"""
@@ -99,6 +112,41 @@ QUERIES = {
         WHERE l.passage_id IS NOT NULL
         GROUP BY l.passage_id
         ORDER BY debut DESC
+    """,
+    # Le coût d'un voyage (#207) : une ligne par voyage encore en base, avec son nombre de jours et sa zone.
+    # Zone « nouvelle » : Vany a dû chercher pour ce voyage (l'agenda avec find_pepites, ou les lieux avec
+    # discover_places) ; zone « déjà cherchée » : les idées étaient déjà en base, Vany n'a fait que choisir
+    # (choose_pepites). Un voyage supprimé depuis n'a plus de nombre de jours : il est laissé de côté.
+    "voyage_zone": f"""
+        SELECT l.objet_id AS plan_id, tp.duration_days AS jours,
+               CASE WHEN SUM(l.agent IN ('find_pepites', 'discover_places')) > 0 THEN 'nouvelle'
+                    ELSE 'deja_cherchee' END AS zone,
+               {TOTALS}
+        FROM llm_calls l
+        JOIN trip_plans tp ON tp.id = l.objet_id
+        WHERE l.objet_type = 'plan'
+        GROUP BY l.objet_id, tp.duration_days
+        ORDER BY l.objet_id
+    """,
+    # Le coût d'une ville ajoutée (#207) : ses appels « commune » (services, lieux des pépites) et ceux de ses spots,
+    # mais pas ceux des voyages qui y partent, déjà comptés dans voyage_zone (le bilan « commune » les ajoute, lui).
+    # Une ville repassée (rattrapage, reprise) compte une fois, avec tous ses appels.
+    "ville": f"""
+        SELECT c.id AS city_id, {TOTALS}
+        FROM llm_calls l
+        {SPOT_CITY}
+        JOIN cities c ON c.id = {CITY_OF_CALL}
+        WHERE l.objet_type IN ('commune', 'spot')
+        GROUP BY c.id
+    """,
+    # La même ville, agent par agent : combien de villes chaque agent a travaillées, et ce qu'il y a coûté en tout.
+    "ville_agent": f"""
+        SELECT l.agent AS agent, COUNT(DISTINCT {CITY_OF_CALL}) AS villes, {TOTALS}
+        FROM llm_calls l
+        {SPOT_CITY}
+        WHERE l.objet_type IN ('commune', 'spot')
+        GROUP BY l.agent
+        ORDER BY cout_usd DESC
     """,
 }
 
@@ -143,8 +191,8 @@ def paris_days(hours: list) -> list:
 
 def cost_report(cursor, by: str) -> list:
     """
-    [{groupe..., appels, echecs, cout_usd, ...}] ; `by` vaut agent, jour, voyage, commune ou passage. Le jour est
-    celui de Paris (#299).
+    [{groupe..., appels, echecs, cout_usd, ...}] ; `by` vaut agent, jour, voyage, commune, passage, voyage_zone, ville
+    ou ville_agent. Le jour est celui de Paris (#299).
     """
     if by not in QUERIES:
         raise ValueError(f"Bilan inconnu : {by} (attendu : {', '.join(QUERIES)})")
@@ -284,6 +332,76 @@ def average_costs() -> dict:
             "taux": exchange_rate_service.rate_label(rate) if rate else None}
 
 
+# --- Ce que coûtent un voyage et une ville ajoutée (#207) ---
+# Les deux coûts restent à part, comme dans la supervision : le coût facturé par l'API et l'équivalent API de
+# l'abonnement. Les moyennes servent à fixer le plafond des agents (#198) et le prix d'une offre payante (#197).
+
+COST_NATURES = ("facture", "equivalent")
+
+
+def share(total, count) -> float | None:
+    """Un total partagé en parts égales, arrondi au dix-millième de dollar ; vide s'il n'y a rien à partager."""
+    return round(float(total) / count, 4) if count else None
+
+
+def trips_by_zone(trips: list) -> list:
+    """
+    Le bilan « voyage_zone » résumé par zone (nouvelle, puis déjà cherchée) : combien de voyages et de jours, et pour
+    chaque coût (facturé, équivalent API) sa moyenne par voyage et par jour de voyage. Le coût par jour divise le coût
+    de tous les voyages de la zone par tous leurs jours : un voyage de 7 jours pèse 7 fois plus qu'un voyage d'un jour.
+    """
+    summary = []
+    for zone in ("nouvelle", "deja_cherchee"):
+        rows = [row for row in trips if row["zone"] == zone]
+        days = sum(row["jours"] for row in rows)
+        line = {"zone": zone, "voyages": len(rows), "jours": days}
+        for nature in COST_NATURES:
+            total = sum(row[f"cout_{nature}_usd"] for row in rows)
+            line[f"{nature}_par_voyage_usd"] = share(total, len(rows))
+            line[f"{nature}_par_jour_usd"] = share(total, days)
+        summary.append(line)
+    return summary
+
+
+def cost_per_city(agents: list) -> list:
+    """
+    Le bilan « ville_agent » avec, pour chaque agent, son coût moyen par ville qu'il a travaillée (facturé et
+    équivalent API). Un agent qui n'est pas passé par toutes les villes (les laveries, cherchées dans moins de villes)
+    est rapporté à ses propres villes : sa moyenne dit ce qu'il coûte quand il travaille.
+    """
+    return [{"agent": row["agent"], "villes": row["villes"],
+             **{f"{nature}_par_ville_usd": share(row[f"cout_{nature}_usd"], row["villes"]) for nature in COST_NATURES}}
+            for row in agents]
+
+
+def cities_summary(cities: list) -> dict:
+    """
+    Le bilan « ville » résumé : combien de villes, et pour chaque coût sa moyenne et sa médiane par ville. La
+    médiane compte autant que la moyenne : quelques villes repassées plusieurs fois (jusqu'à 26 $ en décembre 2026)
+    tirent la moyenne vers le haut, alors qu'une ville ajoutée une seule fois coûte moins.
+    """
+    summary = {"villes": len(cities)}
+    for nature in COST_NATURES:
+        costs = [float(row[f"cout_{nature}_usd"]) for row in cities]
+        summary[f"{nature}_moyen_usd"] = share(sum(costs), len(costs))
+        summary[f"{nature}_median_usd"] = round(median(costs), 4) if costs else None
+    return summary
+
+
+def trip_and_city_costs() -> dict:
+    """Le bilan de l'issue #207, lu dans la base : les voyages par zone, la ville ajoutée, et la ville agent par agent."""
+    return {"voyages": trips_by_zone(load_cost_report("voyage_zone")),
+            "ville": cities_summary(load_cost_report("ville")),
+            "ville_par_agent": cost_per_city(load_cost_report("ville_agent"))}
+
+
+def trip_and_city_text(costs: dict) -> str:
+    """Le bilan de trip_and_city_costs en texte, une partie par question : voyage, ville ajoutée, ville par agent."""
+    return "\n".join(["Coût d'un voyage, selon sa zone :", report_text(costs["voyages"]),
+                      "", "Coût d'une ville ajoutée :", report_text([costs["ville"]]),
+                      "", "Coût d'une ville ajoutée, agent par agent :", report_text(costs["ville_par_agent"])])
+
+
 # --- En ligne de commande (#273) ---
 
 def report_text(rows: list) -> str:
@@ -297,5 +415,10 @@ def report_text(rows: list) -> str:
 
 if __name__ == "__main__":
     import sys
-    # Le bilan demandé (agent par défaut), lu dans la base et écrit à l'écran.
-    print(report_text(load_cost_report(sys.argv[1] if len(sys.argv) > 1 else "agent")))
+    # Le bilan demandé (agent par défaut), lu dans la base et écrit à l'écran ; « cout_voyage_ville » donne le bilan
+    # résumé de l'issue #207 (voyage selon sa zone, ville ajoutée, ville par agent).
+    choice = sys.argv[1] if len(sys.argv) > 1 else "agent"
+    if choice == "cout_voyage_ville":
+        print(trip_and_city_text(trip_and_city_costs()))
+    else:
+        print(report_text(load_cost_report(choice)))

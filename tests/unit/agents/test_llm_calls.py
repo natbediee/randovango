@@ -252,9 +252,9 @@ def test_cost_report_names_the_columns() -> None:
     assert "GROUP BY l.agent" in cursor.sql
 
 
-def test_cost_report_covers_the_five_reports() -> None:
-    """Les cinq bilans existent, et un bilan inconnu est refusé."""
-    assert set(QUERIES) == {"agent", "jour", "voyage", "commune", "passage"}
+def test_cost_report_covers_the_eight_reports() -> None:
+    """Les huit bilans existent, dont ceux du coût d'un voyage et d'une ville ajoutée (issue #207), et un bilan inconnu est refusé."""
+    assert set(QUERIES) == {"agent", "jour", "voyage", "commune", "passage", "voyage_zone", "ville", "ville_agent"}
     with pytest.raises(ValueError):
         cost_report(None, "mois")
 
