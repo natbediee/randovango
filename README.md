@@ -126,8 +126,7 @@ second cookie, `refresh_token`, lu seulement sous `/api/auth`, le renouvelle san
 - quand un jeton de rafraîchissement déjà servi revient : quelqu'un l'a copié, la session se ferme pour tous ;
 - à la déconnexion (`POST /api/auth/logout`).
 
-Le détail est dans `backend/services/refresh_sessions.py`, et les tests qui le prouvent dans
-`tests/unit/api/test_refresh.py`.
+Le détail est dans `backend/services/refresh_sessions.py`.
 
 Chaque route a un niveau d'accès, lu dans ses dépendances
 (`backend/api/access.py`) et vérifié route par route par `tests/functional/test_api_access.py` :
