@@ -8,7 +8,7 @@ from api.access import document_access
 from api.cors import add_cors
 from api.rate_limit import add_rate_limit
 from api.refusal_log import add_refusal_log
-from api.routers import step1, step2, step3, step4, result, auth, etl, pepites, supervision_agents, supervision_decisions, supervision_passages, supervision_reviews, supervision_search, supervision_sheets
+from api.routers import step1, step2, step3, step4, result, auth, etl, pepites, supervision_agents, supervision_decisions, supervision_passages, supervision_reviews, supervision_search, supervision_sheets, sources
 from utils.logger_util import LoggerUtil
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -74,6 +74,7 @@ app.include_router(step4.router, prefix="/api/step4", tags=["Étape 4 · Service
 app.include_router(result.router, prefix="/api/result", tags=["Carnet de voyage"])
 app.include_router(pepites.router, prefix="/api/pepites", tags=["Pépites de Vany"])
 app.include_router(etl.router, prefix="/api/etl", tags=["Fichiers GPX"])
+app.include_router(sources.router, prefix="/api/sources", tags=["Sources et crédits"])
 # La supervision (admin) : une section de /docs par ressource (carte #186), dans l'ordre où l'admin s'en sert.
 app.include_router(supervision_reviews.router, prefix="/api/supervision", tags=["Supervision · Relectures"])
 app.include_router(supervision_decisions.router, prefix="/api/supervision", tags=["Supervision · Décisions"])

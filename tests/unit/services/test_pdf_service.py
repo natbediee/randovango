@@ -4,9 +4,13 @@ Le rendu complet (render_trip_pdf_html) n'est pas testé ici : il dépend de Mon
 (tracés GPX) et des tuiles OpenStreetMap. On couvre le formatage français, les
 textes composés à partir des données du séjour et le balisage des descriptifs.
 """
+import services.pdf_service as pdf_service
 from services.pdf_service import (
     AI_NOTICE,
+    MAP_CREDIT_HTML,
     _closing_section,
+    _hike_map_html,
+    _map_section,
     _pepite_section,
     _cover_subtitle,
     _fr_int,
@@ -151,3 +155,20 @@ def test_closing_section_says_once_what_an_ai_wrote() -> None:
     """La fin du carnet PDF porte une fois la phrase sur l'IA, la même que le pied de page du site (AI Act, article 50)."""
     html = _closing_section({"city_name": "Le Conquet"}, [], {"days": 2, "elevation_m": 0})
     assert html.count(AI_NOTICE) == 1
+
+
+def test_every_map_of_the_booklet_credits_openstreetmap(monkeypatch) -> None:
+    """La carte de l'itinéraire et celle de chaque rando portent « © les contributeurs d'OpenStreetMap » (issue #214)."""
+    # Pas de vraies tuiles ici : une image factice remplace le rendu, la légende est vide.
+    monkeypatch.setattr(pdf_service, "render_overview_map_png", lambda days, width, height: b"png")
+    monkeypatch.setattr(pdf_service, "render_hike_map_png", lambda hike_id, width, height, trail_tips=None: b"png")
+    monkeypatch.setattr(pdf_service, "legend_entries", lambda days: [])
+    assert "© les contributeurs d" in MAP_CREDIT_HTML
+    assert MAP_CREDIT_HTML in _map_section([])
+    assert MAP_CREDIT_HTML in _hike_map_html({"hike_mongo_id": "abc"})
+
+
+def test_no_map_no_map_credit(monkeypatch) -> None:
+    """Sans carte rendue (tuiles injoignables), le carnet n'affiche pas un crédit orphelin."""
+    monkeypatch.setattr(pdf_service, "render_hike_map_png", lambda hike_id, width, height, trail_tips=None: None)
+    assert _hike_map_html({"hike_mongo_id": "abc"}) == ""
