@@ -1,0 +1,39 @@
+{#
+  Mentions légales (loi pour la confiance dans l'économie numérique, article 6) : qui édite le site, qui
+  l'héberge, à qui écrire. Les informations que seule l'éditrice peut donner sont marquées « À compléter »
+  (classe legal-todo) : elles ne sont pas inventées, et un test les compte pour qu'aucune ne parte en production.
+#}
+{% extends "base.html" %}
+{% block title %}Mentions légales - RandoVanGo{% endblock %}
+
+{% block page_content %}
+<div class="container legal-page">
+  <span class="eyebrow">Informations légales</span>
+  <h1>Mentions légales</h1>
+
+  <h2>Éditrice du site</h2>
+  <p>
+    RandoVanGo est un projet personnel de formation, édité par
+    <span class="legal-todo">[À compléter : nom de l'éditrice]</span>.<br>
+    Adresse de contact : <span class="legal-todo">[À compléter : adresse électronique de contact]</span>.<br>
+    Directrice de la publication : <span class="legal-todo">[À compléter : nom]</span>.
+  </p>
+
+  <h2>Hébergement</h2>
+  <p>
+    Le site est hébergé par <span class="legal-todo">[À compléter : nom, adresse et téléphone de l'hébergeur]</span>.
+  </p>
+
+  <h2>Contenus et crédits</h2>
+  <p>
+    Les données affichées viennent de sources ouvertes, citées sur la page
+    <a href="{{ url_for('sources') }}">Sources et crédits</a>, avec la place qu'y tient l'intelligence artificielle.
+  </p>
+
+  <h2>Données personnelles</h2>
+  <p>
+    Ce que le site garde, combien de temps et comment en demander la suppression est expliqué sur la page
+    <a href="{{ url_for('privacy') }}">Confidentialité</a>.
+  </p>
+</div>
+{% endblock %}
