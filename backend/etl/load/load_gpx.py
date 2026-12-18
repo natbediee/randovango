@@ -224,9 +224,26 @@ def remove_trace(gpx_collection, trace_id) -> None:
 
 def delete_hike_with_trace(filename) -> tuple:
     """
-    Retire une rando et son tracé, ensemble ou pas du tout, et rend (randos retirées, tracés retirés).
-    La rando n'est retirée de MySQL (commit) qu'une fois son tracé retiré de MongoDB : si MongoDB échoue, la rando
-    reste avec son tracé. Si MySQL refuse (la rando est dans un voyage), rien n'est touché.
+    Retire une rando et son tracé, ensemble ou pas du tout, rend (randos retirées, tracés retirés), et le note dans le
+    journal des randos (logs/etl_gpx.log). Avant l'issue #353, seul le journal des accès gardait une trace de la
+    suppression (qui, quand) : ni le nombre de randos et de tracés retirés, ni une suppression annulée.
+    Une suppression annulée y est notée comme une erreur, avec sa raison, puis l'erreur continue son chemin : l'API
+    répond par un échec.
+    """
+    try:
+        hikes_deleted, traces_deleted = _delete_from_both_bases(filename)
+    except Exception as e:
+        logger.error(f"[delete] : Suppression de {filename} annulée : {e}")
+        raise
+    logger.info(f"[delete] : {filename} supprimé : {hikes_deleted} rando(s) et {traces_deleted} tracé(s) retirés")
+    return hikes_deleted, traces_deleted
+
+
+def _delete_from_both_bases(filename) -> tuple:
+    """
+    Le retrait lui-même, pour delete_hike_with_trace. La rando n'est retirée de MySQL (commit) qu'une fois son tracé
+    retiré de MongoDB : si MongoDB échoue, la rando reste avec son tracé. Si MySQL refuse (la rando est dans un
+    voyage), rien n'est touché.
     """
     with MySQLUtils.open_cursor() as (mysql_conn, cursor):
         cursor.execute("DELETE FROM hikes WHERE filename = %s", (filename,))
