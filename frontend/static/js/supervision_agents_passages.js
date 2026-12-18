@@ -1,6 +1,6 @@
 // Supervision (admin) : l'onglet Agents (issue #260), vue « Passages » et bandeau du budget du jour.
 // La chaîne des services fait chercher par des agents les restaurants, commerces, supermarchés et laveries d'une ville.
-// Ici on lance un passage, on suit ce qui tourne et la file (toutes chaînes), on voit les villes en attente et les
+// Ici on lance un passage, on suit ce qui tourne et ce qui est à venir (toutes chaînes), on voit les villes en attente et les
 // derniers passages des services.
 // « À relancer » vient de l'accueil, qui n'en garde que le compte : c'est ici qu'on reprend un échec.
 // La page ne fait que lire et lancer : les règles (budget, file, reprise) sont côté API.
@@ -13,7 +13,9 @@ const SERVICE_PASSAGES_SHOWN = 20;      // les derniers passages lus, finis ou e
 const SERVICE_REFRESH_MS = 15000;       // tant qu'un passage tourne ou attend son tour, la vue se relit toutes les 15 s
 
 // Les états d'un passage, en mots, et la couleur de leur pastille (fini en vert, échec en rouge).
-const PASSAGE_STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'En file', en_attente: 'En attente' };
+// « À venir » (en_file en base) : le passage attend son tour de partir. À ne pas confondre avec « En attente »
+// (en_attente) : un passage retenu, qui ne partira que si l'admin le lance (issue #547).
+const PASSAGE_STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'À venir', en_attente: 'En attente' };
 const PASSAGE_STATE_COLORS = { fini: ' tag--ok', echec: ' services-tag--red', en_cours: ' tag--warn' };
 
 // D'où vient un passage : lancé depuis cette page, demandé par l'intégration d'une ville (ETL), ou par une rando
@@ -138,7 +140,7 @@ function runningCard(passage) {
             <tbody>${parts}</tbody></table></div></div>`;
 }
 
-// Un passage en file, sur une ligne : sa chaîne, sa ville, ses catégories et pourquoi il attend. Une chaîne à une seule
+// Un passage à venir, sur une ligne : sa chaîne, sa ville, ses catégories et pourquoi il attend. Une chaîne à une seule
 // partie lui donne souvent son propre nom (« Lieux d'OpenStreetMap ») : on ne le répète pas.
 function queuedLine(passage) {
     const parts = passage.categories.map(part => part.libelle).filter(label => label !== passage.libelle_chaine).join(', ');
@@ -146,20 +148,20 @@ function queuedLine(passage) {
         · ${escapeHtml(passage.raison_attente || 'attend son tour')}</li>`;
 }
 
-// « En cours » et la file d'attente, toutes chaînes confondues : ce qui tourne maintenant, puis ce qui partira, dans
+// « En cours » et « À venir », toutes chaînes confondues : ce qui tourne maintenant, puis ce qui partira, dans
 // l'ordre donné par l'API. Chaque titre porte son nombre ; celui d'« En cours » est aussi sur l'accueil.
 function renderRunning(data) {
     document.getElementById('runningTitle').textContent = `En cours (${data.en_cours.length})`;
     document.getElementById('runningPassages').innerHTML = data.en_cours.length
         ? data.en_cours.map(runningCard).join('') : '<p class="muted">Aucun passage ne tourne.</p>';
-    document.getElementById('queuedTitle').textContent = `En file, dans l'ordre (${data.en_file.length})`;
+    document.getElementById('queuedTitle').textContent = `À venir, dans l'ordre (${data.en_file.length})`;
     document.getElementById('queuedPassages').innerHTML = data.en_file.length
         ? `<ol class="agents-list">${data.en_file.map(queuedLine).join('')}</ol>`
-        : '<p class="muted">Aucun passage en file.</p>';
+        : '<p class="muted">Aucun passage à venir.</p>';
 }
 
 // ---- À relancer (toutes les chaînes) ----
-// Déplacé de l'accueil, qui n'en garde que le compte : les passages en échec, en file ou en attente de l'admin, et
+// Déplacé de l'accueil, qui n'en garde que le compte : les passages en échec, à venir ou en attente de l'admin, et
 // les mises à jour jamais lancées dans une ville, chacun avec son bouton. Toutes les chaînes, pas seulement les
 // services : une reprise ne refait que ce qui n'est pas fini, sans repayer le reste.
 
@@ -182,12 +184,12 @@ function relaunchButton(label, path, body) {
 }
 
 // Le bouton d'un passage non fait : « Reprendre » un échec, « Lancer » une ville en attente de l'admin. Un passage
-// déjà en file partira seul, à son tour : il n'a pas de bouton.
+// à venir partira seul, à son tour : il n'a pas de bouton.
 function passageButton(passage) {
     const resume = `/passages/${encodeURIComponent(passage.passage_id)}/resume`;
     if (passage.etat === 'echec') return relaunchButton('Reprendre', resume);
     if (passage.etat === 'en_attente') return relaunchButton('Lancer', resume);
-    return '<span class="muted">en file</span>';
+    return '<span class="muted">à venir</span>';
 }
 
 // Une ligne pour un passage non fait, avec la raison donnée par l'API.

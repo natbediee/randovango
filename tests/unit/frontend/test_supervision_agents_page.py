@@ -93,3 +93,20 @@ def test_the_home_no_longer_shows_the_models_of_the_agents():
     """Les modèles des agents sont dans Réglages, pas sur l'accueil de la supervision."""
     home = load_front().test_client().get("/supervision/accueil").get_data(as_text=True)
     assert 'id="modelRows"' not in home
+
+
+def test_waiting_passages_are_said_to_come_not_to_be_queued():
+    """Les passages qui attendent leur départ sont dits « à venir », plus « en file » : l'administratrice trouvait le terme peu parlant (17 décembre 2026)."""
+    page = agents_page()
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    home = (SCRIPTS / "supervision_accueil.js").read_text()
+    assert "À venir, dans l'ordre" in page and "À venir, dans l'ordre (" in script
+    assert "en_file: 'À venir'" in script and "en_file: 'À venir'" in home
+    assert "En file" not in page + script + home and ">en file<" not in script
+
+
+def test_coming_passages_are_not_confused_with_held_ones():
+    """« À venir » (le passage partira à son tour) reste distinct de « En attente » (retenu jusqu'au lancement par l'admin)."""
+    for name in ("supervision_agents_passages.js", "supervision_accueil.js"):
+        script = (SCRIPTS / name).read_text()
+        assert "en_attente: 'En attente'" in script and "en_attente: 'À venir'" not in script
