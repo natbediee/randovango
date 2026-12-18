@@ -611,11 +611,13 @@ button { font-family: inherit; cursor: pointer; }
 }
 .vany-banner__text { font-size: 13.5px; line-height: 1.55; color: #4A6A6C; max-width: 560px; }
 
-/* ===== FOOTER ===== */
+/* ===== FOOTER =====
+   Une seule ligne sur ordinateur : logo, liens légaux, puis le © poussé à droite. Le padding du haut laisse la place
+   au chapeau de Vany, qui dépasse au-dessus du « n » du logo. */
 .rvg-footer {
   background: var(--ink);
   color: var(--on-dark-soft);
-  padding: 28px 0;
+  padding: 22px 0 20px;
   font-size: 13px;
 }
 .rvg-footer__inner {
@@ -624,12 +626,14 @@ button { font-family: inherit; cursor: pointer; }
   padding: 0 40px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 .rvg-footer a { color: var(--accent-light); }
-.rvg-footer__links { display: flex; gap: 16px; flex-wrap: wrap; }
+/* Le logo est aussi un lien : sans cette règle, « Rando » prendrait la couleur des liens au lieu de la crème du logo. */
+.rvg-footer .rvg-logo { color: var(--cream); }
+.rvg-footer__links { display: flex; gap: 18px; flex-wrap: wrap; }
+.rvg-footer__copy { margin-left: auto; }
 
 /* ===== PAGES LÉGALES (mentions légales, confidentialité, sources) =====
    Du texte à lire : une colonne étroite. */
@@ -2047,6 +2051,13 @@ input.duration-card__num:focus-visible {
   .timeline__current { gap: 9px; padding: 6px 12px; }
   .timeline__steps { gap: 8px; }
   .rvg-header--compact .rvg-nav--panel { right: 20px; }
+}
+
+/* Pied de page sur mobile : le logo, puis les liens (sur deux lignes au plus), puis le © sous eux. */
+@media (max-width: 768px) {
+  .rvg-footer__inner { gap: 12px 18px; }
+  .rvg-footer__links { gap: 8px 14px; }
+  .rvg-footer__copy { margin-left: 0; flex-basis: 100%; }
 }
 
 @media (max-width: 768px) {

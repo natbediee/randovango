@@ -53,10 +53,10 @@ def test_sources_page_credits_open_data():
         assert state_data in page
 
 
-def test_sources_page_repeats_ai_notice_of_footer():
-    """La page des sources reprend la phrase du pied de page sur l'IA et les illustrations de Vany : deux fois en tout."""
+def test_sources_page_carries_ai_notice_once():
+    """La page des sources porte une fois la phrase sur l'IA et les illustrations de Vany : le pied de page ne l'a plus."""
     _, page = render("/sources")
-    assert page.count(AI_NOTICE) == 2
+    assert page.count(AI_NOTICE) == 1
 
 
 def test_sources_page_has_a_date_slot_for_each_state_file():
