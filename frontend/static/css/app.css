@@ -632,13 +632,11 @@ button { font-family: inherit; cursor: pointer; }
 .rvg-footer__links { display: flex; gap: 16px; flex-wrap: wrap; }
 
 /* ===== PAGES LÉGALES (mentions légales, confidentialité, sources) =====
-   Du texte à lire : une colonne étroite. legal-todo marque une information que l'éditrice doit encore donner,
-   bien visible pour qu'elle ne passe pas inaperçue avant la mise en ligne. */
+   Du texte à lire : une colonne étroite. */
 .legal-page { max-width: 760px; }
 .legal-page h2 { font-size: 20px; margin: 26px 0 8px; }
 .legal-page ul { padding-left: 20px; }
 .legal-page li { margin-bottom: 8px; }
-.legal-todo { background: #FFF3C4; color: var(--ink); padding: 0 4px; border-radius: 4px; }
 
 /* ===== ACCUEIL (écran 01) ===== */
 /* Hero immersif : la photo occupe tout le cadre, le texte est posé dessus à

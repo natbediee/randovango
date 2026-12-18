@@ -67,7 +67,16 @@ def test_sources_page_has_a_date_slot_for_each_state_file():
     assert "js/sources.js" in page
 
 
-def test_sources_page_credits_the_home_photo():
-    """La page des sources a une ligne pour la photo de l'accueil, la seule photo affichée par le site."""
-    _, page = render("/sources")
-    assert "La photo de l'accueil" in page
+def test_legal_pages_give_a_contact():
+    """Les mentions légales et la confidentialité donnent un contact : le dépôt du projet de formation."""
+    for path in ("/mentions-legales", "/confidentialite"):
+        _, page = render(path)
+        assert "https://github.com/natbediee/randovango" in page
+
+
+def test_privacy_page_says_chat_messages_are_not_sent():
+    """La confidentialité dit que les messages écrits à Vany ne partent nulle part : le chat est un aperçu scripté,
+    chat.js n'appelle aucune route (phrase fausse « transmis tel quel » relevée par le registre RGPD)."""
+    _, page = render("/confidentialite")
+    assert "transmis tel quel" not in page
+    assert "n'est envoyé" in page
