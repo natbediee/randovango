@@ -191,7 +191,7 @@ function renderPepites(state) {
             : '';
         const always = ideas.filter(i => i.section === 'saison');
         const dated = ideas.filter(i => i.section === 'sejour');
-        const pending = state.sejour_pending ? sejourPendingHtml(dated.length) : '';
+        const pending = state.sejour_pending ? sejourPendingHtml(ideas.length, state.reference) : '';
         list.innerHTML = removed
             + sectionHtml('À voir en toute saison', 'pepites-section--saison', always, 1)
             + sectionHtml('Pendant ton séjour', 'pepites-section--sejour', dated, always.length + 1, pending)
@@ -207,13 +207,18 @@ function renderPepites(state) {
 }
 
 // Encadré sous « Pendant ton séjour », montré seulement quand une recherche tourne encore
-// et que la section a une place libre ("sejour_pending", issue #421). Si des idées y sont
-// déjà, il dit que d'autres peuvent encore arriver : le voyageur ne croit pas que Vany
-// n'a rien trouvé, et le texte ne contredit pas le rappel de la barre du bas.
-function sejourPendingHtml(shownCount) {
+// et que la section a une place libre ("sejour_pending", issue #421).
+// Dès qu'une idée est affichée, dans l'une ou l'autre section, il dit que Vany cherche
+// d'autres idées en plus, et où il cherche : « autour du spot … » ou « autour du centre
+// de … » sans spot (reference.label, issue #231). Avant, sous des idées déjà affichées,
+// « Vany cherche ce qui se passe pendant ton séjour… » laissait croire que Vany n'avait
+// encore rien trouvé (essai du 15 novembre). Sans aucune idée affichée, le texte d'attente
+// d'origine reste.
+function sejourPendingHtml(shownCount, reference) {
+    const around = reference ? ` ${reference.label}` : '';
     const title = shownCount === 0
         ? 'Vany cherche ce qui se passe pendant ton séjour…'
-        : 'Vany cherche encore d\'autres idées pendant ton séjour…';
+        : `Vany cherche encore d'autres idées${escapeHtml(around)}…`;
     return `
             <div class="pepites-pending">
                 <i class="pepite-icon" aria-hidden="true"></i>
