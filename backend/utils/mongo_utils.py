@@ -38,7 +38,21 @@ class MongoUtils:
     def disconnect():
         # No-op : le client est partagé entre toutes les requêtes, il ne doit pas
         # être fermé par une requête individuelle (voir connect() ci-dessus).
+        # Le seul à le fermer vraiment est close(), quand le programme s'arrête.
         pass
+
+    @staticmethod
+    def close():
+        """
+        Ferme le client MongoDB partagé, quand plus rien ne s'en sert : à l'arrêt de l'API (main.py) et à la fin du
+        chargement lancé en ligne de commande (etl_pipeline.py). Sans client ouvert, ne fait rien.
+        Avant l'issue #254, il n'était jamais fermé : ses connexions restaient ouvertes jusqu'à la fin du programme.
+        Un nouveau connect() rouvre un client neuf.
+        """
+        if MongoUtils.client is None:
+            return
+        MongoUtils.client.close()
+        MongoUtils.client = None
 
     @staticmethod
     def get_database() -> Database:

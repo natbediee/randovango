@@ -31,6 +31,7 @@ import os
 import threading
 
 from utils.logger_util import LoggerUtil
+from utils.mongo_utils import MongoUtils
 from etl.load.load_gpx import load_gpx_data
 from etl.extract.api_meteo import extract_weather_data
 from etl.load.load_meteo import load_weather_data
@@ -279,6 +280,16 @@ def start_folder_worker(user_role="user") -> threading.Thread | None:
     return worker
 
 
+def run_from_command_line() -> None:
+    """
+    En ligne de commande : vide le dossier d'attente tout de suite, sans attendre un envoi, puis ferme le client
+    MongoDB partagé, même si un chargement échoue (issue #254). Dans l'API, c'est l'arrêt du serveur qui le ferme.
+    """
+    try:
+        process_waiting_folder(user_role="admin")
+    finally:
+        MongoUtils.close()
+
+
 if __name__ == "__main__":
-    # En ligne de commande : vide le dossier d'attente tout de suite, sans attendre un envoi.
-    process_waiting_folder(user_role="admin")
+    run_from_command_line()
