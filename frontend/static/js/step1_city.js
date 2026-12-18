@@ -97,10 +97,17 @@ document.addEventListener('DOMContentLoaded', async function() {
     const cityMap = await createStepMap(46.5, 2.5, 6);
     let clusterGroup = null;
     if (cityMap) {
+        // Les villes proches se regroupent en une pastille tant qu'on voit la carte de loin.
+        // Un clic sur un groupe zoome dessus jusqu'à séparer ses villes, chacune à sa vraie place.
+        // Pas d'ouverture « en étoile » (spiderfy) : elle range les villes en cercle autour du
+        // groupe, sans respecter la géographie (Locmaria-Plouzané montrée à l'ouest de Plougonvelin
+        // alors qu'elle est au nord-est, 14 novembre 2026). Sans elle, le clic zoome toujours.
+        // Rayon de 30 px (40 avant) : deux villes se regroupent moins vite en zoomant.
         clusterGroup = L.markerClusterGroup({
-            maxClusterRadius: 40,
+            maxClusterRadius: 30,
             disableClusteringAtZoom: 11,
-            spiderfyOnMaxZoom: true
+            spiderfyOnMaxZoom: false,
+            zoomToBoundsOnClick: true
         });
         cityMap.addLayer(clusterGroup);
     }

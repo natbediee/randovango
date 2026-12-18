@@ -60,3 +60,24 @@ def test_list_has_no_extra_button():
 def test_hovered_city_uses_shared_hover():
     """Au survol d'une ville de la liste, son nom s'affiche et la carte se décale si elle est hors du cadre."""
     assert "showMarkerOnHover(cityMap, marker);" in STEP1_JS.read_text()
+
+
+def city_cluster_options() -> str:
+    """Les options du regroupement des villes sur la carte de l'étape 1."""
+    source = STEP1_JS.read_text()
+    start = source.index("L.markerClusterGroup({")
+    return source[start:source.index("});", start)]
+
+
+def test_city_group_zooms_instead_of_star():
+    """Un clic sur un groupe de villes zoome dessus au lieu de les ouvrir en étoile (cas Locmaria-Plouzané, 14 nov.)."""
+    options = city_cluster_options()
+    assert "spiderfyOnMaxZoom: false" in options
+    assert "zoomToBoundsOnClick: true" in options
+
+
+def test_city_groups_split_from_zoom_11():
+    """Les villes ne se regroupent plus à partir du zoom 11, et dans un rayon réduit à 30 px avant."""
+    options = city_cluster_options()
+    assert "disableClusteringAtZoom: 11" in options
+    assert "maxClusterRadius: 30" in options
