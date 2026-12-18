@@ -329,10 +329,7 @@ function linkCardToMarker(card, poiId) {
     const markerData = poiMarkers.find(m => m.poi.id === poiId);
     if (!serviceMap || !markerData) return;
     const marker = markerData.marker;
-    card.addEventListener('mouseenter', () => {
-        if (!serviceMap.getBounds().contains(marker.getLatLng())) serviceMap.panTo(marker.getLatLng());
-        marker.openTooltip();
-    });
+    card.addEventListener('mouseenter', () => showMarkerOnHover(serviceMap, marker));
     card.addEventListener('mouseleave', () => marker.closeTooltip());
     card.addEventListener('click', event => {
         // Un clic sur un bouton ou un lien de la carte (« Ajouter », Google Maps) fait déjà son travail :
@@ -667,17 +664,11 @@ function updatePoiMarker(poiId) {
         : buildPoiDivIcon(markerData.category));
 }
 
-// Centre la carte sur un service, au zoom 14 comme le choix d'une rando à l'étape 2 ou d'un spot à l'étape 3.
-// Au zoom 15, les tuiles du fond de carte sont rarement déjà chargées : quand le serveur de tuiles est lent,
-// la carte restait grise autour du marqueur (essai à Plougonvelin, 14 novembre 2026).
+// Centre la carte sur un service (zoom commun à toutes les étapes, voir centerMapOnMarker dans map-helpers.js).
 // Appelée au clic sur le service dans la liste et quand on l'ajoute : on voit son marqueur au milieu de la carte.
 function centerMapOnPoi(poiId) {
     const markerData = poiMarkers.find(m => m.poi.id === poiId);
-    if (!serviceMap || !markerData) return;
-    // Le survol, juste avant le clic, a pu lancer un déplacement animé de la carte (panTo) : sans stop(), il
-    // pourrait se terminer après setView et laisser la carte ailleurs (même piège qu'à l'étape 2).
-    serviceMap.stop();
-    serviceMap.setView(markerData.marker.getLatLng(), 14);
+    if (markerData) centerMapOnMarker(serviceMap, markerData.marker);
 }
 
 // Sauvegarde en base la liste des services sélectionnés pour le jour en cours

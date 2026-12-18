@@ -2,8 +2,8 @@
   Confidentialité : ce que RandoVanGo garde sur le voyageur, pourquoi, combien de temps, et comment en demander
   la suppression (RGPD, articles 13 et 17). La liste suit ce que le code garde vraiment : le cookie invité
   (services/authentification.py), le voyage (tables trip_*), le journal des connexions et des refus (auth_log),
-  les compteurs des plafonds de débit (api/rate_limit.py). Les choix que seule l'éditrice peut faire (durées des
-  voyages et du journal, adresse de contact) sont marqués « À compléter » (classe legal-todo).
+  les compteurs des plafonds de débit (api/rate_limit.py). Projet de formation : les données sont gardées le temps
+  du projet, et le contact passe par son dépôt.
 #}
 {% extends "base.html" %}
 {% block title %}Confidentialité - RandoVanGo{% endblock %}
@@ -26,13 +26,13 @@
     <li>
       <strong>Ton voyage.</strong> La ville, les dates, la durée, les randonnées, les spots et les services que tu
       as choisis, et le nombre de carnets fabriqués. Il est rattaché au cookie invité, pas à ton identité.
-      Durée de conservation : <span class="legal-todo">[À compléter : durée de conservation des voyages]</span>.
+      Il est gardé le temps du projet de formation.
     </li>
     <li>
       <strong>Ton adresse IP.</strong> Elle sert aux plafonds qui protègent le site des envois en masse : ces
       compteurs restent en mémoire et s'effacent au redémarrage du serveur. Elle est aussi notée dans le journal
       des connexions et des accès refusés, qui sert à repérer une attaque.
-      Durée de conservation du journal : <span class="legal-todo">[À compléter : durée de conservation du journal]</span>.
+      Ce journal est gardé le temps du projet de formation.
     </li>
     <li>
       <strong>Dans ton navigateur seulement.</strong> La ville choisie, le jour en cours et le numéro de ton voyage
@@ -47,8 +47,9 @@
   <h2>Ce que voient les autres services</h2>
   <p>
     Pour composer ton voyage, l'assistant Vany et les autres agents interrogent un modèle d'intelligence
-    artificielle : ils lui envoient la ville, les dates et tes choix, jamais ton identité. Si tu écris à Vany,
-    ton message lui est transmis tel quel.
+    artificielle : ils lui envoient la ville, les dates et tes choix, jamais ton identité. La conversation avec Vany
+    (voyage 100% IA) n'est pour l'instant qu'un aperçu : ce que tu y écris ne quitte pas ton navigateur et n'est envoyé
+    nulle part.
   </p>
   <p>
     En affichant les pages, ton navigateur contacte aussi des serveurs extérieurs, qui voient ton adresse IP :
@@ -59,7 +60,7 @@
   <h2>Contact et suppression</h2>
   <p>
     Tu peux demander à consulter ou à supprimer ce qui te concerne en écrivant à
-    <span class="legal-todo">[À compléter : adresse électronique de contact]</span>, en donnant la date et la ville
+    l'autrice par le <a href="https://github.com/natbediee/randovango">dépôt GitHub du projet</a>, en donnant la date et la ville
     de ton voyage pour qu'on le retrouve. Si la réponse ne te convient pas, tu peux t'adresser à la CNIL (cnil.fr).
   </p>
   <p>Voir aussi les <a href="{{ url_for('legal_notice') }}">mentions légales</a>.</p>
