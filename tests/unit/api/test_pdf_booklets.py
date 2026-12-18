@@ -108,3 +108,24 @@ def test_reservation_counts_in_one_query(monkeypatch, downloads, allowed):
     sql, params = cursor.queries[0]
     assert "pdf_downloads = pdf_downloads + 1" in sql and "pdf_downloads < %s" in sql
     assert params == (1, plan_service.MAX_FREE_PDF_BOOKLETS)
+
+
+def test_booklet_keeps_a_day_with_only_services_or_pepites():
+    """Un jour « sans rando » et « autre hébergement » où des services ou des pépites sont choisis entre dans le carnet (issue #267)."""
+    days = [
+        {"day_number": 1, "hike_id": 4, "spot_id": None, "pois": [], "pepites": []},
+        {"day_number": 2, "hike_id": None, "spot_id": 9, "pois": [], "pepites": []},
+        {"day_number": 3, "hike_id": None, "spot_id": None, "pois": [{"id": 7}], "pepites": []},
+        {"day_number": 4, "hike_id": None, "spot_id": None, "pois": [], "pepites": [{"nom": "Marché"}]},
+    ]
+    assert [day["day_number"] for day in result.booklet_days(days)] == [1, 2, 3, 4]
+
+
+def test_booklet_leaves_out_a_day_with_nothing_chosen():
+    """Un jour pré-créé où le voyageur n'a rien choisi (ni rando, ni spot, ni service, ni pépite) n'est pas dans le carnet."""
+    days = [
+        {"day_number": 1, "hike_id": 4, "spot_id": 9, "pois": [], "pepites": []},
+        {"day_number": 2, "hike_id": None, "spot_id": None, "pois": [], "pepites": []},
+        {"day_number": 3, "hike_id": None, "spot_id": None},
+    ]
+    assert [day["day_number"] for day in result.booklet_days(days)] == [1]
