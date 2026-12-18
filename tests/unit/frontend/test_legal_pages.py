@@ -67,11 +67,13 @@ def test_sources_page_has_a_date_slot_for_each_state_file():
     assert "js/sources.js" in page
 
 
-def test_legal_pages_give_a_contact():
-    """Les mentions légales et la confidentialité donnent un contact : le dépôt du projet de formation."""
+def test_legal_pages_give_the_contact_mail():
+    """Les mentions légales et la confidentialité donnent l'adresse mail du projet, plus le dépôt GitHub : écrire par
+    le dépôt demandait un compte et rendait publique une demande de suppression (date et ville du voyage)."""
     for path in ("/mentions-legales", "/confidentialite"):
         _, page = render(path)
-        assert "https://github.com/natbediee/randovango" in page
+        assert 'href="mailto:randovango.contact@gmail.com"' in page
+        assert "https://github.com/natbediee/randovango" not in page
 
 
 def test_privacy_page_says_chat_messages_are_not_sent():
