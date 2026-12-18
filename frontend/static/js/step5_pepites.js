@@ -30,7 +30,7 @@ const { planId, currentDay, selectedDays } = getTripContext();
 
 let pepitesMap = null;
 let ideaMarkers = [];   // marqueurs du spot, des idées et des lieux en chemin, redessinés à chaque état
-let markersByIdea = {}; // id d'idée -> marqueur, pour le bouton « Voir »
+let markersByIdea = {}; // id d'idée -> marqueur, pour relier la liste à la carte (survol, clic)
 // Cadrage : d'abord sur la journée (spot et rando) pendant que Vany cherche, puis
 // une seconde fois à l'arrivée des idées. Jamais plus, pour ne pas ramener la carte
 // toutes les 5 s si l'utilisateur l'a déplacée.
@@ -111,8 +111,8 @@ const NO_PEPITE_TEXTS = {
 };
 
 // Fiche d'une idée, sur le modèle des fiches spot et service des étapes 3 et 4 :
-// numéro (repris sur la carte), étiquettes et texte à gauche ; « Voir » et
-// « Ajouter » / « Retirer » à droite.
+// numéro (repris sur la carte), étiquettes et texte à gauche ; « Ajouter » / « Retirer »
+// à droite. data-idea-id relie la fiche à son marqueur (survol et clic, linkIdeaCardsToMap).
 function ideaCard(idea, number) {
     const top = idea.top ? '<span class="status-badge top">Le coup de cœur de Vany</span>' : '';
     const meteo = idea.meteo_a_verifier
@@ -124,7 +124,7 @@ function ideaCard(idea, number) {
     const source = idea.source_url
         ? `<p class="spot-address"><a href="${escapeHtml(idea.source_url)}" target="_blank" rel="noopener">Source : ${escapeHtml(idea.source_label)}</a></p>` : '';
     return `
-        <div class="spot-card${idea.added ? ' selected' : ''}">
+        <div class="spot-card${idea.added ? ' selected' : ''}" data-idea-id="${idea.id}">
             <div class="spot-content-grid">
                 <div class="spot-center">
                     <div class="spot-tags">
@@ -139,9 +139,6 @@ function ideaCard(idea, number) {
                     ${meteo}${approx}${source}
                 </div>
                 <div class="spot-right">
-                    <button class="btn btn-outline btn-sm" onclick="showIdeaOnMap(${idea.id})">
-                        <i class="fas fa-map"></i> Voir
-                    </button>
                     <button class="btn ${idea.added ? 'btn-selected' : 'btn-primary'} btn-sm"
                         onclick="setAdded(${idea.id}, ${!idea.added})">
                         ${idea.added ? 'Retirer' : 'Ajouter'}
@@ -204,6 +201,7 @@ function renderPepites(state) {
     showMapOnly(noPepite);
     renderCount(ideas.filter(i => i.added).length, noPepite);
     drawMap(state, ideas);
+    linkIdeaCardsToMap();
 }
 
 // Encadré sous « Pendant ton séjour », montré seulement quand une recherche tourne encore
@@ -256,6 +254,9 @@ function renderCount(addedCount, noPepite) {
     if (skip) skip.style.display = addedCount === 0 && !noPepite ? '' : 'none';
 }
 
+// Tooltip d'une idée sur la carte : au-dessus de la pastille de 34 px, comme aux autres étapes.
+const IDEA_TIP_OPTS = { direction: 'top', offset: [0, -18], className: 'map-tip', opacity: 1 };
+
 // Spot, idées numérotées et lieux en chemin ; cadrage sur la journée puis sur les idées.
 function drawMap(state, ideas) {
     if (!pepitesMap) return;
@@ -280,9 +281,15 @@ function drawMap(state, ideas) {
     }
     ideas.forEach((idea, i) => {
         const pos = [idea.latitude, idea.longitude];
+        // Nom de l'idée au survol de sa carte dans la liste (tooltip), et sa bulle au clic. Tant que
+        // la bulle est ouverte, le tooltip est retiré pour ne pas montrer deux fois le même nom.
+        const tipHtml = `<span class="map-tip__name">${escapeHtml(idea.nom)}</span>`;
         const marker = L.marker(pos, { icon: buildPepiteIcon(i + 1), zIndexOffset: 800 })
             .bindPopup(`<b>${escapeHtml(idea.nom)}</b><br>${escapeHtml(idea.meta_label)}`
-                       + (idea.position_approx ? '<br><i>Emplacement approximatif</i>' : ''));
+                       + (idea.position_approx ? '<br><i>Emplacement approximatif</i>' : ''))
+            .bindTooltip(tipHtml, IDEA_TIP_OPTS)
+            .on('popupopen', function () { this.closeTooltip(); this.unbindTooltip(); })
+            .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(tipHtml, IDEA_TIP_OPTS); });
         markersByIdea[idea.id] = marker;
         ideaMarkers.push(marker);
         positions.push(pos);
@@ -309,21 +316,42 @@ function drawMap(state, ideas) {
 
 // --- 6. Ajout/retrait et navigation (appelés par les boutons de la page) ---
 
-// Bouton « Voir » d'une idée : centre la carte sur elle et ouvre sa bulle.
+// Relie chaque idée de la liste à son marqueur, comme les services de l'étape 4 : au survol,
+// son nom s'affiche sur la carte, qui se décale si l'idée est hors du cadre ; au clic, la carte
+// se centre sur elle. Appelée après chaque affichage : la liste et les marqueurs sont refaits.
+function linkIdeaCardsToMap() {
+    document.querySelectorAll('#pepitesList .spot-card[data-idea-id]').forEach(card => {
+        const ideaId = Number(card.dataset.ideaId);
+        const marker = markersByIdea[ideaId];
+        if (!marker) return;
+        card.addEventListener('mouseenter', () => showMarkerOnHover(pepitesMap, marker));
+        card.addEventListener('mouseleave', () => marker.closeTooltip());
+        card.addEventListener('click', event => {
+            // « Ajouter » ou « Retirer » centre la carte lui-même, et le lien de la source ouvre
+            // une autre page : un second centrage couperait l'animation du premier.
+            if (event.target.closest('button, a')) return;
+            showIdeaOnMap(ideaId);
+        });
+    });
+}
+
+// Clic sur une idée de la liste : centre la carte sur elle et ouvre sa bulle.
 function showIdeaOnMap(ideaId) {
     const marker = markersByIdea[ideaId];
-    if (!pepitesMap || !marker) return;
-    pepitesMap.setView(marker.getLatLng(), 15, { animate: true });
+    if (!marker) return;
+    centerMapOnMarker(pepitesMap, marker);
     marker.openPopup();
-    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // Ajoute une idée à la journée ou l'en retire ; l'API renvoie l'état à jour.
+// La carte se centre ensuite sur l'idée, comme après « Ajouter » à l'étape 4.
 async function setAdded(ideaId, added) {
     try {
         const response = await apiPut(`/api/pepites/choose/${planId}`,
                                       { day_number: currentDay, pepite_id: ideaId, added });
         renderPepites(await response.json());
+        const marker = markersByIdea[ideaId];
+        if (marker) centerMapOnMarker(pepitesMap, marker);
     } catch (err) {
         console.error('Erreur ajout pépite:', err);
     }
