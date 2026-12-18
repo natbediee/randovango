@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     // pastilles numérotées sur la carte (une seule rando à la fois).
     let tipsByHikeId = {};
     let tipsLayer = null;
-    let viewedHikeId = null;  // rando montrée par « Voir » : ses lieux restent sur la carte après le survol
+    let viewedHikeId = null;  // rando montrée par un clic dans la liste : ses lieux restent sur la carte après le survol
     const TIPS_SHOWN = 2;  // au-delà, « + N autres » : une rando à 6 lieux allongerait trop la liste
 
     // Filtres actifs (doivent être initialisés avant le premier appel à applyFilters(),
@@ -164,10 +164,15 @@ document.addEventListener('DOMContentLoaded', async function () {
                             showTipsOnMap(hike.id);
                             if (isSelected) return;
                             setMarkerHovered(marker, true);
-                            marker.openTooltip(); // aperçu nom + infos de base sur la carte
-                            if (!hikeMap.getBounds().contains(marker.getLatLng())) {
-                                hikeMap.panTo(marker.getLatLng(), { animate: true });
-                            }
+                            // Aperçu nom + infos de base sur la carte, qui se décale si la rando est hors du cadre.
+                            showMarkerOnHover(hikeMap, marker);
+                        });
+                        // Clic sur la rando : la carte se centre sur son départ (le bouton « Voir » a disparu).
+                        // Un clic sur un bouton, un lien ou « + N autres » fait déjà son travail : « Choisir »
+                        // centre la carte lui-même, et un second centrage couperait l'animation du premier.
+                        card.addEventListener('click', event => {
+                            if (event.target.closest('button, a, summary')) return;
+                            showHikingMap(hike.id);
                         });
                         card.addEventListener('mouseleave', () => {
                             const isSelected = localStorage.getItem('selectedHiking') == hike.id;
@@ -320,9 +325,6 @@ document.addEventListener('DOMContentLoaded', async function () {
                 </div>
                 <div class="hiking-actions">
                     ${plannedBadge}
-                    <button class="btn btn-outline btn-sm" onclick="showHikingMap(${hike.id}, ${hike.start_latitude}, ${hike.start_longitude})">
-                        <i class="fas fa-map"></i> Voir
-                    </button>
                     <button class="btn ${isSelected ? 'btn-selected' : 'btn-primary'}" id="select-hike-btn-${hike.id}" onclick="selectHiking(${hike.id})">
                         ${isSelected ? '✓ Sélectionné' : (plannedDay ? `Choisir aussi` : 'Choisir')}
                     </button>
@@ -455,10 +457,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         setTimeout(() => card.classList.remove('highlight-flash'), 1400);
     };
 
-    // Bouton "Voir" d'une randonnée (ou clic marqueur) : amène à la carte, centre
-    // sur le départ de la rando et ouvre son popup. Cohérent avec le "Voir" des services.
-    window.showHikingMap = function (hikeId, lat, lon) {
-        if (!hikeMap) return;
+    // Clic sur une randonnée de la liste : amène à la carte, centre sur le départ de la
+    // rando et ouvre son popup. Même geste que pour les services de l'étape 4.
+    function showHikingMap(hikeId) {
+        const markerData = hikingMarkers.find(m => m.hike.id === hikeId);
+        if (!hikeMap || !markerData) return;
         // Ne faire défiler la page que si la carte n'est pas déjà visible (en mobile, elle
         // est au-dessus de la liste). Sur ordinateur, elle reste à côté de la liste : faire
         // défiler la page amenait le curseur sur une autre rando, dont le survol prenait
@@ -469,14 +472,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         viewedHikeId = hikeId;
         showTipsOnMap(hikeId);
-        // Le survol de la carte de rando, juste avant le clic, a pu lancer un déplacement
-        // animé de la carte (panTo) : sans stop(), il se terminait après setView et la
-        // carte finissait ailleurs, popup hors du cadre.
-        hikeMap.stop();
-        hikeMap.setView([lat, lon], 14);
-        const markerData = hikingMarkers.find(m => m.hike.id === hikeId);
-        if (markerData) markerData.marker.openPopup();
-    };
+        centerMapOnMarker(hikeMap, markerData.marker);
+        markerData.marker.openPopup();
+    }
 
     // Sélection d'une randonnée (depuis une carte de la liste ou un popup)
     window.selectHiking = function (hikingId) {
@@ -498,11 +496,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         // fiche verte indiquent la sélection).
         const selectedMarkerData = hikingMarkers.find(m => m.hike.id == hikingId);
         if (hikeMap && selectedMarkerData) {
-            hikeMap.setView(
-                [selectedMarkerData.hike.start_latitude, selectedMarkerData.hike.start_longitude],
-                14,
-                { animate: true }
-            );
+            centerMapOnMarker(hikeMap, selectedMarkerData.marker);
             hikeMap.closePopup();
         }
 
