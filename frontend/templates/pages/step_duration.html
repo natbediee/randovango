@@ -126,4 +126,6 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/trip_resume.js') }}"></script>
 <script src="{{ url_for('static', filename='js/step_duration.js') }}"></script>
+{# Une fois l'accueil affiché, la bibliothèque des cartes est préparée pour l'étape 1. #}
+{% include 'partials/map_library_warmup.html' %}
 {% endblock %}
