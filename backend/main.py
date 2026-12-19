@@ -184,3 +184,14 @@ def finish_pepite_searches():
     left = pepite_service.wait_for_background_tasks(SHUTDOWN_WAIT_SECONDS)
     if left:
         logger.warning(f"[arrêt] {left} recherche(s) de pépites encore en cours après {SHUTDOWN_WAIT_SECONDS} s : coupée(s)")
+
+
+@app.on_event("shutdown")
+def close_mongo_client():
+    """
+    À l'arrêt du serveur, ferme le client MongoDB partagé par toutes les requêtes (tracés des randos, envois de GPX).
+    Déclarée après finish_pepite_searches : FastAPI lance les fonctions d'arrêt dans cet ordre, le client se ferme
+    donc une fois les recherches en cours finies (issue #254).
+    """
+    from utils.mongo_utils import MongoUtils
+    MongoUtils.close()

@@ -866,7 +866,7 @@ def vany_note(plan, days, totals) -> dict:
     }
 
 
-# Phrase de transparence sur l'IA (AI Act, article 50), la même que dans le pied de page du site :
+# Phrase de transparence sur l'IA (AI Act, article 50), la même que sur la page des sources du site :
 # le carnet se lit hors du site, il doit donc la porter lui aussi. Une seule fois, en fin de carnet.
 AI_NOTICE = "Textes de Vany, résumés des spots et des services, et illustrations de Vany créés avec une IA."
 
