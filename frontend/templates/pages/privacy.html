@@ -3,7 +3,8 @@
   la suppression (RGPD, articles 13 et 17). La liste suit ce que le code garde vraiment : le cookie invité
   (services/authentification.py), le voyage (tables trip_*), le journal des connexions et des refus (auth_log),
   les compteurs des plafonds de débit (api/rate_limit.py). Projet de formation : les données sont gardées le temps
-  du projet, et le contact passe par son dépôt.
+  du projet. Les demandes passent par l'adresse mail du projet : une demande de suppression donne la date et la ville
+  du voyage, elle ne doit pas être publique comme une issue du dépôt.
 #}
 {% extends "base.html" %}
 {% block title %}Confidentialité - RandoVanGo{% endblock %}
@@ -60,7 +61,7 @@
   <h2>Contact et suppression</h2>
   <p>
     Tu peux demander à consulter ou à supprimer ce qui te concerne en écrivant à
-    l'autrice par le <a href="https://github.com/natbediee/randovango">dépôt GitHub du projet</a>, en donnant la date et la ville
+    <a href="mailto:randovango.contact@gmail.com">randovango.contact@gmail.com</a>, en donnant la date et la ville
     de ton voyage pour qu'on le retrouve. Si la réponse ne te convient pas, tu peux t'adresser à la CNIL (cnil.fr).
   </p>
   <p>Voir aussi les <a href="{{ url_for('legal_notice') }}">mentions légales</a>.</p>
