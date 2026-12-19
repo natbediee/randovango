@@ -9,6 +9,7 @@ from services.pdf_service import (
     AI_NOTICE,
     MAP_CREDIT_HTML,
     _closing_section,
+    _day_section,
     _hike_map_html,
     _map_section,
     _pepite_section,
@@ -172,3 +173,19 @@ def test_no_map_no_map_credit(monkeypatch) -> None:
     """Sans carte rendue (tuiles injoignables), le carnet n'affiche pas un crédit orphelin."""
     monkeypatch.setattr(pdf_service, "render_hike_map_png", lambda hike_id, width, height, trail_tips=None: None)
     assert _hike_map_html({"hike_mongo_id": "abc"}) == ""
+
+
+def test_day_without_hike_nor_spot_shows_its_choices_without_map(monkeypatch) -> None:
+    """Un jour « sans rando » et « autre hébergement » montre ses pépites et ses services, sans carte de rando ni crédit orphelin (issue #267)."""
+    # Aucune carte ne doit être demandée pour ce jour : le rendu factice le signalerait.
+    monkeypatch.setattr(pdf_service, "render_hike_map_png", lambda *args, **kwargs: b"png")
+    day = {"day_number": 3, "city_name": "Le Conquet", "hike_id": None, "spot_id": None,
+           "pepites": [{"nom": "Marché du Conquet", "description": "Le mardi matin."}],
+           "pois": [{"name": "Crêperie du port", "category": "restauration", "service_type": "Restaurant"}]}
+    html = _day_section(day, date(2026, 7, 14))
+    assert "Jour 3" in html
+    assert "Pas de randonnée aujourd'hui" in html
+    assert "Aucun spot sélectionné" in html
+    assert "Marché du Conquet" in html
+    assert "Crêperie du port" in html
+    assert MAP_CREDIT_HTML not in html
