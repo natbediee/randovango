@@ -16,6 +16,9 @@ Trois sortes de personnes s'en servent :
 
 ## Architecture
 
+Le schéma détaillé, l'environnement d'exécution, le flux de données et les choix éco-responsables sont dans le
+[cadre technique](docs/architecture.md).
+
 ```mermaid
 flowchart TB
     NAV["Navigateur<br/>voyageur, contributeur, admin"]
@@ -203,6 +206,7 @@ L'agent des services a son plan de tests, son jeu de cas réels et son seuil de 
 
 | Document | Ce qu'on y trouve |
 | --- | --- |
+| [Cadre technique](docs/architecture.md) | l'architecture d'ensemble, les conteneurs et leurs versions, les services extérieurs, le flux de données, les choix éco-responsables |
 | [Architecture des agents](docs/architecture_agents.md) | les chaînes d'agents, la file des passages, les deux moteurs, le coût en euros et le budget |
 | [Plan de tests de l'agent](docs/plan_tests_agent.md) | comment la chaîne des services est évaluée, sur quels cas réels, avec quel seuil |
 | [Sécurité](docs/securite.md) | les risques OWASP suivis, la mesure prise pour chacun et le test qui la prouve |
