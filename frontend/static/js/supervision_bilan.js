@@ -90,7 +90,8 @@ function unprovenRows(title, parts) {
 }
 
 // Ce qu'il y a : les spots et les services de toute la base, ou de la ville choisie, comptés comme dans « Modifier ».
-// unproven : les supermarchés et les laveries sans preuve, écartés par l'agent ou en attente de son passage.
+// unproven : les supermarchés et les laveries sans preuve, écartés par l'agent, en attente de son passage, ou hors
+// des villes de l'appli (issue #458).
 // approximate : les pépites à position approximative (issue #453), une information : rien à y trancher.
 function renderPlace(place, unproven, approximate) {
     document.getElementById('placeTitle').textContent =
@@ -114,7 +115,8 @@ function renderPlace(place, unproven, approximate) {
         { label: 'Saisonniers', n: services.saisonniers },
     ]) + rows(services.par_type)
         + unprovenRows('Sans preuve, écartés par l\'agent', unproven.ecartes_agent)
-        + unprovenRows('Sans preuve, en attente d\'un passage de l\'agent', unproven.en_attente);
+        + unprovenRows('Sans preuve, en attente d\'un passage de l\'agent', unproven.en_attente)
+        + unprovenRows('Sans preuve, hors des villes de l\'appli (aucun passage possible)', unproven.hors_villes);
     document.getElementById('placePepitesRows').innerHTML =
         rows([{ label: 'Position approximative (montrées ainsi au voyageur)', n: approximate }]);
 }
