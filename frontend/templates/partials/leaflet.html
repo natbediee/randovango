@@ -5,6 +5,8 @@
   Avant, base.html la chargeait sur toutes les pages, accueil et supervision compris, qui n'ont pas de carte :
   2 requêtes et environ 45 Ko compressés (160 Ko une fois ouverts) pour rien, qui comptent
   dans la note EcoIndex de la page.
+  L'accueil ne la charge pas pour s'afficher, mais la prépare ensuite pour l'étape 1 (map_library_warmup.html) :
+  une adresse changée ici doit l'être aussi là-bas.
 #}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />

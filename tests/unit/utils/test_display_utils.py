@@ -16,6 +16,7 @@ from utils.display_utils import (
     duration_category,
     enrich_hike,
     enrich_meteo_forecasts,
+    weather_picto_label,
     enrich_poi,
     a_savoir_on,
     enrich_spot,
@@ -125,6 +126,22 @@ def test_a_trend_and_a_season_day_say_what_they_are() -> None:
     ], date(2026, 11, 28))
     assert "moins sûre" in trend["kind_label"]
     assert "habituel" in season["kind_label"]
+
+
+def test_weather_picto_label_is_in_french() -> None:
+    """Le picto météo de l'étape 1 a un texte de remplacement en français, lu par un lecteur d'écran à la place du nom de fichier anglais."""
+    assert weather_picto_label("rain") == "pluie"
+    assert weather_picto_label("sun") == "ensoleillé"
+    assert weather_picto_label("indisponible") == "météo indisponible"
+    assert weather_picto_label(None) == "météo indisponible"
+
+
+def test_enrich_meteo_forecasts_adds_picto_label() -> None:
+    """Chaque jour de météo reçoit le texte français de son picto, prêt pour l'attribut alt de l'image."""
+    (f,) = enrich_meteo_forecasts([
+        {"date": "2026-07-06", "temp_max": 14, "temp_min": 9, "weather_code": 63, "picto": "rain"},
+    ], date(2026, 7, 6))
+    assert f["picto_label"] == "pluie"
 
 
 # --- Randonnées ---

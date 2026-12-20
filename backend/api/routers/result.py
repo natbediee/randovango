@@ -166,11 +166,21 @@ def get_plan_pdf(plan_id: int = Query(...)):
     )
 
 
+def booklet_days(days: list) -> list:
+    """
+    Les jours qui entrent dans le carnet : ceux où le voyageur a choisi quelque chose
+    (une rando, un spot, un service ou une pépite).
+    create_plan pré-crée tous les jours du séjour, vides, dès le départ : un jour où rien n'a été choisi
+    n'a rien à montrer. Mais un jour « sans rando » et « autre hébergement » peut porter des pépites et
+    des services : il est dans le récap, il doit être dans le carnet aussi.
+    """
+    return [day for day in days
+            if day.get("hike_id") or day.get("spot_id") or day.get("pois") or day.get("pepites")]
+
+
 def make_pdf_booklet(plan: dict) -> bytes:
-    """Fabrique le PDF du carnet à partir du voyage lu en base (les jours complétés seulement)."""
-    # Ne garder que les jours réellement complétés (create_plan pré-crée tous les
-    # jours du séjour, vides, dès le départ).
-    plan["days"] = [d for d in plan["days"] if d.get("hike_id") or d.get("spot_id")]
+    """Fabrique le PDF du carnet à partir du voyage lu en base (les jours où quelque chose est choisi)."""
+    plan["days"] = booklet_days(plan["days"])
     html = render_trip_pdf_html(plan)
     from weasyprint import HTML
     return HTML(string=html).write_pdf()

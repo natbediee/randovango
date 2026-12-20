@@ -91,6 +91,15 @@ def test_the_running_passages_are_read_for_one_chain_only(base):
     assert "chain = %s" in sql and values == ("en_cours", "services")
 
 
+def test_the_unfinished_open_parts_are_read_with_their_states(base):
+    """Les parties déjà demandées sur une ville se lisent avec leur état et celui de leur passage, dans un passage à venir, en attente ou en cours, sans les parties finies (#548)."""
+    base.rows = [{"part": "commerces", "part_status": "en_cours", "passage_status": "en_cours"}]
+    assert passage_store.unfinished_open_parts("services", 12) == base.rows
+    sql, values = base.queries[0]
+    assert "pp.status NOT IN ('fini', 'reprise')" in sql and "p.status IN ('en_file', 'en_attente', 'en_cours')" in sql
+    assert values == ("services", 12)
+
+
 def test_the_active_passages_are_read_for_one_chain_on_one_city(base):
     """Les passages qui referont déjà la chaîne sur la ville : en file, en attente ou en cours, pas les échecs (#329)."""
     base.rows = [{"passage_id": "p1"}]

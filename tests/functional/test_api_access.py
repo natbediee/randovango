@@ -33,6 +33,8 @@ ACCESS = {
     # plan_id facultatif : la route n'en lit que la date de départ, pour la date de la nuit, et n'en renvoie rien.
     ("GET", "/api/step3/spots"): PUBLIC,
     ("GET", "/api/step4/poi"): PUBLIC,
+    # Les dates des données de l'État, pour la page des sources (issue #214) : rien sur un voyageur.
+    ("GET", "/api/sources/dates"): PUBLIC,
     # Le voyage : un jeton, puis le plan doit être à ce voyageur.
     ("POST", "/api/step1/create_plan"): TRAVELLER,
     ("GET", "/api/pepites/trail-tips"): TRAVELLER,

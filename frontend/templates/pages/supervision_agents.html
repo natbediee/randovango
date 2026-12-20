@@ -168,7 +168,7 @@
   </div>
 
   {# « Passages » : lancer la chaîne des services sur une ville, suivre ce qui tourne et la file (toutes chaînes), relancer
-     ce qui attend (toutes chaînes), voir les derniers passages des services. Tant qu'un passage tourne ou attend, la vue se relit seule. #}
+     ce qui attend (toutes chaînes), voir les derniers passages (toutes chaînes, ou une seule). Tant qu'un passage tourne ou attend, la vue se relit seule. #}
   <div id="viewPassages" class="stack" style="gap:18px;" hidden>
     <section class="bilan-block" aria-labelledby="launchTitle">
       <h2 class="services-title" id="launchTitle">Lancer un passage des services</h2>
@@ -179,6 +179,8 @@
         <fieldset id="launchParts"><legend>Catégories</legend></fieldset>
         <button type="submit" class="btn btn--primary">Lancer</button>
       </form>
+      {# Un refus du lancement (budget atteint, catégorie déjà demandée sur la ville) s'affiche ici, sous le bouton. #}
+      <p class="settings-error" id="launchError" role="alert" hidden></p>
     </section>
 
     <section class="bilan-block" aria-labelledby="runningTitle">
@@ -187,16 +189,16 @@
         <p class="muted agents-note" id="refreshNote" role="status"></p>
       </div>
       <div id="runningPassages" aria-live="polite"></div>
-      <h3 id="queuedTitle">En file, dans l'ordre</h3>
+      <h3 id="queuedTitle">À venir, dans l'ordre</h3>
       <div id="queuedPassages"></div>
     </section>
 
     {# Venu de l'accueil, qui n'en garde que le compte : toutes les chaînes, pas seulement les services. #}
     <section class="bilan-block" aria-labelledby="relaunchTitle">
       <h2 class="services-title" id="relaunchTitle">À relancer</h2>
-      <p class="muted agents-note">Les passages en échec, en file ou en attente, et les mises à jour jamais lancées
+      <p class="muted agents-note">Les passages en échec, à venir ou en attente, et les mises à jour jamais lancées
         dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.</p>
-      {# La liste peut être longue (toutes les villes d'un ajout en file) : elle défile dans son cadre. #}
+      {# La liste peut être longue (toutes les villes d'un ajout à venir) : elle défile dans son cadre. #}
       <div class="bilan-table-wrap home-scroll">
         <table class="bilan-table agents-table">
           <thead><tr><th scope="col">Commune</th><th scope="col">Quoi</th><th scope="col">Raison</th>
@@ -208,17 +210,21 @@
 
     <section class="bilan-block">
       <details id="lastDetails">
-      <summary><h2 class="services-title agents-inline">Derniers passages des services</h2></summary>
+      <summary><h2 class="services-title agents-inline">Derniers passages</h2></summary>
       <div class="agents-head">
-        <span></span>
+        {# Toutes les chaînes par défaut : pépites et spots n'apparaissaient nulle part avant l'issue #546. #}
+        <label class="label">Chaîne
+          <select id="lastChain" class="agents-select"><option value="">Toutes les chaînes</option></select>
+        </label>
         <button type="button" class="btn btn--outline btn--sm" id="copyPassages"
                 title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
       </div>
       {# Le sens des colonnes, dit une fois. #}
-      <p class="muted agents-note">Pour chaque catégorie : les services enregistrés, et ceux à confirmer dans la
-        supervision (le détail au survol). La durée va du départ du passage à sa fin. Les appels sont les questions
-        posées à l'IA par ses agents ; le coût est leur estimation en euros TTC, au prix de l'API. « Détail du coût » ouvre
-        la vue du coût sur ce seul passage.</p>
+      <p class="muted agents-note">Les passages finis ou en échec, le plus récent d'abord. La durée va du départ du
+        passage à sa fin. Les appels sont les questions posées à l'IA par ses agents ; le coût est leur estimation en
+        euros TTC, au prix de l'API. « Voir les appels » les déplie sous la ligne ; « Détail du coût » ouvre la vue du
+        coût sur ce seul passage. Pour la chaîne des services seule, une colonne par catégorie dit les services
+        enregistrés, et ceux à confirmer (le détail au survol).</p>
       <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="lastPassages"></table></div>
       </details>
     </section>
