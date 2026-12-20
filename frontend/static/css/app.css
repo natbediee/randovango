@@ -2406,6 +2406,12 @@ a.bilan-total:hover { border-color: var(--teal); }
 .settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .settings-error[hidden] { display: none; }
 /* Le motif d'un refus, sous le bouton de sa ligne dans « À relancer ». */
+/* Les appels d'un passage déplié, sous sa ligne dans « Derniers passages » (issue #546). */
+.agents-calls > td { background: var(--cream); padding: 8px 12px 14px; }
+/* Le tableau des appels garde sa propre largeur : étiré sur toute la ligne, il sortait du cadre. */
+.agents-calls table { width: auto; }
+/* Les parties d'un passage passent à la ligne (« Recherche des restaurants, Recherche des commerces… »). */
+.agents-table .agents-parts { display: inline-block; white-space: normal; min-width: 180px; max-width: 280px; }
 .agents-refusal { display: block; margin-top: 4px; max-width: 260px; white-space: normal; }
 .settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }

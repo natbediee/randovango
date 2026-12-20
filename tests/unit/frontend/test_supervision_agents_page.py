@@ -123,7 +123,8 @@ def test_a_whole_chain_left_to_do_is_said_by_its_name():
     """Quand toutes les parties d'une chaîne restent à faire, « À relancer » dit le nom de la chaîne au lieu d'énumérer ses parties."""
     script = (SCRIPTS / "supervision_agents_passages.js").read_text()
     assert "servicePassages.chainParts[chain.chaine] = chain.categories.length" in script
-    assert script.count("isWholeChain(") == 3     # la règle, les passages non faits, les parties jamais lancées
+    assert "isWholeChain(passage.chaine, parts.length)" in script        # les passages non faits
+    assert "isWholeChain(first.chaine, updates.length)" in script        # les parties jamais lancées
 
 
 def test_a_refused_launch_is_shown_next_to_its_button():
@@ -141,3 +142,19 @@ def test_a_button_waiting_for_its_answer_does_not_show_the_forbidden_pointer():
     css = (SCRIPTS.parent / "css" / "app.css").read_text()
     assert "button.classList.add('is-sending')" in script
     assert ".btn.is-sending:disabled { cursor: progress; }" in css
+
+
+def test_last_passages_show_every_chain_with_a_chain_filter():
+    """« Derniers passages » montre toutes les chaînes, avec un menu pour n'en garder qu'une : pépites et spots n'apparaissaient nulle part (17 décembre 2026)."""
+    page = agents_page()
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "Derniers passages des services" not in page and 'id="lastChain"' in page and "Toutes les chaînes" in page
+    assert "&chaine=${encodeURIComponent(servicePassages.lastChain)}" in script
+    assert "['Chaîne', p => escapeHtml(p.libelle_chaine), false]" in script and "['Fin', p =>" in script
+
+
+def test_a_passage_unfolds_to_show_its_agent_calls():
+    """Un passage qui a appelé des agents se déplie sous sa ligne pour montrer ses appels, lus dans la route du coût réduite à lui."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "data-expand=" in script and "Voir les appels" in script
+    assert "supervisionCall(`/agents/cost?passage_id=${encodeURIComponent(passageId)}`)" in script

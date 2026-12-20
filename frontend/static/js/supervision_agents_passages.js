@@ -1,11 +1,12 @@
 // Supervision (admin) : l'onglet Agents (issue #260), vue « Passages » et bandeau du budget du jour.
 // La chaîne des services fait chercher par des agents les restaurants, commerces, supermarchés et laveries d'une ville.
 // Ici on lance un passage, on suit ce qui tourne et ce qui est à venir (toutes chaînes), on voit les villes en attente et les
-// derniers passages des services.
+// derniers passages de toutes les chaînes, avec leurs appels d'agents (issue #546).
 // « À relancer » vient de l'accueil, qui n'en garde que le compte : c'est ici qu'on reprend un échec.
 // La page ne fait que lire et lancer : les règles (budget, file, reprise) sont côté API.
 // Routes : GET /agents/passages, GET /agents/cities, GET /passages/chains, GET /passages/settings,
-// GET /passages et GET /passages/never-run (pour « À relancer »), POST /passages et POST /passages/{passage_id}/resume.
+// GET /passages et GET /passages/never-run (pour « À relancer »), POST /passages et POST /passages/{passage_id}/resume,
+// GET /agents/cost?passage_id=… (les appels d'un passage déplié).
 // Les noms de ce fichier commencent souvent par « service » : les deux autres scripts de la page ont déjà leurs
 // fonctions (renderPassages est celle de la vue du coût).
 
@@ -26,7 +27,10 @@ const PASSAGE_ORIGINS = { supervision: 'Lancé ici', etl: 'Intégration de la vi
 // catégories de la chaîne des services (une colonne chacune), et ce que fait chaque bouton de « À relancer ».
 // chainParts : le nombre de parties de chaque chaîne (GET /passages/chains), pour regrouper « À relancer » (#548).
 // refusals : le dernier refus de chaque bouton de « À relancer », gardé d'une relecture à l'autre pour rester sur sa ligne.
-const servicePassages = { data: null, timer: null, loaded: false, parts: [], actions: [], chainParts: {}, refusals: {} };
+// lastChain : la chaîne choisie pour « Derniers passages » ('' : toutes) ; calls : les appels des passages dépliés,
+// par identifiant, gardés d'une relecture à l'autre pour qu'un passage déplié le reste (issue #546).
+const servicePassages = { data: null, timer: null, loaded: false, parts: [], actions: [], chainParts: {}, refusals: {},
+    lastChain: '', calls: {} };
 
 // ---- Bandeau du budget du jour ----
 
@@ -279,18 +283,34 @@ function passageState(passage) {
     return stateTag(passage.etat) + reason;
 }
 
-// Le lien de fin de ligne, pour un passage qui a appelé des agents : « Détail du coût » ouvre la vue du coût sur lui.
+// Les liens de fin de ligne, pour un passage qui a appelé des agents : « Voir les appels » les déplie sous la ligne,
+// « Détail du coût » ouvre la vue du coût sur lui. Un passage d'une chaîne gratuite (OSM, carburants) n'en a pas.
 function lastPassageAction(passage) {
     if (!passage.appels) return '';
-    return `<button type="button" class="agents-link" data-calls="${escapeHtml(passage.passage_id)}">Détail du coût</button>`;
+    const id = escapeHtml(passage.passage_id);
+    const open = passage.passage_id in servicePassages.calls;
+    return `<button type="button" class="agents-link" data-expand="${id}" aria-expanded="${open}">${open ? 'Replier les appels' : 'Voir les appels'}</button>
+        <button type="button" class="agents-link" data-calls="${id}">Détail du coût</button>`;
 }
 
-// Les colonnes du tableau des derniers passages : titre, cellule en HTML, chiffre aligné à droite ou non. Une colonne
-// par catégorie de la chaîne des services (Restaurants, Commerces…), lue dans GET /passages/chains.
+// Les parties d'un passage, en mots : celles qu'il a faites ou devait faire (« Lecture des ouvertures »), ou
+// « toutes » quand il a fait toute sa chaîne (son nom est déjà dans la colonne « Chaîne »).
+function passageParts(passage) {
+    if (isWholeChain(passage.chaine, passage.categories.length)) return 'toutes';
+    return passage.categories.map(part => part.libelle).join(', ') || passage.libelle_chaine;
+}
+
+// Les colonnes du tableau des derniers passages : titre, cellule en HTML, chiffre aligné à droite ou non.
+// Toutes chaînes : la chaîne et ses parties. Filtré sur les services : une colonne par catégorie (Restaurants,
+// Commerces…, lues dans GET /passages/chains), qui dit ce qu'elle a trouvé.
 function lastPassageColumns() {
-    const parts = servicePassages.parts.map(part => [part.libelle.replace('Recherche des ', ''), p => partFindings(p, part.cle), true]);
+    const services = servicePassages.lastChain === 'services';
+    const parts = services
+        ? servicePassages.parts.map(part => [part.libelle.replace('Recherche des ', ''), p => partFindings(p, part.cle), true])
+        : [['Chaîne', p => escapeHtml(p.libelle_chaine), false], ['Parties', p => `<span class="agents-parts">${escapeHtml(passageParts(p))}</span>`, false]];
     return [
         ['Début', p => fmtMoment(p.debut || p.demande_le), false],
+        ['Fin', p => (p.fin ? fmtMoment(p.fin) : '—'), false],
         ['Ville', p => escapeHtml(p.ville.nom), false],
         ['Origine', p => escapeHtml(PASSAGE_ORIGINS[p.origine] || p.origine), false],
         ['État', passageState, false],
@@ -301,14 +321,68 @@ function lastPassageColumns() {
     ];
 }
 
-// Une ligne par passage, le plus récent d'abord ; la dernière case porte « Détail du coût ».
+// Les appels d'un passage déplié, sur une ligne sous la sienne : heure, agent, étape, durée, coût et, s'il a échoué,
+// la raison (jamais l'état brut de la base). L'API en donne au plus 50, les plus récents : au-delà, la phrase le dit.
+function callsRow(passage, width) {
+    const calls = servicePassages.calls[passage.passage_id];
+    if (!calls) return `<tr class="agents-calls"><td colspan="${width}" class="muted">Lecture des appels…</td></tr>`;
+    const rows = calls.map(call => `<tr><td>${fmtMoment(call.heure)}</td><td>${escapeHtml(call.libelle)}</td>
+        <td>${escapeHtml(call.etape || '—')}</td><td class="agents-num">${fmtDuration(call.duree_ms)}</td>
+        <td class="agents-num">${fmtEur(call.cout_eur)}</td>
+        <td class="agents-wrap">${escapeHtml(call.statut === 'reussi' ? '' : call.erreur || 'échec')}</td></tr>`);
+    const note = calls.length < passage.appels ? `Les ${fmtInt(calls.length)} derniers appels sur ${fmtInt(passage.appels)}.` : '';
+    return `<tr class="agents-calls"><td colspan="${width}">
+        ${note ? `<p class="muted agents-note">${note}</p>` : ''}
+        <table class="bilan-table agents-table"><thead><tr><th scope="col">Heure</th><th scope="col">Agent</th>
+            <th scope="col">Étape</th><th scope="col" class="agents-num">Durée</th><th scope="col" class="agents-num">≈ Coût</th>
+            <th scope="col">Échec</th></tr></thead><tbody>${rows.join('')}</tbody></table></td></tr>`;
+}
+
+// Une ligne par passage, le plus récent d'abord ; la dernière case porte ses liens. Un passage déplié a ses appels
+// sur la ligne suivante.
 function renderLastPassages(passages) {
     const columns = lastPassageColumns();
+    const width = columns.length + 1;
     const head = columns.map(([title, , number]) => `<th scope="col"${number ? ' class="agents-num"' : ''}>${escapeHtml(title[0].toUpperCase() + title.slice(1))}</th>`);
+    const line = p => `<tr>${columns.map(([, cell, number]) => `<td${number ? ' class="agents-num"' : ''}>${cell(p)}</td>`).join('')}
+        <td>${lastPassageAction(p)}</td></tr>${p.passage_id in servicePassages.calls ? callsRow(p, width) : ''}`;
     document.getElementById('lastPassages').innerHTML = `
         <thead><tr>${head.join('')}<th scope="col"></th></tr></thead>
-        <tbody>${passages.map(p => `<tr>${columns.map(([, cell, number]) =>
-            `<td${number ? ' class="agents-num"' : ''}>${cell(p)}</td>`).join('')}<td>${lastPassageAction(p)}</td></tr>`).join('')}</tbody>`;
+        <tbody>${passages.length ? passages.map(line).join('')
+            : `<tr><td colspan="${width}" class="muted">Aucun passage fini pour l'instant.</td></tr>`}</tbody>`;
+}
+
+// « Voir les appels » : déplie le passage, puis lit ses appels (la route du coût, réduite à ce passage) ; un second
+// clic le replie. La ligne dit « Lecture des appels… » le temps de la lecture.
+async function toggleCalls(passageId) {
+    if (passageId in servicePassages.calls) {
+        delete servicePassages.calls[passageId];
+        renderLastPassages(servicePassages.data.derniers);
+        return;
+    }
+    servicePassages.calls[passageId] = null;
+    renderLastPassages(servicePassages.data.derniers);
+    try {
+        const cost = await supervisionCall(`/agents/cost?passage_id=${encodeURIComponent(passageId)}`);
+        servicePassages.calls[passageId] = cost.appels;
+    } catch (error) {
+        delete servicePassages.calls[passageId];
+        showMessage(error.message);
+    }
+    renderLastPassages(servicePassages.data.derniers);
+}
+
+// Le menu « Chaîne » des derniers passages : toutes, puis chaque chaîne de GET /passages/chains, gratuites comprises.
+function renderChainFilter(chains) {
+    document.getElementById('lastChain').innerHTML = '<option value="">Toutes les chaînes</option>'
+        + chains.map(chain => `<option value="${escapeHtml(chain.chaine)}">${escapeHtml(chain.libelle)}</option>`).join('');
+}
+
+// Un autre choix dans le menu « Chaîne » : les passages dépliés sont repliés, et la vue relit les derniers passages.
+function onChainFilter(event) {
+    servicePassages.lastChain = event.target.value;
+    servicePassages.calls = {};
+    loadServicePassages();
 }
 
 // Le tableau des derniers passages en texte, une colonne par tabulation : il se colle tel quel dans un tableur.
@@ -336,7 +410,8 @@ function planServiceRefresh(data) {
 async function loadServicePassages() {
     try {
         const [data, all, neverRun] = await Promise.all([
-            supervisionCall(`/agents/passages?limite=${SERVICE_PASSAGES_SHOWN}`),
+            supervisionCall(`/agents/passages?limite=${SERVICE_PASSAGES_SHOWN}${servicePassages.lastChain
+                ? `&chaine=${encodeURIComponent(servicePassages.lastChain)}` : ''}`),
             supervisionCall('/passages?limite=20'),
             supervisionCall('/passages/never-run'),
             loadBudgetBanner(),
@@ -360,6 +435,7 @@ async function openServicePassages() {
         const [cities, chains] = await Promise.all([supervisionCall('/agents/cities'), supervisionCall('/passages/chains')]);
         chains.forEach(chain => { servicePassages.chainParts[chain.chaine] = chain.categories.length; });
         renderLaunchForm(cities, chains);
+        renderChainFilter(chains);
     } catch (error) {
         showMessage(error.message);
     }
@@ -388,11 +464,16 @@ function onServicePassageClick(event) {
         relaunch(button);
         return;
     }
+    const expand = event.target.closest('button[data-expand]');
+    if (expand) {
+        toggleCalls(expand.dataset.expand);
+        return;
+    }
     const calls = event.target.closest('button[data-calls]');
     if (calls) {
         const passage = servicePassages.data.derniers.find(p => p.passage_id === calls.dataset.calls);
         showView('cost');
-        openPassageCost(passage.passage_id, `${fmtMoment(passage.debut)} · services · ${passage.ville.nom}`);
+        openPassageCost(passage.passage_id, `${fmtMoment(passage.debut)} · ${passage.libelle_chaine} · ${passage.ville.nom}`);
     }
 }
 
@@ -400,6 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
     loadBudgetBanner();
     document.getElementById('launchForm').addEventListener('submit', launchServicePassage);
+    document.getElementById('lastChain').addEventListener('change', onChainFilter);
     ['relaunchRows', 'lastPassages'].forEach(id => document.getElementById(id).addEventListener('click', onServicePassageClick));
     document.getElementById('copyPassages').addEventListener('click', event => copyTable(event.currentTarget, lastPassagesText()));
     document.querySelector('[data-view="passages"]').addEventListener('click', openServicePassages);
