@@ -1,25 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Accès à Vany - RandoVanGo{% endblock %}
 
-{% block header %}
-  {% with nav_mode='minimal', back_url=url_for('duration') %}
-    {% include 'partials/header.html' %}
-  {% endwith %}
-{% endblock %}
-
 {% block page_content %}
-{# Aperçu de l'accès à Vany (issue #265) : le paiement et les codes contributeur n'existent pas encore.
-   La page montre l'offre telle qu'elle sera, le dit dès l'ouverture, et ses boutons restent désactivés :
-   aucun ne fait croire à un paiement ou à un code accepté. Seul l'aperçu du chat est ouvert. #}
+{# L'accès à Vany (issue #23) : le droit est tenu par le serveur, sur le compte. Le code contributeur est vérifié
+   par l'API (POST /api/vany/redeem) ; unlock_vany.js demande d'abord à l'API (GET /api/auth/me) si le voyageur a
+   un compte et s'il a déjà Vany, et montre la partie de la carte du code qui lui correspond.
+   Le paiement n'existe pas encore (issue #197) : son bouton reste désactivé, et le dit. #}
 <div class="container unlock">
 
   <div class="unlock-intro">
     <img src="{{ url_for('static', filename='images/vany/showing-soft.png') }}" alt="Vany présente les deux accès" class="unlock-vany">
     <span class="eyebrow">Voyage 100% IA</span>
     <h1 style="font-size:30px;">Débloque ton voyage avec Vany</h1>
-    <span class="tag tag--warn">Aperçu · bientôt disponible</span>
-    <p class="muted" style="max-width:540px;">Vany composera l'itinéraire complet et l'ajustera avec toi. Le paiement et les codes contributeur ne sont pas encore en service : tu peux déjà voir à quoi ressemblera la discussion.</p>
-    <a href="{{ url_for('chat') }}" class="btn btn--primary">Voir l'aperçu du chat</a>
+    <p class="muted" style="max-width:540px;">Vany composera l'itinéraire complet et l'ajustera avec toi. Le paiement n'est pas encore en service : pour l'instant, un code contributeur débloque Vany sur ton compte. Le chat est encore un aperçu, aux réponses écrites à l'avance.</p>
   </div>
 
   <div class="unlock-cards">
@@ -45,14 +38,35 @@
     <div class="card unlock-code">
       <span class="eyebrow">Code contributeur</span>
       <div class="stack-sm" style="gap:5px;">
-        <h2 style="font-size:20px; font-weight:700;">Tu contribues déjà ?</h2>
-        <p class="muted" style="font-size:13.5px;">Bientôt, chaque contribution publiée te donnera un code qui offre Vany.</p>
+        <h2 style="font-size:20px; font-weight:700;">Un contributeur t'a donné un code ?</h2>
+        <p class="muted" style="font-size:13.5px;">Il débloque Vany sur ton compte, sur tous tes appareils.</p>
       </div>
-      <label class="stack-sm" style="gap:5px;">
-        <span class="label" style="text-transform:none;">Ton code</span>
-        <span class="field"><input type="text" class="mono" style="letter-spacing:2px; font-weight:600;" placeholder="VANY-XXXX-XXXX" disabled></span>
-      </label>
-      <button class="btn btn--outline btn--block" disabled>Codes bientôt disponibles</button>
+
+      {# Une seule des trois parties suivantes est montrée par unlock_vany.js, d'après la réponse de l'API. #}
+      <p class="muted" style="font-size:13.5px;" data-unlock-loading>Vérification de ton accès…</p>
+
+      {# Sans compte : le droit se pose sur un compte, un invité doit d'abord se connecter. #}
+      <div class="stack-sm" style="gap:10px;" data-unlock-guest hidden>
+        <p style="font-size:14px;">Il faut un compte pour débloquer Vany : connecte-toi, puis saisis ton code.</p>
+        <a href="{{ url_for('contributor_login') }}" class="btn btn--outline btn--block">Me connecter</a>
+      </div>
+
+      {# Avec un compte, sans Vany : le formulaire du code. #}
+      <form class="stack-sm" style="gap:10px;" data-unlock-form hidden>
+        <label class="stack-sm" style="gap:5px;">
+          <span class="label" style="text-transform:none;">Ton code</span>
+          <span class="field"><input type="text" class="mono" style="letter-spacing:2px; font-weight:600;" placeholder="VANY-XXXX-XXXX" maxlength="40" autocomplete="off" required data-unlock-input></span>
+        </label>
+        <div class="login-error" style="display:none;" data-unlock-error></div>
+        <button type="submit" class="btn btn--primary btn--block" data-unlock-submit>Débloquer Vany</button>
+      </form>
+
+      {# Vany déjà débloqué sur ce compte. #}
+      <div class="stack-sm" style="gap:10px;" data-unlock-done hidden>
+        <p style="font-size:14px;"><strong>Vany est débloqué sur ton compte.</strong></p>
+        <a href="{{ url_for('chat') }}" class="btn btn--primary btn--block">Ouvrir le chat</a>
+      </div>
+
       {# « Rejoins-nous » menait à l'ajout d'une randonnée, qui renvoie à la connexion sans compte : une boucle.
          Même phrase que sur la page de connexion contributeur (issue #301). #}
       <div class="login-footer" style="margin-top:auto;">
@@ -64,4 +78,8 @@
   <p class="muted text-center" style="font-size:13px;">Le parcours classique - ville, randonnée, spot, services - reste gratuit, sans compte.</p>
 
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/unlock_vany.js') }}"></script>
 {% endblock %}

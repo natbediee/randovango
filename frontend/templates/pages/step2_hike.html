@@ -59,7 +59,7 @@
 
 <div class="container step-nav-wrap">
   <div class="step-nav mobile-nav">
-    <a href="{{ url_for('step1') }}" class="mobile-nav__back step-nav__back" aria-label="Retour à la ville">←</a>
+    <a href="{{ url_for('step1') }}" class="mobile-nav__back step-nav__back" aria-label="Retour à l'étape Ville">← <span class="step-nav__back-label">Ville</span></a>
     {# « Passer » tant qu'aucune rando n'est choisie, puis « Valider » (showNextOrSkip) #}
     <button id="skipBtn" class="btn btn--outline" onclick="skipHike()">Pas de rando aujourd'hui</button>
     <a href="{{ url_for('step3') }}" id="nextStepBtn" class="btn btn--primary btn--block" style="display:none;">Valider la rando et continuer <i class="fas fa-arrow-right"></i></a>

@@ -59,6 +59,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     let selectedCityId = null;
     let refreshNearby = null;
     const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'city-tip', opacity: 1 };
+    // Zoom d'une ville cliquée dans la liste : le même que pour la ville choisie, qui montre
+    // la ville avec ses environs (le zoom 14 des autres étapes serait trop près).
+    const CITY_CLICK_ZOOM = 12;
 
     // Marqueur violet d'une ville, ou vert avec une coche pour la ville choisie.
     function buildCityDivIcon(selected) {
@@ -94,10 +97,17 @@ document.addEventListener('DOMContentLoaded', async function() {
     const cityMap = await createStepMap(46.5, 2.5, 6);
     let clusterGroup = null;
     if (cityMap) {
+        // Les villes proches se regroupent en une pastille tant qu'on voit la carte de loin.
+        // Un clic sur un groupe zoome dessus jusqu'à séparer ses villes, chacune à sa vraie place.
+        // Pas d'ouverture « en étoile » (spiderfy) : elle range les villes en cercle autour du
+        // groupe, sans respecter la géographie (Locmaria-Plouzané montrée à l'ouest de Plougonvelin
+        // alors qu'elle est au nord-est, 14 novembre 2026). Sans elle, le clic zoome toujours.
+        // Rayon de 30 px (40 avant) : deux villes se regroupent moins vite en zoomant.
         clusterGroup = L.markerClusterGroup({
-            maxClusterRadius: 40,
+            maxClusterRadius: 30,
             disableClusteringAtZoom: 11,
-            spiderfyOnMaxZoom: true
+            spiderfyOnMaxZoom: false,
+            zoomToBoundsOnClick: true
         });
         cityMap.addLayer(clusterGroup);
     }
@@ -205,9 +215,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     // --- 5b. Panneau « villes de la zone » (front unique) ---
     // Liste synchronisée avec la carte : on ne garde que les villes dans le cadre
     // visible (getBounds), triées par proximité au centre, plafonnées pour rester
-    // lisibles. Recalcul à chaque déplacement (debounce léger). Un clic déclenche la
-    // même sélection que la carte ou la recherche (selectCity), donc rien ne change
-    // pour l'API, l'état ni l'e2e.
+    // lisibles. Recalcul à chaque déplacement (debounce léger). Un 1er clic montre la
+    // ville sur la carte ; le choix passe ensuite par la même sélection que la carte ou
+    // la recherche (selectCity), donc rien ne change pour l'API ni l'état.
     const NEARBY_MAX = 24;
     const nearbyPanel = document.getElementById('nearbyCities');
     if (cityMap && nearbyPanel) {
@@ -217,6 +227,32 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         // Marqueur dont le tooltip est ouvert par le survol d'un item de la liste.
         let hoveredMarker = null;
+        // Ville montrée sur la carte par un 1er clic dans la liste, pas encore choisie.
+        let shownCityId = null;
+
+        // Clic sur une ville de la liste. Le 1er clic la montre seulement (carte centrée sur elle,
+        // bulle ouverte) : le voyageur veut d'abord voir où elle se trouve. Il la choisit ensuite
+        // par le bouton « Choisir cette ville » de la bulle, ou par un 2e clic sur la même ville.
+        function onNearbyItemClick(city) {
+            if (city.id == shownCityId && city.id != selectedCityId) {
+                selectCity(city.id);
+            } else {
+                showCityOnMap(city);
+            }
+        }
+
+        // Centre la carte sur une ville et ouvre sa bulle, sans la choisir.
+        function showCityOnMap(city) {
+            const marker = cityMarkers[city.id];
+            if (!marker) return;
+            shownCityId = city.id;
+            // La bulle s'ouvre une fois la carte arrivée : avant, le marqueur peut encore être caché
+            // dans un groupe de villes. zoomToShowLayer le sort du groupe s'il y est encore.
+            // L'écoute se pose AVANT le centrage : pour un grand saut de zoom, Leaflet ne fait pas
+            // d'animation et la carte arrive tout de suite, pendant l'appel à setView.
+            cityMap.once('moveend', () => clusterGroup.zoomToShowLayer(marker, () => marker.openPopup()));
+            centerMapOnMarker(cityMap, marker, CITY_CLICK_ZOOM);
+        }
 
         function renderNearbyCities() {
             // La liste va être reconstruite (choix d'une ville, carte déplacée) : l'item
@@ -248,6 +284,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             nearbyPanel.classList.toggle('is-empty', inView.length === 0);
             inView.slice(0, NEARBY_MAX).forEach(c => {
                 const isSelected = c.id == selectedCityId;
+                const isShown = c.id == shownCityId && !isSelected;
                 const item = document.createElement('button');
                 item.type = 'button';
                 item.className = 'nearby-item' + (isSelected ? ' is-selected' : '');
@@ -255,15 +292,17 @@ document.addEventListener('DOMContentLoaded', async function() {
                     `<span class="nearby-item__name">${escapeHtml(c.name)}` +
                     (c.dept ? ` <span class="nearby-item__dept">${escapeHtml(c.dept)}</span>` : '') + '</span>' +
                     `<span class="nearby-item__stats">${c.option.dataset.hikesLabel} · ${c.option.dataset.spotsLabel} · ${c.option.dataset.poiLabel}</span>` +
-                    (isSelected ? '<span class="nearby-item__check">✓ Sélectionnée</span>' : '');
-                item.addEventListener('click', () => selectCity(c.id));
-                // Survol d'un item ↔ carte : ouvre le tooltip de la ville et met son
-                // marqueur en avant, pour repérer d'un coup d'œil où elle se trouve.
+                    (isSelected ? '<span class="nearby-item__check">✓ Sélectionnée</span>' : '') +
+                    (isShown ? '<span class="nearby-item__check">Clique encore pour la choisir</span>' : '');
+                item.addEventListener('click', () => onNearbyItemClick(c));
+                // Survol d'un item ↔ carte : ouvre le tooltip de la ville (la carte se décale
+                // si elle est hors du cadre) et met son marqueur en avant, pour repérer d'un
+                // coup d'œil où elle se trouve.
                 // Rien pour la ville sélectionnée : son popup est déjà là (pas de doublon).
                 const marker = cityMarkers[c.id];
                 item.addEventListener('mouseenter', () => {
                     if (marker && !isSelected) {
-                        marker.openTooltip();
+                        showMarkerOnHover(cityMap, marker);
                         marker.setZIndexOffset(1000);
                         hoveredMarker = marker;
                     }
@@ -463,6 +502,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // classe CSS de fond arrivent prêts à afficher de l'API : on ne fait qu'insérer.
     // Une tendance (J+7 à J+15) ou un temps habituel (au-delà) porte sa mention sous l'entête et une bordure
     // en pointillés : le voyageur voit que ce n'est pas une prévision (issue #371).
+    // Le texte de remplacement du picto (picto_label) est en français : c'est lui qu'un lecteur d'écran
+    // lit à la place de l'image (« pluie », « ensoleillé »…).
     function updateWeatherDisplay(meteoData) {
         const weatherGrid = document.getElementById('weatherGrid');
         weatherGrid.innerHTML = '';
@@ -480,7 +521,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <div class="day-name">${forecast.day_label}</div>
                 ${forecast.kind_label ? `<div class="weather-kind">${forecast.kind_label}</div>` : ''}
                 <div class="weather-icon">
-                    <img src="/static/images/wheather/${forecast.picto}.png" alt="${forecast.picto}"
+                    <img src="/static/images/wheather/${forecast.picto}.png" alt="${forecast.picto_label}"
                          style="width: 100%; max-width: 80px; height: auto;">
                 </div>
                 <div class="temperatures">

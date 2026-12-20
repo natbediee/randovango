@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import date
 
 from services import never_run_service, passage_store, service_store
-from services.commerce_selection_service import LAUNDRY, OWN_TAB, SUPERMARKET
+from services.commerce_selection_service import LAUNDRY, OWN_TAB, PROVEN_ONLY_TABS, SUPERMARKET, keep_proven
 from services.pepite_service import TO_LOCATE_POSITIONS
 from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
@@ -76,11 +76,18 @@ NAME_DOUBT_SIGNALS = ("renommage_osm",)
 
 
 # LES SUPERMARCHÉS ET LES LAVERIES SANS PREUVE (issue #452, 6 décembre 2026) : l'étape 4 ne montre un supermarché ou
-# une laverie d'OSM que si son agent l'a retenu (step4.keep_proven). Les autres sont déjà cachés au voyageur, et rien
-# n'est à trancher à leur sujet : ils ne sont donc plus une tuile « À décider ». Le bilan les range en deux :
+# une laverie d'OSM que si son agent l'a retenu (commerce_selection_service.keep_proven). Les autres sont déjà cachés
+# au voyageur, et rien n'est à trancher à leur sujet : ils ne sont donc plus une tuile « À décider ». Le bilan les
+# range en deux :
 #   - « écartés par l'agent » : l'agent est passé dans leur commune sans les retenir ;
 #   - « en attente d'un passage » : l'agent n'est pas encore passé dans leur commune ; l'accueil les montre avec ce
 #     qui reste à faire tourner (« À relancer »).
+# LES LIEUX HORS DES VILLES DE L'APPLI (issue #458, décision de l'utilisatrice du 15 décembre 2026) : un passage ne se
+# lance que dans une ville de l'appli (table cities), et l'agent cherche une commune à la fois. Un lieu sans preuve
+# d'une autre commune (Saint-Avé, à côté de Vannes) n'attend donc aucun passage : 348 lieux le 15 décembre, soit tous
+# ceux qu'on disait « en attente ». La règle retenue : ils restent cachés au voyageur, sans recherche de plus, et le
+# bilan les compte à part, « hors des villes de l'appli ». Les rattacher à la ville la plus proche coûterait environ
+# 233 recherches de commune de plus (25 $), puis encore à chaque relance de ces villes.
 # La commune d'un lieu est celle de son adresse, sinon celle de la ville de l'appli la plus proche (la règle de la page
 # Modifier, services_edit.in_city) : 2 471 de ces lieux d'OSM n'ont pas de commune dans leur adresse.
 
@@ -136,29 +143,53 @@ def place_town(row: dict, cities: list) -> str | None:
     return (nearest.get("commune") or nearest["name"]) if nearest else None
 
 
-def split_unproven(rows: list, searched: set, cities: list) -> tuple:
-    """(écartés par l'agent, en attente d'un passage) : les lieux sans preuve, selon que l'agent est passé ou non
-    dans leur commune (searched : les communes cherchées, en town_key). Sans base : testable seul."""
-    discarded = sum(1 for row in rows if town_key(place_town(row, cities)) in searched)
-    return discarded, len(rows) - discarded
+def app_towns(all_cities: list) -> set:
+    """Les communes (town_key) où un passage peut être lancé : le nom et la commune de chaque ville de l'appli."""
+    return {town_key(name) for city in all_cities for name in (city["name"], city.get("commune")) if name}
+
+
+def unproven_group(town: str | None, searched: set, launchable: set) -> str:
+    """
+    Le groupe d'un lieu sans preuve, d'après sa commune : « ecartes_agent » si l'agent y est passé, « hors_villes » si
+    aucun passage ne peut y être lancé, sinon « en_attente ». Un lieu dont on ne connaît pas la commune (ni adresse
+    ni position) reste « en_attente » : rien ne dit qu'il est hors des villes de l'appli.
+    """
+    key = town_key(town)
+    if key in searched:
+        return "ecartes_agent"
+    if key and key not in launchable:
+        return "hors_villes"
+    return "en_attente"
+
+
+def split_unproven(rows: list, searched: set, launchable: set, cities: list) -> Counter:
+    """
+    Les lieux sans preuve comptés par groupe (unproven_group) : {"ecartes_agent": n, "en_attente": n, "hors_villes": n}.
+    searched : les communes cherchées ; launchable : celles où un passage peut être lancé (app_towns), en town_key.
+    Sans base : testable seul.
+    """
+    return Counter(unproven_group(place_town(row, cities), searched, launchable) for row in rows)
 
 
 def unproven_services(cursor, city: str | None, town: str | None, cities: list, all_cities: list) -> dict:
     """
-    Les supermarchés et les laveries sans preuve, dans la ville ou la commune choisie, rangés en deux :
-    {"ecartes_agent": [{label, n}], "en_attente": [{label, n}]}, une ligne par onglet (Supermarchés, Laveries).
-    cities : les villes de l'appli (pour la plus proche) ; all_cities : toutes les villes (pour les recherches faites).
+    Les supermarchés et les laveries sans preuve, dans la ville ou la commune choisie, rangés en trois :
+    {"ecartes_agent": [{label, n}], "en_attente": [{label, n}], "hors_villes": [{label, n}]}, une ligne par onglet
+    (Supermarchés, Laveries).
+    cities : les villes de l'appli (pour la plus proche) ; all_cities : toutes les villes (pour les recherches faites
+    et les communes où un passage peut être lancé).
     """
-    discarded, waiting = [], []
+    groups = {"ecartes_agent": [], "en_attente": [], "hors_villes": []}
+    launchable = app_towns(all_cities)
     for sheet, label in UNPROVEN_LABELS.items():
         services = OWN_TAB[sheet]
         query = UNPROVEN_SERVICES.format(services=", ".join(["%s"] * len(services)))
         cursor.execute(query, (*services, sheet, city, city))
         rows = [row for row in cursor.fetchall() if in_town(row["address"], town)]
-        n_discarded, n_waiting = split_unproven(rows, searched_towns(cursor, UNPROVEN_PARTS[sheet], all_cities), cities)
-        discarded.append({"label": label, "n": n_discarded})
-        waiting.append({"label": label, "n": n_waiting})
-    return {"ecartes_agent": discarded, "en_attente": waiting}
+        counts = split_unproven(rows, searched_towns(cursor, UNPROVEN_PARTS[sheet], all_cities), launchable, cities)
+        for group, parts in groups.items():
+            parts.append({"label": label, "n": counts[group]})
+    return groups
 
 
 # LES PÉPITES À POSITION APPROXIMATIVE (issue #453, 6 décembre 2026) : l'agent de position les a toutes déjà
@@ -382,6 +413,26 @@ def spot_hidden_reason(row: dict, hidden_ids: set) -> str | None:
     return None
 
 
+def proven_services(service_rows: list) -> list:
+    """
+    Les services que l'étape 4 garde une fois la règle des preuves passée (keep_proven, la même fonction) : un
+    supermarché ou une laverie n'y reste qu'avec sa fiche d'agent, ou une page qui le prouve. La fiche d'un service
+    se lit dans shop_categorie (services_edit._search_rows). Les autres services ne sont pas touchés.
+    """
+    for sheet in PROVEN_ONLY_TABS:
+        def has_sheet(row: dict, sheet: str = sheet) -> bool:
+            """Le service a sa fiche de cet onglet (supermarché ou laverie)."""
+            return row.get("shop_categorie") == sheet
+
+        service_rows = keep_proven(service_rows, OWN_TAB[sheet], has_sheet)
+    return service_rows
+
+
+def shown_to_traveller(row: dict) -> bool:
+    """Le service n'est pas masqué et un onglet de l'étape 4 le montre (un lavoir, une église n'en ont pas)."""
+    return not row.get("masque") and services_review.step4_tab(row.get("service_category")) != services_review.NO_TAB
+
+
 def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) -> dict:
     """
     Ce qu'il y a dans la ville choisie (ou toute la base), compté à partir des lignes lues en base (testable seul).
@@ -394,10 +445,11 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
     categories = Counter(spot_category(row.get("type")) for row in proposed)
     verified = sum(1 for row in proposed if row.get("verifie"))
     tabs = Counter(services_review.step4_tab(row.get("service_category")) for row in service_rows)
-    # Un service masqué, ou rangé hors de l'étape 4 (lavoir, église, fortification : aucun onglet ne le montre),
-    # n'est pas vu du voyageur : les deux comptent dans les masqués.
-    masked = sum(1 for row in service_rows
-                 if row.get("masque") or services_review.step4_tab(row.get("service_category")) == services_review.NO_TAB)
+    # Un service masqué, rangé hors de l'étape 4 (lavoir, église, fortification : aucun onglet ne le montre), ou
+    # supermarché et laverie sans preuve (environ 3 440 d'OSM le 6 décembre 2026, issue #459) n'est pas vu du
+    # voyageur : tous comptent dans les masqués. Le total ne change pas.
+    shown = sum(1 for row in proven_services(service_rows) if shown_to_traveller(row))
+    masked = len(service_rows) - shown
     return {
         "lieu": place,
         "spots": {
@@ -411,7 +463,7 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
         },
         "services": {
             "total": len(service_rows),
-            "affiches": len(service_rows) - masked,
+            "affiches": shown,
             "masques": masked,
             "saisonniers": sum(1 for row in service_rows if row.get("statut_saison")),
             "par_type": ranked(Counter({RATING_CATEGORIES.get(tab, tab): n for tab, n in tabs.items()})),

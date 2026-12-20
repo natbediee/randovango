@@ -11,10 +11,11 @@ LA PAGE LUE : le lien du service (poi.url). Quand un agent crée un service « p
 meilleure page acceptée (service_store.flag, best_link).
 
 CE QUE FAIT LA RÈGLE, SERVICE PAR SERVICE
-    placé        : la page donne une seule position, et elle tombe dans la commune du service. Le service est confirmé
-                   comme le ferait le bouton « Confirmer et afficher le lieu » (décision valider_pepite), sous le nom
-                   RULE_AUTHOR et avec la position de la page : sa fiche est écrite et il s'affiche, SANS le badge
-                   « Vérifié » (ce n'est pas un humain qui l'a vu). La décision s'annule dans la supervision : le service
+    placé        : la page donne une seule position pour son lieu principal (les lieux voisins « à proximité » et le
+                   site lui-même ne comptent pas : utils/page_position.main_positions), et elle tombe dans la commune
+                   du service. Le service est confirmé comme le ferait le bouton « Confirmer et afficher le lieu »
+                   (décision valider_pepite), sous le nom RULE_AUTHOR et avec la position de la page : sa fiche est
+                   écrite et il s'affiche, SANS le badge « Vérifié » (ce n'est pas un humain qui l'a vu). La décision s'annule dans la supervision : le service
                    redevient masqué, sans position, et revient dans « À confirmer » ;
     laissé       : la page ne donne aucune position, en donne plusieurs (une page de liste : on ne sait pas laquelle est
                    la sienne), une position hors de sa commune, ou ne répond pas. Rien n'est écrit : il reste à confirmer.
@@ -24,6 +25,10 @@ son adresse après le code postal. La commune de la position vient du découpage
 
 UNE DÉCISION HUMAINE PRIME : un service dont une confirmation a été annulée (un humain l'a remis en attente) n'est
 plus repris par la règle.
+
+PUIS LA RÈGLE DES DOUBLONS : les services placés étaient masqués quand la règle des doublons est passée sur leur
+commune. Elle repasse sur leurs villes à la fin (poi_duplicates_service.after_shown) : un service d'agent ne reste pas
+affiché à côté de son jumeau d'OSM (issue #508, 22 doublons fusionnés le 8 décembre 2026).
 
 QUAND ELLE PASSE : après l'enregistrement de chaque catégorie d'un passage (agents/find_services.search_and_save), pour
 les services de la commune ; et à la main pour ceux qui attendaient déjà.
@@ -41,12 +46,12 @@ import mysql.connector
 import requests
 
 from agents.pepite_common import BROWSER_HEADERS, is_excluded_site
-from services import service_store
+from services import poi_duplicates_service, service_store
 from services.supervision import services_review as review
 from utils.db_utils import DeadlockRetriesExhausted, MySQLUtils, WriteLockTimeout
 from utils.geo_utils import address_town, get_commune_at, same_spelling
 from utils.logger_util import LoggerUtil
-from utils.page_position import positions_on_page, single_position
+from utils.page_position import main_positions, single_position
 
 logger = LoggerUtil.get_logger("page_position")
 
@@ -118,8 +123,11 @@ def read_page(url: str) -> str | None:
 
 
 def page_position(page: str) -> tuple:
-    """(ce que dit la page, sa position) : la position seulement si la page n'en donne qu'une."""
-    positions = positions_on_page(page)
+    """
+    (ce que dit la page, sa position) : la position seulement si la page n'en donne qu'une pour son lieu principal
+    (issue #509 : les lieux voisins « à proximité » et le site lui-même ne comptent pas).
+    """
+    positions = main_positions(page)
     if not positions:
         return NO_POSITION, None
     position = single_position(positions)
@@ -195,6 +203,7 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
     (trial), les pages sont lues et jugées, rien n'est écrit.
     """
     summary = {outcome: 0 for outcome in (PLACED, NO_PAGE, NO_POSITION, SEVERAL, OUT_OF_COMMUNE, NOT_WRITTEN)}
+    placed_ids = []
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
@@ -204,8 +213,11 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
         for poi in services:
             outcome, position = judge(cursor, poi)
             connection.commit()
-            if outcome == PLACED and not trial and not place_alone(connection, cursor, poi, position):
-                outcome = NOT_WRITTEN
+            if outcome == PLACED and not trial:
+                if place_alone(connection, cursor, poi, position):
+                    placed_ids.append(poi["id"])
+                else:
+                    outcome = NOT_WRITTEN
             summary[outcome] += 1
             logger.info(f"[position] {poi['id']} {poi['name']} : {outcome} {position or ''} ({poi['url']})")
         cursor.close()
@@ -214,6 +226,9 @@ def place_waiting(city: dict | None = None, poi_ids: list | None = None, limit: 
         raise
     finally:
         MySQLUtils.disconnect(connection)
+    # Un service affiché passe par la règle des doublons de sa commune (issue #508), une fois par ville, après coup.
+    if placed_ids:
+        poi_duplicates_service.after_shown(placed_ids)
     return summary
 
 

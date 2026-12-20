@@ -13,7 +13,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from api import dependencies
-from api.access import ACCOUNT, ADMIN, CONTRIBUTOR, PLAN_OWNER, PUBLIC, TRAVELLER, access_level
+from api.access import ACCOUNT, ADMIN, CONTRIBUTOR, PLAN_OWNER, PUBLIC, TRAVELLER, VANY, access_level
 from services.authentification import AUTH_COOKIE_NAME, create_access_token
 
 # La grille : chaque route de l'API et ce qu'il faut pour y entrer.
@@ -24,6 +24,8 @@ ACCESS = {
     ("POST", "/api/auth/logout"): PUBLIC,
     # Le renouvellement vérifie lui-même le jeton de rafraîchissement, pas le jeton d'accès (issue #62).
     ("POST", "/api/auth/refresh"): PUBLIC,
+    # Qui est connecté, et Vany est-il débloqué sur son compte (issue #23) : un invité reçoit « pas de compte ».
+    ("GET", "/api/auth/me"): TRAVELLER,
     # Ce que tout le monde peut consulter : villes, randos, spots, services.
     ("GET", "/api/step1/cities/bounds"): PUBLIC,
     ("GET", "/api/step1/cities"): PUBLIC,
@@ -33,6 +35,8 @@ ACCESS = {
     # plan_id facultatif : la route n'en lit que la date de départ, pour la date de la nuit, et n'en renvoie rien.
     ("GET", "/api/step3/spots"): PUBLIC,
     ("GET", "/api/step4/poi"): PUBLIC,
+    # Les dates des données de l'État, pour la page des sources (issue #214) : rien sur un voyageur.
+    ("GET", "/api/sources/dates"): PUBLIC,
     # Le voyage : un jeton, puis le plan doit être à ce voyageur.
     ("POST", "/api/step1/create_plan"): TRAVELLER,
     ("GET", "/api/pepites/trail-tips"): TRAVELLER,
@@ -49,10 +53,13 @@ ACCESS = {
     ("GET", "/api/pepites/news"): PLAN_OWNER,
     ("PUT", "/api/pepites/seen/{plan_id}"): PLAN_OWNER,
     ("PUT", "/api/pepites/choose/{plan_id}"): PLAN_OWNER,
+    # Le déblocage de Vany par un code contributeur (issue #23) : il faut un compte.
+    ("POST", "/api/vany/redeem"): ACCOUNT,
     # Les contributeurs.
     ("POST", "/api/etl/upload_gpx"): CONTRIBUTOR,
     # Les admins.
     ("DELETE", "/api/etl/delete_gpx/{filename}"): ADMIN,
+    ("POST", "/api/vany/codes"): ADMIN,
     ("POST", "/api/supervision/decisions"): ADMIN,
     ("DELETE", "/api/supervision/decisions/{decision_id}"): ADMIN,
     ("PUT", "/api/supervision/decisions/{decision_id}"): ADMIN,
@@ -131,19 +138,19 @@ def test_every_route_is_in_the_grid(app):
     assert declared == ACCESS
 
 
-@pytest.mark.parametrize("method,path", routes_at(TRAVELLER, PLAN_OWNER, ACCOUNT, CONTRIBUTOR, ADMIN))
+@pytest.mark.parametrize("method,path", routes_at(TRAVELLER, PLAN_OWNER, ACCOUNT, VANY, CONTRIBUTOR, ADMIN))
 def test_protected_route_refuses_without_token(client, method, path):
     """Sans cookie, toute route protégée répond 401, avant d'exécuter la moindre ligne de la route."""
     assert call(client, method, path).status_code == 401
 
 
-@pytest.mark.parametrize("method,path", routes_at(TRAVELLER, PLAN_OWNER, ACCOUNT, CONTRIBUTOR, ADMIN))
+@pytest.mark.parametrize("method,path", routes_at(TRAVELLER, PLAN_OWNER, ACCOUNT, VANY, CONTRIBUTOR, ADMIN))
 def test_protected_route_refuses_a_fake_token(client, method, path):
     """Un jeton qui n'est pas signé par l'API est refusé (401) sur toute route protégée."""
     assert call(client, method, path, "pas-un-jeton").status_code == 401
 
 
-@pytest.mark.parametrize("method,path", routes_at(ACCOUNT, CONTRIBUTOR, ADMIN))
+@pytest.mark.parametrize("method,path", routes_at(ACCOUNT, VANY, CONTRIBUTOR, ADMIN))
 def test_guest_refused_on_account_routes(client, method, path):
     """Un invité, même avec un jeton valide, est refusé (403) sur les routes des contributeurs et des admins."""
     assert call(client, method, path, create_access_token({"guest_id": "invite-1"})).status_code == 403

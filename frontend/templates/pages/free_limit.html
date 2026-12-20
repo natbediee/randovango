@@ -9,12 +9,6 @@
 {% extends "base.html" %}
 {% block title %}Ton voyage gratuit du jour - RandoVanGo{% endblock %}
 
-{% block header %}
-  {% with nav_mode='minimal', back_url=url_for('duration') %}
-    {% include 'partials/header.html' %}
-  {% endwith %}
-{% endblock %}
-
 {% block page_content %}
 {# Deux raisons d'arriver ici : le voyage gratuit du jour est déjà composé (par défaut), ou le voyageur
    a demandé plus de 7 jours (?reason=duration, issue #263). Seuls l'introduction et le bas de la carte

@@ -25,6 +25,10 @@ nom à 25-50 m, dont 96 pharmacies (celle du registre de l'État et celle d'OSM)
 (Monoprix, Le petit Chamarel). Un nom de petit patrimoine reste à l'humain : deux « Cabane en pierres sèches » à 35 m
 sont souvent deux cabanes.
 
+PHARMACIES : entre la pharmacie du registre de l'État et sa jumelle d'OSM (même nom, à PAIR_M au plus), jamais de doute
+(issue #258) : celle d'OSM est masquée, même si les deux ont déjà été tranchées par un humain. L'étape 4 ne la montre
+déjà plus ; elle ne sert qu'à donner son nom d'enseigne à une pharmacie du registre au nom de société.
+
 LEQUEL RESTE : la station ou la pharmacie de la source de l'État (l'étape 4 ne montre que la station de l'État ; le
 registre des pharmacies fait preuve, et une pharmacie qu'il dit fermée est masquée par son chargement), sinon celui qui a une fiche d'agent (restaurants, commerces), sinon celui qu'un humain a déjà tranché,
 sinon celui qui a un lien, sinon celui d'OSM, sinon le plus ancien. Dans un groupe de plus de deux, c'est toujours le
@@ -81,6 +85,7 @@ STATE_FUEL, FUEL = "prix-carburants", "fuel"
 # Les pharmacies du registre de l'État (etl/load/load_pharmacies.py) : la référence, devant celles d'OSM.
 STATE_PHARMACIES = "finess"
 STATE_SOURCES = (STATE_FUEL, STATE_PHARMACIES)
+PHARMACY = "pharmacy"
 # Les mots d'un nom de petit patrimoine : deux lieux de ce nom à 25-50 m sont souvent deux lieux (deux cabanes en pierres
 # sèches, deux vendangeoirs d'un même coteau). Ils restent à l'humain au-delà de DOUBLE_M.
 HUMAN_ONLY_WORDS = {"cabane", "cabanes", "vendangeoir", "vendangeoirs", "vestige", "vestiges", "ruine", "ruines",
@@ -112,6 +117,15 @@ def obvious_double(first: dict, second: dict) -> bool:
 
 def street_number(address: str | None) -> str | None:
     return next((word for word in street_words(address) if word.isdigit()), None)
+
+
+def state_and_osm_pharmacy(first: dict, second: dict) -> bool:
+    """
+    Une pharmacie du registre de l'État et une pharmacie d'OSM. Le registre fait preuve et nomme (décision du 14 novembre
+    2026) ; l'étape 4 ne montre déjà plus les pharmacies d'OSM là où il est passé (step4.keep_state_pharmacies).
+    """
+    both_pharmacies = PHARMACY in first["categories"] and PHARMACY in second["categories"]
+    return both_pharmacies and {first["source"], second["source"]} == {STATE_PHARMACIES, OSM}
 
 
 def same_service(first: dict, second: dict) -> bool:
@@ -162,6 +176,12 @@ def verdict(first: dict, second: dict, distance_m: float) -> tuple | None:
             return None
         reason = _sheet_doubt(first, second)
         return (DOUBT, reason) if reason else (SAME_PLACE, "même nom, au même endroit")
+    # Jamais un doute entre la pharmacie du registre et sa jumelle d'OSM (issue #258) : l'étape 4 a déjà tranché, il n'y
+    # a rien à relire. Celle d'OSM est masquée et garde son nom d'enseigne pour remplacer un nom de société (SARL,
+    # SELARL) au passage suivant (load_pharmacies.osm_pharmacies_near). Cas réel : « Pharmacie de l'Ocean » et
+    # « Pharmacie de l'Océan » à 41 m, à Guidel, envoyées en relecture le 15 novembre 2026.
+    if state_and_osm_pharmacy(first, second):
+        return SAME_PLACE, "même nom, pharmacie du registre de l'État et pharmacie d'OSM"
     sources = {first["source"], second["source"]}
     numbers = street_number(first["address"]), street_number(second["address"])
     if all(numbers) and numbers[0] != numbers[1] and (len(sources) == 1 or OSM not in sources):
@@ -350,15 +370,47 @@ def merge(cursor, place: dict, details: list) -> None:
     review.decide_one(cursor, TAB, place["id"], "fusionner", "", RULE_AUTHOR, None)
 
 
-def after_load(city_id: int) -> None:
+def after_load(city_id: int | None) -> None:
     """
-    Après le chargement OSM ou Wikidata de la ville `city_id` : ses nouveaux doublons sont traités tout de suite. Une
-    erreur ici ne doit pas faire échouer le chargement, déjà fait.
+    Après le chargement OSM, Wikidata ou des pharmacies de la ville `city_id` : ses nouveaux doublons sont traités tout
+    de suite. None : toutes les villes, en un seul passage (la relecture des pharmacies du jour, etl/etl_pharmacies.py).
+    Une erreur ici ne doit pas faire échouer le chargement, déjà fait.
     """
     try:
         run(False, city_id)
     except Exception as error:
-        logger.error(f"[doublons] ville {city_id} : règle des doublons en échec, à relancer à la main ({error})")
+        logger.error(f"[doublons] {city_label(city_id)} : règle des doublons en échec, à relancer à la main ({error})")
+
+
+def cities_of(cursor, poi_ids: list) -> list:
+    """Les numéros des villes (cities.id) d'où un passage a créé ces services (histo_poi), sans doublon et dans l'ordre."""
+    if not poi_ids:
+        return []
+    marks = ", ".join(["%s"] * len(poi_ids))
+    cursor.execute(f"SELECT DISTINCT city_id FROM histo_poi WHERE poi_id IN ({marks}) ORDER BY city_id", tuple(poi_ids))
+    return [row["city_id"] for row in cursor.fetchall()]
+
+
+def after_shown(poi_ids: list) -> None:
+    """
+    Des services masqués viennent d'être affichés (confirmés par la règle de la position lue sur la page, ou dans la
+    supervision) : la règle des doublons repasse sur leurs villes. Sans elle, un service d'agent affiché après coup
+    restait à côté de son jumeau d'OSM (issue #508 : 22 doublons, Le Coq Noir, Carrefour Market...).
+    À appeler après l'enregistrement de l'affichage : la règle ouvre sa propre transaction, sous le verrou commun.
+    Une erreur ne défait pas l'affichage, déjà enregistré ; elle est notée dans le journal (after_load).
+    """
+    connection = MySQLUtils.connect()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        city_ids = cities_of(cursor, poi_ids)
+        cursor.close()
+    except Exception as error:
+        logger.error(f"[doublons] services {poi_ids} : villes illisibles, règle des doublons à relancer à la main ({error})")
+        return
+    finally:
+        MySQLUtils.disconnect(connection)
+    for city_id in city_ids:
+        after_load(city_id)
 
 
 def main():

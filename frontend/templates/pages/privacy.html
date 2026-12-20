@@ -1,0 +1,69 @@
+{#
+  Confidentialité : ce que RandoVanGo garde sur le voyageur, pourquoi, combien de temps, et comment en demander
+  la suppression (RGPD, articles 13 et 17). La liste suit ce que le code garde vraiment : le cookie invité
+  (services/authentification.py), le voyage (tables trip_*), le journal des connexions et des refus (auth_log),
+  les compteurs des plafonds de débit (api/rate_limit.py). Projet de formation : les données sont gardées le temps
+  du projet. Les demandes passent par l'adresse mail du projet : une demande de suppression donne la date et la ville
+  du voyage, elle ne doit pas être publique comme une issue du dépôt.
+#}
+{% extends "base.html" %}
+{% block title %}Confidentialité - RandoVanGo{% endblock %}
+
+{% block page_content %}
+<div class="container legal-page">
+  <span class="eyebrow">Informations légales</span>
+  <h1>Confidentialité</h1>
+  <p>
+    RandoVanGo se passe de compte : tu composes ton voyage sans donner ni nom, ni adresse électronique.
+    Voici ce que le site garde malgré tout, et pourquoi.
+  </p>
+
+  <h2>Les données gardées</h2>
+  <ul>
+    <li>
+      <strong>Un cookie de connexion invité.</strong> Il permet au site de te rendre ton voyage et de compter ton
+      voyage gratuit du jour. Le JavaScript de la page ne peut pas le lire. Il dure 30 jours.
+    </li>
+    <li>
+      <strong>Ton voyage.</strong> La ville, les dates, la durée, les randonnées, les spots et les services que tu
+      as choisis, et le nombre de carnets fabriqués. Il est rattaché au cookie invité, pas à ton identité.
+      Il est gardé le temps du projet de formation.
+    </li>
+    <li>
+      <strong>Ton adresse IP.</strong> Elle sert aux plafonds qui protègent le site des envois en masse : ces
+      compteurs restent en mémoire et s'effacent au redémarrage du serveur. Elle est aussi notée dans le journal
+      des connexions et des accès refusés, qui sert à repérer une attaque.
+      Ce journal est gardé le temps du projet de formation.
+    </li>
+    <li>
+      <strong>Dans ton navigateur seulement.</strong> La ville choisie, le jour en cours et le numéro de ton voyage
+      sont gardés sur ton appareil, pour reprendre là où tu en étais. Ils ne quittent pas ton navigateur.
+    </li>
+  </ul>
+  <p>
+    Les comptes de supervision et de contribution gardent un identifiant et un mot de passe chiffré ; ils ne
+    concernent pas les voyageurs.
+  </p>
+
+  <h2>Ce que voient les autres services</h2>
+  <p>
+    Pour composer ton voyage, l'assistant Vany et les autres agents interrogent un modèle d'intelligence
+    artificielle : ils lui envoient la ville, les dates et tes choix, jamais ton identité. La conversation avec Vany
+    (voyage 100% IA) n'est pour l'instant qu'un aperçu : ce que tu y écris ne quitte pas ton navigateur et n'est envoyé
+    nulle part.
+  </p>
+  <p>
+    En affichant les pages, ton navigateur contacte aussi des serveurs extérieurs, qui voient ton adresse IP :
+    les polices de caractères (Google Fonts), les icônes (cdnjs), la bibliothèque des cartes (unpkg) et les fonds
+    de carte d'OpenStreetMap.
+  </p>
+
+  <h2>Contact et suppression</h2>
+  <p>
+    Tu peux demander à consulter ou à supprimer ce qui te concerne en écrivant à
+    <a href="mailto:randovango.contact@gmail.com">randovango.contact@gmail.com</a>, en donnant la date et la ville
+    de ton voyage pour qu'on le retrouve. Si la réponse ne te convient pas, tu peux t'adresser à la CNIL (cnil.fr).
+  </p>
+  <p>Voir aussi les <a href="{{ url_for('legal_notice') }}">mentions légales</a>.</p>
+</div>
+{% endblock %}

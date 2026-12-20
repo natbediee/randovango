@@ -3,7 +3,21 @@
 Application de planification de randonnées en itinérance en van : le voyageur choisit une ville, ses randos, ses spots
 pour la nuit et les services utiles autour, et Vany lui propose des pépites pour chaque jour.
 
+Vany est l'assistante de voyage de l'application : un agent qui cherche, près de la ville choisie, des lieux qui
+valent le détour (les pépites), et peut composer tout le séjour à partir de celles que le voyageur a gardées.
+
+Trois sortes de personnes s'en servent :
+
+| Qui | Ce qu'il fait |
+| --- | --- |
+| Le voyageur | prépare son voyage, avec un compte ou sans (invité) ; repart avec son carnet de route en PDF |
+| Le contributeur | envoie des tracés GPX de randonnées, qui font entrer de nouvelles villes |
+| L'administratrice | suit et relance les agents depuis la supervision, relit et tranche leurs propositions, tient le budget |
+
 ## Architecture
+
+Le schéma détaillé, l'environnement d'exécution, le flux de données et les choix éco-responsables sont dans le
+[cadre technique](docs/architecture.md).
 
 ```mermaid
 flowchart TB
@@ -17,7 +31,7 @@ flowchart TB
         AG["Agents<br/>services, spots, pépites de Vany"]
         MY[("MySQL<br/>villes, randos, spots,<br/>services, voyages, passages")]
         MO[("MongoDB<br/>tracés GPX")]
-        SQ[("SQLite<br/>comptes, rôles,<br/>journal des accès")]
+        SQ[("SQLite<br/>comptes, rôles, sessions,<br/>journal des accès")]
     end
     EXT["Sources extérieures<br/>OpenStreetMap, Wikidata, Open-Meteo,<br/>données de l'État, BCE,<br/>source des spots, pages web"]
     LLM["Modèle de langage"]
@@ -48,8 +62,12 @@ flowchart TB
 - **Les agents proposent, le code contrôle, l'humain tranche** : chaque appel au modèle est mesuré, son coût est suivi
   en euros sous un budget, et les décisions de la supervision priment sur les agents
   ([architecture des agents](docs/architecture_agents.md)).
-- **Chaque route a un niveau d'accès** (public, voyageur, propriétaire du plan, compte, admin), et les routes coûteuses
+- **Chaque route a un niveau d'accès** (public, voyageur, propriétaire du plan, contributeur, admin), et les routes coûteuses
   sont plafonnées ([plafonds](docs/plafonds.md)).
+- **Chaque base garde ce qui lui va** : MySQL tout ce que l'application relie entre soi (villes, randos, spots,
+  services, voyages, passages des agents) ; MongoDB les tracés GPX, des documents lus d'un bloc ; SQLite, un simple
+  fichier (`storage/rando_users.sqlite`), les comptes, leurs rôles, leurs sessions et le journal des accès, à part
+  des données du voyage.
 - **Les trois bases se sauvegardent chiffrées hors de la machine**, avant chaque gros passage
   ([exploitation](docs/exploitation.md)).
 
@@ -100,8 +118,20 @@ lointains ne sont pas rangés en base.
 ## Sécurité de l'API
 
 Le jeton de connexion (JWT) est posé par l'API dans un cookie httpOnly `access_token` : le JavaScript des
-pages ne le voit pas. Un compte l'obtient par `POST /api/auth/login` (60 minutes), un voyageur sans compte
-par `POST /api/auth/guest` (30 jours). Chaque route a un niveau d'accès, lu dans ses dépendances
+pages ne le voit pas. Un voyageur sans compte l'obtient par `POST /api/auth/guest`, pour 30 jours.
+
+Un compte l'obtient par `POST /api/auth/login`, pour 15 minutes seulement : volé, il ne sert pas longtemps. Un
+second cookie, `refresh_token`, lu seulement sous `/api/auth`, le renouvelle sans redemander le mot de passe
+(`POST /api/auth/refresh`). Chaque appareil connecté a sa session, rangée dans la base SQLite (table
+`refresh_sessions`, avec l'empreinte du jeton, jamais le jeton lui-même). La session se ferme :
+- après 30 minutes sans activité pour un admin ou un contributeur, 2 heures pour un voyageur ;
+- 12 heures après la connexion, dans tous les cas ;
+- quand un jeton de rafraîchissement déjà servi revient : quelqu'un l'a copié, la session se ferme pour tous ;
+- à la déconnexion (`POST /api/auth/logout`).
+
+Le détail est dans `backend/services/refresh_sessions.py`.
+
+Chaque route a un niveau d'accès, lu dans ses dépendances
 (`backend/api/access.py`) et vérifié route par route par `tests/functional/test_api_access.py` :
 
 | Niveau | Routes | Il faut | Sinon |
@@ -109,7 +139,9 @@ par `POST /api/auth/guest` (30 jours). Chaque route a un niveau d'accès, lu dan
 | public | connexion, villes, randos, spots, services | rien | |
 | voyageur | création du plan, idées « en chemin » | un jeton, de compte ou d'invité | 401 |
 | propriétaire du plan | choix du jour, carnet, PDF, pépites du séjour | un jeton, et le plan à ce voyageur | 401, 404, 403 |
-| compte | envoi d'un tracé GPX | un compte connecté | 401, 403 |
+| compte | saisie d'un code Vany | un compte connecté | 401, 403 |
+| compte avec Vany | le futur chat de Vany | un compte qui a débloqué Vany, droit relu en base | 401, 403 |
+| contributeur | envoi d'un tracé GPX | un compte connecté, au rôle contributeur ou admin | 401, 403 |
 | admin | supervision, suppression d'un tracé | le rôle admin, relu en base | 401, 403 |
 
 Les routes qui lancent les recherches de Vany et les essais de connexion manqués sont plafonnés
@@ -136,9 +168,11 @@ randovango/
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript), app.py
 ├── nginx/                # le point d'entrée unique, port 80
 ├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction
-├── tests/                # unit/, functional/ et evaluation/ (voir tests/README.md)
-├── docs/                 # architecture des agents, plan de tests de l'agent, exploitation, plafonds, restauration, livraison, Langfuse
-├── storage/              # SQLite et fichiers de travail, monté dans le backend
+├── tests/                # unit/, functional/, integration/ et evaluation/ (voir tests/README.md)
+├── docs/                 # la documentation (voir la section Documentation)
+├── .github/workflows/    # la CI : contrôle du code, tests, publication des images
+├── data/                 # le dossier d'attente des tracés GPX, monté dans le backend (hors git)
+├── storage/              # la base SQLite et les fichiers de travail, monté dans le backend (hors git)
 ├── logs/                 # journaux des conteneurs
 ├── docker-compose.yml          # l'application principale
 ├── docker-compose.branche.yml  # un backend de branche, et son front au besoin, à côté du principal
@@ -157,9 +191,34 @@ pytest tests/unit          # rien à lancer : ni base, ni réseau, ni modèle
 pytest tests/functional    # les scénarios de l'application vus de l'extérieur
 ```
 
-Le détail est dans [tests/README.md](tests/README.md). La CI les lance à chaque PR.
+Les tests d'intégration passent par les routes jusqu'à une vraie base MySQL. Ils vident les tables entre deux tests :
+ils ne parlent jamais à la base du projet, mais à un serveur MySQL jetable, sur le port 3307, lancé juste pour eux.
+`pytest` sans dossier ne les lance donc pas :
+```bash
+docker run --rm -d --name mysql_tests_integration -e MYSQL_ROOT_PASSWORD=tests-integration -p 127.0.0.1:3307:3306 --tmpfs /var/lib/mysql mysql:9.7
+pytest tests/integration
+docker stop mysql_tests_integration
+```
+
+Le détail est dans [tests/README.md](tests/README.md). La CI lance les trois familles à chaque PR.
 L'agent des services a son plan de tests, son jeu de cas réels et son seuil de validation :
 [plan de tests de l'agent](docs/plan_tests_agent.md).
+
+## Documentation
+
+| Document | Ce qu'on y trouve |
+| --- | --- |
+| [Cadre technique](docs/architecture.md) | l'architecture d'ensemble, les conteneurs et leurs versions, les services extérieurs, le flux de données, les choix éco-responsables |
+| [Architecture des agents](docs/architecture_agents.md) | les chaînes d'agents, la file des passages, les deux moteurs, le coût en euros et le budget |
+| [Plan de tests de l'agent](docs/plan_tests_agent.md) | comment la chaîne des services est évaluée, sur quels cas réels, avec quel seuil |
+| [Sécurité](docs/securite.md) | les risques OWASP suivis, la mesure prise pour chacun et le test qui la prouve |
+| [Plafonds de l'API](docs/plafonds.md) | les routes plafonnées, leurs limites et la réponse 429 |
+| [Guide d'exploitation](docs/exploitation.md) | les commandes du quotidien : lancer, reprendre et rejouer un passage, ses traces et son coût, mise à jour sans couper les agents, rattrapages, sauvegardes |
+| [Restaurer les bases](docs/restore_instruction.md) | remettre MySQL, MongoDB et SQLite depuis une sauvegarde |
+| [Livraison](docs/livraison.md) | installer Randovango sur une autre machine avec les images publiées |
+| [Langfuse](docs/langfuse.md) | relire ce que chaque agent a reçu et répondu |
+| [Tests](tests/README.md) | les familles de tests et comment les lancer |
+| La documentation de l'API | sur http://localhost:8000/docs, une fois l'application lancée |
 
 ## Développement
 

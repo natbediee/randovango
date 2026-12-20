@@ -9,7 +9,7 @@ prouve. Un test se lance seul, par exemple :
 pytest tests/unit/api/test_plan_access.py::test_guest_refused_on_another_guest_plan
 ```
 
-Les niveaux d'accès de chaque route (public, voyageur, propriétaire du plan, compte, admin) sont décrits dans le
+Les niveaux d'accès de chaque route (public, voyageur, propriétaire du plan, compte, compte avec Vany, admin) sont décrits dans le
 README, section « Sécurité de l'API », et les plafonds de débit dans [plafonds.md](plafonds.md).
 
 ## API : le top 10 des API
@@ -56,6 +56,7 @@ Les numéros de plan se suivent : sans contrôle, changer le numéro dans l'adre
 | Le rôle admin est relu en base à chaque appel : un rôle retiré prend effet tout de suite | `backend/api/dependencies.py`, `require_admin` | `tests/unit/api/test_dependencies.py::test_admin_role_is_read_from_the_database` |
 | Un compte sans le rôle admin est refusé (403) sur toutes les routes de la supervision | grille d'accès | `tests/functional/test_api_access.py::test_account_without_admin_role_refused_on_admin_routes` |
 | L'envoi de tracés GPX est réservé aux contributeurs et aux admins | `require_contributor` | `tests/functional/test_api_access.py::test_account_without_contributor_role_refused_on_contributor_routes` |
+| Vany n'est ouvert qu'aux comptes qui l'ont débloqué, droit relu en base : le navigateur ne peut pas se le donner | `require_vany` | `tests/unit/api/test_require_vany.py::test_vany_route_refuses_an_account_without_the_right`, `test_vany_route_lets_an_account_with_the_right_in` |
 | Un invité est refusé sur les routes de compte | `get_current_user` | `tests/functional/test_api_access.py::test_guest_refused_on_account_routes` |
 
 ### API8, mauvaise configuration
@@ -91,7 +92,7 @@ texte ; un lien n'est accepté qu'en `http` ou `https` (`safeLink`, dans la supe
 | LLM05, sortie mal traitée | La réponse de l'agent doit suivre un schéma JSON ; une réponse coupée, un refus ou un JSON invalide sont rejetés | `backend/agents/llm_service.py` | `tests/unit/agents/test_llm_service.py::test_complete_json_constrains_the_output_format`, `test_complete_json_rejects_a_truncated_response` |
 | LLM05, sortie mal traitée | Chaque page citée par l'agent est relue par le code, qui y cherche la citation | `backend/agents/service_chain.py`, `control_row` | `tests/unit/agents/test_find_restaurants.py::test_every_kept_page_is_controlled_once_with_its_citation` |
 | LLM09, informations fausses | Pas de service montré au voyageur sans preuve ; un doute de l'agent va en relecture humaine | `backend/services/service_store.py`, `save_commune` | `tests/unit/services/test_restaurant_service.py::test_a_place_without_an_accepted_page_is_not_kept`, `test_a_place_the_agent_could_not_settle_waits_for_a_review` |
-| LLM10, consommation sans limite | Un budget du jour et du mois, en euros, arrête les passages des agents une fois atteint | `backend/services/budget_service.py` | `tests/unit/services/test_budget_service.py::test_the_daily_cap_blocks_until_tomorrow`, `test_the_month_envelope_keeps_vany_share` |
+| LLM10, consommation sans limite | Un budget du jour et du mois, en euros, arrête les passages des agents une fois atteint, et arrête aussi Vany au plafond du jour, tous voyageurs confondus | `backend/services/budget_service.py` | `tests/unit/services/test_budget_service.py::test_the_chains_daily_limit_blocks_until_tomorrow`, `test_the_month_envelope_keeps_vany_share`, `test_vany_stops_at_the_daily_cap_until_tomorrow` |
 | LLM10, consommation sans limite | Un seul passage des agents à la fois : un second lancement s'arrête tout de suite | `backend/agents/find_services.py` | `tests/unit/agents/test_find_services.py::test_a_second_launch_stops_at_once_and_searches_nothing` |
 
 ## Ce qui reste à faire
