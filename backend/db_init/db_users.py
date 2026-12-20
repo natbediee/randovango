@@ -90,6 +90,34 @@ CREATE TABLE IF NOT EXISTS refresh_sessions (
     revoked_at   DATETIME NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- Les codes Vany (issue #23) : un code donné à un contributeur, qu'il offre à qui il veut. Il débloque Vany sur
+-- un seul compte. Le compte qui l'a utilisé se lit dans vany_access (code_id), pas ici, pour ne pas garder deux
+-- fois le même fait. used_at reste rempli même si ce compte est supprimé : le code ne redevient jamais libre.
+-- Un code est libre quand used_at est vide et expires_at encore à venir. Il est rangé en majuscules.
+CREATE TABLE IF NOT EXISTS vany_codes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    code       TEXT    NOT NULL UNIQUE,
+    owner_id   INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    used_at    DATETIME NULL,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Le droit d'utiliser Vany, posé sur un compte (issue #23) : un seul par compte. source dit comment il a été
+-- obtenu : 'code' (code contributeur, code_id rempli) ou 'payment' (le paiement, à venir). Le serveur seul le pose :
+-- le navigateur demande à l'API si le compte l'a (services/vany_access.py).
+CREATE TABLE IF NOT EXISTS vany_access (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL UNIQUE,
+    source     TEXT    NOT NULL,
+    code_id    INTEGER NULL UNIQUE,
+    granted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (source IN ('code', 'payment')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (code_id) REFERENCES vany_codes(id) ON DELETE SET NULL
+);
 """
 
 
