@@ -9,7 +9,7 @@ prouve. Un test se lance seul, par exemple :
 pytest tests/unit/api/test_plan_access.py::test_guest_refused_on_another_guest_plan
 ```
 
-Les niveaux d'accès de chaque route (public, voyageur, propriétaire du plan, compte, admin) sont décrits dans le
+Les niveaux d'accès de chaque route (public, voyageur, propriétaire du plan, compte, compte avec Vany, admin) sont décrits dans le
 README, section « Sécurité de l'API », et les plafonds de débit dans [plafonds.md](plafonds.md).
 
 ## API : le top 10 des API
@@ -56,6 +56,7 @@ Les numéros de plan se suivent : sans contrôle, changer le numéro dans l'adre
 | Le rôle admin est relu en base à chaque appel : un rôle retiré prend effet tout de suite | `backend/api/dependencies.py`, `require_admin` | `tests/unit/api/test_dependencies.py::test_admin_role_is_read_from_the_database` |
 | Un compte sans le rôle admin est refusé (403) sur toutes les routes de la supervision | grille d'accès | `tests/functional/test_api_access.py::test_account_without_admin_role_refused_on_admin_routes` |
 | L'envoi de tracés GPX est réservé aux contributeurs et aux admins | `require_contributor` | `tests/functional/test_api_access.py::test_account_without_contributor_role_refused_on_contributor_routes` |
+| Vany n'est ouvert qu'aux comptes qui l'ont débloqué, droit relu en base : le navigateur ne peut pas se le donner | `require_vany` | `tests/unit/api/test_require_vany.py::test_vany_route_refuses_an_account_without_the_right`, `test_vany_route_lets_an_account_with_the_right_in` |
 | Un invité est refusé sur les routes de compte | `get_current_user` | `tests/functional/test_api_access.py::test_guest_refused_on_account_routes` |
 
 ### API8, mauvaise configuration

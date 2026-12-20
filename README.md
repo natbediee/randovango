@@ -110,6 +110,7 @@ par `POST /api/auth/guest` (30 jours). Chaque route a un niveau d'accès, lu dan
 | voyageur | création du plan, idées « en chemin » | un jeton, de compte ou d'invité | 401 |
 | propriétaire du plan | choix du jour, carnet, PDF, pépites du séjour | un jeton, et le plan à ce voyageur | 401, 404, 403 |
 | compte | envoi d'un tracé GPX | un compte connecté | 401, 403 |
+| compte avec Vany | le futur chat de Vany | un compte qui a débloqué Vany, droit relu en base | 401, 403 |
 | admin | supervision, suppression d'un tracé | le rôle admin, relu en base | 401, 403 |
 
 Les routes qui lancent les recherches de Vany et les essais de connexion manqués sont plafonnés
