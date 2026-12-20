@@ -38,8 +38,11 @@
   // Tous les appels à l'API passent par ici, pour qu'aucun n'oublie le cookie.
   // Les routes du voyage exigent un jeton (carte #103) : un visiteur sans compte reçoit d'abord un
   // jeton invité (ensureSession), puis l'appel part. Les routes /api/auth/ n'en ont pas besoin.
+  // /api/auth/me fait exception (issue #23) : elle dit qui est connecté et si Vany est débloqué. Elle se comporte
+  // comme une route du voyage : un visiteur reçoit d'abord un jeton invité, et le jeton d'un compte, expiré au bout
+  // de 15 minutes, est renouvelé ; sinon, un compte connecté passerait pour un visiteur sans compte.
   async function apiFetch(path, options) {
-    var isAuthRoute = path.indexOf('/api/auth/') === 0;
+    var isAuthRoute = path.indexOf('/api/auth/') === 0 && path !== '/api/auth/me';
     if (!isAuthRoute) await ensureSession();
     var response = await sendToApi(path, options);
     // 401 : le cookie a disparu ou n'est plus valable, alors que la page croyait la session ouverte

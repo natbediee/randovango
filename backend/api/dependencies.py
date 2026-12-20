@@ -10,6 +10,7 @@ plus stricte :
       └ get_current_user    un compte, pas un invité                            (sinon 403)
           └ require_contributor  un compte qui a le rôle admin ou contributor  (sinon 403)
           └ require_admin   un compte qui a le rôle admin en base               (sinon 403)
+          └ require_vany    un compte qui a débloqué Vany, droit lu en base      (sinon 403)
       └ require_plan_owner  le propriétaire du plan demandé, compte ou invité (sinon 404 ou 403)
 
 401 veut dire « je ne sais pas qui tu es » ; 403 « je sais qui tu es, et c'est non ».
@@ -20,6 +21,7 @@ from jose import JWTError, jwt
 
 from services.authentification import ALGORITHM, AUTH_COOKIE_NAME, SECRET_KEY, get_roles_for_user
 from services.plan_service import get_plan_owner
+from services.vany_access import has_vany_access
 
 # Le jeton est lu dans le cookie httpOnly, et nulle part ailleurs (carte #24) : un en-tête
 # « Authorization: Bearer » n'est pas accepté. APIKeyCookie décrit aussi ce cookie dans la doc OpenAPI.
@@ -81,6 +83,17 @@ def require_admin(user: dict = Depends(get_current_user)) -> dict:
     """Réservé aux admins. Les rôles sont relus en base : un rôle retiré vaut tout de suite."""
     if "admin" not in get_roles_for_user(user["user_id"]):
         raise HTTPException(status_code=403, detail="Accès refusé : rôle admin requis")
+    return user
+
+
+def require_vany(user: dict = Depends(get_current_user)) -> dict:
+    """
+    Réservé aux comptes qui ont débloqué Vany (issue #23) : il protégera les routes du chat quand elles
+    appelleront un agent (issue #26). Le droit est relu en base à chaque appel : le navigateur ne peut pas
+    se le donner. Un invité est déjà refusé par get_current_user : il lui faut d'abord un compte.
+    """
+    if not has_vany_access(user["user_id"]):
+        raise HTTPException(status_code=403, detail="Accès refusé : Vany n'est pas débloqué sur ce compte")
     return user
 
 
