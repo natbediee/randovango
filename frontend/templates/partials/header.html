@@ -1,7 +1,9 @@
 {# Header sombre commun. Paramètres (via {% with %} avant l'include) :
-     - nav_mode : 'home' (défaut) | 'wizard' (timeline du séjour) | 'minimal' (+ bouton retour)
+     - nav_mode : 'home' (défaut) | 'wizard' (timeline du séjour)
      - active_step : 1..6, étape courante du wizard (nav_mode='wizard')
-     - back_url : URL du bouton retour (nav_mode='minimal')
+   Pas de bouton « Retour » dans l'en-tête : le logo ramène déjà à l'accueil, et un « Retour »
+   sans destination laissait le visiteur deviner où il allait. Les étapes du voyage gardent
+   leur bouton de retour, dans leur barre du bas.
    Les liens publics (Comment ça marche / Contributeur ? Connexion) sont les mêmes
    partout : partials/nav_links.html. Ils sont affichés dans la barre, sauf en mode
    wizard où la timeline occupe la place : ils passent alors dans le menu burger,
@@ -18,8 +20,6 @@
 
     {% if nav_mode == 'wizard' %}
       {% include 'partials/day_timeline.html' %}
-    {% elif nav_mode == 'minimal' %}
-      <a class="rvg-back" href="{{ back_url | default(url_for('duration')) }}">← Retour</a>
     {% endif %}
 
     <div class="rvg-header__right">

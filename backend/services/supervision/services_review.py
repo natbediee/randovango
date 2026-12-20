@@ -56,6 +56,24 @@ RECENT_DECISIONS = 10
 AUDIT_SIZE = 20
 AUDIT_DONE = "contrôlé"
 RULE_AUTHOR = "règle automatique"
+# Une fusion de la règle qui masque une pharmacie d'OSM au profit de celle du registre de l'État (FINESS) : elle n'est
+# jamais tirée au sort pour contrôle (issue #258). L'étape 4 ne montre déjà que les pharmacies du registre : il n'y a
+# rien à juger. Le signal du doublon est sur la pharmacie d'OSM, ou sur celle du registre quand c'est elle qui portait le
+# doute et que la règle l'a gardée (poi_duplicates_service.merge). Le 20 décembre 2026, ces fusions faisaient 1 449 des
+# 2 579 doublons de la règle à contrôler.
+STATE_PHARMACY_MERGE = """
+    d.decision = 'fusionner'
+    AND EXISTS (SELECT 1 FROM sources src WHERE src.id = p.source_id AND src.name = 'osm')
+    AND EXISTS (SELECT 1 FROM poi_service ps JOIN services s ON s.id = ps.service_id
+                WHERE ps.poi_id = p.id AND s.category = 'pharmacy')
+    AND (EXISTS (SELECT 1 FROM poi_signals sg JOIN poi kept ON kept.id = sg.detail->>'$.autre_id'
+                 JOIN sources kept_src ON kept_src.id = kept.source_id
+                 WHERE sg.poi_id = p.id AND sg.signal_type = 'doublon_service' AND kept_src.name = 'finess')
+         OR EXISTS (SELECT 1 FROM poi_signals sg JOIN poi kept ON kept.id = sg.poi_id
+                    JOIN sources kept_src ON kept_src.id = kept.source_id
+                    WHERE sg.detail->>'$.autre_id' = p.id AND sg.signal_type = 'doublon_service'
+                    AND kept_src.name = 'finess'))
+"""
 
 TAB_SIGNALS = {
     "liens": ("lien_agent", "lien_osm"),
@@ -582,8 +600,11 @@ def _audit_sample(cursor, tab: str, service: str | None = None, city: str | None
     Quelques décisions de la règle, tirées au sort dans la file et les filtres affichés : si elles sont fausses, on
     resserre la règle. Chacune dit ce que la règle a lu (le signal) : le lien du lieu seul faisait croire qu'elle
     avait jugé le lien (Steak 'n Shake, un renommage OSM classé sans suite, 7 novembre 2026).
+    Les fusions d'une pharmacie d'OSM dans celle du registre n'y sont jamais (STATE_PHARMACY_MERGE).
     """
-    filters, params = ["d.objet_type = %s", "d.decided_by = %s", "d.annulee_at IS NULL", "d.note IS NULL"], [POI, RULE_AUTHOR]
+    filters = ["d.objet_type = %s", "d.decided_by = %s", "d.annulee_at IS NULL", "d.note IS NULL",
+               f"NOT ({STATE_PHARMACY_MERGE})"]
+    params = [POI, RULE_AUTHOR]
     if tab != ALL_TABS:
         filters.append("JSON_UNQUOTE(JSON_EXTRACT(d.detail, '$.file')) = %s")
         params.append(tab)

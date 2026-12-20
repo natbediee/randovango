@@ -153,9 +153,10 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   C'est toujours une vraie mise à jour : l'essai et le rejeu restent des outils de la ligne de commande
   (`python -m agents.find_services --essai`, `--rejouer`).
 - **Un seul passage à la fois par étape.** Deux passages des services en même temps créeraient le même service deux
-  fois. Un verrou tenu par MySQL l'empêche, pour l'API comme pour la ligne de commande. Un second lancement de la même
-  chaîne sur la même ville est refusé (409) avec un message qui nomme le passage déjà demandé ; sur une autre ville, il
-  attend son tour dans la file.
+  fois. Un verrou tenu par MySQL l'empêche, pour l'API comme pour la ligne de commande. Un lancement qui redemande une
+  catégorie déjà à venir, en attente ou en cours sur la même ville est refusé (409), avec un message qui nomme ces
+  catégories et leur état en français ; les autres catégories de la chaîne, ou une autre ville, attendent leur tour
+  dans la file.
 - **Suivre.** L'état vient de deux tables : `passages` et `passage_parts` disent ce qui a été demandé et où en est
   chaque catégorie ; `llm_calls` donne le coût et l'étape de chaque appel d'agent, sous le même identifiant de passage.
   Pour une reprise, les étapes payées par le passage repris donnent, catégorie par catégorie, ce qu'elle a gardé
