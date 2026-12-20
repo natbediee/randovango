@@ -188,10 +188,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 .rvg-nav .nav-cta:hover { border-color: rgba(249, 248, 241, 0.55); }
 
-/* Bouton retour (nav_mode='minimal'), à gauche comme la timeline du wizard. */
-.rvg-back { font-size: 13.5px; font-weight: 600; color: var(--on-dark); margin-right: auto; }
-.rvg-back:hover { color: var(--white); }
-
 /* ===== COMPTE (contributeur connecté) ===== */
 /* Groupe de droite : nav + avatar + burger, pour que le space-between du header
    ne les écarte pas les uns des autres. */
@@ -2170,6 +2166,9 @@ input.duration-card__num:focus-visible {
     justify-content: center;
     flex: none;
   }
+  /* En mobile, le bouton de retour est un rond de 46 px : la flèche seule y tient, le nom de
+     l'étape reste dit par son aria-label. En desktop, il s'affiche à côté de la flèche. */
+  .step-nav__back-label { display: none; }
   .mobile-nav .btn { flex: 1; }
   /* Étape 3 : « Autre hébergement » reste affiché à côté de « Étape suivante » une fois
      un choix fait. Sur une seule ligne, « Étape suivante » sortait de l'écran : il passe
