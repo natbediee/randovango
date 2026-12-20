@@ -341,7 +341,12 @@ l'administratrice : comment le faire est dans [exploitation.md](exploitation.md#
   choix d'une ville, le code regarde si une recherche récente couvre déjà la zone : à moins de 5 km, de moins d'un an
   pour les lieux (30 jours pour l'agenda), et faite avec la version d'aujourd'hui. Une recherche faite avec une
   ancienne version ne compte pas : Vany est rappelée, de l'ordre d'un dollar, pour qu'une amélioration des consignes
-  arrive tout de suite chez le voyageur.
+  arrive tout de suite chez le voyageur. Pour les lieux, la version qui couvre une zone peut rester en arrière
+  (`PLACES_COVERAGE_VERSION`) : la version 11 rend seulement Vany plus exigeante, et les zones déjà cherchées en
+  version 10 ne sont pas recherchées de nouveau.
+- **Une zone déjà couverte ne reçoit que des lieux majeurs.** Quand Vany connaît déjà au moins 10 lieux dans la zone,
+  le message le lui dit, et le code ne garde que les nouveaux lieux notés 8 ou plus : pas de pompe, de lavoir ni de
+  cadran solaire pour atteindre le compte. Elle peut en rendre moins de 10, voire aucun.
 - **Ce qui est déjà connu n'est pas refait.** Vany reçoit la liste des pépites déjà connues de la zone, à ne pas
   reproposer : elle cherche seulement ce qui manque (en version 10, les musées pour les jours de pluie). Les pépites
   déjà en base ne sont ni cherchées de nouveau, ni modifiées, et gardent leur ancienne version. Une pépite reproposée

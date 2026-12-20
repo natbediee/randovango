@@ -54,6 +54,61 @@ def test_a_building_closed_inside_is_an_outdoor_idea() -> None:
     assert "l'intérieur est fermé (travaux, fermé au public) ne se visite que dehors : exterieur = true" in prompt
 
 
+def place(name: str, note: int) -> dict:
+    """Un lieu en accès libre tel que la recherche des lieux le rend, avec sa note."""
+    return proposal(nom=name, categorie="lieu", date_debut=None, creneau="libre", permanent=True, note=note,
+                    themes=["patrimoine"])
+
+
+# Les lieux déjà connus au Conquet le 29 novembre 2026 : bien plus qu'une recherche n'en rend.
+KNOWN_AT_LE_CONQUET = [f"Lieu connu {number}" for number in range(30)]
+
+
+def test_the_places_search_does_not_fill_up_to_ten_with_minor_heritage() -> None:
+    """La consigne ne demande plus d'atteindre 10 lieux et écarte le petit patrimoine courant proposé seul (pompe, cadran solaire, lavoir du Conquet, 29 novembre 2026)."""
+    prompt = " ".join(discover_places.SYSTEM_PROMPT.split())
+    assert "Vise" not in prompt
+    assert "Au plus 10 lieux. Ne complète pas pour atteindre ce nombre" in prompt
+    assert "(pompe, lavoir, cadran solaire, borne, puits, croix) ne se propose pas seul" in prompt
+
+
+def test_the_message_says_when_the_zone_is_already_covered() -> None:
+    """Le message dit à l'agent que la zone est déjà couverte dès qu'on y connaît 10 lieux, et pas avant."""
+    covered = discover_places.build_user_message(CITY, KNOWN_AT_LE_CONQUET)
+    assert "ZONE DÉJÀ COUVERTE : 30 lieux déjà connus" in covered
+    assert "aucun s'il n'en manque pas" in covered
+    almost = discover_places.build_user_message(CITY, KNOWN_AT_LE_CONQUET[:9])
+    assert "ZONE DÉJÀ COUVERTE" not in almost
+
+
+def test_a_covered_zone_only_keeps_places_worth_the_detour() -> None:
+    """Dans une zone déjà couverte, un nouveau lieu noté 7 est écarté et un lieu noté 8 gardé ; dans une zone neuve, le lieu noté 7 reste."""
+    ideas = [place("Pompe de la rue Poncelin", 7), place("Cromlech et menhirs de Kermorvan", 8)]
+    kept = discover_places.keep_major_places(ideas, KNOWN_AT_LE_CONQUET)
+    assert [idea["nom"] for idea in kept] == ["Cromlech et menhirs de Kermorvan"]
+    assert discover_places.keep_major_places(ideas, KNOWN_AT_LE_CONQUET[:3]) == ideas
+
+
+def test_the_places_search_may_return_fewer_than_ten_in_a_covered_zone(monkeypatch) -> None:
+    """Rejeu, avec un agent simulé, d'une réponse comme celle du Conquet du 29 novembre 2026 : la pompe, le cadran solaire et le lavoir notés 7 ne sont pas gardés, quitte à rendre un seul lieu."""
+    answer = [place("Pompe de la rue Poncelin", 7), place("Cadran solaire de la mairie", 7),
+              place("Lavoir de Prat ar C'halvez", 7), place("Grotte marine de Portez", 8)]
+
+    class FakeAgent:
+        last_run = {}
+        model = "m"
+
+        def complete_json(self, *args):
+            return {"propositions": answer}
+
+    monkeypatch.setattr(pepite_common, "make_llm_service", lambda agent: FakeAgent())
+    # Les liens ne sont pas vérifiés sur le web pendant les tests.
+    monkeypatch.setattr(pepite_common, "check_sources", lambda ideas: ideas)
+    ideas, model, version = discover_places.search_places(CITY, KNOWN_AT_LE_CONQUET)
+    assert [idea["nom"] for idea in ideas] == ["Grotte marine de Portez"]
+    assert version == discover_places.PLACES_PROMPT_VERSION
+
+
 def test_each_agent_has_its_own_categories() -> None:
     assert discover_places.CATEGORIES == ["lieu", "point_de_vue"]
     assert "evenement" in find_pepites.CATEGORIES and "point_de_vue" not in find_pepites.CATEGORIES
