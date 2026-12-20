@@ -41,6 +41,7 @@ class MeteoForecast(BaseModel):
     kind_label: Optional[str] = None
     css: Optional[str] = None
     advice: Optional[WeatherAdvice] = None
+    picto_label: Optional[str] = None  # Texte de remplacement du picto, en français (ex: "pluie")
     temp_max_label: Optional[str] = None
     temp_min_label: Optional[str] = None
     precipitation_label: Optional[str] = None

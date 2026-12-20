@@ -179,6 +179,8 @@
         <fieldset id="launchParts"><legend>Catégories</legend></fieldset>
         <button type="submit" class="btn btn--primary">Lancer</button>
       </form>
+      {# Un refus du lancement (budget atteint, catégorie déjà demandée sur la ville) s'affiche ici, sous le bouton. #}
+      <p class="settings-error" id="launchError" role="alert" hidden></p>
     </section>
 
     <section class="bilan-block" aria-labelledby="runningTitle">
@@ -187,16 +189,16 @@
         <p class="muted agents-note" id="refreshNote" role="status"></p>
       </div>
       <div id="runningPassages" aria-live="polite"></div>
-      <h3 id="queuedTitle">En file, dans l'ordre</h3>
+      <h3 id="queuedTitle">À venir, dans l'ordre</h3>
       <div id="queuedPassages"></div>
     </section>
 
     {# Venu de l'accueil, qui n'en garde que le compte : toutes les chaînes, pas seulement les services. #}
     <section class="bilan-block" aria-labelledby="relaunchTitle">
       <h2 class="services-title" id="relaunchTitle">À relancer</h2>
-      <p class="muted agents-note">Les passages en échec, en file ou en attente, et les mises à jour jamais lancées
+      <p class="muted agents-note">Les passages en échec, à venir ou en attente, et les mises à jour jamais lancées
         dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.</p>
-      {# La liste peut être longue (toutes les villes d'un ajout en file) : elle défile dans son cadre. #}
+      {# La liste peut être longue (toutes les villes d'un ajout à venir) : elle défile dans son cadre. #}
       <div class="bilan-table-wrap home-scroll">
         <table class="bilan-table agents-table">
           <thead><tr><th scope="col">Commune</th><th scope="col">Quoi</th><th scope="col">Raison</th>

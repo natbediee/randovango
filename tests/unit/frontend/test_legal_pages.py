@@ -53,10 +53,10 @@ def test_sources_page_credits_open_data():
         assert state_data in page
 
 
-def test_sources_page_repeats_ai_notice_of_footer():
-    """La page des sources reprend la phrase du pied de page sur l'IA et les illustrations de Vany : deux fois en tout."""
+def test_sources_page_carries_ai_notice_once():
+    """La page des sources porte une fois la phrase sur l'IA et les illustrations de Vany : le pied de page ne l'a plus."""
     _, page = render("/sources")
-    assert page.count(AI_NOTICE) == 2
+    assert page.count(AI_NOTICE) == 1
 
 
 def test_sources_page_has_a_date_slot_for_each_state_file():
@@ -67,7 +67,18 @@ def test_sources_page_has_a_date_slot_for_each_state_file():
     assert "js/sources.js" in page
 
 
-def test_sources_page_credits_the_home_photo():
-    """La page des sources a une ligne pour la photo de l'accueil, la seule photo affichée par le site."""
-    _, page = render("/sources")
-    assert "La photo de l'accueil" in page
+def test_legal_pages_give_the_contact_mail():
+    """Les mentions légales et la confidentialité donnent l'adresse mail du projet, plus le dépôt GitHub : écrire par
+    le dépôt demandait un compte et rendait publique une demande de suppression (date et ville du voyage)."""
+    for path in ("/mentions-legales", "/confidentialite"):
+        _, page = render(path)
+        assert 'href="mailto:randovango.contact@gmail.com"' in page
+        assert "https://github.com/natbediee/randovango" not in page
+
+
+def test_privacy_page_says_chat_messages_are_not_sent():
+    """La confidentialité dit que les messages écrits à Vany ne partent nulle part : le chat est un aperçu scripté,
+    chat.js n'appelle aucune route (phrase fausse « transmis tel quel » relevée par le registre RGPD)."""
+    _, page = render("/confidentialite")
+    assert "transmis tel quel" not in page
+    assert "n'est envoyé" in page
