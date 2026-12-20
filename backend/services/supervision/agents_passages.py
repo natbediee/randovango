@@ -2,10 +2,10 @@
 L'onglet Agents de la supervision, vue « Passages des services » (issue #260) : ce dont la page a besoin en plus des
 routes des passages (api/routers/supervision_passages.py), qui lancent et reprennent déjà les passages.
 
-« En cours » et « En file » montrent toutes les chaînes (spots, OSM, FINESS, services…) : l'administratrice voit tout
-ce que font les agents en ce moment (issue #504). Seuls les derniers passages restent ceux de la chaîne des services,
-celle des agents qui cherchent restaurants, commerces, supermarchés et laveries : leur tableau montre ce que chaque
-catégorie a trouvé.
+« En cours » et « À venir » montrent toutes les chaînes (spots, OSM, FINESS, services…) : l'administratrice voit tout
+ce que font les agents en ce moment (issue #504). Les derniers passages aussi, depuis l'issue #546 : le 17 décembre
+2026, cinq passages de pépites et 24 passages « ouvertures » des spots avaient tourné sans laisser de trace dans la
+page, qui ne lisait que la chaîne des services. Un filtre (chain) les réduit à une seule chaîne.
 
 Le formulaire « Lancer un passage » propose toutes les villes : la route publique de l'étape 1 les donne avec leurs
 chiffres et leur météo (près de 4 Mo), bien trop pour un menu. On ne lit ici que l'identifiant, le nom et la date
@@ -15,11 +15,18 @@ from services import passage_service, passage_store
 from utils.db_utils import MySQLUtils
 from utils.paris_time import to_paris
 
-# Les derniers passages finis ou en échec de la chaîne des services. Ceux d'origine « ancien » (relevés après coup,
+# Les derniers passages finis ou en échec, toutes chaînes confondues. Ceux d'origine « ancien » (relevés après coup,
 # d'avant les passages) n'ont ni durée ni appels à montrer : ils restent à l'écart, comme à l'accueil.
-LAST_SERVICE_PASSAGES = """
+LAST_PASSAGES = """
     SELECT passage_id FROM passages
-    WHERE chain = 'services' AND status IN ('fini', 'echec') AND origin <> 'ancien'
+    WHERE status IN ('fini', 'echec') AND origin <> 'ancien'
+    ORDER BY requested_at DESC LIMIT %s
+"""
+
+# Les mêmes, pour une seule chaîne (le filtre de la page).
+LAST_PASSAGES_OF_CHAIN = """
+    SELECT passage_id FROM passages
+    WHERE chain = %s AND status IN ('fini', 'echec') AND origin <> 'ancien'
     ORDER BY requested_at DESC LIMIT %s
 """
 
@@ -61,16 +68,30 @@ def queued_in_order(limit: int) -> list:
     return read_passages(queued_ids[:limit])
 
 
-def list_service_passages(limit: int = 20) -> dict:
+def last_passage_ids(limit: int, chain: str | None) -> list:
+    """
+    Les identifiants des `limit` derniers passages finis ou en échec, du plus récent au plus ancien : toutes chaînes,
+    ou une seule. Lève ValueError pour une chaîne inconnue, plutôt que de rendre une liste vide trompeuse.
+    """
+    if chain is None:
+        return [row["passage_id"] for row in read_rows(LAST_PASSAGES, (limit,))]
+    if chain not in passage_service.CHAINS:
+        raise ValueError(f"Chaîne inconnue : {chain} (attendu : {', '.join(passage_service.CHAINS)})")
+    return [row["passage_id"] for row in read_rows(LAST_PASSAGES_OF_CHAIN, (chain, limit))]
+
+
+def list_service_passages(limit: int = 20, chain: str | None = None) -> dict:
     """
     Ce que montre la vue « Passages » : en_cours (tous les passages qui tournent, toutes chaînes), en_file (les passages
     en attente de départ, toutes chaînes, dans l'ordre de départ), et derniers (les `limit` derniers passages finis ou
-    en échec de la chaîne des services, du plus récent au plus ancien). Les villes à relancer, toutes chaînes
+    en échec, toutes chaînes ou la seule `chain`, du plus récent au plus ancien). Les villes à relancer, toutes chaînes
     confondues, se lisent dans GET /api/supervision/passages.
+    Le nom de la fonction date du temps où la vue ne montrait que les services ; il est gardé, d'autres fichiers
+    l'appellent.
     """
     running = passage_service.list_passages(limit)["en_cours"]
-    last_ids = [row["passage_id"] for row in read_rows(LAST_SERVICE_PASSAGES, (limit,))]
-    return {"en_cours": running, "en_file": queued_in_order(limit), "derniers": read_passages(last_ids)}
+    last = read_passages(last_passage_ids(limit, chain))
+    return {"en_cours": running, "en_file": queued_in_order(limit), "derniers": last}
 
 
 def city_rows(rows: list) -> list:

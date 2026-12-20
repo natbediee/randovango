@@ -25,7 +25,7 @@ const SPOT_TILES = ['retrait', 'non_verifie'];
 const RANDO_TILES = ['randos', 'proches'];
 
 // Les états d'un passage, en mots.
-const STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'En file', en_attente: 'En attente' };
+const STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'À venir', en_attente: 'En attente' };
 
 // Les passages relevés après coup, d'avant les passages : déjà finis, ils ne sont ni à relancer ni à montrer ici.
 const PAST_ORIGIN = 'ancien';

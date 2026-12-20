@@ -19,3 +19,5 @@ backend/oneshot/
 # fichiers retirés du code, gardés en local
 archive_local/
 .DS_Store
+# Le résultat de l'évaluation de l'agent lancée sur le poste (docs/livraison.md, partie 10)
+/evaluation/
