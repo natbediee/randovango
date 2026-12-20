@@ -968,7 +968,11 @@ def trip_search(cursor, day: dict, mode: str, trip_day_id: int = None) -> None:
         logger.info(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : pas de recherche, {reason}")
         found = None
     else:
-        found = search_and_store(cursor, day, mode, trip_day_id=trip_day_id)
+        # Les appels sont notés au nom du voyage (llm_calls), lieux compris : sans cela, la recherche des lieux qu'un
+        # voyage lance dans une zone nouvelle restait sans voyage ni ville, et le coût de ce voyage paraissait plus
+        # bas qu'il n'est (issue #207, quatre appels de discover_places en novembre 2026).
+        with mesure_objet("plan", day.get("plan_id")):
+            found = search_and_store(cursor, day, mode, trip_day_id=trip_day_id)
     with _running_lock:
         if found is None:
             _paused_days.add(day["trip_day_id"])

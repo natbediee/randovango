@@ -754,6 +754,17 @@ def test_a_search_that_succeeds_lifts_the_pause(monkeypatch) -> None:
     assert not pepite_service.is_paused(40)
 
 
+def test_a_trip_search_for_places_is_measured_for_the_trip(monkeypatch) -> None:
+    """La recherche des lieux lancée par un voyage est notée au nom de ce voyage dans llm_calls (4 appels restés sans voyage ni ville en novembre 2026)."""
+    from agents import llm_service
+    seen = []
+    monkeypatch.setattr(pepite_service.budget_service, "vany_block", lambda: None)
+    monkeypatch.setattr(pepite_service, "search_and_store",
+                        lambda cursor, day, mode, trip_day_id=None: seen.append(llm_service._current_object.get()) or 1)
+    pepite_service.trip_search(None, PLOUGONVELIN_DAY | {"plan_id": 371}, "lieux")
+    assert seen == [("plan", 371)]
+
+
 def test_without_any_idea_a_paused_day_says_vany_cannot_search(monkeypatch) -> None:
     """Sans idée et en pause, l'étape 5 reçoit l'état « pause », et non « Pas d'idée de Vany pour cette journée »."""
     pepite_service._paused_days.add(40)
