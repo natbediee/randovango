@@ -456,6 +456,8 @@ button { font-family: inherit; cursor: pointer; }
 .btn--sm { font-size: 13.5px; padding: 8.5px 18px; }
 .btn--block { width: 100%; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Un bouton désactivé le temps d'une demande n'est pas interdit : il attend la réponse (issue #548). */
+.btn.is-sending:disabled { cursor: progress; }
 
 /* ===== PILLS / TAGS / CHIPS ===== */
 .pill {
@@ -2403,6 +2405,8 @@ a.bilan-total:hover { border-color: var(--teal); }
 .settings-form input[aria-invalid="true"] { border-color: #A3361F; }
 .settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .settings-error[hidden] { display: none; }
+/* Le motif d'un refus, sous le bouton de sa ligne dans « À relancer ». */
+.agents-refusal { display: block; margin-top: 4px; max-width: 260px; white-space: normal; }
 .settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }
 .agents-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
