@@ -110,3 +110,34 @@ def test_coming_passages_are_not_confused_with_held_ones():
     for name in ("supervision_agents_passages.js", "supervision_accueil.js"):
         script = (SCRIPTS / name).read_text()
         assert "en_attente: 'En attente'" in script and "en_attente: 'À venir'" not in script
+
+
+def test_a_chain_never_run_in_a_city_is_one_line_with_one_launch():
+    """Les parties jamais lancées d'une ville tiennent sur une ligne par chaîne, et un seul « Lancer » les demande toutes (Beaumont, 17 décembre 2026)."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "byChain(item.mises_a_jour).map(updates => neverRunRow(item.ville, updates))" in script
+    assert "categories: updates.map(update => update.cle)" in script
+
+
+def test_a_whole_chain_left_to_do_is_said_by_its_name():
+    """Quand toutes les parties d'une chaîne restent à faire, « À relancer » dit le nom de la chaîne au lieu d'énumérer ses parties."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "servicePassages.chainParts[chain.chaine] = chain.categories.length" in script
+    assert script.count("isWholeChain(") == 3     # la règle, les passages non faits, les parties jamais lancées
+
+
+def test_a_refused_launch_is_shown_next_to_its_button():
+    """Un refus s'affiche à côté du bouton qui a lancé : sur la ligne de « À relancer », ou sous le formulaire, plus en haut de la page (Beaumont, 17 décembre 2026)."""
+    page = agents_page()
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert page.index('id="launchForm"') < page.index('id="launchError"') < page.index('id="runningTitle"')
+    assert "servicePassages.refusals[key] = refusal" in script and 'class="settings-error agents-refusal"' in script
+    assert "showLaunchError(await sendServicePassage(" in script
+
+
+def test_a_button_waiting_for_its_answer_does_not_show_the_forbidden_pointer():
+    """Un bouton désactivé le temps de la demande montre un pointeur d'attente : le sens interdit reste aux boutons vraiment indisponibles."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    css = (SCRIPTS.parent / "css" / "app.css").read_text()
+    assert "button.classList.add('is-sending')" in script
+    assert ".btn.is-sending:disabled { cursor: progress; }" in css

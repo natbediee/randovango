@@ -24,7 +24,9 @@ const PASSAGE_ORIGINS = { supervision: 'Lancé ici', etl: 'Intégration de la vi
 
 // Ce que la vue garde entre deux lectures : les derniers passages reçus, l'attente de la prochaine relecture, les
 // catégories de la chaîne des services (une colonne chacune), et ce que fait chaque bouton de « À relancer ».
-const servicePassages = { data: null, timer: null, loaded: false, parts: [], actions: [] };
+// chainParts : le nombre de parties de chaque chaîne (GET /passages/chains), pour regrouper « À relancer » (#548).
+// refusals : le dernier refus de chaque bouton de « À relancer », gardé d'une relecture à l'autre pour rester sur sa ligne.
+const servicePassages = { data: null, timer: null, loaded: false, parts: [], actions: [], chainParts: {}, refusals: {} };
 
 // ---- Bandeau du budget du jour ----
 
@@ -81,28 +83,41 @@ function renderLaunchForm(cities, chains) {
 }
 
 // Envoie un lancement ou une reprise : l'API répond tout de suite, le passage entre dans la file. Un refus (budget
-// atteint, chaîne déjà demandée sur la ville) s'affiche avec la raison donnée par l'API.
+// atteint, partie déjà demandée sur la ville) est rendu à l'appelant, qui l'affiche à côté du bouton cliqué : en haut
+// de la page, hors de vue, l'admin ne le voyait pas (Beaumont, 17 décembre 2026, issue #548).
+// Rend le message du refus, ou null si le passage est parti.
 async function sendServicePassage(path, body) {
     showMessage('');
+    let refusal = null;
     try {
         const passage = await supervisionCall(path, { method: 'POST', body: body && JSON.stringify(body) });
         showMessage(`${passage.libelle_chaine} · ${passage.ville.nom} : ajoutée à la file des passages.`);
     } catch (error) {
-        showMessage(error.message);
+        refusal = error.message;
     }
-    await loadServicePassages();
+    return refusal;
 }
 
-// Le bouton « Lancer » du formulaire : une ville et au moins une catégorie, sinon rien ne part.
-function launchServicePassage(event) {
+// Le message sous le formulaire de lancement : un refus ou une saisie incomplète ; vide, il se cache.
+function showLaunchError(text) {
+    const box = document.getElementById('launchError');
+    box.textContent = text;
+    box.hidden = !text;
+}
+
+// Le bouton « Lancer » du formulaire : une ville et au moins une catégorie, sinon rien ne part. Un refus s'affiche
+// juste sous le formulaire.
+async function launchServicePassage(event) {
     event.preventDefault();
     const cityId = Number(document.getElementById('launchCity').value);
     const parts = [...document.querySelectorAll('input[name="launchPart"]:checked')].map(box => box.value);
     if (!cityId || !parts.length) {
-        showMessage('Choisissez une ville et au moins une catégorie.');
+        showLaunchError('Choisissez une ville et au moins une catégorie.');
         return;
     }
-    sendServicePassage('/passages', { chaine: 'services', ville_id: cityId, categories: parts });
+    showLaunchError('');
+    showLaunchError(await sendServicePassage('/passages', { chaine: 'services', ville_id: cityId, categories: parts }) || '');
+    await loadServicePassages();
 }
 
 // ---- Les passages ----
@@ -165,10 +180,19 @@ function renderRunning(data) {
 // les mises à jour jamais lancées dans une ville, chacun avec son bouton. Toutes les chaînes, pas seulement les
 // services : une reprise ne refait que ce qui n'est pas fini, sans repayer le reste.
 
-// Ce qu'un passage non fait doit encore faire : ses parties pas finies (« Recherche des laveries »), sinon sa chaîne.
+// Toutes les parties de la chaîne sont-elles dans cette liste ? Alors la ligne dit seulement le nom de la chaîne
+// (« Recherche des services »), au lieu d'en énumérer les quatre recherches (issue #548). Une chaîne d'une seule
+// partie (OSM, carburants) garde son propre nom, qui est aussi celui de sa partie.
+function isWholeChain(chainKey, count) {
+    return count > 1 && count === servicePassages.chainParts[chainKey];
+}
+
+// Ce qu'un passage non fait doit encore faire : le nom de la chaîne s'il reste tout à faire, sinon ses parties pas
+// finies (« Recherche des supermarchés, Recherche des laveries »).
 function unfinishedParts(passage) {
     const parts = passage.categories.filter(part => part.etat !== 'fini').map(part => part.libelle);
-    return parts.length ? parts.join(', ') : passage.libelle_chaine;
+    if (!parts.length || isWholeChain(passage.chaine, parts.length)) return passage.libelle_chaine;
+    return parts.join(', ');
 }
 
 // La pastille du coût : rien ne se paie sans qu'on le voie avant de cliquer.
@@ -176,11 +200,20 @@ function costTag(paid) {
     return paid ? '<span class="tag tag--warn">payant</span>' : '<span class="tag tag--ok">gratuit</span>';
 }
 
+// Ce qui désigne un bouton d'une relecture à l'autre : l'adresse et le corps de son appel. Le numéro du bouton change
+// à chaque relecture, pas cette clé.
+function actionKey(path, body) {
+    return `${path} ${JSON.stringify(body || null)}`;
+}
+
 // Note ce que fait un bouton (l'adresse et le corps de l'appel) et rend le bouton. Rien n'est écrit dans l'attribut
-// lui-même : un nom de ville ou un identifiant n'a pas à y être échappé.
+// lui-même : un nom de ville ou un identifiant n'a pas à y être échappé. Si ce bouton vient d'être refusé, son motif
+// s'affiche juste en dessous, sur la ligne cliquée.
 function relaunchButton(label, path, body) {
     servicePassages.actions.push({ path, body });
-    return `<button type="button" class="btn btn--outline btn--sm" data-action="${servicePassages.actions.length - 1}">${label}</button>`;
+    const button = `<button type="button" class="btn btn--outline btn--sm" data-action="${servicePassages.actions.length - 1}">${label}</button>`;
+    const refusal = servicePassages.refusals[actionKey(path, body)];
+    return refusal ? `${button}<span class="settings-error agents-refusal" role="alert">${escapeHtml(refusal)}</span>` : button;
 }
 
 // Le bouton d'un passage non fait : « Reprendre » un échec, « Lancer » une ville en attente de l'admin. Un passage
@@ -199,17 +232,30 @@ function waitingRow(passage) {
         <td>${costTag(passage.payant)}</td><td>${passageButton(passage)}</td></tr>`;
 }
 
-// Une ligne pour une mise à jour jamais lancée dans une ville : « Lancer » envoie la chaîne, la ville et la partie.
-function neverRunRow(city, update) {
-    const launch = relaunchButton('Lancer', '/passages', { chaine: update.chaine, ville_id: city.id, categories: [update.cle] });
-    return `<tr><td>${escapeHtml(city.nom)}</td><td class="agents-wrap">${escapeHtml(update.libelle)}</td>
-        <td>jamais lancée</td><td>—</td><td>${costTag(update.payant)}</td><td>${launch}</td></tr>`;
+// Les mises à jour jamais lancées d'une ville, rangées par chaîne : { services: [restaurants, commerces…], osm: [osm] }.
+function byChain(updates) {
+    const groups = {};
+    updates.forEach(update => { (groups[update.chaine] = groups[update.chaine] || []).push(update); });
+    return Object.values(groups);
+}
+
+// Une ligne par chaîne pour les parties jamais lancées d'une ville. Si toute la chaîne manque, la ligne dit son nom ;
+// sinon elle nomme les parties qui manquent. Un seul « Lancer » les demande toutes, dans un seul passage : lancées une
+// par une, les quatre recherches des services de Beaumont se gênaient (17 décembre 2026).
+function neverRunRow(city, updates) {
+    const first = updates[0];
+    const what = isWholeChain(first.chaine, updates.length)
+        ? first.libelle_chaine : updates.map(update => update.libelle).join(', ');
+    const launch = relaunchButton('Lancer', '/passages',
+        { chaine: first.chaine, ville_id: city.id, categories: updates.map(update => update.cle) });
+    return `<tr><td>${escapeHtml(city.nom)}</td><td class="agents-wrap">${escapeHtml(what)}</td>
+        <td>jamais lancée</td><td>—</td><td>${costTag(updates.some(update => update.payant))}</td><td>${launch}</td></tr>`;
 }
 
 // Le tableau « À relancer ». Les passages d'avant les passages (origine « ancien ») sont déjà finis : écartés.
 function renderRelaunch(passages, neverRun) {
     const waiting = passages.villes_en_attente.filter(passage => passage.origine !== 'ancien').map(waitingRow);
-    const never = neverRun.flatMap(item => item.mises_a_jour.map(update => neverRunRow(item.ville, update)));
+    const never = neverRun.flatMap(item => byChain(item.mises_a_jour).map(updates => neverRunRow(item.ville, updates)));
     const rows = [...waiting, ...never];
     document.getElementById('relaunchRows').innerHTML = rows.length
         ? rows.join('') : '<tr><td colspan="6" class="muted">Rien à relancer.</td></tr>';
@@ -312,10 +358,25 @@ async function openServicePassages() {
     servicePassages.loaded = true;
     try {
         const [cities, chains] = await Promise.all([supervisionCall('/agents/cities'), supervisionCall('/passages/chains')]);
+        chains.forEach(chain => { servicePassages.chainParts[chain.chaine] = chain.categories.length; });
         renderLaunchForm(cities, chains);
     } catch (error) {
         showMessage(error.message);
     }
+    await loadServicePassages();
+}
+
+// Un bouton « Reprendre » ou « Lancer » de « À relancer » : il est désactivé le temps de la demande (un seul clic, le
+// passage ne doit pas être demandé deux fois), avec un pointeur d'attente et non un sens interdit (« is-sending »).
+// Un refus reste noté sous sa clé : la relecture du tableau l'affiche sur la ligne cliquée.
+async function relaunch(button) {
+    button.disabled = true;
+    button.classList.add('is-sending');
+    const action = servicePassages.actions[Number(button.dataset.action)];
+    const key = actionKey(action.path, action.body);
+    servicePassages.refusals = {};
+    const refusal = await sendServicePassage(action.path, action.body);
+    if (refusal) servicePassages.refusals[key] = refusal;
     await loadServicePassages();
 }
 
@@ -324,9 +385,7 @@ async function openServicePassages() {
 function onServicePassageClick(event) {
     const button = event.target.closest('button[data-action]');
     if (button) {
-        button.disabled = true;     // un seul clic : le passage ne doit pas être demandé deux fois
-        const action = servicePassages.actions[Number(button.dataset.action)];
-        sendServicePassage(action.path, action.body);
+        relaunch(button);
         return;
     }
     const calls = event.target.closest('button[data-calls]');

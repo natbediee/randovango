@@ -179,6 +179,8 @@
         <fieldset id="launchParts"><legend>Catégories</legend></fieldset>
         <button type="submit" class="btn btn--primary">Lancer</button>
       </form>
+      {# Un refus du lancement (budget atteint, catégorie déjà demandée sur la ville) s'affiche ici, sous le bouton. #}
+      <p class="settings-error" id="launchError" role="alert" hidden></p>
     </section>
 
     <section class="bilan-block" aria-labelledby="runningTitle">
