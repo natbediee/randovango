@@ -68,16 +68,26 @@ function renderRelaunch(passages, neverRun) {
             <span class="home-tile__label">${escapeHtml(tile.label)}</span><strong>${tile.n}</strong></a>`).join('');
 }
 
-// Les supermarchés et les laveries sans preuve d'une commune où l'agent n'est pas encore passé (issue #452) : déjà
-// cachés au voyageur, ils attendent un passage, pas une décision. Ils se comptent ici, par catégorie, avec ce qui
-// reste à faire tourner. Aucun : la ligne reste cachée.
-function renderWaitingAgent(unproven) {
-    const parts = unproven.en_attente.filter(part => part.n > 0);
-    const note = document.getElementById('waitingAgentNote');
-    note.textContent = parts.length
-        ? `En attente d'un passage de l'agent (cachés au voyageur d'ici là) : ${parts.map(part => `${part.label} ${part.n}`).join(' · ')}.`
+// Une ligne sous « À relancer » sur des supermarchés et des laveries sans preuve, déjà cachés au voyageur : son
+// début (title), puis leur nombre par catégorie. Aucun : la ligne reste cachée.
+function renderUnprovenNote(noteId, title, parts) {
+    const shown = parts.filter(part => part.n > 0);
+    const note = document.getElementById(noteId);
+    note.textContent = shown.length
+        ? `${title} : ${shown.map(part => `${part.label} ${part.n}`).join(' · ')}.`
         : '';
-    note.style.display = parts.length ? '' : 'none';
+    note.style.display = shown.length ? '' : 'none';
+}
+
+// Les lieux sans preuve d'une commune où l'agent n'est pas encore passé (issue #452) attendent un passage, pas une
+// décision : ils se comptent avec ce qui reste à faire tourner. Ceux d'une commune qui n'est pas une ville de l'appli
+// (issue #458) n'attendent aucun passage, puisqu'on ne peut pas en lancer chez eux : ils se comptent à part, pour
+// que le premier nombre ne dise que ce qu'un passage peut encore régler.
+function renderWaitingAgent(unproven) {
+    renderUnprovenNote('waitingAgentNote',
+        'En attente d\'un passage de l\'agent (cachés au voyageur d\'ici là)', unproven.en_attente);
+    renderUnprovenNote('outsideAppNote',
+        'Hors des villes de l\'appli, aucun passage possible (laissés cachés au voyageur)', unproven.hors_villes);
 }
 
 // ---- À décider ----
