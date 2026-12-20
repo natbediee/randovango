@@ -70,26 +70,52 @@ document.addEventListener('DOMContentLoaded', function () {
     nextButton.disabled = false;
   }
 
-  durationCards.forEach(function (card) {
-    card.addEventListener('click', function () {
-      durationCards.forEach(function (c) { c.classList.remove('is-selected'); });
-      this.classList.add('is-selected');
+  const customInput = document.getElementById('customDays');
+  const customCard = customInput.closest('.duration-card');
 
-      const days = this.getAttribute('data-days');
-      if (days === 'custom') {
-        const customInput = document.getElementById('customDays');
-        customInput.focus();
-        selectedDays = parseInt(customInput.value) || null;
-        updateNextButton();
-        customInput.addEventListener('input', function () {
-          selectedDays = parseInt(this.value) || null;
-          updateNextButton();
-        });
-      } else {
-        selectedDays = parseInt(days);
-        updateNextButton();
-      }
+  // Marque la carte choisie : la coche verte pour l'œil, aria-pressed pour le lecteur d'écran.
+  // La case « Personnalisée » est un simple bloc (elle contient un champ) : elle n'a pas d'aria-pressed,
+  // c'est le nombre écrit dans son champ que le lecteur d'écran lit.
+  function selectCard(chosenCard) {
+    durationCards.forEach(function (card) {
+      const isChosen = card === chosenCard;
+      card.classList.toggle('is-selected', isChosen);
+      if (card.hasAttribute('aria-pressed')) card.setAttribute('aria-pressed', String(isChosen));
     });
+  }
+
+  // Choisit la case « Personnalisée » et retient le nombre de jours écrit dans son champ (aucun s'il est vide).
+  function chooseCustomDays() {
+    selectCard(customCard);
+    selectedDays = parseInt(customInput.value) || null;
+    updateNextButton();
+  }
+
+  // Durées fixes (1, 2, 3, 7 jours) : ce sont des boutons, donc un clic, Entrée ou Espace déclenchent ce même 'click'.
+  durationCards.forEach(function (card) {
+    if (card === customCard) return;
+    card.addEventListener('click', function () {
+      selectCard(card);
+      selectedDays = parseInt(card.getAttribute('data-days'));
+      updateNextButton();
+    });
+  });
+
+  // Un clic n'importe où sur la case « Personnalisée » place le curseur dans son champ.
+  customCard.addEventListener('click', function () {
+    customInput.focus();
+    chooseCustomDays();
+  });
+
+  // Écoute branchée dès l'ouverture de la page (issue #580) : avant, elle ne l'était qu'au clic sur la case,
+  // et un nombre tapé après être arrivé au champ avec Tab n'était pas retenu (bouton resté grisé).
+  // Arriver sur le champ ne choisit rien : en passant avec Tab vers le bouton, le voyageur garderait sinon
+  // une case vide à la place de la durée qu'il venait de choisir. C'est le nombre tapé qui choisit la case.
+  customInput.addEventListener('input', chooseCustomDays);
+
+  // Entrée dans le champ choisit aussi la case, comme pour les durées fixes.
+  customInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') chooseCustomDays();
   });
 
   nextButton.addEventListener('click', function (e) {

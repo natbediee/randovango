@@ -61,30 +61,35 @@
   {# Carte de sélection de la durée #}
   <div class="card" id="durationSection">
     <span class="eyebrow">Je compose moi-même</span>
-    <div class="card__title">Combien de jours pars-tu ?</div>
-    <div class="duration-grid">
-      <div class="duration-card pick" data-days="1">
+    <div class="card__title" id="durationTitle">Combien de jours pars-tu ?</div>
+    {# Accès au clavier et au lecteur d'écran (issue #580) : les durées fixes sont des boutons, que Tab atteint et
+       qu'Entrée ou Espace choisit ; aria-pressed dit au lecteur d'écran lequel est choisi (step_duration.js le tient
+       à jour). La case « Personnalisée » contient un champ, qui ne peut pas vivre dans un bouton : c'est le champ
+       que Tab atteint, et son nom dit à quoi il sert, puisque son « ? » ne se lit pas. #}
+    <div class="duration-grid" role="group" aria-labelledby="durationTitle">
+      <button type="button" class="duration-card pick" data-days="1" aria-pressed="false">
         <span class="duration-card__num">1</span>
         <span class="duration-card__unit">jour</span>
         <span class="duration-card__desc muted">Escapade express</span>
-      </div>
-      <div class="duration-card pick" data-days="2">
+      </button>
+      <button type="button" class="duration-card pick" data-days="2" aria-pressed="false">
         <span class="duration-card__num">2</span>
         <span class="duration-card__unit">jours</span>
         <span class="duration-card__desc muted">Week-end parfait</span>
-      </div>
-      <div class="duration-card pick" data-days="3">
+      </button>
+      <button type="button" class="duration-card pick" data-days="3" aria-pressed="false">
         <span class="duration-card__num">3</span>
         <span class="duration-card__unit">jours</span>
         <span class="duration-card__desc muted">Long week-end</span>
-      </div>
-      <div class="duration-card pick" data-days="7">
+      </button>
+      <button type="button" class="duration-card pick" data-days="7" aria-pressed="false">
         <span class="duration-card__num">7</span>
         <span class="duration-card__unit">jours</span>
         <span class="duration-card__desc muted">Semaine complète</span>
-      </div>
+      </button>
       <div class="duration-card pick duration-card--custom" data-days="custom">
-        <input type="number" id="customDays" class="duration-card__num" min="1" max="7" placeholder="?">
+        <input type="number" id="customDays" class="duration-card__num" min="1" max="7" placeholder="?"
+               aria-label="Durée personnalisée, en jours">
         <span class="duration-card__unit muted">jours</span>
         <span class="duration-card__desc muted">Personnalisée</span>
       </div>

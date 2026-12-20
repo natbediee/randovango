@@ -783,6 +783,15 @@ button { font-family: inherit; cursor: pointer; }
   gap: 2px;
   text-align: center;
   padding: 16px 10px;
+  /* Les durées fixes sont des boutons (issue #580) : ils reprennent la police et la couleur de la page,
+     que le navigateur remplace sinon par les siennes. */
+  font: inherit;
+  color: inherit;
+}
+/* Contour teal quand on arrive sur une durée avec Tab, le même que celui du champ « Personnalisée » ci-dessous. */
+.duration-card:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
 }
 .duration-card__num {
   font-family: var(--font-head);
