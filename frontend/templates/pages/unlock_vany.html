@@ -1,12 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Accès à Vany - RandoVanGo{% endblock %}
 
-{% block header %}
-  {% with nav_mode='minimal', back_url=url_for('duration') %}
-    {% include 'partials/header.html' %}
-  {% endwith %}
-{% endblock %}
-
 {% block page_content %}
 {# Aperçu de l'accès à Vany (issue #265) : le paiement et les codes contributeur n'existent pas encore.
    La page montre l'offre telle qu'elle sera, le dit dès l'ouverture, et ses boutons restent désactivés :
