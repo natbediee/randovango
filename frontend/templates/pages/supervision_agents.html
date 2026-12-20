@@ -168,7 +168,7 @@
   </div>
 
   {# « Passages » : lancer la chaîne des services sur une ville, suivre ce qui tourne et la file (toutes chaînes), relancer
-     ce qui attend (toutes chaînes), voir les derniers passages des services. Tant qu'un passage tourne ou attend, la vue se relit seule. #}
+     ce qui attend (toutes chaînes), voir les derniers passages (toutes chaînes, ou une seule). Tant qu'un passage tourne ou attend, la vue se relit seule. #}
   <div id="viewPassages" class="stack" style="gap:18px;" hidden>
     <section class="bilan-block" aria-labelledby="launchTitle">
       <h2 class="services-title" id="launchTitle">Lancer un passage des services</h2>
@@ -210,17 +210,21 @@
 
     <section class="bilan-block">
       <details id="lastDetails">
-      <summary><h2 class="services-title agents-inline">Derniers passages des services</h2></summary>
+      <summary><h2 class="services-title agents-inline">Derniers passages</h2></summary>
       <div class="agents-head">
-        <span></span>
+        {# Toutes les chaînes par défaut : pépites et spots n'apparaissaient nulle part avant l'issue #546. #}
+        <label class="label">Chaîne
+          <select id="lastChain" class="agents-select"><option value="">Toutes les chaînes</option></select>
+        </label>
         <button type="button" class="btn btn--outline btn--sm" id="copyPassages"
                 title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
       </div>
       {# Le sens des colonnes, dit une fois. #}
-      <p class="muted agents-note">Pour chaque catégorie : les services enregistrés, et ceux à confirmer dans la
-        supervision (le détail au survol). La durée va du départ du passage à sa fin. Les appels sont les questions
-        posées à l'IA par ses agents ; le coût est leur estimation en euros TTC, au prix de l'API. « Détail du coût » ouvre
-        la vue du coût sur ce seul passage.</p>
+      <p class="muted agents-note">Les passages finis ou en échec, le plus récent d'abord. La durée va du départ du
+        passage à sa fin. Les appels sont les questions posées à l'IA par ses agents ; le coût est leur estimation en
+        euros TTC, au prix de l'API. « Voir les appels » les déplie sous la ligne ; « Détail du coût » ouvre la vue du
+        coût sur ce seul passage. Pour la chaîne des services seule, une colonne par catégorie dit les services
+        enregistrés, et ceux à confirmer (le détail au survol).</p>
       <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="lastPassages"></table></div>
       </details>
     </section>
