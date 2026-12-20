@@ -149,7 +149,7 @@ Les routes qui lancent les recherches de Vany et les essais de connexion manqué
 `RATE_LIMIT_ENABLED=0` coupe ces plafonds sur le poste de développement. CORS n'accepte que les origines
 de `ALLOWED_ORIGINS` (`backend/api/cors.py`).
 
-Chaque risque du top 10 OWASP suivi, avec sa mesure et le test qui la prouve, est dans
+Chaque risque du top 10 OWASP suivi, avec sa mesure et les tests qui la prouvent, est dans
 [docs/securite.md](docs/securite.md).
 
 ## Structure du projet
@@ -211,7 +211,7 @@ L'agent des services a son plan de tests, son jeu de cas réels et son seuil de 
 | [Cadre technique](docs/architecture.md) | l'architecture d'ensemble, les conteneurs et leurs versions, les services extérieurs, le flux de données, les choix éco-responsables |
 | [Architecture des agents](docs/architecture_agents.md) | les chaînes d'agents, la file des passages, les deux moteurs, le coût en euros et le budget |
 | [Plan de tests de l'agent](docs/plan_tests_agent.md) | comment la chaîne des services est évaluée, sur quels cas réels, avec quel seuil |
-| [Sécurité](docs/securite.md) | les risques OWASP suivis, la mesure prise pour chacun et le test qui la prouve |
+| [Sécurité](docs/securite.md) | les risques OWASP suivis, la mesure prise pour chacun et le fichier de tests qui la prouve |
 | [Plafonds de l'API](docs/plafonds.md) | les routes plafonnées, leurs limites et la réponse 429 |
 | [Registre des traitements](docs/rgpd_registre.md) | les données personnelles gardées (RGPD, article 30) : pourquoi, combien de temps, qui peut les lire |
 | [Guide d'exploitation](docs/exploitation.md) | les commandes du quotidien : lancer, reprendre et rejouer un passage, ses traces et son coût, mise à jour sans couper les agents, rattrapages, sauvegardes |
