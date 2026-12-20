@@ -289,6 +289,22 @@ def open_parts(chain: str, city_ids: list) -> set:
     return {row["part"] for row in rows}
 
 
+def unfinished_open_parts(chain: str, city_id: int) -> list:
+    """
+    Les parties pas finies de cette chaîne sur cette ville, dans un passage en file, en attente ou en cours : chacune
+    avec son état (part_status) et celui de son passage (passage_status).
+    Un lancement depuis la supervision est refusé pour ces parties-là seulement (issue #548) : les supermarchés de
+    Beaumont étaient refusés pendant que le passage faisait les commerces (17 décembre 2026).
+    Les parties finies ne comptent pas, ni les échecs : relancer à la main des restaurants déjà faits, ou un OSM en
+    échec, reste un choix de l'admin.
+    """
+    return _read("""SELECT pp.part, pp.status AS part_status, p.status AS passage_status
+                    FROM passages p JOIN passage_parts pp ON pp.passage_id = p.passage_id
+                    WHERE p.chain = %s AND p.city_id = %s AND pp.status NOT IN ('fini', 'reprise')
+                      AND p.status IN ('en_file', 'en_attente', 'en_cours')
+                    ORDER BY pp.position""", (chain, city_id))
+
+
 def pending_part(chain: str, part: str, city_ids: list, other_than: str) -> bool:
     """
     Cette partie est-elle demandée pour ces villes sans être finie, dans un autre passage que `other_than` : en file,

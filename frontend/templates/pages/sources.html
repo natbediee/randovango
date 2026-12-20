@@ -1,0 +1,73 @@
+{#
+  Sources et crédits : d'où viennent les données affichées, sous quelle licence, et ce que l'IA a écrit ou dessiné.
+  Les licences ouvertes (ODbL d'OpenStreetMap, Licence Ouverte de l'État, CC BY d'Open-Meteo) demandent de citer
+  la source : c'est ici que le site le fait. La phrase sur l'IA (partials/ai_notice.html) est la même que dans le
+  carnet PDF ; le pied de page y mène par son lien « Sources, crédits et IA ». Les dates de mise à jour des
+  prix des carburants et de FINESS sont écrites par js/sources.js, qui les demande à l'API (GET /api/sources/dates).
+#}
+{% extends "base.html" %}
+{% block title %}Sources et crédits - RandoVanGo{% endblock %}
+
+{% block page_content %}
+<div class="container legal-page">
+  <span class="eyebrow">Informations légales</span>
+  <h1>Sources et crédits</h1>
+  <p>RandoVanGo assemble des données ouvertes. Voici d'où elles viennent.</p>
+
+  <h2>Les lieux et les cartes</h2>
+  <ul>
+    <li>
+      <strong>OpenStreetMap</strong> : les fonds de carte et une partie des services (commerces, toilettes, points
+      d'eau…). © les contributeurs d'OpenStreetMap, données sous licence
+      <a href="https://www.openstreetmap.org/copyright">ODbL</a>.
+    </li>
+    <li>
+      <strong>Wikidata</strong> : des lieux à voir (patrimoine, sites naturels), données sous licence
+      <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr">CC0</a>.
+    </li>
+    <li>
+      <strong>Les spots pour la nuit</strong> : une base communautaire de lieux de nuit pour vans, repérés par des van-lifers.
+    </li>
+    <li><strong>Les randonnées</strong> : des tracés GPX de sites de randonnée.</li>
+    <li>
+      <strong>La météo</strong> : <a href="https://open-meteo.com/">Open-Meteo</a>, données sous licence
+      <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>.
+    </li>
+  </ul>
+
+  <h2>Les données de l'État</h2>
+  <p>
+    Réutilisées sous la <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>
+    d'Etalab.
+  </p>
+  <ul>
+    <li>
+      <strong>Prix des carburants</strong> : les stations et leurs prix, publiés par le ministère de l'Économie
+      (prix-carburants.gouv.fr) ; <span data-source-date="prix_carburants">date de mise à jour en cours de lecture</span>.
+    </li>
+    <li>
+      <strong>FINESS</strong> : les pharmacies, du répertoire national des établissements sanitaires et sociaux
+      (data.gouv.fr) ; <span data-source-date="finess">date de mise à jour en cours de lecture</span>.
+    </li>
+    <li>
+      <strong>Registre des entreprises</strong> : l'existence et la fermeture des commerces et des restaurants
+      (Annuaire des entreprises, Bodacc), et les communes (API Géo). Il est interrogé à chaque recherche des
+      services d'une ville.
+    </li>
+  </ul>
+
+  {# Photos vérifiées le 16 décembre 2026 (issue #214) : la seule photo affichée est celle de l'accueil
+     (images/van-life-liberte.jpg), entrée dans le dépôt sans auteur ni licence connus ; les images de Wikidata ne sont
+     affichées nulle part. Pas de ligne de crédit tant que l'auteur de la photo n'est pas connu. #}
+  <h2>L'intelligence artificielle et les illustrations</h2>
+  <p>{% include 'partials/ai_notice.html' %}</p>
+  <p>
+    Vany, le personnage qui t'accompagne, est un assistant IA : ses conseils et ses pépites sont écrits par un
+    modèle de langage, à partir des données ci-dessus.
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sources.js') }}"></script>
+{% endblock %}

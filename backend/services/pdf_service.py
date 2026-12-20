@@ -337,7 +337,9 @@ a {{ color: {TEAL}; text-decoration: none; }}
     background: #FFFFFF;
     break-inside: avoid;
 }}
-.hike-map__img {{ display: block; width: 100%; border-radius: 14px; }}
+.hike-map__img {{ display: block; width: 100%; border-radius: 14px 14px 0 0; }}
+/* Crédit du fond de carte, sous chaque carte : la licence ODbL d'OpenStreetMap demande de le citer près de la carte. */
+.map-credit {{ font-size: 10px; color: {FOOTER_GREY}; text-align: right; padding: 4px 12px 6px; }}
 .subhead {{
     display: block;
     font-size: 10.5px;
@@ -548,6 +550,12 @@ def _step_item(index, waypoint) -> str:
             f'<p class="step__text">{text}</p></div>')
 
 
+# Les fonds de carte du carnet sont des tuiles OpenStreetMap (services/map_service.py) : leur licence (ODbL) demande
+# de citer les contributeurs sous chaque carte, et le carnet se lit hors du site, sans la page des sources.
+MAP_CREDIT = "Fond de carte © les contributeurs d'OpenStreetMap (ODbL)"
+MAP_CREDIT_HTML = f'<div class="map-credit">{escape(MAP_CREDIT)}</div>'
+
+
 def _hike_map_html(day) -> str:
     """Carte dédiée à la rando : tracé zoomé + étapes du GPX numérotées, dont les
     numéros renvoient à la liste « Itinéraire pas à pas » juste en dessous."""
@@ -555,7 +563,7 @@ def _hike_map_html(day) -> str:
     if not png_bytes:
         return ""
     return (f'<div class="hike-map"><img class="hike-map__img" '
-            f'src="{_data_uri(png_bytes)}" alt="Carte de la randonnée"></div>')
+            f'src="{_data_uri(png_bytes)}" alt="Carte de la randonnée">{MAP_CREDIT_HTML}</div>')
 
 
 def _hike_section(day) -> str:
@@ -788,6 +796,7 @@ def _map_section(days) -> str:
     <div class="map-card">
         <img class="map-card__img" src="{_data_uri(png_bytes)}" alt="Carte de l'itinéraire">
         <div class="map-legend">{"".join(items)}</div>
+        {MAP_CREDIT_HTML}
     </div>
     """
 
@@ -857,7 +866,7 @@ def vany_note(plan, days, totals) -> dict:
     }
 
 
-# Phrase de transparence sur l'IA (AI Act, article 50), la même que dans le pied de page du site :
+# Phrase de transparence sur l'IA (AI Act, article 50), la même que sur la page des sources du site :
 # le carnet se lit hors du site, il doit donc la porter lui aussi. Une seule fois, en fin de carnet.
 AI_NOTICE = "Textes de Vany, résumés des spots et des services, et illustrations de Vany créés avec une IA."
 

@@ -153,9 +153,10 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   C'est toujours une vraie mise à jour : l'essai et le rejeu restent des outils de la ligne de commande
   (`python -m agents.find_services --essai`, `--rejouer`).
 - **Un seul passage à la fois par étape.** Deux passages des services en même temps créeraient le même service deux
-  fois. Un verrou tenu par MySQL l'empêche, pour l'API comme pour la ligne de commande. Un second lancement de la même
-  chaîne sur la même ville est refusé (409) avec un message qui nomme le passage déjà demandé ; sur une autre ville, il
-  attend son tour dans la file.
+  fois. Un verrou tenu par MySQL l'empêche, pour l'API comme pour la ligne de commande. Un lancement qui redemande une
+  catégorie déjà à venir, en attente ou en cours sur la même ville est refusé (409), avec un message qui nomme ces
+  catégories et leur état en français ; les autres catégories de la chaîne, ou une autre ville, attendent leur tour
+  dans la file.
 - **Suivre.** L'état vient de deux tables : `passages` et `passage_parts` disent ce qui a été demandé et où en est
   chaque catégorie ; `llm_calls` donne le coût et l'étape de chaque appel d'agent, sous le même identifiant de passage.
   Pour une reprise, les étapes payées par le passage repris donnent, catégorie par catégorie, ce qu'elle a gardé
@@ -340,7 +341,12 @@ l'administratrice : comment le faire est dans [exploitation.md](exploitation.md#
   choix d'une ville, le code regarde si une recherche récente couvre déjà la zone : à moins de 5 km, de moins d'un an
   pour les lieux (30 jours pour l'agenda), et faite avec la version d'aujourd'hui. Une recherche faite avec une
   ancienne version ne compte pas : Vany est rappelée, de l'ordre d'un dollar, pour qu'une amélioration des consignes
-  arrive tout de suite chez le voyageur.
+  arrive tout de suite chez le voyageur. Pour les lieux, la version qui couvre une zone peut rester en arrière
+  (`PLACES_COVERAGE_VERSION`) : la version 11 rend seulement Vany plus exigeante, et les zones déjà cherchées en
+  version 10 ne sont pas recherchées de nouveau.
+- **Une zone déjà couverte ne reçoit que des lieux majeurs.** Quand Vany connaît déjà au moins 10 lieux dans la zone,
+  le message le lui dit, et le code ne garde que les nouveaux lieux notés 8 ou plus : pas de pompe, de lavoir ni de
+  cadran solaire pour atteindre le compte. Elle peut en rendre moins de 10, voire aucun.
 - **Ce qui est déjà connu n'est pas refait.** Vany reçoit la liste des pépites déjà connues de la zone, à ne pas
   reproposer : elle cherche seulement ce qui manque (en version 10, les musées pour les jours de pluie). Les pépites
   déjà en base ne sont ni cherchées de nouveau, ni modifiées, et gardent leur ancienne version. Une pépite reproposée

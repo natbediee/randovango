@@ -488,19 +488,23 @@ def recent_search_exists(cursor, day: dict, mode: str, prompt_version: int = 0) 
     return cursor.fetchone() is not None
 
 
-def prompt_version(mode: str) -> int:
-    """Version actuelle des consignes de l'agent qui fait ce type de recherche."""
+def covering_version(mode: str) -> int:
+    """
+    Version des consignes à partir de laquelle une recherche de ce type couvre sa zone. Pour l'agenda, c'est la
+    version actuelle. Pour les lieux, elle peut être plus ancienne (PLACES_COVERAGE_VERSION) : une consigne qui rend
+    seulement l'agent plus exigeant ne justifie pas de chercher de nouveau toutes les zones.
+    """
     # Import ici et non en haut du fichier : les agents importent eux-mêmes ce module.
     if mode == "lieux":
-        from agents.discover_places import PLACES_PROMPT_VERSION
-        return PLACES_PROMPT_VERSION
+        from agents.discover_places import PLACES_COVERAGE_VERSION
+        return PLACES_COVERAGE_VERSION
     from agents.find_pepites import AGENDA_PROMPT_VERSION
     return AGENDA_PROMPT_VERSION
 
 
 def missing_searches(cursor, day: dict) -> list:
     """Les recherches à lancer pour cette zone : l'agenda d'abord (l'utilisateur l'attend)."""
-    return [mode for mode in ("agenda", "lieux") if not recent_search_exists(cursor, day, mode, prompt_version(mode))]
+    return [mode for mode in ("agenda", "lieux") if not recent_search_exists(cursor, day, mode, covering_version(mode))]
 
 
 def complementary_search_done(cursor, trip_day_id: int) -> bool:
@@ -1028,7 +1032,7 @@ def _search_places(cursor, city: dict) -> str:
 
 def _places_covered(cursor, city: dict) -> bool:
     """Une recherche récente des lieux couvre-t-elle déjà la zone de la ville ?"""
-    return recent_search_exists(cursor, _city_context(cursor, city), "lieux", prompt_version("lieux"))
+    return recent_search_exists(cursor, _city_context(cursor, city), "lieux", covering_version("lieux"))
 
 
 def search_city_places(city_id: int) -> None:

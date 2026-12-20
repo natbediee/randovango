@@ -818,3 +818,15 @@ def test_an_idea_keeps_its_name_and_loses_its_bad_source():
     checked = pepite_service.checked_idea(idea)
     assert checked["nom"] == "Fest-noz à L'Escale"
     assert checked["sources"] == ["https://www.ot-leconquet.fr/agenda"]
+
+
+def test_a_zone_searched_with_version_10_of_the_places_stays_covered(monkeypatch) -> None:
+    """Une zone dont les lieux ont été cherchés en version 10 n'est pas cherchée de nouveau en version 11, qui rend seulement l'agent plus exigeant (226 zones, environ 230 $ évités)."""
+    from agents.discover_places import PLACES_PROMPT_VERSION
+
+    # La base simulée : une recherche des lieux en version 10, une recherche d'agenda à jour.
+    def search_done(cursor, day, mode, version):
+        return version <= (10 if mode == "lieux" else 99)
+    monkeypatch.setattr(pepite_service, "recent_search_exists", search_done)
+    assert PLACES_PROMPT_VERSION > 10
+    assert pepite_service.missing_searches(None, DAY) == []

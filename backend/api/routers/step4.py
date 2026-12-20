@@ -3,16 +3,14 @@ import unicodedata
 from collections import Counter
 from datetime import date
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Depends, HTTPException
 from services.commerce_selection_service import (COMMERCE_SERVICES, OWN_TAB, PROVEN_ONLY_TABS, SHOP_CATEGORY_LABELS,
                                                  SHOPS_SHOWN, keep_proven)
-from fastapi import APIRouter, Query, Depends, HTTPException
 from api.dependencies import get_current_traveller, require_plan_owner
 from api.models.fuel_choices import FuelChoice
 from api.models.trip_days import DayChoice
 from api.trip_limits import DEFAULT_RADIUS_KM, check_day_in_trip, check_radius
 from services.fuel_choice_service import ALLOWED_FUELS, get_fuel_choice, save_fuel_choice
-from services.commerce_selection_service import COMMERCE_SERVICES, OWN_TAB, SHOP_CATEGORY_LABELS, SHOPS_SHOWN
 from services.city_services_store import find_city, find_city_services
 from services.plan_service import insert_or_update_plan
 from services.station_selection_service import (closure_label, is_closed_for_good, is_motorway, price_badges,

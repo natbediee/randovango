@@ -72,7 +72,7 @@
 {# Barre de navigation basse (desktop : inline ; mobile : fixe) #}
 <div class="container step-nav-wrap">
   <div class="step-nav mobile-nav">
-    <a href="{{ url_for('duration') }}" class="mobile-nav__back step-nav__back" aria-label="Étape précédente">←</a>
+    <a href="{{ url_for('duration') }}" class="mobile-nav__back step-nav__back" aria-label="Retour à l'accueil">← <span class="step-nav__back-label">Accueil</span></a>
     {# Masqué tant qu'aucune ville n'est choisie ; révélé par selectCity (comme le legacy) #}
     <button id="planButton" class="btn btn--primary btn--block" style="display:none;">Planifier ce séjour <i class="fas fa-arrow-right"></i></button>
   </div>

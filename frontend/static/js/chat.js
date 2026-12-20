@@ -1,7 +1,9 @@
 /* Front RandoVanGo - Chat « Voyage 100% IA » avec Vany.
    Démo scriptée front-only (aucun appel LLM) : bulles, indicateur de saisie,
    quick-replies, carte de proposition jour par jour. Le vrai service IA viendra plus tard.
-   Ouvert à tous : ce n'est qu'un aperçu, il n'y a rien à débloquer (issue #265). */
+   Réservé aux comptes qui ont débloqué Vany (issue #23) : la page le demande à l'API (GET /api/auth/me) avant
+   de commencer, et renvoie vers la page d'accès à Vany sinon. Le navigateur ne garde pas ce droit lui-même :
+   rien de ce qu'on écrit dans sa console ne l'ouvre. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-chat]');
@@ -135,6 +137,24 @@
   });
 
   // Amorce de la conversation
-  addVany('Salut ! Dis-moi où tu veux partir, combien de temps, et ce que tu aimes - je compose ton voyage, tu valides chaque étape.');
-  setQuick(['Un week-end dans le Finistère sud, 2 jours', 'Une semaine sur la côte atlantique', 'Surprends-moi !']);
+  function startConversation() {
+    addVany('Salut ! Dis-moi où tu veux partir, combien de temps, et ce que tu aimes - je compose ton voyage, tu valides chaque étape.');
+    setQuick(['Un week-end dans le Finistère sud, 2 jours', 'Une semaine sur la côte atlantique', 'Surprends-moi !']);
+  }
+
+  // L'API dit-elle que Vany est débloqué sur ce compte ? Sans réponse claire, la réponse est non.
+  async function hasVany() {
+    try {
+      var response = await window.RVG.apiFetch('/api/auth/me');
+      return response.ok && (await response.json()).vany === true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  // La conversation ne commence qu'avec l'accord de l'API ; sinon, direction la page d'accès à Vany.
+  hasVany().then(function (allowed) {
+    if (allowed) startConversation();
+    else window.location.replace(window.APP_URLS.unlockVany);
+  });
 })();

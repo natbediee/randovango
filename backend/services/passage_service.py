@@ -254,22 +254,32 @@ def find_city(city_id: int) -> dict | None:
     return next((city for city in service_store.load_cities() if city["id"] == city_id), None)
 
 
-def check_not_open(chain: Chain, city_id: int) -> None:
+def check_not_open(chain: Chain, city_id: int, chosen: list) -> None:
     """
-    Lève PassageConflict, avec un message qui le nomme, si un passage de cette chaîne est déjà en file, en attente ou
-    en cours sur cette ville : le lancer une seconde fois referait (ou repaierait) le même travail.
-    Un passage de la même chaîne sur une autre ville ne retient plus rien (#332) : le nouveau entre dans la file de
-    son étape et part à son tour.
+    Lève PassageConflict, avec un message en clair, si une des parties choisies est déjà demandée sur cette ville sans
+    être finie : à venir, en attente ou en cours. La lancer une seconde fois referait (ou repaierait) le même travail.
+    La règle regarde les parties, pas la chaîne entière (issue #548) : les supermarchés de Beaumont étaient refusés
+    pendant que le passage faisait les commerces (17 décembre 2026). Ils entrent maintenant dans la file, et partent
+    quand le verrou de leur chaîne le permet.
+    Un passage de la même chaîne sur une autre ville ne retient rien non plus (#332).
     """
-    active = [passage_store.load_passage(passage_id) for passage_id in passage_store.active_ids(chain.key, city_id)]
-    passage = next((passage for passage in active if passage), None)
-    if passage is None:
+    rows = passage_store.unfinished_open_parts(chain.key, city_id)
+    taken = [row for row in rows if row["part"] in chosen]
+    if not taken:
         return
-    if passage["status"] == RUNNING:
-        raise PassageConflict(f"Un passage « {chain.label} » tourne déjà sur {passage['city_name']}, depuis le "
-                              f"{to_paris(passage['started_at']):%d/%m/%Y à %H h %M} : attendre sa fin avant d'en lancer un autre.")
-    raise PassageConflict(f"Un passage « {chain.label} » est déjà demandé sur {passage['city_name']} "
-                          f"({passage['passage_id']}, {passage['status']}) : il partira à son tour.")
+    city = find_city(city_id)
+    said = ", ".join(f"{chain.parts[row['part']]} ({part_state_words(row)})" for row in taken)
+    raise PassageConflict(f"Déjà demandé sur {city['name']} : {said}. "
+                          f"Lancer seulement les autres parties, ou attendre la fin de celles-ci.")
+
+
+def part_state_words(row: dict) -> str:
+    """L'état d'une partie déjà demandée, en mots, pour un message de refus : jamais l'état brut de la base (en_file)."""
+    if row["passage_status"] == WAITING:
+        return "en attente"
+    if row["part_status"] == RUNNING:
+        return "en cours"
+    return "à venir"
 
 
 def part_is_paid(chain: Chain, part: str) -> bool:
@@ -308,9 +318,9 @@ def create_passage(chain_key: str, city_id: int, parts: list | None = None, orig
     """
     Écrit un passage demandé, en file, et renvoie son identifiant. Sans catégories, toutes celles de la chaîne.
     Lève ValueError pour une chaîne, une ville, une catégorie ou une origine inconnue.
-    Lancé depuis la supervision, il est refusé (PassageConflict) si la même chaîne est déjà demandée sur la ville ou si
-    le budget des agents est atteint : l'admin le sait tout de suite. Une reprise (resumed_from) n'est refusée que pour
-    le budget : la ligne des reprises dit déjà qu'il n'y en a qu'une à la fois (#332). Demandé par l'ETL, il n'est
+    Lancé depuis la supervision, il est refusé (PassageConflict) si une des catégories choisies est déjà demandée sur
+    la ville (#548) ou si le budget des agents est atteint : l'admin le sait tout de suite. Une reprise (resumed_from)
+    n'est refusée que pour le budget : la ligne des reprises dit déjà qu'il n'y en a qu'une à la fois (#332). Demandé par l'ETL, il n'est
     jamais refusé : il prend sa place dans la file de son étape, qui le lance à son tour (passage_queue.py).
     `status` : WAITING pour un passage de l'ETL quand la mise à jour automatique est coupée ; il attend l'admin.
     Le faire tourner : run_passage.
@@ -329,7 +339,7 @@ def create_passage(chain_key: str, city_id: int, parts: list | None = None, orig
     chosen = [part for part in chain.parts if not parts or part in parts]
     if origin == "supervision":
         if resumed_from is None:
-            check_not_open(chain, city_id)
+            check_not_open(chain, city_id, chosen)
         check_budget(chain, chosen)
     passage_id = new_passage_id()
     passage_store.insert_passage(passage_id, chain_key, city_id, origin, chosen, resumed_from, status)
