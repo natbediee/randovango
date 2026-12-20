@@ -206,6 +206,32 @@ function setMarkerHovered(marker, hovered) {
     if (element) element.classList.toggle('is-hovered', hovered);
 }
 
+// ----- La carte suit la liste (toutes les étapes) -----
+
+// Zoom choisi pour montrer un élément cliqué dans la liste (ville, rando, spot, service, pépite).
+// Au zoom 15, les tuiles du fond de carte étaient rarement déjà chargées : quand le serveur de
+// tuiles est lent, la carte restait grise autour du marqueur (essai à Plougonvelin, 14 novembre 2026).
+const LIST_CLICK_ZOOM = 14;
+
+// Survol d'un élément de la liste : affiche son nom sur la carte (le tooltip du marqueur)
+// et décale la carte vers lui s'il est hors du cadre. Si le marqueur est déjà visible,
+// la carte ne bouge pas : elle ne doit pas sauter à chaque passage de la souris.
+function showMarkerOnHover(map, marker) {
+    if (!map || !marker) return;
+    if (!map.getBounds().contains(marker.getLatLng())) map.panTo(marker.getLatLng());
+    marker.openTooltip();
+}
+
+// Clic sur un élément de la liste : centre la carte sur son marqueur, au zoom LIST_CLICK_ZOOM sauf
+// si l'étape en demande un autre (l'étape 1 montre une ville de plus loin, avec ses environs).
+// Le survol, juste avant le clic, a pu lancer un déplacement animé (panTo) : sans stop(), il
+// pouvait se terminer après setView et laisser la carte ailleurs (piège vu à l'étape 2).
+function centerMapOnMarker(map, marker, zoom = LIST_CLICK_ZOOM) {
+    if (!map || !marker) return;
+    map.stop();
+    map.setView(marker.getLatLng(), zoom);
+}
+
 function buildHikeDivIcon(dayLabel) {
     const label = dayLabel
         ? `<span style="position:absolute;left:50%;transform:translateX(-50%);top:32px;
@@ -403,13 +429,24 @@ function buildPepiteIcon(number) {
     });
 }
 
-// Marqueur « En chemin », recommandé par Vany : petite pastille sable, avec le numéro
-// du lieu dans la liste (étape 2) ou le chapeau de Vany (carte du jour, carnet).
-function buildTrailTipIcon(number) {
-    const inner = number ? `<span>${number}</span>` : '<i class="pepite-icon"></i>';
+// Marqueur « En chemin », recommandé par Vany : petite pastille sable avec son chapeau.
+// Le nom du lieu (facultatif) ne s'affiche pas : il est lu par le lecteur d'écran quand
+// le marqueur reçoit le focus au clavier. La pastille est construite élément par élément
+// et le nom posé avec setAttribute : le navigateur le range tel quel, sans le lire comme
+// du HTML, si bien qu'un guillemet ou un chevron dans le nom ne casse rien.
+function buildTrailTipIcon(name) {
+    const hat = document.createElement('i');
+    hat.className = 'pepite-icon';
+    const badge = document.createElement('div');
+    badge.className = 'trail-tip-marker';
+    badge.appendChild(hat);
+    if (name) {
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', name);
+    }
     return L.divIcon({
         className: 'custom-map-marker',
-        html: `<div class="trail-tip-marker">${inner}</div>`,
+        html: badge,
         iconSize: [26, 26],
         iconAnchor: [13, 13],
         popupAnchor: [0, -12]

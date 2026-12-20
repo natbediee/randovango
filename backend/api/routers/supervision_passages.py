@@ -40,9 +40,9 @@ def post_passage(body: PassageRequest, _admin=Depends(require_admin)):
     état (« en_file »), avec son identifiant (passage_id), à relire ensuite avec GET /passages/{passage_id}.
     {"chaine": "services", "ville_id": 12, "categories": ["restaurants", "laveries"]}
     Les chaînes et leurs catégories se lisent dans GET /passages/chains : {"chaine": "osm", "ville_id": 12} relance OSM.
-    Une chaîne, une ville ou une catégorie inconnue est refusée (422). Si la même chaîne est déjà en file ou en cours
-    sur cette ville, le lancement est refusé (409) avec un message qui nomme ce passage ; une autre ville ne le
-    retient pas.
+    Une chaîne, une ville ou une catégorie inconnue est refusée (422). Si une des catégories choisies est déjà à venir,
+    en attente ou en cours sur cette ville, le lancement est refusé (409) avec un message qui les nomme, en clair ;
+    les autres catégories de la chaîne, ou une autre ville, ne le retiennent pas.
     """
     try:
         passage_id = passage_service.create_passage(body.chaine, body.ville_id, body.categories, origin="supervision")
@@ -112,14 +112,17 @@ def get_settings(_admin=Depends(require_admin)):
     (activée ou coupée), l'enveloppe du mois, le plafond du jour, la part gardée pour Vany, ce qui est dépensé et ce
     qui reste le jour et le mois, et, si le budget est atteint, la raison (budget_atteint), sinon null.
     La dépense est donnée à part pour les chaînes d'agents (depense_chaines_…) et pour les voyages de Vany
-    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Le plafond du jour et l'enveloppe ne
-    comptent que les chaînes : permis_aux_chaines_du_mois_eur est l'enveloppe moins la part de Vany, ou moins ce
-    qu'elle a dépensé si elle a dépassé sa part ; reste_du_jour_eur et reste_du_mois_eur sont les restes des chaînes,
-    reste_vany_du_mois_eur celui de Vany.
+    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Sur le mois, les chaînes ont droit à
+    permis_aux_chaines_du_mois_eur : l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle a dépassé
+    sa part ; reste_du_mois_eur est leur reste, reste_vany_du_mois_eur celui de la part de Vany.
+    Sur le jour, chaînes et Vany se comptent ensemble, et Vany passe en priorité : une chaîne ne part que sous
+    seuil_chaines_du_jour_eur (reste_du_jour_eur), Vany cherche jusqu'au plafond (reste_vany_du_jour_eur).
+    vany_atteint dit pourquoi Vany ne cherche plus, alerte_plafond_du_jour prévient quand le plafond approche (null
+    sinon).
     Les montants sont en euros TTC estimés ; la dépense est aussi donnée en dollars, la monnaie du fournisseur, avec le
     taux de la BCE utilisé (taux). Sans aucun taux connu, les montants en euros sont null et budget_atteint le dit.
     budget_actif vaut false quand AGENT_BUDGET_ENABLED=0 coupe le budget (poste de développement) : les dépenses sont
-    toujours données, mais rien ne retient la file, et budget_atteint vaut null.
+    toujours données, mais rien ne retient la file ni Vany, et budget_atteint et vany_atteint valent null.
     """
     return budget_service.budget_state()
 

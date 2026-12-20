@@ -210,3 +210,48 @@ def test_a_hike_in_a_trip_keeps_its_trace(fake_bases) -> None:
     with pytest.raises(RuntimeError):
         load_gpx.delete_hike_with_trace("tour.gpx")
     assert len(traces.traces) == 1
+
+
+# --- La suppression d'une rando notée dans le journal des randos (issue #353) ---
+
+@pytest.fixture
+def journal(monkeypatch):
+    """Un faux journal des randos, qui garde ses lignes (niveau, texte) au lieu de les écrire dans logs/."""
+    lines = []
+
+    class FakeLogger:
+        def info(self, text):
+            lines.append(("info", text))
+
+        def error(self, text):
+            lines.append(("error", text))
+
+    monkeypatch.setattr(load_gpx, "logger", FakeLogger())
+    return lines
+
+
+def test_a_deletion_is_written_in_the_hike_journal(fake_bases, journal) -> None:
+    """Une suppression réussie est notée dans le journal des randos, avec le fichier, les randos et les tracés retirés."""
+    fake_bases(FakeConnection(), FakeCollection([{"_id": TRACE_ID, "filename": "tour.gpx"}]))
+    load_gpx.delete_hike_with_trace("tour.gpx")
+    assert journal == [("info", "[delete] : tour.gpx supprimé : 1 rando(s) et 1 tracé(s) retirés")]
+
+
+def test_a_deletion_refused_by_a_trip_is_written_as_an_error(fake_bases, journal) -> None:
+    """Une suppression que MySQL refuse (la rando est dans un voyage) est notée comme une erreur, avec sa raison."""
+    fake_bases(FakeConnection(fail_delete=True), FakeCollection([{"_id": TRACE_ID, "filename": "tour.gpx"}]))
+    with pytest.raises(RuntimeError):
+        load_gpx.delete_hike_with_trace("tour.gpx")
+    assert journal == [("error", "[delete] : Suppression de tour.gpx annulée : la rando est dans un voyage")]
+
+
+def test_a_deletion_without_mongodb_is_written_as_an_error(fake_bases, journal) -> None:
+    """Une suppression annulée parce que MongoDB ne répond pas est notée comme une erreur, avec sa raison."""
+    traces = FakeCollection()
+    def mongo_down(query):
+        raise RuntimeError("MongoDB ne répond pas")
+    traces.delete_many = mongo_down
+    fake_bases(FakeConnection(), traces)
+    with pytest.raises(RuntimeError):
+        load_gpx.delete_hike_with_trace("tour.gpx")
+    assert journal == [("error", "[delete] : Suppression de tour.gpx annulée : MongoDB ne répond pas")]

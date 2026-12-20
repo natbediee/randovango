@@ -15,16 +15,23 @@ taux de la BCE de chaque jour (exchange_rate_service.py). Le plafond ne bouge do
 Les colonnes en dollars d'agent_settings restent remplies, converties au taux du jour du réglage, pour les branches
 qui les lisent encore. Une ligne d'avant les euros n'a que des dollars : on la convertit au taux du jour où elle a été
 écrite.
-Un passage d'une chaîne d'agents ne part que si les deux conditions tiennent :
-    - ce que les chaînes ont dépensé depuis le 1er du mois reste sous ce qui leur est permis : l'enveloppe, moins la
-      part de Vany ;
-    - ce que les chaînes ont dépensé depuis minuit reste sous le plafond du jour.
-Les voyages de Vany (recherche et choix des pépites d'un voyage) ne comptent pas dans la dépense des chaînes (#438) :
-sinon ils pèseraient deux fois, une fois dans la dépense et une fois dans la part retirée de l'enveloppe. Ils ne
-comptent pas non plus dans le plafond du jour : un voyageur qui prépare son voyage ne doit pas bloquer une ville.
-Quand Vany dépasse sa part, ce qu'elle dépense en plus est pris sur l'enveloppe des chaînes : les chaînes ont droit à
-l'enveloppe moins le plus grand des deux, la part de Vany ou ce qu'elle a déjà dépensé ce mois-ci. Choix de
-l'administratrice du 8 décembre 2026.
+
+VANY D'ABORD, LES CHAÎNES AVEC CE QUI RESTE (issue #198, choix de l'administratrice du 14 décembre 2026)
+La base a déjà beaucoup de services : ce qui distingue l'application, c'est Vany. Le budget lui est donc réservé en
+priorité, et les chaînes d'agents (services, spots, pépites des villes) se contentent de ce qui reste.
+Le mois :
+    - les chaînes ont droit à l'enveloppe moins la part gardée pour Vany ; quand Vany dépasse sa part, ce qu'elle
+      dépense en plus est pris sur les chaînes : elles ont droit à l'enveloppe moins le plus grand des deux, la part
+      de Vany ou ce qu'elle a déjà dépensé ce mois-ci (#438) ;
+    - Vany peut utiliser toute l'enveloppe, chaînes et Vany comptées ensemble.
+Le jour, une seule dépense, chaînes et Vany comptées ensemble :
+    - une chaîne ne part que si la journée a coûté moins que le seuil des chaînes (CHAINS_DAILY_LIMIT_EUR dans le
+      .env, 1 € par défaut ; jamais plus que le plafond du jour) ;
+    - Vany cherche jusqu'au plafond du jour, puis s'arrête jusqu'au lendemain. C'est ce qui protège le budget d'un
+      abus réparti sur beaucoup d'adresses : les plafonds de débit (api/rate_limit.py) comptent par voyageur.
+Les voyages de Vany (recherche et choix des pépites d'un voyage) ne comptent pas dans la dépense des chaînes du mois
+(#438) : sinon ils pèseraient deux fois, une fois dans la dépense et une fois dans la part retirée de l'enveloppe.
+
 Le jour et le mois sont ceux de Paris (#299) : le plafond du jour repart à minuit à Paris, l'enveloppe le 1er du mois
 à minuit à Paris, été comme hiver. Les heures de llm_calls sont en UTC (utils/paris_time.py) : on compare donc à
 l'heure UTC de ce minuit-là.
@@ -32,12 +39,13 @@ Le passage en cours n'est jamais coupé : on peut dépasser d'un passage, soit u
 Sans aucun taux connu (site de la BCE jamais lu), la dépense ne peut pas se compter en euros : les passages attendent.
 Un modèle sans tarif (issue #364) : avec le moteur API, ses appels auraient un coût inconnu, compté pour zéro ; les
 passages payants attendent donc qu'un tarif lui soit ajouté dans le code (missing_price_block).
-Vany elle-même n'est pas bloquée ici : sa part la protège des chaînes, son propre plafond viendra avec #198.
+Ces deux cas (aucun taux connu, modèle sans tarif) arrêtent aussi Vany : sa dépense ne s'y compte pas non plus.
 
 LE BUDGET COUPÉ, SUR LE POSTE DE DÉVELOPPEMENT (issue #324)
 En local, les agents passent par l'abonnement : la dépense comptée n'est qu'un équivalent API, pas une facture.
 AGENT_BUDGET_ENABLED=0 dans le .env coupe alors le plafond du jour et l'enveloppe du mois : la file ne retient plus
-aucun passage à cause du budget. Les dépenses restent comptées et affichées, et budget_actif le dit à la supervision.
+aucun passage à cause du budget, et Vany n'est plus arrêtée. Les dépenses restent comptées et affichées, et
+budget_actif le dit à la supervision.
 Sans ce réglage, le budget est actif (préprod, prod), comme les plafonds de RATE_LIMIT_ENABLED.
 """
 import os
@@ -56,6 +64,12 @@ AMOUNTS = ("monthly_budget", "daily_budget", "vany_reserve")
 # trois villes par jour, et à peu près la part que Vany a dépensée en novembre 2026.
 DEFAULTS = {"services_after_etl": True, "monthly_budget_eur": 100.0, "daily_budget_eur": 10.0,
             "vany_reserve_eur": 25.0}
+# Le seuil des chaînes du jour quand le .env ne le donne pas : une chaîne ne part que si la journée a coûté moins d'un
+# euro, chaînes et Vany ensemble ; le reste du plafond du jour est gardé pour Vany (choix du 14 décembre 2026).
+DEFAULT_CHAINS_DAILY_LIMIT_EUR = 1.0
+# La part du plafond du jour à partir de laquelle la supervision prévient que Vany va bientôt s'arrêter : 80 %, comme
+# le seuil où les jauges de l'onglet Réglages passent en ocre.
+ALERT_SHARE = 0.8
 
 
 def amounts_in_euros(row: dict) -> dict:
@@ -80,6 +94,16 @@ def budget_enabled() -> bool:
     redémarrage de son conteneur : on la règle avant un gros envoi, pas pendant un passage.
     """
     return os.getenv("AGENT_BUDGET_ENABLED", "1") != "0"
+
+
+def chains_daily_limit(settings: dict) -> float:
+    """
+    Le seuil des chaînes du jour, en euros : une chaîne ne part que si la journée a coûté moins que lui (#198).
+    Il se règle dans le .env (CHAINS_DAILY_LIMIT_EUR), relu à chaque décision comme AGENT_BUDGET_ENABLED.
+    Jamais plus que le plafond du jour : un plafond baissé sous le seuil arrête aussi les chaînes.
+    """
+    limit = float(os.getenv("CHAINS_DAILY_LIMIT_EUR", DEFAULT_CHAINS_DAILY_LIMIT_EUR))
+    return min(limit, settings["daily_budget_eur"])
 
 
 def load_settings() -> dict:
@@ -220,12 +244,12 @@ def vany_note(settings: dict, vany_month: float) -> str:
     return f"{settings['vany_reserve_eur']:.2f} € gardés pour Vany"
 
 
-def block_reason(settings: dict, chains_today: float, chains_month: float, vany_month: float,
+def block_reason(settings: dict, day_total: float, chains_month: float, vany_month: float,
                  now: datetime) -> str | None:
     """
     Pourquoi un passage d'une chaîne d'agents ne peut pas partir maintenant, en phrase lisible ; None si le budget le
-    permet. Les montants sont en euros : ce que les chaînes ont dépensé aujourd'hui et ce mois-ci, et ce que Vany a
-    dépensé ce mois-ci pour les voyages.
+    permet. Les montants sont en euros : ce que la journée a coûté (chaînes et Vany ensemble), ce que les chaînes ont
+    dépensé ce mois-ci, et ce que Vany a dépensé ce mois-ci pour les voyages.
     L'enveloppe du mois est regardée d'abord : si elle est atteinte, attendre demain ne suffit pas. `now` est une heure
     de la base (UTC, sans fuseau) : le jour de reprise dit est celui de Paris.
     """
@@ -235,10 +259,41 @@ def block_reason(settings: dict, chains_today: float, chains_month: float, vany_
         return (f"enveloppe du mois atteinte : {chains_month:.2f} € dépensés par les chaînes d'agents, "
                 f"{allowed:.2f} € permis ({vany_note(settings, vany_month)}) ; les passages reprennent le "
                 f"{back:%d/%m/%Y}, ou plus tôt si l'enveloppe est relevée")
-    if chains_today >= settings["daily_budget_eur"]:
-        return (f"plafond du jour atteint : {chains_today:.2f} € dépensés sur {settings['daily_budget_eur']:.2f} € ; "
-                f"les passages reprennent demain, ou plus tôt si le plafond est relevé")
+    limit = chains_daily_limit(settings)
+    if day_total >= limit:
+        return (f"seuil du jour des chaînes atteint : la journée a coûté {day_total:.2f} € (chaînes et Vany), "
+                f"une chaîne ne part que sous {limit:.2f} € ; le reste du plafond du jour "
+                f"({settings['daily_budget_eur']:.2f} €) est gardé pour Vany ; les passages reprennent demain")
     return None
+
+
+def vany_block_reason(settings: dict, day_total: float, month_total: float, now: datetime) -> str | None:
+    """
+    Pourquoi Vany ne peut plus chercher maintenant, en phrase lisible ; None si le budget le permet (#198).
+    Vany a droit à tout le budget, chaînes et Vany comptées ensemble : toute l'enveloppe du mois (month_total) et tout
+    le plafond du jour (day_total). Les montants sont en euros ; `now` est une heure de la base (UTC, sans fuseau).
+    """
+    if month_total >= settings["monthly_budget_eur"]:
+        back = next_month(paris_time.paris_today(now))
+        return (f"enveloppe du mois épuisée : {month_total:.2f} € dépensés sur {settings['monthly_budget_eur']:.2f} € ; "
+                f"Vany reprend le {back:%d/%m/%Y}, ou plus tôt si l'enveloppe est relevée")
+    if day_total >= settings["daily_budget_eur"]:
+        return (f"plafond du jour épuisé : {day_total:.2f} € dépensés sur {settings['daily_budget_eur']:.2f} € "
+                f"(chaînes et Vany) ; Vany reprend demain, ou plus tôt si le plafond est relevé")
+    return None
+
+
+def daily_alert(settings: dict, day_total: float) -> str | None:
+    """
+    L'alerte de la supervision quand le plafond du jour approche (#198) : une phrase dès que la journée a coûté 80 %
+    du plafond, chaînes et Vany ensemble, tant que Vany cherche encore ; None sinon. Une fois le plafond atteint,
+    c'est vany_atteint qui le dit.
+    """
+    daily = settings["daily_budget_eur"]
+    if daily <= day_total or day_total < ALERT_SHARE * daily:
+        return None
+    return (f"plafond du jour bientôt atteint : {day_total:.2f} € dépensés sur {daily:.2f} € (chaînes et Vany) ; "
+            f"Vany s'arrêtera à {daily:.2f} €")
 
 
 def missing_price_block() -> str | None:
@@ -288,9 +343,13 @@ def budget_state(now: datetime | None = None) -> dict:
     La dépense est donnée en trois comptes (#438) : les chaînes d'agents (depense_chaines_…), les voyages de Vany
     (depense_vany_…) et le tout (depense_du_jour_…, depense_du_mois_…, gardés pour les branches qui les lisent encore),
     chacun avec sa part facturée et son équivalent API (spending_fields).
-    Les restes (reste_du_jour_eur, reste_du_mois_eur) sont ceux des chaînes, les seules que le budget arrête ;
-    reste_vany_du_mois_eur dit ce qui reste de la part de Vany (0 quand elle l'a dépassée).
-    Sans aucun taux connu, les montants en euros valent None et la raison du blocage le dit.
+    Le jour se compte chaînes et Vany ensemble (#198) : seuil_chaines_du_jour_eur est le seuil sous lequel une chaîne
+    part, reste_du_jour_eur ce qui reste aux chaînes sous ce seuil, reste_vany_du_jour_eur ce qui reste à Vany sous
+    le plafond du jour. reste_du_mois_eur est le reste des chaînes sur le mois ; reste_vany_du_mois_eur dit ce qui
+    reste de la part de Vany (0 quand elle l'a dépassée).
+    budget_atteint dit pourquoi les chaînes attendent, vany_atteint pourquoi Vany ne cherche plus (None sinon), et
+    alerte_plafond_du_jour prévient quand le plafond approche (daily_alert).
+    Sans aucun taux connu, les montants en euros valent None et les deux raisons le disent.
     Budget coupé (AGENT_BUDGET_ENABLED=0) : budget_actif vaut False, les dépenses sont comptées comme d'habitude, et la
     raison du blocage vaut toujours None, puisque rien ne retient la file.
     Un modèle sans tarif avec le moteur API retient les passages avant toute autre raison : sans tarif, les dépenses
@@ -308,7 +367,9 @@ def budget_state(now: datetime | None = None) -> dict:
              "reserve_vany_eur": settings["vany_reserve_eur"],
              **spending_fields(None, None),
              "permis_aux_chaines_du_mois_eur": None,
-             "reste_du_jour_eur": None, "reste_du_mois_eur": None, "reste_vany_du_mois_eur": None, "taux": None,
+             "seuil_chaines_du_jour_eur": None,
+             "reste_du_jour_eur": None, "reste_du_mois_eur": None, "reste_vany_du_mois_eur": None,
+             "reste_vany_du_jour_eur": None, "alerte_plafond_du_jour": None, "taux": None,
              "modifie_le": paris_time.to_paris(settings["changed_at"]), "modifie_par": settings["changed_by"],
              "raison_du_changement": settings["reason"]}
     try:
@@ -322,24 +383,36 @@ def budget_state(now: datetime | None = None) -> dict:
         if active and price_block is None:
             state["budget_atteint"] = (f"taux du dollar inconnu ({error}) ; "
                                        f"les passages attendent que le site de la BCE réponde")
+        # Sans taux, la dépense de Vany ne se compte pas non plus : elle attend avec les chaînes.
+        state["vany_atteint"] = state["budget_atteint"]
         return state
     state.update(spending_fields(today, month))
     # Dépensé et restant se calculent sur les montants arrondis au centime : sinon 10 − 2,725 donnerait « 2,73 dépensés »
     # et « 7,28 restants » (essai du 19 novembre 2026).
-    chains_today, chains_month = today["chains"]["eur"], month["chains"]["eur"]
-    vany_month = month["vany"]["eur"]
+    day_total, chains_month = today["total"]["eur"], month["chains"]["eur"]
+    vany_month, month_total = month["vany"]["eur"], month["total"]["eur"]
     allowed = chains_allowance(settings, vany_month)
+    limit = chains_daily_limit(settings)
     state.update({"permis_aux_chaines_du_mois_eur": round(allowed, 2),
-                  "reste_du_jour_eur": round(max(0.0, settings["daily_budget_eur"] - chains_today), 2),
+                  "seuil_chaines_du_jour_eur": round(limit, 2),
+                  "reste_du_jour_eur": round(max(0.0, limit - day_total), 2),
                   "reste_du_mois_eur": round(max(0.0, allowed - chains_month), 2),
                   "reste_vany_du_mois_eur": round(max(0.0, settings["vany_reserve_eur"] - vany_month), 2),
-                  "budget_atteint": None})
+                  "reste_vany_du_jour_eur": round(max(0.0, settings["daily_budget_eur"] - day_total), 2),
+                  "budget_atteint": None, "vany_atteint": None})
     if active:
-        reason = block_reason(settings, chains_today, chains_month, vany_month, now)
+        reason = block_reason(settings, day_total, chains_month, vany_month, now)
         state["budget_atteint"] = price_block or with_nature(reason, month["chains"])
+        state["vany_atteint"] = price_block or vany_block_reason(settings, day_total, month_total, now)
+        state["alerte_plafond_du_jour"] = daily_alert(settings, day_total)
     return state
 
 
 def budget_block() -> str | None:
     """La raison pour laquelle aucun passage payant ne peut partir maintenant, ou None si le budget le permet."""
     return budget_state()["budget_atteint"]
+
+
+def vany_block() -> str | None:
+    """La raison pour laquelle Vany ne peut plus lancer de recherche maintenant, ou None si le budget le permet."""
+    return budget_state()["vany_atteint"]

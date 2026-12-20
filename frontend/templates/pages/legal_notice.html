@@ -1,0 +1,38 @@
+{#
+  Mentions légales (loi pour la confiance dans l'économie numérique, article 6) : qui édite le site, qui
+  l'héberge, à qui écrire. RandoVanGo est un projet de formation, sans but commercial : le contact passe par une
+  adresse mail dédiée au projet (et pas par le dépôt GitHub, qui demande un compte et rend les messages publics), et l'hébergement est dit tel qu'il est aujourd'hui (pas encore de mise en ligne publique).
+#}
+{% extends "base.html" %}
+{% block title %}Mentions légales - RandoVanGo{% endblock %}
+
+{% block page_content %}
+<div class="container legal-page">
+  <span class="eyebrow">Informations légales</span>
+  <h1>Mentions légales</h1>
+
+  <h2>Éditrice du site</h2>
+  <p>
+    RandoVanGo est un projet personnel réalisé dans le cadre d'une formation, sans but commercial.
+    Il est édité par son autrice, qui en est aussi la directrice de la publication.<br>
+    Contact : <a href="mailto:randovango.contact@gmail.com">randovango.contact@gmail.com</a>.
+  </p>
+
+  <h2>Hébergement</h2>
+  <p>
+    Le site n'est pas encore en ligne publiquement : il tourne pour des démonstrations de la formation.
+  </p>
+
+  <h2>Contenus et crédits</h2>
+  <p>
+    Les données affichées viennent de sources ouvertes, citées sur la page
+    <a href="{{ url_for('sources') }}">Sources et crédits</a>, avec la place qu'y tient l'intelligence artificielle.
+  </p>
+
+  <h2>Données personnelles</h2>
+  <p>
+    Ce que le site garde, combien de temps et comment en demander la suppression est expliqué sur la page
+    <a href="{{ url_for('privacy') }}">Confidentialité</a>.
+  </p>
+</div>
+{% endblock %}

@@ -105,6 +105,37 @@ def test_the_state_pharmacy_stays_and_the_osm_one_is_masked():
     assert _found(pharmacies) == [(90001, 5001, duplicates.SAME_PLACE)]
 
 
+def _pharmacy(id, name, source, metres=0.0, decided=False):
+    return _place(id, name, metres=metres, categories=("pharmacy",), source=source, decided=decided)
+
+
+def test_a_state_pharmacy_and_its_osm_twin_are_never_a_doubt():
+    """La pharmacie du registre et sa jumelle d'OSM ne vont jamais en relecture, même déjà tranchées (Pharmacie de l'Ocean / de l'Océan, à 41 m, à Guidel)."""
+    for decided in (False, True):
+        pharmacies = [_pharmacy(49767, "Pharmacie de l'Océan", "osm", decided=decided),
+                      _pharmacy(49852, "Pharmacie de l'Ocean", "finess", metres=41, decided=decided)]
+        assert _found(pharmacies) == [(49852, 49767, duplicates.SAME_PLACE)]
+
+
+def test_an_osm_pharmacy_at_49_m_is_merged_into_the_state_one():
+    """Une pharmacie d'OSM à 49 m de la pharmacie du registre de même nom est masquée, pas relue (Pharmacie Davso, à Marseille)."""
+    pharmacies = [_pharmacy(49018, "Pharmacie Davso", "finess"), _pharmacy(6506, "Pharmacie Davso", "osm", metres=49)]
+    assert _found(pharmacies) == [(49018, 6506, duplicates.SAME_PLACE)]
+
+
+def test_two_state_pharmacies_of_the_same_name_stay_a_doubt():
+    """Deux pharmacies du registre du même nom à deux adresses restent un doute à relire (Pharmacie S. Fayet, à Nice)."""
+    pharmacies = [_place(110066, "Pharmacie S. Fayet", "23 Rue de Belgique, 06000 Nice", categories=("pharmacy",), source="finess"),
+                  _place(110170, "Pharmacie S. Fayet", "10 Avenue Thiers, 06000 Nice", 36, ("pharmacy",), "finess")]
+    assert _found(pharmacies) == [(110066, 110170, duplicates.DOUBT)]
+
+
+def test_a_state_pharmacy_with_a_company_name_does_not_pair_with_its_osm_sign():
+    """Une pharmacie du registre au nom de société ne fait pas de paire avec l'enseigne d'OSM : celle-ci reste là pour lui donner son nom."""
+    pharmacies = [_pharmacy(90001, "SELARL Pharmacie Kerros", "finess"), _pharmacy(5001, "Pharmacie des Halles", "osm", metres=5)]
+    assert _found(pharmacies) == []
+
+
 def test_public_toilets_merge_only_at_the_same_spot():
     """Un nom passe-partout (« Toilettes publiques ») ne fusionne qu'au même endroit : deux blocs à 15 m restent deux lieux."""
     toilets = ("toilets",)
@@ -248,3 +279,38 @@ def test_a_doubt_settled_by_a_human_on_the_kept_place_is_not_taken_back():
     """Un doute qu'un humain a tranché sur le lieu qui reste (« Deux lieux ») n'est pas repris par la règle."""
     # Rien de tranché sur la pharmacie d'OSM ; le doute de la pharmacie du registre a été tranché « Deux lieux ».
     assert duplicates._already_handled(_Cursor(None, {"id": 7, "statut": "rejete"}), 5001, 90001)
+
+
+def _after_shown(monkeypatch, city_ids, failing=False):
+    """Appelle after_shown avec ces villes en base ; rend (les villes passées à la règle, la requête lue)."""
+    from unittest.mock import MagicMock
+    cursor = MagicMock()
+    if failing:
+        cursor.execute.side_effect = RuntimeError("base injoignable")
+    cursor.fetchall.return_value = [{"city_id": city_id} for city_id in city_ids]
+    connection = MagicMock()
+    connection.cursor.return_value = cursor
+    monkeypatch.setattr(duplicates.MySQLUtils, "connect", lambda: connection)
+    monkeypatch.setattr(duplicates.MySQLUtils, "disconnect", lambda connection: None)
+    ran = []
+    monkeypatch.setattr(duplicates, "after_load", ran.append)
+    duplicates.after_shown([65099, 64634])
+    return ran, cursor.execute.call_args
+
+
+def test_a_shown_service_runs_the_rule_on_each_of_its_cities(monkeypatch):
+    """Un service affiché après coup fait repasser la règle des doublons sur chaque ville d'où un passage l'a créé (issue #508)."""
+    ran, call = _after_shown(monkeypatch, [262, 290])
+    assert ran == [262, 290]
+    assert "histo_poi" in call.args[0] and call.args[1] == (65099, 64634)
+
+
+def test_unreadable_cities_do_not_undo_the_display(monkeypatch):
+    """Si les villes ne se lisent pas, l'erreur est notée et rien ne remonte : l'affichage, déjà enregistré, reste."""
+    ran, _ = _after_shown(monkeypatch, [], failing=True)
+    assert ran == []
+
+
+def test_no_service_reads_no_city():
+    """Sans service, aucune ville n'est lue."""
+    assert duplicates.cities_of(None, []) == []

@@ -18,7 +18,7 @@ from api.routers import supervision_decisions
 @pytest.fixture
 def api(monkeypatch):
     """Un client de l'API des décisions, connecté en admin ; state.calls garde ce que reçoivent les services."""
-    state = SimpleNamespace(calls=[], refuse=False)
+    state = SimpleNamespace(calls=[], refuse=False, shown=[], after_shown=[])
 
     def record(*args):
         if state.refuse:
@@ -28,7 +28,9 @@ def api(monkeypatch):
     monkeypatch.setattr(supervision_decisions.spots_review, "correct_a_savoir", record)
     monkeypatch.setattr(supervision_decisions.spots_review, "decide", record)
     monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", record)
-    monkeypatch.setattr(supervision_decisions.services_review, "decide", lambda *args: record("relecture", *args))
+    monkeypatch.setattr(supervision_decisions.services_review, "decide",
+                        lambda *args: record("relecture", *args) or state.shown)
+    monkeypatch.setattr(supervision_decisions.poi_duplicates_service, "after_shown", lambda poi_ids: state.after_shown.append(poi_ids))
     monkeypatch.setattr(supervision_decisions.services_edit, "decide", lambda *args: record("modifier", *args))
     monkeypatch.setattr(supervision_decisions.services_review, "confirm_audit", record)
     app = FastAPI()
@@ -161,3 +163,20 @@ def test_a_service_decision_without_service_is_refused(api):
 def test_the_old_service_routes_are_gone(api, path):
     """Les deux anciennes routes de décision sur un service, une par page, n'existent plus : on décide par POST /decisions."""
     assert api.client.post(f"/api/supervision{path}", json={}).status_code in (404, 405)
+
+
+def test_a_confirmed_service_runs_the_duplicates_rule_after_the_answer(api):
+    """Un service confirmé et affiché depuis la file « à confirmer » fait repasser la règle des doublons sur ses villes (issue #508)."""
+    api.shown = [65099]
+    response = api.client.post("/api/supervision/decisions",
+                               json={"objet": "service", "objet_ids": [65099], "file": "confirmer", "decision": "valider_pepite"})
+    assert response.status_code == 200
+    assert api.after_shown == [[65099]]
+
+
+def test_a_decision_that_shows_nothing_runs_no_duplicates_rule(api):
+    """Une décision qui n'affiche aucun service (retirer, Modifier) ne fait pas repasser la règle des doublons."""
+    api.client.post("/api/supervision/decisions",
+                    json={"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer"})
+    api.client.post("/api/supervision/decisions", json={"objet": "service", "objet_ids": [32498], "decision": "retirer"})
+    assert api.after_shown == []

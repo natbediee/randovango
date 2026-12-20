@@ -19,7 +19,7 @@ import re
 from datetime import date, datetime
 from html import escape
 
-from utils.meteo_utils import ICE_CODES
+from utils.meteo_utils import ICE_CODES, PICTO_LABELS
 
 # ---------------------------------------------------------------------------
 # Petits utilitaires de formatage "à la JavaScript"
@@ -60,6 +60,16 @@ PROVED_LINK_SQL = """(p.url IS NOT NULL AND (
     OR EXISTS (SELECT 1 FROM decisions lien WHERE lien.objet_type = 'poi' AND lien.objet_id = p.id
                AND lien.annulee_at IS NULL AND lien.decision IN ('valider_lien', 'valider_lien_nom')
                AND lien.decided_by <> 'règle automatique')))"""
+
+
+def proved_by_its_link(poi: dict) -> bool:
+    """
+    Un service sans fiche que son lien prouve (PROVED_LINK_SQL, issue #310) : il reste montré là où l'agent
+    de sa catégorie est passé sans le décrire (Akira à Quimper). Pas tant qu'un doute attend une relecture (un doublon,
+    une fermeture) : dans le doute, on n'affiche pas.
+    Les colonnes lien_prouve et doute se lisent avec PROVED_LINK_SQL et PENDING_DOUBT_SQL.
+    """
+    return bool(poi.get("lien_prouve")) and not poi.get("doute")
 
 
 def shown_verified(verified, pending_doubt) -> bool:
@@ -127,6 +137,14 @@ def weather_advice(picto, temp_max) -> dict:
     return WEATHER_ADVICE.get(picto, WEATHER_ADVICE["indisponible"])
 
 
+def weather_picto_label(picto) -> str:
+    """Texte de remplacement du pictogramme météo, en français (« pluie », « ensoleillé »…).
+    Un lecteur d'écran le lit à la place de l'image : sans lui, il lirait le nom anglais du
+    fichier (« rain »). Le conseil voisin (« Équipements conseillés ») ne dit pas le temps qu'il fait,
+    l'image n'est donc pas décorative. Un picto sans libellé (« indisponible ») dit que la météo manque."""
+    return PICTO_LABELS.get(picto, "météo indisponible")
+
+
 def meteo_day_label(forecast_date, today: date) -> str:
     """Entête de la carte météo : "Aujourd'hui" pour le jour même, sinon "Lundi 7 juil".
     `today` est le jour de Paris (paris_today), pas celui du serveur, qui tourne en UTC : la page montre
@@ -149,12 +167,13 @@ METEO_KIND_LABELS = {
 
 def enrich_meteo_forecasts(forecasts, today: date) -> list:
     """Ajoute à chaque prévision météo ses champs prêts à afficher :
-    day_label, kind_label, css, advice, températures/pluie/vent formatés."""
+    day_label, kind_label, css, advice, picto_label, températures/pluie/vent formatés."""
     for f in forecasts:
         f["day_label"] = meteo_day_label(f.get("date"), today)
         f["kind_label"] = METEO_KIND_LABELS.get(f.get("kind"))
         f["css"] = weather_css(f.get("weather_code"))
         f["advice"] = weather_advice(f.get("picto"), f.get("temp_max"))
+        f["picto_label"] = weather_picto_label(f.get("picto"))
         f["temp_max_label"] = f"{js_round(f['temp_max'])}°" if f.get("temp_max") is not None else "?"
         f["temp_min_label"] = f"{js_round(f['temp_min'])}°" if f.get("temp_min") is not None else "?"
         # Pluie et vent : affichés seulement s'ils sont non nuls (None sinon).

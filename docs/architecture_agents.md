@@ -153,9 +153,10 @@ et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fou
   C'est toujours une vraie mise à jour : l'essai et le rejeu restent des outils de la ligne de commande
   (`python -m agents.find_services --essai`, `--rejouer`).
 - **Un seul passage à la fois par étape.** Deux passages des services en même temps créeraient le même service deux
-  fois. Un verrou tenu par MySQL l'empêche, pour l'API comme pour la ligne de commande. Un second lancement de la même
-  chaîne sur la même ville est refusé (409) avec un message qui nomme le passage déjà demandé ; sur une autre ville, il
-  attend son tour dans la file.
+  fois. Un verrou tenu par MySQL l'empêche, pour l'API comme pour la ligne de commande. Un lancement qui redemande une
+  catégorie déjà à venir, en attente ou en cours sur la même ville est refusé (409), avec un message qui nomme ces
+  catégories et leur état en français ; les autres catégories de la chaîne, ou une autre ville, attendent leur tour
+  dans la file.
 - **Suivre.** L'état vient de deux tables : `passages` et `passage_parts` disent ce qui a été demandé et où en est
   chaque catégorie ; `llm_calls` donne le coût et l'étape de chaque appel d'agent, sous le même identifiant de passage.
   Pour une reprise, les étapes payées par le passage repris donnent, catégorie par catégorie, ce qu'elle a gardé
@@ -298,12 +299,18 @@ dépendent pas de ce réglage.
   chacun à son taux : le plafond ne bouge pas quand le dollar varie. Un passage payant ne part pas quand le budget
   est atteint (`services/budget_service.py`). Les montants sont aussi écrits en dollars dans `agent_settings`, pour le
   code qui lit encore les anciennes colonnes.
+- **Vany d'abord, les chaînes avec ce qui reste.** Ce qui distingue l'application, c'est Vany : le budget lui est
+  réservé en priorité. Sur le jour, chaînes et Vany se comptent ensemble. Une chaîne ne part que si la journée a coûté
+  moins que le seuil des chaînes (`CHAINS_DAILY_LIMIT_EUR` dans le `.env`, 1 € par défaut), alors que Vany cherche
+  jusqu'au plafond du jour. Sur le mois, les chaînes ont droit à l'enveloppe moins la part de Vany, et Vany à toute
+  l'enveloppe. Ce plafond, tous voyageurs confondus, protège le budget d'un abus réparti sur beaucoup d'adresses, que
+  les plafonds de débit par voyageur ne voient pas.
 - **Une enveloppe du mois à zéro demande une raison.** Elle bloque tous les passages payants : un changement qui la
   met à 0 sans raison écrite (champ `raison`, des espaces seuls ne comptent pas) est refusé (422). Les montants qui ne
   vont pas ensemble le sont aussi : un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois.
 - **Le budget coupé, sur le poste de développement.** Par l'abonnement, la dépense n'est qu'un équivalent :
-  `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois, et plus aucun passage n'attend à
-  cause du budget. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
+  `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois : plus aucun passage n'attend à
+  cause du budget, et Vany n'est plus arrêtée. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
   `GET /api/supervision/passages/settings`. Sans ce réglage, le budget est actif (préprod, prod). Le réglage se lit
   au démarrage du conteneur de l'API : on le change avant un gros envoi, pas pendant un passage.
 - **Sans aucun taux.** Si le site de la BCE n'a jamais pu être lu, la dépense ne peut pas se compter en euros : les

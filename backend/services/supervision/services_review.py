@@ -46,6 +46,7 @@ from services.commerce_selection_service import SHOP_CATEGORY_LABELS
 from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
+from utils.text_rules import check_link, check_name, check_source_link
 from utils.geo_utils import address_town, communes_only, town_choices, town_key
 from utils.paris_time import paris_date_text
 
@@ -55,6 +56,24 @@ RECENT_DECISIONS = 10
 AUDIT_SIZE = 20
 AUDIT_DONE = "contrôlé"
 RULE_AUTHOR = "règle automatique"
+# Une fusion de la règle qui masque une pharmacie d'OSM au profit de celle du registre de l'État (FINESS) : elle n'est
+# jamais tirée au sort pour contrôle (issue #258). L'étape 4 ne montre déjà que les pharmacies du registre : il n'y a
+# rien à juger. Le signal du doublon est sur la pharmacie d'OSM, ou sur celle du registre quand c'est elle qui portait le
+# doute et que la règle l'a gardée (poi_duplicates_service.merge). Le 20 décembre 2026, ces fusions faisaient 1 449 des
+# 2 579 doublons de la règle à contrôler.
+STATE_PHARMACY_MERGE = """
+    d.decision = 'fusionner'
+    AND EXISTS (SELECT 1 FROM sources src WHERE src.id = p.source_id AND src.name = 'osm')
+    AND EXISTS (SELECT 1 FROM poi_service ps JOIN services s ON s.id = ps.service_id
+                WHERE ps.poi_id = p.id AND s.category = 'pharmacy')
+    AND (EXISTS (SELECT 1 FROM poi_signals sg JOIN poi kept ON kept.id = sg.detail->>'$.autre_id'
+                 JOIN sources kept_src ON kept_src.id = kept.source_id
+                 WHERE sg.poi_id = p.id AND sg.signal_type = 'doublon_service' AND kept_src.name = 'finess')
+         OR EXISTS (SELECT 1 FROM poi_signals sg JOIN poi kept ON kept.id = sg.poi_id
+                    JOIN sources kept_src ON kept_src.id = kept.source_id
+                    WHERE sg.detail->>'$.autre_id' = p.id AND sg.signal_type = 'doublon_service'
+                    AND kept_src.name = 'finess'))
+"""
 
 TAB_SIGNALS = {
     "liens": ("lien_agent", "lien_osm"),
@@ -346,33 +365,21 @@ def offer_mixed_place(card: dict) -> None:
                          " avec ses deux fiches, dans les deux onglets.")
 
 
-# La longueur d'un lien tapé par l'admin : la colonne en garde 512, on laisse une marge.
-LINK_MAX_LENGTH = 490
-
-
 def typed_link(url: str | None) -> str:
     """
-    Le lien qu'un admin a trouvé lui-même : une adresse web complète, et rien d'autre. Une apostrophe ou un guillemet sont
-    encodés comme le fait un navigateur : le lien Google Maps de « A Fleur d'Eau » contient « d'Eau » (8 novembre 2026).
-    Encodés, ils ne peuvent plus sortir d'un attribut href. Une espace reste refusée : ce n'est pas une adresse.
+    Le lien qu'un admin a trouvé lui-même : une adresse web complète, et rien d'autre. Les règles sont celles de tous
+    les liens qui entrent en base (utils/text_rules.check_link, issue #190) : http(s) seulement, 490 caractères au plus,
+    une apostrophe ou un guillemet encodés. Une espace reste refusée : ce n'est pas une adresse.
     """
-    url = (url or "").strip().replace("'", "%27").replace('"', "%22")
-    # Un lien trop long a son propre message : la page le coupait en silence à 490 caractères, et le lien enregistré
-    # ne menait plus au lieu (boucherie Chez Sylvain, n° 48016, 14 novembre 2026). Les liens de partage sont courts.
-    if len(url) > LINK_MAX_LENGTH:
-        raise ValueError(f"Lien trop long ({len(url)} caractères, {LINK_MAX_LENGTH} au plus) : colle un lien plus "
-                         "court ; dans Google Maps, « Partager » puis « Copier le lien » en donne un")
-    if not re.fullmatch(r"https?://[^\s\"'<>]{4,}", url):
-        raise ValueError("Lien invalide : colle une adresse complète, qui commence par https://")
-    return url
+    return check_link(url)
 
 
 def typed_name(name: str | None) -> str:
-    """Le nom qu'un admin a trouvé lui-même : du texte court, sans balise."""
-    name = " ".join((name or "").split())
-    if not 2 <= len(name) <= 150 or re.search(r"[<>]", name):
-        raise ValueError("Nom invalide : entre 2 et 150 caractères, sans < ni >")
-    return name
+    """
+    Le nom qu'un admin a trouvé lui-même : du texte court, sans balise (utils/text_rules.check_name, issue #190).
+    Au moins 2 caractères : une lettre seule tapée ici est une faute de frappe.
+    """
+    return check_name(name, min_length=2)
 
 
 GOOGLE_MAPS_HOSTS = re.compile(r"^(www\.)?google\.[a-z.]{2,6}/maps|^maps\.google\.[a-z.]{2,6}/|^maps\.app\.goo\.gl/|^goo\.gl/maps/")
@@ -417,6 +424,7 @@ def applied_fields(action: str, card: dict, months: list | None, url: str | None
     """
     Ce qu'une décision change sur le lieu. Le lien et le nom viennent du signal, jamais du navigateur, sauf un lien
     ou d'un nom que l'admin a trouvé lui-même (« Mettre ce lien », « Renommer ainsi ») : contrôlés par typed_link et typed_name.
+    Tous passent les règles de utils/text_rules (issue #190).
     """
     if action == "autre_lien":
         return {"url": typed_link(url)}
@@ -425,13 +433,16 @@ def applied_fields(action: str, card: dict, months: list | None, url: str | None
     # Renommer à la main dit aussi que le lieu existe, comme « Renommer », mais seulement là où l'existence était en doute.
     if action == "autre_nom":
         return {"name": typed_name(name), "masque": 0} if card.get("tab") == "fermetures" else {"name": typed_name(name)}
+    # Le lien et le nom d'un signal viennent d'un agent ou d'OSM : ils passent les règles des textes avant d'entrer
+    # dans poi (issue #190). Refusés, la décision l'est aussi (422) avec le motif ; un site d'OSM écrit sans http
+    # reçoit https://, comme au chargement.
     if action == "valider_lien":
-        return {"url": card["url"]}
+        return {"url": check_source_link(card["url"])}
     if action == "valider_lien_nom":
-        return {"url": card["url"], "name": card["autre_nom"]}
+        return {"url": check_source_link(card["url"]), "name": check_name(card["autre_nom"])}
     # Renommer ou garder décide que le lieu existe : il est de nouveau affiché s'il était masqué.
     if action == "renommer":
-        return {"name": card["new_name"], "masque": 0}
+        return {"name": check_name(card["new_name"]), "masque": 0}
     if action == "retirer":
         return {"masque": 1}
     if action == "garder":
@@ -570,7 +581,13 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         MySQLUtils.disconnect(connection)
 
 
+# Les gestes qui confirment et affichent un service masqué : « Confirmer et afficher le lieu », et un lien Google Maps
+# qui le confirme du même geste (confirm_located). Après eux, la règle des doublons repasse (issue #508).
+CONFIRMING_ACTIONS = ("valider_pepite", "autre_maps")
+
+
 def _masked_ids(cursor, poi_ids: list) -> set:
+    """Ceux de ces services qui sont masqués (poi.masque = 1)."""
     if not poi_ids:
         return set()
     marks = ",".join(["%s"] * len(poi_ids))
@@ -583,8 +600,11 @@ def _audit_sample(cursor, tab: str, service: str | None = None, city: str | None
     Quelques décisions de la règle, tirées au sort dans la file et les filtres affichés : si elles sont fausses, on
     resserre la règle. Chacune dit ce que la règle a lu (le signal) : le lien du lieu seul faisait croire qu'elle
     avait jugé le lien (Steak 'n Shake, un renommage OSM classé sans suite, 7 novembre 2026).
+    Les fusions d'une pharmacie d'OSM dans celle du registre n'y sont jamais (STATE_PHARMACY_MERGE).
     """
-    filters, params = ["d.objet_type = %s", "d.decided_by = %s", "d.annulee_at IS NULL", "d.note IS NULL"], [POI, RULE_AUTHOR]
+    filters = ["d.objet_type = %s", "d.decided_by = %s", "d.annulee_at IS NULL", "d.note IS NULL",
+               f"NOT ({STATE_PHARMACY_MERGE})"]
+    params = [POI, RULE_AUTHOR]
     if tab != ALL_TABS:
         filters.append("JSON_UNQUOTE(JSON_EXTRACT(d.detail, '$.file')) = %s")
         params.append(tab)
@@ -829,10 +849,12 @@ def confirm_located(cursor, poi_id: int, fields: dict, decided_by: str) -> bool:
 
 def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, months: list | None = None,
            url: str | None = None, name: str | None = None, pertinence: str | None = None,
-           raison: str | None = None) -> None:
+           raison: str | None = None) -> list:
     """
     Enregistre et applique une décision, sur un lieu ou sur un lot de liens contrôlés, en une transaction.
     pertinence et raison : la note facultative de la proposition, pour un seul lieu (un lot n'est pas noté, #201).
+    Rend les services que la décision a confirmés et affichés (shown_ids) : la règle des doublons doit repasser sur
+    leurs villes, ce que fait la route après sa réponse (issue #508).
     """
     if tab not in TAB_SIGNALS or action not in ACTIONS or action in RULE_ACTIONS:
         raise ValueError("Décision inconnue")
@@ -841,8 +863,10 @@ def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, mon
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        hidden_before = _masked_ids(cursor, poi_ids) if action in CONFIRMING_ACTIONS else set()
         for poi_id in poi_ids:
             decide_one(cursor, tab, poi_id, action, note, decided_by, months, url, name, pertinence, raison)
+        shown_ids = sorted(hidden_before - _masked_ids(cursor, poi_ids)) if hidden_before else []
         connection.commit()
         cursor.close()
     except Exception:
@@ -850,6 +874,7 @@ def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, mon
         raise
     finally:
         MySQLUtils.disconnect(connection)
+    return shown_ids
 
 
 def undo_service_decision(cursor, poi_id: int, detail: dict) -> None:

@@ -138,7 +138,8 @@ Les mesures du rejeu s'affichent avec `-s` :
 ```
 
 La CI (`.github/workflows/ci.yml`) lance ruff, puis les tests unitaires et fonctionnels, à chaque PR et à chaque
-fusion dans main.
+fusion dans main. Sa tâche `Agent des services` reprend le jeu, les tests de l'agent et l'évaluation comme des étapes
+à part : sous le seuil, aucune image n'est publiée ([la chaîne de livraison de l'agent](livraison.md#10-la-chaîne-de-livraison-de-lagent-des-services)).
 
 ## Calculer la couverture
 

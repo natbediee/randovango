@@ -48,7 +48,7 @@
 
 <div class="container step-nav-wrap">
   <div class="step-nav mobile-nav">
-    <a href="{{ url_for('step4') }}" class="mobile-nav__back step-nav__back" aria-label="Étape précédente">←</a>
+    <a href="{{ url_for('step4') }}" class="mobile-nav__back step-nav__back" aria-label="Retour à l'étape Services">← <span class="step-nav__back-label">Services</span></a>
     <span class="pepites-count" id="pepitesCount"></span>
     <button id="skipBtn" class="btn btn--outline" onclick="goToNextDayOrResults()">Continuer sans</button>
     <button class="btn btn--primary" onclick="goToNextDayOrResults()"><span id="mainExitLabel">Voir mon carnet</span> <i class="fas fa-arrow-right"></i></button>

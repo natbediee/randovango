@@ -1,12 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Accès à Vany - RandoVanGo{% endblock %}
 
-{% block header %}
-  {% with nav_mode='minimal', back_url=url_for('duration') %}
-    {% include 'partials/header.html' %}
-  {% endwith %}
-{% endblock %}
-
 {% block page_content %}
 {# L'accès à Vany (issue #23) : le droit est tenu par le serveur, sur le compte. Le code contributeur est vérifié
    par l'API (POST /api/vany/redeem) ; unlock_vany.js demande d'abord à l'API (GET /api/auth/me) si le voyageur a

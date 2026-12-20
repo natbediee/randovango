@@ -34,7 +34,7 @@ async function supervisionCall(path, options = {}) {
     if (response.status === 401) throw new Error('Ta session a expiré : reconnecte-toi, rien n\'a été enregistré.');
     if (response.status === 403) throw new Error('Cette page est réservée aux comptes admin.');
     // 404 : le lieu ou la décision n'existe plus ; 422 : demande refusée (par exemple une décision déjà annulée) ;
-    // 409 : un lancement refusé (budget atteint, chaîne déjà demandée sur la ville), le message dit pourquoi.
+    // 409 : un lancement refusé (budget atteint, partie déjà demandée sur la ville), le message dit pourquoi.
     if ([404, 409, 422].includes(response.status)) throw new Error(await refusalMessage(response));
     if (!response.ok) throw new Error(`Erreur du serveur (HTTP ${response.status}) : rien n'a été enregistré.`);
     return response.json();

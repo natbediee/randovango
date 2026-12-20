@@ -18,6 +18,7 @@ reçu par erreur était marqué annulé sans que le service soit remis comme ava
 import json
 
 from utils.db_utils import MySQLUtils
+from utils.text_rules import check_text
 
 # Longueur de la colonne `note` dans la table `decisions` (VARCHAR(255)).
 NOTE_MAX_LENGTH = 255
@@ -27,8 +28,9 @@ def clean_note(note: str | None) -> str | None:
     """
     La note libre de l'admin, prête à enregistrer : espaces en trop retirés, coupée à la taille de la colonne.
     Une note vide devient None (NULL en base), pour qu'aucune page n'affiche une note « » vide.
+    Une note qui porte une balise HTML est refusée (utils/text_rules.check_text, issue #190).
     """
-    return (note or "").strip()[:NOTE_MAX_LENGTH] or None
+    return check_text(note)[:NOTE_MAX_LENGTH] or None
 
 
 def record_decision(cursor, objet_type: str, objet_id: int, decision: str, note: str | None, decided_by: str,

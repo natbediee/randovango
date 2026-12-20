@@ -86,6 +86,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Auto-afficher les spots
     document.getElementById('spotsSection').style.display = 'block';
+
+    // « Autre hébergement » déjà choisi pour ce jour (retour sur l'étape) : la page le
+    // montre, même quand la commune n'a aucun spot à lister.
+    if (localStorage.getItem('selectedSpot') === 'autre_hebergement') showOtherLodgingChosen();
 });
 
 // --- 5. Affichage : liste des cartes de spots + marqueurs correspondants ---
@@ -224,11 +228,11 @@ function createSpotCard(spot, plannedDay) {
             <!-- Boutons (et rappel si le spot est déjà planifié un autre jour) -->
             <div class="spot-right">
                 ${plannedBadge}
+                <!-- Le lien vers la source du spot reste : ce n'est pas une action sur la carte. Tous les spots en ont un
+                     (aucun sans lien le 14 novembre 2026) : l'ancien bouton « Carte » prévu pour un spot sans lien est retiré. -->
                 ${spot.url
                     ? `<a href="${spot.url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm btn-external">Voir plus de détails ↗</a>`
-                    : `<button class="btn btn-outline btn-sm" onclick="showSpotOnMap(${spot.latitude}, ${spot.longitude}, '${spot.name_label}')">
-                        <i class="fas fa-map"></i> Carte
-                       </button>`
+                    : ''
                 }
                 <button class="btn btn-primary btn-sm" id="select-spot-btn-${spot.id}" onclick="selectSpot(${spot.id})">
                     ${plannedDay ? `Choisir aussi` : 'Choisir'}
@@ -244,10 +248,8 @@ function createSpotCard(spot, plannedDay) {
         const markerData = spotMarkers.find(m => m.spot.id === spot.id);
         if (!markerData) return;
         setMarkerHovered(markerData.marker, true);
-        markerData.marker.openTooltip(); // aperçu nom + infos de base
-        if (spotMap && !spotMap.getBounds().contains(markerData.marker.getLatLng())) {
-            spotMap.panTo(markerData.marker.getLatLng(), { animate: true });
-        }
+        // Aperçu nom + infos de base, et la carte se décale si le spot est hors du cadre.
+        showMarkerOnHover(spotMap, markerData.marker);
     });
     card.addEventListener('mouseleave', () => {
         const markerData = spotMarkers.find(m => m.spot.id === spot.id);
@@ -255,6 +257,12 @@ function createSpotCard(spot, plannedDay) {
         const isSelected = localStorage.getItem('selectedSpot') == spot.id;
         if (isSelected) return;
         if (markerData) setMarkerHovered(markerData.marker, false);
+    });
+    // Clic sur le spot : la carte se centre sur lui et ouvre sa bulle. Un clic sur un bouton ou un lien
+    // (« Choisir », « Voir plus de détails ↗ ») fait déjà son travail : « Choisir » centre la carte lui-même.
+    card.addEventListener('click', event => {
+        if (event.target.closest('button, a')) return;
+        showSpotOnMap(spot.id);
     });
 
     return card;
@@ -291,10 +299,30 @@ function filterSpotsByType(filter) {
 
 // Un spot est retenu : bouton « étape suivante » et météo de la nuit. Appelé au clic
 // de sélection comme à la restauration d'un choix existant.
+// Contrairement aux étapes 2 et 4, on n'appelle pas showNextOrSkip, qui cacherait le
+// bouton « Autre hébergement » : une voyageuse qui apprend qu'elle dormira chez des
+// amis doit pouvoir le choisir après coup, même avec un spot déjà retenu.
 function revealNextStep() {
     const nightWeather = document.getElementById('nightWeather');
     if (nightWeather) nightWeather.style.display = 'block';
-    showNextOrSkip(true);
+    document.getElementById('nextStepBtn').style.display = '';
+    markOtherLodgingButton(false);
+}
+
+// Rouverte après « autre hébergement », l'étape montre ce choix : le bouton apparaît
+// choisi, comme un spot « ✓ Sélectionné », et la voyageuse peut continuer sans le refaire.
+function showOtherLodgingChosen() {
+    document.getElementById('nextStepBtn').style.display = '';
+    markOtherLodgingButton(true);
+}
+
+// Le bouton « Autre hébergement » de la barre du bas, marqué choisi ou non.
+// Il reste cliquable dans les deux cas : un clic enregistre le choix et passe aux services.
+function markOtherLodgingButton(isChosen) {
+    const button = document.getElementById('skipBtn');
+    if (!button) return;
+    button.textContent = isChosen ? '✓ Autre hébergement' : 'Autre hébergement (ami, hôtel, chez soi…)';
+    button.classList.toggle('btn-selected', isChosen);
 }
 
 // Met à jour l'icône des marqueurs, le contenu des popups et les boutons des cartes
@@ -335,7 +363,10 @@ function selectSpot(spotId) {
     updateSpotSelectionUI(spotId);
     revealNextStep();
 
-    // Concept unifié : après le choix, le popup se ferme (marqueur vert + fiche verte = sélection).
+    // Concept unifié : après le choix, la carte se centre sur le spot et le popup se ferme
+    // (marqueur vert + fiche verte = sélection), comme pour la rando de l'étape 2.
+    const markerData = spotMarkers.find(m => m.spot.id == spotId);
+    if (markerData) centerMapOnMarker(spotMap, markerData.marker);
     if (spotMap) spotMap.closePopup();
 
     saveDayChoice('step3', { spot_id: spotId, day_number: currentDay }, 'spot');
@@ -375,11 +406,10 @@ function buildSpotPopupContent(spot, isSelected) {
         </div>`;
 }
 
-// Bouton "Carte" d'un spot sans site web : centre la carte sur le spot
-function showSpotOnMap(lat, lon, name) {
-    if (spotMap) {
-        document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        spotMap.setView([lat, lon], 14);
-        L.popup().setLatLng([lat, lon]).setContent(`<b>${name}</b>`).openOn(spotMap);
-    }
+// Clic sur un spot de la liste : centre la carte sur lui et ouvre sa bulle (avec « Détail » et « Choisir »).
+function showSpotOnMap(spotId) {
+    const markerData = spotMarkers.find(m => m.spot.id === spotId);
+    if (!markerData) return;
+    centerMapOnMarker(spotMap, markerData.marker);
+    markerData.marker.openPopup();
 }

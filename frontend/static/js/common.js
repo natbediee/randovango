@@ -320,34 +320,45 @@
     }
   }
 
-  // ===== Timeline du séjour (header du wizard) =====
-  // Le serveur rend le jour courant déplié en ses quatre étapes ; le nombre de jours
-  // et le rang de ce jour ne sont connus que du navigateur (localStorage), d'où les
-  // pastilles des autres jours insérées ici, de part et d'autre du jour déplié.
-  function initDayTimeline() {
-    var timeline = document.querySelector('[data-timeline]');
-    if (!timeline) return;
+  // ===== Progression du séjour (bandeaux desktop et mobile) =====
+  // Le serveur ne connaît que l'étape affichée ; le nombre de jours et le rang du jour courant
+  // vivent dans le navigateur (localStorage). Les deux bandeaux en tirent les mêmes chiffres.
 
-    function num(key, fallback) {
-      var v = parseInt(localStorage.getItem(key), 10);
-      return isNaN(v) || v < 1 ? fallback : v;
-    }
-    var total = num('selectedDays', 1);
-    var current = num('currentDay', 1);
-    if (current > total) current = total;
+  // Lit un nombre entier ≥ 1 dans localStorage, ou la valeur de secours.
+  function storedNumber(key, fallback) {
+    var v = parseInt(localStorage.getItem(key), 10);
+    return isNaN(v) || v < 1 ? fallback : v;
+  }
 
-    // Le carnet n'est pas que la fin du séjour : on y repasse après CHAQUE
-    // journée pour lancer la suivante. Le serveur n'y rend donc pas de jour déplié,
-    // mais tout ce qui suit currentDay reste à composer.
-    var expanded = timeline.querySelector('.timeline__current');
-    var lastDone = expanded ? current - 1 : current;
-
+  // Où en est le séjour : { total: nombre de jours, current: jour composé, lastDone: dernier jour fini }.
+  // onBook : la page est le carnet. On y repasse après CHAQUE journée pour lancer la suivante :
+  // le jour courant y est donc fini, alors que sur les étapes 1 à 5 il est en cours.
+  function tripProgress(onBook) {
+    var total = storedNumber('selectedDays', 1);
+    var current = Math.min(storedNumber('currentDay', 1), total);
+    var lastDone = onBook ? current : current - 1;
     // Édition d'un jour déjà planifié (bouton « Modifier » du récap) : currentDay
     // vaut le jour rouvert, la progression réelle est dans editReturnDay. Le récap
     // la restaure lui aussi (results.js), mais après nous.
     if (localStorage.getItem('editingDay')) {
-      lastDone = Math.max(lastDone, num('editReturnDay', 1));
+      lastDone = Math.max(lastDone, storedNumber('editReturnDay', 1));
     }
+    return { total: total, current: current, lastDone: lastDone };
+  }
+
+  // ===== Timeline du séjour (header du wizard, desktop) =====
+  // Le serveur rend le jour courant déplié en ses cinq étapes ; les pastilles des autres jours
+  // sont insérées ici, de part et d'autre du jour déplié.
+  function initDayTimeline() {
+    var timeline = document.querySelector('[data-timeline]');
+    if (!timeline) return;
+
+    // Le carnet n'a pas de jour déplié (partials/day_timeline.html).
+    var expanded = timeline.querySelector('.timeline__current');
+    var progress = tripProgress(!expanded);
+    var total = progress.total;
+    var current = progress.current;
+    var lastDone = progress.lastDone;
 
     var dayLabel = timeline.querySelector('[data-timeline-day]');
     if (dayLabel) dayLabel.textContent = 'Jour ' + current;
@@ -366,13 +377,17 @@
       } catch (e) { /* liste illisible : on garde « Ville » */ }
     }
 
+    // Une pastille par jour. Quand la barre manque de place, le CSS masque le mot « Jour » (.timeline__word),
+    // puis le numéro des jours finis (.timeline__num) : le libellé complet reste dans le title et l'aria-label.
     function chips(from, to) {
       var html = '';
       for (var d = from; d <= to; d++) {
         var done = d <= lastDone;
-        html += '<span class="timeline__chip' + (done ? ' is-done' : '') + '">'
+        var title = 'Jour ' + d + (done ? ' : composé' : ' : à composer');
+        html += '<span class="timeline__chip' + (done ? ' is-done' : '') + '" title="' + title
+          + '" aria-label="' + title + '">'
           + (done ? '<i class="fas fa-check" aria-hidden="true"></i> ' : '')
-          + 'Jour ' + d + '</span>';
+          + '<span class="timeline__word">Jour </span><span class="timeline__num">' + d + '</span></span>';
       }
       return html;
     }
@@ -387,6 +402,13 @@
       if (html) book.insertAdjacentHTML('beforebegin', html);
     }
 
+    // Mesurée tout de suite, puis de nouveau une fois les polices chargées (elles changent la largeur
+    // des libellés) et à chaque changement de taille de la fenêtre.
+    fitDayTimeline(timeline);
+    ['load', 'resize'].forEach(function (event) {
+      window.addEventListener(event, function () { fitDayTimeline(timeline); });
+    });
+
     // Séjour complet (toutes les journées composées) : le carnet devient une étape
     // franchie, coche comprise, comme les jours terminés. Vrai sur le carnet final,
     // mais aussi si on revient éditer un jour d'un séjour déjà bouclé. Sur les
@@ -397,6 +419,61 @@
       var bookIcon = book.querySelector('i');
       if (bookIcon) bookIcon.className = 'fas fa-check';
     }
+  }
+
+  // Resserre la timeline tant qu'elle déborde de la barre, pour que tout le séjour reste visible
+  // sans la faire défiler (un séjour de 7 jours sur un écran étroit). Les trois degrés sont décrits
+  // dans app.css ; on repart du plus large à chaque appel et on n'ajoute un degré que s'il le faut.
+  var TIMELINE_LEVELS = ['is-compact', 'is-tight', 'is-tightest'];
+  function fitDayTimeline(timeline) {
+    TIMELINE_LEVELS.forEach(function (level) { timeline.classList.remove(level); });
+    TIMELINE_LEVELS.forEach(function (level) {
+      if (timeline.scrollWidth > timeline.clientWidth) timeline.classList.add(level);
+    });
+  }
+
+  // ===== Bandeau du séjour en mobile (partials/stepper.html) =====
+  // Dit le jour composé (« Jour 2 sur 4 ») et pose une pastille par jour, puis le carnet :
+  // le voyageur voit que les cinq étapes se rejouent pour chaque journée.
+  function initMobileStepper() {
+    var stepper = document.querySelector('[data-stepper-mobile]');
+    if (!stepper) return;
+
+    var bookLabel = stepper.querySelector('[data-stepper-book]');
+    var progress = tripProgress(!!bookLabel);
+
+    var dayLabel = stepper.querySelector('[data-stepper-day]');
+    if (dayLabel) dayLabel.textContent = 'Jour ' + progress.current + ' sur ' + progress.total;
+    if (bookLabel) bookLabel.textContent = 'Carnet · ' + composedDaysText(progress);
+
+    var days = stepper.querySelector('[data-stepper-days]');
+    if (days) days.innerHTML = mobileDayDots(progress, !bookLabel);
+  }
+
+  // « 1 jour sur 4 composé », « 4 jours sur 4 composés » : la phrase du carnet.
+  function composedDaysText(progress) {
+    var done = Math.min(progress.lastDone, progress.total);
+    return done + (done > 1 ? ' jours' : ' jour') + ' sur ' + progress.total
+      + (done > 1 ? ' composés' : ' composé');
+  }
+
+  // Les pastilles du bandeau mobile : une par jour (numéro, ou coche si fini), le jour en cours
+  // mis en avant, puis le carnet, coché quand tout le séjour est composé.
+  // dayInProgress : faux sur le carnet, où aucun jour n'est en train de se composer.
+  function mobileDayDots(progress, dayInProgress) {
+    var html = '';
+    for (var d = 1; d <= progress.total; d++) {
+      var done = d <= progress.lastDone;
+      var isCurrent = dayInProgress && d === progress.current;
+      var state = isCurrent ? ' is-active' : (done ? ' is-done' : '');
+      var title = 'Jour ' + d + (isCurrent ? ' : en cours' : (done ? ' : composé' : ' : à composer'));
+      html += '<span class="stepper-mobile__dot' + state + '" title="' + title + '" aria-label="' + title + '">'
+        + (done && !isCurrent ? '<i class="fas fa-check" aria-hidden="true"></i>' : d) + '</span>';
+    }
+    var bookDone = progress.lastDone >= progress.total;
+    html += '<span class="stepper-mobile__dot stepper-mobile__dot--book' + (bookDone ? ' is-done' : '')
+      + '" title="Carnet" aria-label="Carnet"><i class="fas fa-book" aria-hidden="true"></i></span>';
+    return html;
   }
 
   // ===== Dernière page du parcours visitée (issue #262) =====
@@ -416,6 +493,7 @@
     if (hasAccount() && !isLoggedIn() && !document.getElementById('contribLoginForm')) showAccountEndedNotice();
     initAccountMenu();
     initDayTimeline();
+    initMobileStepper();
     rememberTripPage();
   });
 
