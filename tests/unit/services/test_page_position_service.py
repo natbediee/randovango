@@ -7,6 +7,10 @@ from services.supervision import services_review as review
 
 ONE_POSITION = '<div data-lat="48.4567179" data-lng="-5.0957935"></div>'
 LIST_PAGE = '<div data-lat="48.4567179" data-lng="-5.0957935"></div><div data-lat="48.3581" data-lng="-4.7708"></div>'
+# La fiche de Mac Ludo avec deux lieux voisins « à proximité », écrits sur le lien de leur propre page (issue #509).
+PAGE_WITH_NEIGHBOURS = ('<div data-lat="48.4567179" data-lng="-5.0957935"></div>'
+                        '<a href="/offres/creperie-ty-korn/" data-lat="48.4573" data-lng="-5.0960">'
+                        '<a href="/offres/phare-du-creac-h/" data-lat="48.4594" data-lng="-5.1311">')
 OUESSANT = {"name": "Ouessant", "insee": "29155"}
 MAC_LUDO = {"id": 32017, "name": "Mac Ludo", "address": "Bourg de Lampaul, 29242 Ouessant",
             "url": "https://www.ouessant-tourisme.com/offres/mac-ludo-ouessant-fr-6275356/"}
@@ -29,6 +33,17 @@ def test_one_position_in_its_commune_places_the_service(monkeypatch):
 def test_a_list_page_places_nothing(monkeypatch):
     """Une page de liste (plusieurs positions) ne place rien : le service reste à confirmer."""
     assert _judge(monkeypatch, LIST_PAGE) == (rule.SEVERAL, None)
+
+
+def test_a_page_with_neighbours_places_the_service_at_its_own_position(monkeypatch):
+    """Une fiche qui montre aussi des lieux voisins « à proximité » place le service à la position de son lieu (issue #509)."""
+    assert _judge(monkeypatch, PAGE_WITH_NEIGHBOURS) == (rule.PLACED, (48.4567179, -5.0957935))
+
+
+def test_a_page_with_neighbours_out_of_its_commune_places_nothing(monkeypatch):
+    """Le lieu principal d'une page avec voisins, hors de la commune du service, ne place rien."""
+    judged = _judge(monkeypatch, PAGE_WITH_NEIGHBOURS, commune={"name": "Brest", "insee": "29019"})
+    assert judged[0] == rule.OUT_OF_COMMUNE
 
 
 def test_a_position_out_of_its_commune_places_nothing(monkeypatch):

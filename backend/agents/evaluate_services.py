@@ -26,6 +26,11 @@ LANCEMENT, dans le conteneur du backend :
     python -m agents.evaluate_services                       # hors ligne, lit tests/evaluation copié dans /tmp/evaluation
     python -m agents.evaluate_services --reel --commune Plougonvelin          # annonce le coût, ne paie rien
     python -m agents.evaluate_services --reel --commune Plougonvelin --oui    # paie et garde le résultat
+
+DANS LA CHAÎNE DE LIVRAISON (.github/workflows/ci.yml), depuis le dossier backend, sans conteneur :
+    python -m agents.evaluate_services --jeu ../tests/evaluation --sortie ../evaluation
+La commande échoue (code de sortie 1) quand un seuil de validation n'est pas tenu : la chaîne s'arrête là et aucune
+image n'est publiée.
 """
 import argparse
 import json
@@ -33,7 +38,7 @@ from datetime import datetime
 from pathlib import Path
 
 from agents import evaluation_set, service_chain
-from agents.llm_config import model_of
+from agents.llm_config import AGENTS, model_of
 from agents.llm_service import mesure_passage, new_passage_id
 from services import service_store
 from utils.db_utils import MySQLUtils
@@ -136,13 +141,30 @@ def evaluate_offline(directory: Path) -> dict:
     return {"mesures": score(results), "cas": results}
 
 
-# --- L'évaluation réelle, payante ---
+# --- La version de l'agent : ce qu'on évalue ---
 
 def settings() -> dict:
-    """La version des consignes et le modèle de chaque agent : ce qu'on évalue, gardé avec le résultat."""
+    """
+    Le réglage évalué, gardé avec le résultat pour comparer deux réglages : pour chaque catégorie, la version de ses
+    consignes, et pour chacun de ses trois agents son niveau, son effort (llm_config.py) et la version exacte de son
+    modèle. Le modèle se lit dans le .env ; la chaîne de livraison, qui n'en a pas, le reçoit dans ses variables.
+    """
     return {key: {"prompt_version": category.prompt_version,
-                  "modeles": {agent: model_of(agent) for agent in agents_of(category)}}
+                  "agents": {agent: {"niveau": AGENTS[agent].niveau, "effort": AGENTS[agent].effort,
+                                     "modele": model_of(agent)}
+                             for agent in agents_of(category)}}
             for key, category in CATEGORIES.items()}
+
+
+def prompt_versions() -> str:
+    """
+    La version des consignes de chaque catégorie en une ligne, « restaurants-13.commerces-4… » : la chaîne de
+    livraison l'écrit sur l'image du backend, pour savoir quelles consignes une image porte.
+    """
+    return ".".join(f"{key}-{category.prompt_version}" for key, category in CATEGORIES.items())
+
+
+# --- L'évaluation réelle, payante ---
 
 
 def agents_of(category) -> tuple:
@@ -188,20 +210,30 @@ def evaluate_real(directory: Path, commune: str, confirmed: bool) -> dict:
     return {"plan": plan, "lance": True, "mesures": score(results), "cas": results}
 
 
-def save_result(result: dict, mode: str) -> Path:
-    """Le résultat gardé avec la version des consignes et les modèles évalués, pour comparer deux réglages."""
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = RESULTS_DIR / f"{datetime.now():%Y%m%d_%H%M%S}_{mode}.json"
+def save_result(result: dict, mode: str, directory: Path | None = None) -> Path:
+    """
+    Le résultat gardé avec la version des consignes et les modèles évalués, pour comparer deux réglages.
+    directory : logs/evaluation dans le conteneur ; un dossier du dépôt dans la chaîne de livraison, qui le garde en
+    pièce jointe de son lancement. Sans dossier, celui du conteneur.
+    """
+    directory = directory or RESULTS_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{datetime.now():%Y%m%d_%H%M%S}_{mode}.json"
     path.write_text(json.dumps({**result, "reglage": settings()}, ensure_ascii=False, indent=1))
     return path
 
 
 def main() -> None:
+    """
+    Lance l'évaluation demandée. Quand un seuil de validation n'est pas tenu, la commande s'arrête avec le code de
+    sortie 1 : c'est ce que lit la chaîne de livraison pour s'arrêter.
+    """
     parser = argparse.ArgumentParser(description="Évalue la chaîne des services sur son jeu de cas réels")
     parser.add_argument("--jeu", type=Path, default=DEFAULT_SET, help="Le dossier du jeu (cases.json et traces/)")
     parser.add_argument("--reel", action="store_true", help="Appelle les vrais agents (payant) au lieu du rejeu")
     parser.add_argument("--commune", help="Avec --reel : la commune du jeu à chercher à nouveau (le nom du passage)")
     parser.add_argument("--oui", action="store_true", help="Avec --reel : confirme la dépense annoncée")
+    parser.add_argument("--sortie", type=Path, help="Le dossier où garder le résultat (logs/evaluation par défaut)")
     args = parser.parse_args()
     if args.reel and not args.commune:
         parser.error("--reel demande --commune : on n'évalue en payant qu'une petite partie du jeu")
@@ -210,9 +242,12 @@ def main() -> None:
         print(json.dumps(result, ensure_ascii=False))
         print("Rien n'a été payé. Relancer avec --oui pour confirmer la dépense.")
         return
-    path = save_result(result, "reel" if args.reel else "hors_ligne")
-    print(json.dumps({"mesures": result["mesures"], "seuils_non_tenus": failures(result["mesures"]),
-                      "resultat": str(path)}, ensure_ascii=False))
+    path = save_result(result, "reel" if args.reel else "hors_ligne", args.sortie)
+    problems = failures(result["mesures"])
+    print(json.dumps({"mesures": result["mesures"], "seuils_non_tenus": problems, "resultat": str(path)},
+                     ensure_ascii=False))
+    if problems:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
