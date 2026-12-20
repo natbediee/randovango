@@ -1,11 +1,32 @@
-{# Stepper mobile : barre de progression 6 segments + libellé « x/6 · Nom ».
-   Affiché uniquement en mobile (le stepper desktop est dans le header). Attend `active_step`. #}
-{% set step_names = ['Ville', 'Randonnée', 'Spot', 'Services', 'Pépites', 'Carnet'] %}
-<div class="stepper-mobile" aria-hidden="true">
-  <div class="stepper-mobile__bar">
-    {% for i in range(step_names | length) %}
-      <span class="stepper-mobile__seg {% if i < active_step %}is-done{% endif %}"></span>
-    {% endfor %}
+{# Bandeau du séjour en mobile (le bandeau desktop est partials/day_timeline.html, masqué sous 768 px).
+   Il montre la boucle jour par jour, constat d'un test entre amis : avant, une barre « Étape x/6 »
+   faisait croire à un parcours unique, sans dire quel jour on composait.
+     - ligne du haut : « Jour 2 sur 4 · Étape 3/5 · Spot », puis les pastilles des jours et le carnet ;
+     - barre de 5 segments : les étapes de la journée, qui repartent de zéro au jour suivant.
+   Sur le carnet (étape 6), pas de barre : la ligne dit combien de jours sont composés.
+   Le serveur ne connaît que `active_step` (1..6) ; le jour courant, le nombre de jours et les
+   pastilles viennent du navigateur (localStorage), remplis par common.js (initMobileStepper). #}
+{% set step_names = ['Ville', 'Randonnée', 'Spot', 'Services', 'Pépites'] %}
+<div class="stepper-mobile" data-stepper-mobile aria-label="Progression du voyage">
+  <div class="stepper-mobile__top">
+    <span class="stepper-mobile__label">
+      {% if active_step < 6 %}
+        {# « Jour 1 » réécrit en « Jour 2 sur 4 » par common.js. #}
+        <span data-stepper-day>Jour 1</span> · Étape {{ active_step }}/{{ step_names | length }} · {{ step_names[active_step - 1] }}
+      {% else %}
+        {# Réécrit par common.js en « Carnet · 2 jours sur 4 composés ». #}
+        <span data-stepper-book>Carnet</span>
+      {% endif %}
+    </span>
+    {# Pastilles des jours (faits, en cours, à venir) puis le carnet, insérées par common.js. #}
+    <span class="stepper-mobile__days" data-stepper-days></span>
   </div>
-  <span class="stepper-mobile__label">Étape {{ active_step }}/{{ step_names | length }} · {{ step_names[active_step - 1] }}</span>
+
+  {% if active_step < 6 %}
+    <div class="stepper-mobile__bar">
+      {% for i in range(step_names | length) %}
+        <span class="stepper-mobile__seg {% if i < active_step %}is-done{% endif %}"></span>
+      {% endfor %}
+    </div>
+  {% endif %}
 </div>

@@ -77,6 +77,24 @@ def how_it_works():
     """Comment ça marche - présentation des 6 étapes, FAQ"""
     return page('how_it_works')
 
+# ===== PAGES LÉGALES (issue #214) =====
+# Liées depuis le pied de page de toutes les pages (partials/footer.html).
+
+@app.route('/mentions-legales')
+def legal_notice():
+    """Mentions légales : éditrice, hébergeur, contact"""
+    return page('legal_notice')
+
+@app.route('/confidentialite')
+def privacy():
+    """Confidentialité : données gardées, durées, contact et suppression"""
+    return page('privacy')
+
+@app.route('/sources')
+def sources():
+    """Sources et crédits : origine et licence des données, place de l'IA"""
+    return page('sources')
+
 @app.route('/chat')
 def chat():
     """Voyage 100% IA - conversation avec Vany"""

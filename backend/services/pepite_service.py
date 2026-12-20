@@ -58,6 +58,14 @@ LES RECHERCHES DU PARCOURS SONT LANCÉES EN TÂCHE DE FOND :
       finies, les idées qu'elles apportent s'ajoutent, et la barre du bas le signale
       (day_news) si le voyageur a quitté l'étape 5.
 La page de l'étape 5 interroge régulièrement l'API (get_day_state) pendant ce temps.
+
+VANY EN PAUSE (issue #198)
+Avant chaque recherche d'un voyage, on demande au budget si Vany peut encore chercher (budget_service.vany_block) :
+le plafond du jour vaut pour tous les voyageurs ensemble. Si le budget est épuisé, la recherche n'est pas lancée ; si
+l'agent ne répond pas (quota, délai, panne), rien n'est trouvé. Dans les deux cas, le jour est noté « en pause »
+(_paused_days) et l'étape 5 dit au voyageur que Vany ne peut plus chercher aujourd'hui : ce qu'elle a déjà trouvé
+reste affiché. Sans budget, le choix des idées par Vany est sauté aussi : le code prend les plus proches.
+La note vit dans la mémoire de l'API : un redémarrage l'efface, et la page retombe alors sur « pas d'idée ».
 """
 import json
 import re
@@ -67,7 +75,7 @@ import unicodedata
 from datetime import date, datetime, timedelta
 
 from agents.llm_service import mesure_objet, mesure_passage, new_passage_id
-from services import passage_store
+from services import budget_service, passage_store
 from services.map_service import fetch_hike_trace
 from utils.db_utils import MySQLUtils
 from utils.display_utils import (HIKE_START_H, pepite_news_text, pepite_section, pepite_day_texts, pepite_display, pepite_nothing_texts, pepite_reference_label, spot_name_label,
@@ -76,6 +84,7 @@ from utils.geo_utils import geocode_address_ban, get_bounding_box, haversine_dis
 from utils.logger_util import LoggerUtil
 from utils.meteo_utils import day_picto, sunset_time
 from utils.paris_time import paris_today
+from utils.text_rules import kept_address, kept_link, kept_links, kept_name, kept_text, refused
 
 logger = LoggerUtil.get_logger("pepite_service")
 
@@ -652,6 +661,8 @@ def _save_positions(cursor, places: list, found: dict, version: int) -> None:
     for place in places:
         if place["id"] in found:
             latitude, longitude, url = found[place["id"]]
+            # Le lien de la page qui donne la position vient de l'agent : contrôlé comme tout lien (issue #190).
+            url = kept_link(url, "agent positions des pépites", "position_url", place["id"])
             cursor.execute("UPDATE pepites SET latitude = %s, longitude = %s, position_source = 'source',"
                            " position_url = %s, located_version = %s, located_at = NOW() WHERE id = %s",
                            (latitude, longitude, url, version, place["id"]))
@@ -733,13 +744,40 @@ def same_place(idea: dict, existing: list) -> dict | None:
                 None)
 
 
+# Le nom de l'agent dans le journal des textes refusés (utils/text_rules).
+PEPITES_SOURCE = "agent pépites"
+
+
+def checked_idea(idea: dict) -> dict | None:
+    """
+    Une idée de Vany, ses textes passés aux règles de utils/text_rules avant la base (issue #190) : la sortie de l'agent
+    est traitée comme une saisie extérieure. Rend None si son nom ou sa description est refusé : l'idée n'est pas
+    enregistrée. Un autre texte refusé est vidé, une source au lien refusé est retirée. Chaque refus est journalisé.
+    """
+    name = kept_name(idea.get("nom"), PEPITES_SOURCE, "nom")
+    description = kept_text(idea.get("description"), PEPITES_SOURCE, "description", name)
+    if refused(idea.get("nom"), name) or refused(idea.get("description"), description):
+        return None
+    return {**idea, "nom": name, "description": description,
+            "lieu": kept_name(idea.get("lieu"), PEPITES_SOURCE, "lieu", name),
+            "commune": kept_name(idea.get("commune"), PEPITES_SOURCE, "commune", name),
+            "adresse": kept_address(idea.get("adresse"), PEPITES_SOURCE, "adresse", name),
+            "horaires": kept_text(idea.get("horaires"), PEPITES_SOURCE, "horaires", name),
+            "tarif": kept_text(idea.get("tarif"), PEPITES_SOURCE, "tarif", name),
+            "sources": kept_links(idea.get("sources"), PEPITES_SOURCE, "sources", name)}
+
+
 def save_pepite(cursor, idea: dict, existing: list, prompt_version: int, model: str, part: str = "lieux") -> None:
     """
     Enregistre une idée trouvée par l'agent. Si elle est déjà en base (same_place),
     on la met à jour : c'est ainsi qu'une idée ancienne est revérifiée (verified_at
     repart de maintenant).
     `part` : la recherche qui l'a trouvée (« lieux » ou « agenda »), notée dans le journal des passages (#276).
+    Une idée dont le nom ou la description est refusé par les règles des textes n'est pas enregistrée (checked_idea).
     """
+    idea = checked_idea(idea)
+    if idea is None:
+        return
     same = same_place(idea, existing)
     if same and same.get("position_source") in PRECISE_POSITIONS and idea.get("position_source") not in PRECISE_POSITIONS:
         # Retrouvée un an plus tard, l'idée revient avec une estimation : on garde la
@@ -911,6 +949,35 @@ def _save_ideas(cursor, day: dict, mode: str, ideas: list, version: int, model: 
     record_search(cursor, day, mode, len(ideas), version, trip_day_id)
 
 
+# Les jours du voyage (trip_days.id) où Vany n'a pas pu chercher : budget épuisé ou agent sans réponse (issue #198).
+_paused_days = set()
+
+
+def trip_search(cursor, day: dict, mode: str, trip_day_id: int = None) -> None:
+    """
+    Une recherche de Vany pour un jour du voyage, seulement si le budget le permet (issue #198).
+    Sans budget, ou si l'agent ne répond pas, le jour est noté « en pause » ; une recherche réussie retire la note.
+    Les recherches des chaînes (lieux d'une ville) ne passent pas par ici : c'est la file des passages qui les retient.
+    """
+    reason = budget_service.vany_block()
+    if reason:
+        logger.info(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : pas de recherche, {reason}")
+        found = None
+    else:
+        found = search_and_store(cursor, day, mode, trip_day_id=trip_day_id)
+    with _running_lock:
+        if found is None:
+            _paused_days.add(day["trip_day_id"])
+        else:
+            _paused_days.discard(day["trip_day_id"])
+
+
+def is_paused(trip_day_id: int) -> bool:
+    """Vany a-t-elle dû renoncer à une recherche de ce jour (budget épuisé, agent sans réponse) ?"""
+    with _running_lock:
+        return trip_day_id in _paused_days
+
+
 def search_zone(plan_id: int, day_number: int) -> None:
     """
     Recherches autour de la ville du jour, lancées dès qu'elle est choisie (étape 1) :
@@ -923,7 +990,7 @@ def search_zone(plan_id: int, day_number: int) -> None:
         if day is None:
             return
         for mode in missing_searches(cursor, day):
-            search_and_store(cursor, day, mode)
+            trip_search(cursor, day, mode)
             connection.commit()
     finally:
         cursor.close()
@@ -1108,7 +1175,8 @@ def _top_up(cursor, day: dict, proposed: set, section: str) -> int:
     already = [c["nom"] for c in links if c["id"] in proposed]
     # Vany prend jusqu'à une minute pour choisir : la transaction se termine avant (issue #296).
     MySQLUtils.end_transaction(cursor)
-    choice = choose_pepites(day, pool, slots, already, program)
+    # Budget de Vany épuisé (issue #198) : pas d'appel pour choisir, le code prend les plus proches.
+    choice = None if budget_service.vany_block() else choose_pepites(day, pool, slots, already, program)
     if choice is None:
         choice = {"ids": [i["id"] for i in pool[:slots]], "why": {}, "moment": {}, "favorite": None}
     # Un coup de cœur par section : celui d'un choix précédent est gardé.
@@ -1182,12 +1250,12 @@ def search_spot_zone(cursor, connection, day: dict, free: dict) -> None:
     """
     missing = missing_searches(cursor, day)
     for mode in searches_to_run(missing, free):
-        search_and_store(cursor, day, mode)
+        trip_search(cursor, day, mode)
         connection.commit()
     if free["saison"] > 0 and "lieux" not in missing:
         in_zone = {c["id"] for c in find_candidates(cursor, day)}
         if in_zone & ids_used_elsewhere(cursor, day) and not complementary_search_done(cursor, day["trip_day_id"]):
-            search_and_store(cursor, day, "lieux", trip_day_id=day["trip_day_id"])
+            trip_search(cursor, day, "lieux", trip_day_id=day["trip_day_id"])
             connection.commit()
 
 
@@ -1345,8 +1413,12 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
                          page continue de redemander), et "sejour_pending" si, en plus,
                          la section « Pendant ton séjour » a encore une place libre (la
                          page montre alors l'encadré « Vany cherche… ») ;
+      - 'pause'        : aucune idée, et Vany n'a pas pu chercher (budget du jour épuisé, agent sans réponse,
+                         issue #198) ; la page dit que Vany ne peut plus chercher aujourd'hui ;
       - 'rien'         : Vany a cherché pour ce jour mais n'a rien trouvé ;
       - 'vide'         : pas de recherche pour ce jour (ancien plan).
+    Avec des idées, "vany_pause" dit aussi que Vany n'a pas pu chercher : la page garde les idées et remplace
+    l'encadré « Vany cherche… » par le même message.
     "trail_tips" donne les lieux à voir en chemin sur la rando du jour et "reference"
     le point sur lequel Vany se base (le spot, ou le centre de la commune sans spot) :
     la page cadre sa carte dessus sans attendre la fin de la recherche.
@@ -1365,6 +1437,7 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
         links = day_links(cursor, day["trip_day_id"])
         searched = any(recent_search_exists(cursor, day, mode) for mode in SEARCH_FRESH_DAYS)
         trail_tips = fetch_trail_tips(cursor, day["hike_mongo_id"])
+        paused = is_paused(day["trip_day_id"])
     finally:
         cursor.close()
         MySQLUtils.disconnect(connection)
@@ -1381,13 +1454,16 @@ def get_day_state(plan_id: int, day_number: int) -> dict:
     ideas = [i for i in (evaluate(c, day) for c in links if c["statut"] in ("proposee", "choisie")) if i]
     if not ideas and pending:
         return {"state": "recherche"} | context
+    if not ideas and not removed and paused:
+        return {"state": "pause"} | context
     if not ideas and not removed:
         state = pepite_nothing_texts(day["day_date"], context["reference"]["label"]) | {"state": "rien"} if searched else {"state": "vide"}
         return state | context
     texts = pepite_day_texts(day["day_date"], day["hike_duration_h"], free_time_h(day["hike_duration_h"]),
                              context["reference"]["label"])
     return texts | context | {"state": "propositions", "removed": removed, "agenda_pending": pending,
-                              "sejour_pending": pending and sejour_has_room(ideas),
+                              "sejour_pending": pending and not paused and sejour_has_room(ideas),
+                              "vany_pause": paused and not pending,
                               "ideas": [pepite_display(i, top=top) for i, top in arrange_ideas(ideas)]}
 
 

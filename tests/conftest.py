@@ -138,3 +138,32 @@ def deadlocked_base(monkeypatch):
     monkeypatch.setattr(db_utils.MySQLUtils, "disconnect", staticmethod(lambda cnx: None))
     monkeypatch.setattr(db_utils.time, "sleep", lambda seconds: None)
     return connection
+
+
+@pytest.fixture
+def users_db(tmp_path, monkeypatch):
+    """
+    Une base des comptes SQLite neuve, avec la vraie structure de db_init/db_users.py, à la place de
+    /usr/src/storage/rando_users.sqlite. Les services du déblocage de Vany (issue #23) l'utilisent : on vérifie
+    ainsi leurs requêtes et les contraintes de la base, pas une imitation. Renvoie une fonction qui ouvre la base.
+    """
+    import importlib
+    import sqlite3
+
+    from services import authentification, vany_access, vany_codes
+
+    for name in ("SEED_ADMIN_PASSWORD", "SEED_CONTRIBUTOR1_PASSWORD", "SEED_USER1_PASSWORD", "SEED_CONTRIBUTOR2_PASSWORD"):
+        monkeypatch.setenv(name, "mot-de-passe-de-test")
+    db_users = importlib.import_module("db_init.db_users")
+    path = tmp_path / "rando_users.sqlite"
+
+    def connect():
+        conn = sqlite3.connect(str(path))
+        conn.execute("PRAGMA foreign_keys=ON;")
+        return conn
+
+    with connect() as conn:
+        conn.executescript(db_users.DDL)
+    for module in (authentification, vany_access, vany_codes):
+        monkeypatch.setattr(module, "connect", connect)
+    return connect

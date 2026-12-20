@@ -188,10 +188,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 .rvg-nav .nav-cta:hover { border-color: rgba(249, 248, 241, 0.55); }
 
-/* Bouton retour (nav_mode='minimal'), à gauche comme la timeline du wizard. */
-.rvg-back { font-size: 13.5px; font-weight: 600; color: var(--on-dark); margin-right: auto; }
-.rvg-back:hover { color: var(--white); }
-
 /* ===== COMPTE (contributeur connecté) ===== */
 /* Groupe de droite : nav + avatar + burger, pour que le space-between du header
    ne les écarte pas les uns des autres. */
@@ -402,7 +398,32 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 700;
 }
 
-/* Barre de progression mobile (5 segments) - masquée en desktop */
+/* Barre trop étroite pour tout le séjour : common.js (fitDayTimeline) la resserre degré par degré,
+   tant qu'elle déborde. Les libellés masqués restent dans les title et aria-label.
+     1. is-compact : les autres jours réduits à leur numéro, le carnet à son icône ;
+     2. is-tight : dans le jour en cours, seule l'étape active garde son nom ; les étapes faites
+        gardent leur coche, celles à venir deviennent un petit rond ; tirets raccourcis ;
+     3. is-tightest : les jours finis ne gardent que leur coche. */
+.timeline.is-compact .timeline__word { display: none; }
+.timeline.is-compact .timeline__chip { padding: 6px 10px; }
+
+.timeline.is-tight > * + * { margin-left: 14px; }
+.timeline.is-tight > * + *::before { left: -11px; width: 8px; }
+.timeline.is-tight .timeline__current { gap: 8px; padding: 6px 12px; }
+.timeline.is-tight .timeline__steps { gap: 7px; }
+.timeline.is-tight .timeline__step:not(.is-active) > span { display: none; }
+.timeline.is-tight .timeline__step + .timeline__step::before { content: none; }
+.timeline.is-tight .timeline__step:not(.is-done):not(.is-active)::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.timeline.is-tightest .timeline__chip.is-done .timeline__num { display: none; }
+
+/* Bandeau du séjour mobile (partials/stepper.html) - masqué en desktop */
 .stepper-mobile { display: none; }
 
 /* ===== BOUTONS ===== */
@@ -431,6 +452,8 @@ button { font-family: inherit; cursor: pointer; }
 .btn--sm { font-size: 13.5px; padding: 8.5px 18px; }
 .btn--block { width: 100%; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Un bouton désactivé le temps d'une demande n'est pas interdit : il attend la réponse (issue #548). */
+.btn.is-sending:disabled { cursor: progress; }
 
 /* ===== PILLS / TAGS / CHIPS ===== */
 .pill {
@@ -586,11 +609,13 @@ button { font-family: inherit; cursor: pointer; }
 }
 .vany-banner__text { font-size: 13.5px; line-height: 1.55; color: #4A6A6C; max-width: 560px; }
 
-/* ===== FOOTER ===== */
+/* ===== FOOTER =====
+   Une seule ligne sur ordinateur : logo, liens légaux, puis le © poussé à droite. Le padding du haut laisse la place
+   au chapeau de Vany, qui dépasse au-dessus du « n » du logo. */
 .rvg-footer {
   background: var(--ink);
   color: var(--on-dark-soft);
-  padding: 28px 0;
+  padding: 22px 0 20px;
   font-size: 13px;
 }
 .rvg-footer__inner {
@@ -599,11 +624,21 @@ button { font-family: inherit; cursor: pointer; }
   padding: 0 40px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 .rvg-footer a { color: var(--accent-light); }
+/* Le logo est aussi un lien : sans cette règle, « Rando » prendrait la couleur des liens au lieu de la crème du logo. */
+.rvg-footer .rvg-logo { color: var(--cream); }
+.rvg-footer__links { display: flex; gap: 18px; flex-wrap: wrap; }
+.rvg-footer__copy { margin-left: auto; }
+
+/* ===== PAGES LÉGALES (mentions légales, confidentialité, sources) =====
+   Du texte à lire : une colonne étroite. */
+.legal-page { max-width: 760px; }
+.legal-page h2 { font-size: 20px; margin: 26px 0 8px; }
+.legal-page ul { padding-left: 20px; }
+.legal-page li { margin-bottom: 8px; }
 
 /* ===== ACCUEIL (écran 01) ===== */
 /* Hero immersif : la photo occupe tout le cadre, le texte est posé dessus à
@@ -769,6 +804,15 @@ input.duration-card__num {
   color: var(--muted-2);
 }
 input.duration-card__num::placeholder { color: var(--muted-2); }
+/* Le champ « Personnalisée » n'a ni bordure ni contour par défaut (il se fond dans sa case) : au clavier, ce contour
+   teal montre qu'il a le focus (WCAG 2.4.7). Le teal fait 4,8 pour 1 sur le blanc de la case et 4,2 sur le fond
+   menthe de la case choisie, au-dessus des 3 pour 1 demandés pour un repère visuel (WCAG 1.4.11).
+   :focus-visible et non :focus : un clic à la souris ne l'affiche pas, la case choisie suffit alors. */
+input.duration-card__num:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
 
 .duration-footer {
   display: flex;
@@ -837,6 +881,8 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 /* Bouton pour passer l'étape (« Pas de rando aujourd'hui »...) : poussé à droite,
    à côté du bouton principal qui le remplace dès qu'un choix est fait. */
 .step-nav__back + #skipBtn { margin-left: auto; }
+/* Étape 3 : « Autre hébergement » déjà choisi, marqué comme un spot « ✓ Sélectionné ». */
+.step-nav .btn-selected { background: var(--mint); color: var(--teal); border-color: var(--teal); }
 @media (min-width: 769px) {
   /* Comme en mobile, la barre d'action reste atteignable pendant le défilement : sans
      ça, une sélection faite en haut d'une longue liste oblige à tout dérouler pour
@@ -1997,8 +2043,7 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
    ========================================================================== */
 @media (max-width: 1000px) {
   .container, .rvg-header__inner, .rvg-footer__inner { padding-left: 20px; padding-right: 20px; }
-  /* Timeline resserrée : tirets plus courts, jours à venir réduits à leur numéro
-     (leur libellé complet reste dans le title/aria). */
+  /* Timeline resserrée : tirets plus courts, pastilles plus étroites. */
   .timeline > * + * { margin-left: 18px; }
   .timeline > * + *::before { left: -15px; width: 10px; }
   .timeline__current { gap: 9px; padding: 6px 12px; }
@@ -2006,11 +2051,18 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
   .rvg-header--compact .rvg-nav--panel { right: 20px; }
 }
 
+/* Pied de page sur mobile : le logo, puis les liens (sur deux lignes au plus), puis le © sous eux. */
+@media (max-width: 768px) {
+  .rvg-footer__inner { gap: 12px 18px; }
+  .rvg-footer__links { gap: 8px 14px; }
+  .rvg-footer__copy { margin-left: 0; flex-basis: 100%; }
+}
+
 @media (max-width: 768px) {
   body { font-size: 14px; }
 
   /* Header compact : burger visible, nav desktop masquée. La timeline cède la place
-     à la barre de progression 5 segments (partials/stepper.html). */
+     au bandeau du séjour mobile (partials/stepper.html). */
   .burger { display: flex; }
   .rvg-nav.rvg-nav--desktop { display: none; }
   .timeline { display: none; }
@@ -2021,13 +2073,20 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
   /* La nav desktop est masquée : le menu compte porte aussi les liens publics. */
   .account__menu-public { display: flex; }
 
-  /* Stepper mobile : barre 5 segments + libellé « x/5 · Nom » */
+  /* Bandeau du séjour mobile (partials/stepper.html) : « Jour 2 sur 4 · Étape 3/5 · Spot »
+     et les pastilles des jours sur une ligne, la barre des 5 étapes du jour dessous. */
   .stepper-mobile {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 14px 20px;
+    padding: 12px 20px 14px;
     background: var(--ink);
+  }
+  .stepper-mobile__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
   .stepper-mobile__bar { display: flex; gap: 5px; }
   .stepper-mobile__seg {
@@ -2042,6 +2101,29 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
     font-weight: 700;
     color: var(--on-dark);
   }
+  /* Pastilles des jours : rondes, numérotées, cochées une fois le jour composé. */
+  .stepper-mobile__days { display: flex; gap: 4px; flex: none; }
+  .stepper-mobile__dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid rgba(249, 248, 241, 0.25);
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--on-dark-soft);
+  }
+  .stepper-mobile__dot i { font-size: 8px; }
+  .stepper-mobile__dot.is-done { color: var(--done-light); border-color: rgba(167, 217, 108, 0.45); }
+  .stepper-mobile__dot.is-active {
+    color: var(--ink);
+    background: var(--accent-light);
+    border-color: var(--accent-light);
+  }
+  /* Le carnet, un peu à l'écart des jours : il vient après tout le séjour. */
+  .stepper-mobile__dot--book { margin-left: 4px; border-style: dashed; }
 
   .card { padding: 20px; }
   .vany-banner {
@@ -2084,7 +2166,18 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
     justify-content: center;
     flex: none;
   }
+  /* En mobile, le bouton de retour est un rond de 46 px : la flèche seule y tient, le nom de
+     l'étape reste dit par son aria-label. En desktop, il s'affiche à côté de la flèche. */
+  .step-nav__back-label { display: none; }
   .mobile-nav .btn { flex: 1; }
+  /* Étape 3 : « Autre hébergement » reste affiché à côté de « Étape suivante » une fois
+     un choix fait. Sur une seule ligne, « Étape suivante » sortait de l'écran : il passe
+     sur sa propre ligne, et « Autre hébergement » garde la première à côté du retour. */
+  .step-nav--two-choices { flex-wrap: wrap; row-gap: 8px; }
+  .step-nav--two-choices #skipBtn { min-width: 0; white-space: normal; }
+  .step-nav--two-choices #nextStepBtn { flex-basis: 100%; }
+  /* La barre peut alors faire deux rangées : on réserve plus de hauteur sous la page. */
+  .page-main.has-two-choices-nav { padding-bottom: 150px; }
   /* Réserve l'espace de la nav basse pour ne pas masquer le contenu */
   .page-main.has-mobile-nav { padding-bottom: 92px; }
 
@@ -2164,18 +2257,7 @@ input.duration-card__num::placeholder { color: var(--muted-2); }
 .vany-tips__head > div { display: flex; flex-direction: column; }
 .vany-tips__eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #7A6224; }
 .vany-tips__title { font-family: var(--font-head); font-weight: 800; font-size: 16px; color: var(--ink); }
-.vany-tips__item { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 13.5px; }
-.vany-tips__num {
-  flex: none;
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  background: var(--white);
-  border: 1.5px solid var(--warn-bd);
-  color: #7A6224;
-  font-weight: 700;
-  font-size: 12px;
-  display: flex; align-items: center; justify-content: center;
-}
+.vany-tips__item { margin: 0; font-size: 13.5px; }
 .vany-tips__more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #7A6224; }
 .vany-tips__more[open] { display: flex; flex-direction: column; gap: 8px; }
 
@@ -2322,6 +2404,14 @@ a.bilan-total:hover { border-color: var(--teal); }
 .settings-form input[aria-invalid="true"] { border-color: #A3361F; }
 .settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .settings-error[hidden] { display: none; }
+/* Le motif d'un refus, sous le bouton de sa ligne dans « À relancer ». */
+/* Les appels d'un passage déplié, sous sa ligne dans « Derniers passages » (issue #546). */
+.agents-calls > td { background: var(--cream); padding: 8px 12px 14px; }
+/* Le tableau des appels garde sa propre largeur : étiré sur toute la ligne, il sortait du cadre. */
+.agents-calls table { width: auto; }
+/* Les parties d'un passage passent à la ligne (« Recherche des restaurants, Recherche des commerces… »). */
+.agents-table .agents-parts { display: inline-block; white-space: normal; min-width: 180px; max-width: 280px; }
+.agents-refusal { display: block; margin-top: 4px; max-width: 260px; white-space: normal; }
 .settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }
 .agents-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }

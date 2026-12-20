@@ -1,0 +1,44 @@
+{#
+  L'accueil prépare la bibliothèque des cartes pour l'étape 1, une fois affiché.
+  Inclus seulement par l'accueil (step_duration.html) : le voyageur y passe presque toujours avant l'étape 1.
+
+  Pourquoi : l'accueil n'a pas de carte, il ne charge donc pas la bibliothèque pour s'afficher (voir leaflet.html).
+  Mais l'étape 1 doit alors la télécharger avant de dessiner sa carte, qui s'affiche plus lentement. Ici, une fois
+  l'accueil affiché, le navigateur télécharge les fichiers de l'étape 1 et les garde dans son cache (unpkg l'autorise
+  pendant un an) : l'étape 1 les y reprend au lieu d'attendre le réseau.
+
+  Pourquoi fetch : un <link rel="prefetch"> ne suffit pas, Safari l'ignore. fetch télécharge le fichier sans
+  l'exécuter ni l'appliquer à l'accueil. Un échec ne gêne rien : l'étape 1 retéléchargera le fichier elle-même.
+
+  Les adresses doivent rester celles de leaflet.html et de step1_city.html, à la lettre : sinon le cache ne sert pas.
+  Un test le vérifie (tests/unit/frontend/test_map_library_warmup.py).
+#}
+<script>
+(function () {
+    // Les fichiers de la carte de l'étape 1 : la bibliothèque des cartes (Leaflet), puis le regroupement des
+    // marqueurs en bulles (markercluster), dont l'étape 1 a aussi besoin avant de dessiner.
+    const MAP_FILES = [
+        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
+        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
+        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js'
+    ];
+
+    // Télécharge chaque fichier dans le cache du navigateur. La réponse n'est pas lue : seul le cache compte.
+    function warmUpMapFiles() {
+        MAP_FILES.forEach(url => fetch(url).catch(() => { /* pas grave : l'étape 1 le téléchargera */ }));
+    }
+
+    // Attend un moment où le navigateur n'a rien d'autre à faire, pour ne rien ralentir sur l'accueil.
+    // requestIdleCallback n'existe pas dans toutes les versions de Safari : setTimeout prend alors le relais.
+    function whenIdle(task) {
+        if ('requestIdleCallback' in window) requestIdleCallback(task);
+        else setTimeout(task, 0);
+    }
+
+    // L'événement load arrive quand l'accueil est entièrement affiché, images comprises.
+    if (document.readyState === 'complete') whenIdle(warmUpMapFiles);
+    else window.addEventListener('load', () => whenIdle(warmUpMapFiles));
+})();
+</script>
