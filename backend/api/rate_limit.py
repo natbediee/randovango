@@ -39,12 +39,17 @@ GUEST_TOKEN_LIMIT = "10/hour"
 # par ville choisie. 30 villes par heure laissent explorer largement la carte ; au-delà, c'est un script qui ferait
 # appeler Open-Meteo sans fin (issue #213).
 METEO_REFRESH_LIMIT = "30/hour"
+# Les codes Vany (issue #23) : sans plafond, un script pourrait essayer tous les codes possibles. Un voyageur
+# qui recopie mal son code se trompe 2 ou 3 fois ; au-delà de 10 essais en une heure, c'est un script.
+# Compté par compte : il faut un compte pour saisir un code, et les comptes ne se créent pas librement.
+VANY_CODE_LIMIT = "10/hour"
 
 # Le message de chaque refus dit au voyageur ce qui s'est passé et quand recommencer, sans jargon.
 # Les compteurs à l'heure repartent au plus une heure après le premier appel compté.
 CREATE_PLAN_MESSAGE = "Tu as déjà composé ton voyage gratuit aujourd'hui. Reviens demain pour en composer un autre."
 DAY_CHOICE_MESSAGE = "Trop de changements en peu de temps : ton choix n'a pas été enregistré. Réessaie dans une heure au plus."
 METEO_REFRESH_MESSAGE = "Trop de demandes de météo en peu de temps. Réessaie dans une heure au plus."
+VANY_CODE_MESSAGE = "Trop d'essais de code en peu de temps. Réessaie dans une heure au plus."
 GUEST_TOKEN_MESSAGE = "Trop de nouveaux visiteurs depuis ta connexion internet. Réessaie dans une heure au plus."
 
 # Essais de connexion manqués (issue #264, OWASP API2) : sans plafond, un script pourrait essayer des

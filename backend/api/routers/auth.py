@@ -8,7 +8,8 @@ ne le voit pas et ne peut pas le ranger dans le localStorage.
 Un compte reçoit deux jetons (issue #62) : un jeton d'accès de 15 minutes, et un jeton de rafraîchissement
 qui le renouvelle sur /api/auth/refresh, jusqu'à la fin de la session (services/refresh_sessions.py).
 """
-from fastapi import APIRouter, Request, Body
+from fastapi import APIRouter, Request, Body, Depends
+from api.dependencies import get_current_traveller
 from api.models.auth import UserLogin
 from fastapi.responses import ORJSONResponse
 from passlib.hash import bcrypt
@@ -22,6 +23,7 @@ from services.authentification import (
     clear_refresh_cookie, create_access_token, create_guest_token, get_roles_for_user, get_user_by_id,
     get_user_by_username, insert_auth_log, set_auth_cookie, set_refresh_cookie,
 )
+from services.vany_access import has_vany_access
 from services.refresh_sessions import (
     get_session, now_utc, open_session, read_session_id, refusal_reason, revoke_session, rotate_session,
     session_ends_at,
@@ -184,3 +186,15 @@ def logout(request: Request) -> ORJSONResponse:
     clear_auth_cookie(response)
     clear_refresh_cookie(response)
     return response
+
+
+@router.get("/me", summary="Dit qui est connecté, et si Vany est débloqué sur son compte.")
+def me(traveller: dict = Depends(get_current_traveller)) -> dict:
+    """
+    Le navigateur demande ici si le voyageur a accès à Vany (issue #23), au lieu de le garder lui-même : un droit
+    rangé dans le navigateur se donne depuis la console. Un invité n'a jamais Vany : il lui faut un compte.
+    Une route « def » : elle lit la base des comptes sans rendre la main.
+    """
+    if traveller["user_id"] is None:
+        return {"account": False, "username": None, "vany": False}
+    return {"account": True, "username": traveller["username"], "vany": has_vany_access(traveller["user_id"])}
