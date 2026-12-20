@@ -40,3 +40,23 @@ def test_custom_duration_offers_seven_days_at_most():
 def test_longer_trip_link_leads_to_the_offer():
     """Sous les durées, « Plus de 7 jours ? » mène à la page de l'offre qui annonce les séjours plus longs (issue #263)."""
     assert '<a href="/limite-gratuite?reason=duration">Plus de 7 jours ?</a>' in duration_page()
+
+
+def test_fixed_durations_are_buttons_reached_with_tab():
+    """Les durées 1, 2, 3 et 7 jours sont des boutons : Tab les atteint, Entrée ou Espace les choisit (issue #580, essai au clavier du 20 décembre)."""
+    page = duration_page()
+    for days in ("1", "2", "3", "7"):
+        assert f'<button type="button" class="duration-card pick" data-days="{days}" aria-pressed="false">' in page
+    assert '<div class="duration-card pick" data-days="1">' not in page
+
+
+def test_durations_are_announced_as_one_named_group():
+    """Le lecteur d'écran annonce les durées comme un groupe nommé par la question « Combien de jours pars-tu ? » (issue #580)."""
+    page = duration_page()
+    assert 'id="durationTitle">Combien de jours pars-tu ?</div>' in page
+    assert 'class="duration-grid" role="group" aria-labelledby="durationTitle"' in page
+
+
+def test_custom_duration_field_has_a_spoken_name():
+    """Le champ « Personnalisée » porte un nom lu par le lecteur d'écran, son « ? » ne disant rien (issue #580)."""
+    assert 'aria-label="Durée personnalisée, en jours"' in duration_page()
