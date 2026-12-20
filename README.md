@@ -211,7 +211,7 @@ L'agent des services a son plan de tests, son jeu de cas réels et son seuil de 
 | [Plan de tests de l'agent](docs/plan_tests_agent.md) | comment la chaîne des services est évaluée, sur quels cas réels, avec quel seuil |
 | [Sécurité](docs/securite.md) | les risques OWASP suivis, la mesure prise pour chacun et le test qui la prouve |
 | [Plafonds de l'API](docs/plafonds.md) | les routes plafonnées, leurs limites et la réponse 429 |
-| [Guide d'exploitation](docs/exploitation.md) | les commandes du quotidien : mise à jour sans couper les agents, rattrapages, sauvegardes |
+| [Guide d'exploitation](docs/exploitation.md) | les commandes du quotidien : lancer, reprendre et rejouer un passage, ses traces et son coût, mise à jour sans couper les agents, rattrapages, sauvegardes |
 | [Restaurer les bases](docs/restore_instruction.md) | remettre MySQL, MongoDB et SQLite depuis une sauvegarde |
 | [Livraison](docs/livraison.md) | installer Randovango sur une autre machine avec les images publiées |
 | [Langfuse](docs/langfuse.md) | relire ce que chaque agent a reçu et répondu |

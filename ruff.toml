@@ -2,4 +2,10 @@ line-length = 100
 target-version = "py312"
 
 [lint]
-select = ["E9", "F63", "F7", "F82"]
+# F : les erreurs de code (import en double ou inutilisé, variable inutile, nom inconnu).
+# E : les règles stables de pycodestyle (imports en tête, une instruction par ligne, `except:` sans type, noms
+# ambigus…). Les règles d'espaces et de lignes vides (E1, E2, E3) sont encore en essai chez ruff : elles ne sont
+# pas vérifiées.
+select = ["E", "F"]
+# La longueur des lignes n'est pas vérifiée : beaucoup de lignes du projet dépassent 100 caractères.
+ignore = ["E501"]

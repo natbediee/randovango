@@ -456,6 +456,8 @@ button { font-family: inherit; cursor: pointer; }
 .btn--sm { font-size: 13.5px; padding: 8.5px 18px; }
 .btn--block { width: 100%; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Un bouton désactivé le temps d'une demande n'est pas interdit : il attend la réponse (issue #548). */
+.btn.is-sending:disabled { cursor: progress; }
 
 /* ===== PILLS / TAGS / CHIPS ===== */
 .pill {
@@ -611,11 +613,13 @@ button { font-family: inherit; cursor: pointer; }
 }
 .vany-banner__text { font-size: 13.5px; line-height: 1.55; color: #4A6A6C; max-width: 560px; }
 
-/* ===== FOOTER ===== */
+/* ===== FOOTER =====
+   Une seule ligne sur ordinateur : logo, liens légaux, puis le © poussé à droite. Le padding du haut laisse la place
+   au chapeau de Vany, qui dépasse au-dessus du « n » du logo. */
 .rvg-footer {
   background: var(--ink);
   color: var(--on-dark-soft);
-  padding: 28px 0;
+  padding: 22px 0 20px;
   font-size: 13px;
 }
 .rvg-footer__inner {
@@ -624,21 +628,21 @@ button { font-family: inherit; cursor: pointer; }
   padding: 0 40px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 .rvg-footer a { color: var(--accent-light); }
-.rvg-footer__links { display: flex; gap: 16px; flex-wrap: wrap; }
+/* Le logo est aussi un lien : sans cette règle, « Rando » prendrait la couleur des liens au lieu de la crème du logo. */
+.rvg-footer .rvg-logo { color: var(--cream); }
+.rvg-footer__links { display: flex; gap: 18px; flex-wrap: wrap; }
+.rvg-footer__copy { margin-left: auto; }
 
 /* ===== PAGES LÉGALES (mentions légales, confidentialité, sources) =====
-   Du texte à lire : une colonne étroite. legal-todo marque une information que l'éditrice doit encore donner,
-   bien visible pour qu'elle ne passe pas inaperçue avant la mise en ligne. */
+   Du texte à lire : une colonne étroite. */
 .legal-page { max-width: 760px; }
 .legal-page h2 { font-size: 20px; margin: 26px 0 8px; }
 .legal-page ul { padding-left: 20px; }
 .legal-page li { margin-bottom: 8px; }
-.legal-todo { background: #FFF3C4; color: var(--ink); padding: 0 4px; border-radius: 4px; }
 
 /* ===== ACCUEIL (écran 01) ===== */
 /* Hero immersif : la photo occupe tout le cadre, le texte est posé dessus à
@@ -2051,6 +2055,13 @@ input.duration-card__num:focus-visible {
   .rvg-header--compact .rvg-nav--panel { right: 20px; }
 }
 
+/* Pied de page sur mobile : le logo, puis les liens (sur deux lignes au plus), puis le © sous eux. */
+@media (max-width: 768px) {
+  .rvg-footer__inner { gap: 12px 18px; }
+  .rvg-footer__links { gap: 8px 14px; }
+  .rvg-footer__copy { margin-left: 0; flex-basis: 100%; }
+}
+
 @media (max-width: 768px) {
   body { font-size: 14px; }
 
@@ -2394,6 +2405,14 @@ a.bilan-total:hover { border-color: var(--teal); }
 .settings-form input[aria-invalid="true"] { border-color: #A3361F; }
 .settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .settings-error[hidden] { display: none; }
+/* Le motif d'un refus, sous le bouton de sa ligne dans « À relancer ». */
+/* Les appels d'un passage déplié, sous sa ligne dans « Derniers passages » (issue #546). */
+.agents-calls > td { background: var(--cream); padding: 8px 12px 14px; }
+/* Le tableau des appels garde sa propre largeur : étiré sur toute la ligne, il sortait du cadre. */
+.agents-calls table { width: auto; }
+/* Les parties d'un passage passent à la ligne (« Recherche des restaurants, Recherche des commerces… »). */
+.agents-table .agents-parts { display: inline-block; white-space: normal; min-width: 180px; max-width: 280px; }
+.agents-refusal { display: block; margin-top: 4px; max-width: 260px; white-space: normal; }
 .settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }
 .agents-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }

@@ -310,7 +310,7 @@ def test_a_grocery_with_a_supermarket_sheet_keeps_it(monkeypatch):
     """Le Biocoop rangé « épicerie » par les commerces a déjà sa fiche supermarché : il n'est pas enregistré une seconde fois."""
     biocoop = {"nom": "Biocoop", "genre": "épicerie bio", "categorie": "epicerie", "adresse": GALION_ADDRESS, "pages": [SITE]}
     supermarket = _poi("Biocoop", GALION_ADDRESS, GALION_SPOT, poi_id=1306)
-    base, created = _Base(), []
+    base = _Base()
     monkeypatch.setattr(service_store.MySQLUtils, "connect", staticmethod(lambda: base))
     monkeypatch.setattr(service_store.MySQLUtils, "disconnect", staticmethod(lambda connection: None))
     monkeypatch.setattr(service_store, "get_or_create_source", lambda cursor, source: 1)
