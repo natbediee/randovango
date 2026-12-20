@@ -3,6 +3,7 @@ Tests de l'évaluation de la chaîne des services (agents/evaluate_services.py) 
 seuil de validation, et l'évaluation réelle qui n'appelle aucun agent sans confirmation. Le dernier groupe rejoue le
 jeu versionné : si une règle du code fait passer l'agent sous le seuil, la CI échoue.
 """
+import json
 from pathlib import Path
 
 import pytest
@@ -147,13 +148,22 @@ def test_with_confirmation_the_real_answers_are_scored(monkeypatch):
 
 
 def test_a_result_is_kept_with_the_prompt_version_and_the_models(monkeypatch, tmp_path):
-    """Un résultat est gardé avec la version des consignes et le modèle de chaque agent, pour comparer deux réglages."""
+    """Un résultat est gardé avec la version des consignes, le niveau, l'effort et le modèle de chaque agent."""
     monkeypatch.setattr(evaluate_services, "RESULTS_DIR", tmp_path)
     # Le modèle de chaque agent se lit dans le .env, que la CI n'a pas : on le donne ici.
     monkeypatch.setattr(evaluate_services, "model_of", lambda agent: "modele-de-test")
     path = evaluate_services.save_result({"mesures": {}}, "hors_ligne")
-    saved = path.read_text()
-    assert '"prompt_version"' in saved and '"find_restaurants"' in saved
+    restaurants = json.loads(path.read_text())["reglage"]["restaurants"]
+    assert restaurants["prompt_version"] == RESTAURANTS.prompt_version
+    assert restaurants["agents"]["find_restaurants"] == {"niveau": "rapide", "effort": "medium",
+                                                         "modele": "modele-de-test"}
+
+
+def test_the_prompt_versions_fit_on_one_line_for_the_image():
+    """Les versions des consignes des quatre catégories tiennent en une ligne, celle écrite sur l'image du backend."""
+    line = evaluate_services.prompt_versions()
+    assert line.startswith(f"restaurants-{RESTAURANTS.prompt_version}.commerces-{COMMERCES.prompt_version}.")
+    assert " " not in line
 
 
 # --- Le jeu versionné, rejoué hors ligne ---
@@ -180,3 +190,26 @@ def test_the_terrain_cases_get_their_expected_answer():
     wrong = [item["id"] for item in results if item["id"] in terrain
              and not evaluate_services.is_agreement(item["attendu"], item["obtenu"])]
     assert wrong == ["restaurants/plougonvelin/la_balise"]
+
+
+# --- La commande, telle que la lance la chaîne de livraison ---
+
+def _run_command(monkeypatch, tmp_path):
+    """Lance la commande hors ligne sur le jeu versionné, comme la CI."""
+    monkeypatch.setattr("sys.argv", ["evaluate_services", "--jeu", str(DATA_DIR), "--sortie", str(tmp_path)])
+    monkeypatch.setattr(evaluate_services, "model_of", lambda agent: "modele-de-test")
+    evaluate_services.main()
+
+
+def test_the_command_succeeds_and_keeps_its_result_when_the_thresholds_hold(monkeypatch, tmp_path):
+    """La commande de la CI réussit quand la chaîne tient ses seuils, et garde son résultat dans le dossier demandé."""
+    _run_command(monkeypatch, tmp_path)
+    assert len(list(tmp_path.glob("*_hors_ligne.json"))) == 1
+
+
+def test_the_command_fails_below_the_threshold(monkeypatch, tmp_path):
+    """Sous le seuil de validation, la commande s'arrête avec le code 1 : la chaîne de livraison ne publie aucune image."""
+    monkeypatch.setattr(evaluate_services, "MIN_AGREEMENT", 1.01)
+    with pytest.raises(SystemExit) as stop:
+        _run_command(monkeypatch, tmp_path)
+    assert stop.value.code == 1

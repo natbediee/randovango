@@ -40,9 +40,9 @@ def post_passage(body: PassageRequest, _admin=Depends(require_admin)):
     état (« en_file »), avec son identifiant (passage_id), à relire ensuite avec GET /passages/{passage_id}.
     {"chaine": "services", "ville_id": 12, "categories": ["restaurants", "laveries"]}
     Les chaînes et leurs catégories se lisent dans GET /passages/chains : {"chaine": "osm", "ville_id": 12} relance OSM.
-    Une chaîne, une ville ou une catégorie inconnue est refusée (422). Si la même chaîne est déjà en file ou en cours
-    sur cette ville, le lancement est refusé (409) avec un message qui nomme ce passage ; une autre ville ne le
-    retient pas.
+    Une chaîne, une ville ou une catégorie inconnue est refusée (422). Si une des catégories choisies est déjà à venir,
+    en attente ou en cours sur cette ville, le lancement est refusé (409) avec un message qui les nomme, en clair ;
+    les autres catégories de la chaîne, ou une autre ville, ne le retiennent pas.
     """
     try:
         passage_id = passage_service.create_passage(body.chaine, body.ville_id, body.categories, origin="supervision")

@@ -1,5 +1,6 @@
 """
-Le pied de page du site dit, en une phrase, quels contenus une IA a écrits ou créés (AI Act, article 50).
+Le site dit quels contenus une IA a écrits ou créés (AI Act, article 50) : la phrase est sur la page des sources, où
+mène le lien « Sources, crédits et IA » du pied de page.
 Pages rendues par le vrai front Flask, comme test_duration_page.py. Le carnet PDF porte la même phrase
 (tests/unit/services/test_pdf_service.py).
 """
@@ -12,10 +13,13 @@ def page(path: str) -> str:
     return load_front().test_client().get(path).get_data(as_text=True)
 
 
-def test_footer_says_what_an_ai_wrote():
-    """Le pied de page dit en une phrase que les textes de Vany, les résumés et ses illustrations viennent d'une IA."""
-    html = page("/duration")
-    assert "Textes de Vany, résumés des spots et des services, et illustrations de Vany créés avec une IA." in html
+def test_footer_leads_to_what_an_ai_wrote():
+    """Le pied de page n'a plus la phrase sur l'IA (choix du 18 décembre 2026) : son lien « Sources, crédits et IA »
+    mène à la page des sources, qui la porte."""
+    ai_notice = "Textes de Vany, résumés des spots et des services, et illustrations de Vany créés avec une IA."
+    assert ai_notice not in page("/duration")
+    assert '<a href="/sources">Sources, crédits et IA</a>' in page("/duration")
+    assert ai_notice in page("/sources")
 
 
 def test_how_it_works_image_names_vany_as_an_ai():

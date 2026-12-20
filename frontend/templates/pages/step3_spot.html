@@ -49,7 +49,7 @@
 
 <div class="container step-nav-wrap">
   <div class="step-nav mobile-nav step-nav--two-choices">
-    <a href="{{ url_for('step2') }}" class="mobile-nav__back step-nav__back" aria-label="Étape précédente">←</a>
+    <a href="{{ url_for('step2') }}" class="mobile-nav__back step-nav__back" aria-label="Retour à l'étape Randonnée">← <span class="step-nav__back-label">Randonnée</span></a>
     {# « Autre hébergement » reste affiché, même avec un spot choisi : la voyageuse peut changer d'avis.
        « Étape suivante » apparaît dès qu'un choix est fait (step3_spot.js, revealNextStep). #}
     <button id="skipBtn" class="btn btn--outline" onclick="skipSpot()">Autre hébergement (ami, hôtel, chez soi…)</button>

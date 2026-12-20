@@ -268,21 +268,36 @@ class RowsCursor:
 PLOUGONVELIN = {"id": 1, "name": "Plougonvelin", "commune": "Plougonvelin", "latitude": 48.34, "longitude": -4.72}
 LANILDUT = {"id": 2, "name": "Lanildut", "commune": "Lanildut", "latitude": 48.47, "longitude": -4.75}
 APP_CITIES = [PLOUGONVELIN, LANILDUT]
+# Les communes où un passage peut être lancé : celles des deux villes de l'appli.
+LAUNCHABLE = {"plougonvelin", "lanildut"}
 
 
 def test_an_unproven_place_follows_the_commune_of_its_address() -> None:
     """Un supermarché sans preuve se range par la commune de son adresse : passé à Plougonvelin, pas à Lanildut."""
     rows = [{"address": "Rue du Stade, 29217 Plougonvelin"}, {"address": "Le Port, 29840 Lanildut"}]
-    assert summary.split_unproven(rows, {"plougonvelin"}, APP_CITIES) == (1, 1)
+    assert summary.split_unproven(rows, {"plougonvelin"}, LAUNCHABLE, APP_CITIES) == {"ecartes_agent": 1, "en_attente": 1}
 
 
 def test_an_unproven_place_without_town_takes_the_nearest_city() -> None:
     """Un lieu d'OSM sans commune dans son adresse (2 471 le 6 décembre) prend la commune de la ville de l'appli la plus proche."""
     near_plougonvelin = {"address": None, "latitude": 48.341, "longitude": -4.721}
     near_lanildut = {"address": "Route de Brest", "latitude": 48.471, "longitude": -4.751}
-    assert summary.split_unproven([near_plougonvelin, near_lanildut], {"plougonvelin"}, APP_CITIES) == (1, 1)
+    assert summary.split_unproven([near_plougonvelin, near_lanildut], {"plougonvelin"}, LAUNCHABLE,
+                                  APP_CITIES) == {"ecartes_agent": 1, "en_attente": 1}
     assert summary.split_unproven([{"address": None, "latitude": None, "longitude": None}], {"plougonvelin"},
-                                  APP_CITIES) == (0, 1)
+                                  LAUNCHABLE, APP_CITIES) == {"en_attente": 1}
+
+
+def test_an_unproven_place_outside_the_app_cities_waits_for_no_passage() -> None:
+    """Un supermarché sans preuve de Saint-Avé, commune qui n'est pas une ville de l'appli, est compté hors des villes et non en attente d'un passage (348 lieux le 15 décembre)."""
+    rows = [{"address": "Rue de Vannes, 56890 Saint-Avé"}, {"address": "Le Port, 29840 Lanildut"}]
+    assert summary.split_unproven(rows, {"plougonvelin"}, LAUNCHABLE, APP_CITIES) == {"hors_villes": 1, "en_attente": 1}
+
+
+def test_a_city_gives_its_name_and_its_commune_as_launchable() -> None:
+    """Un passage peut se lancer dans le nom d'une ville de l'appli comme dans sa commune : Morgat comme Crozon."""
+    cities = [{"id": 1, "name": "Morgat", "commune": "Crozon"}, {"id": 3, "name": "Le Conquet", "commune": None}]
+    assert summary.app_towns(cities) == {"morgat", "crozon", "le conquet"}
 
 
 def test_a_searched_city_gives_its_commune(monkeypatch) -> None:
@@ -311,13 +326,14 @@ class QueryCursor:
 
 
 def test_unproven_services_are_split_between_discarded_and_waiting(monkeypatch) -> None:
-    """Le bilan dit, par onglet, les lieux sans preuve écartés par l'agent et ceux qui attendent son passage."""
+    """Le bilan dit, par onglet, les lieux sans preuve écartés par l'agent, ceux qui attendent son passage et ceux hors des villes de l'appli."""
     monkeypatch.setattr(summary.never_run_service, "traced_cities", lambda chain, part, cities: set())
     places = [{"address": "Rue du Stade, 29217 Plougonvelin"}, {"address": "Le Port, 29840 Lanildut"},
-              {"address": "Place de l'Église, 29217 Plougonvelin"}]
+              {"address": "Place de l'Église, 29217 Plougonvelin"}, {"address": "Rue de Vannes, 56890 Saint-Avé"}]
     unproven = summary.unproven_services(QueryCursor(places, [1]), None, None, APP_CITIES, APP_CITIES)
     assert unproven == {"ecartes_agent": [{"label": "Supermarchés", "n": 2}, {"label": "Laveries", "n": 2}],
-                        "en_attente": [{"label": "Supermarchés", "n": 1}, {"label": "Laveries", "n": 1}]}
+                        "en_attente": [{"label": "Supermarchés", "n": 1}, {"label": "Laveries", "n": 1}],
+                        "hors_villes": [{"label": "Supermarchés", "n": 1}, {"label": "Laveries", "n": 1}]}
 
 
 def test_unproven_services_keep_the_chosen_town(monkeypatch) -> None:

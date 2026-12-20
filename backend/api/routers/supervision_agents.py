@@ -55,12 +55,16 @@ def get_cities(_admin=Depends(require_admin)):
     return agents_passages.list_cities()
 
 
-@router.get("/agents/passages", summary="Les passages en cours et en file (toutes chaînes), et les derniers des services.")
-def get_service_passages(limite: int = 20, _admin=Depends(require_admin)):
+@router.get("/agents/passages", summary="Les passages en cours, à venir et les derniers finis, toutes chaînes ou une seule.")
+def get_service_passages(limite: int = 20, chaine: str | None = None, _admin=Depends(require_admin)):
     """
     La vue « Passages » : en_cours (tout ce qui tourne) et en_file (dans l'ordre de départ), toutes chaînes confondues ;
-    derniers compte les `limite` derniers passages finis ou en échec de la chaîne des services, sans ceux d'avant les
-    passages (origine « ancien »). Un passage se lance par
-    POST /api/supervision/passages et se reprend par POST /api/supervision/passages/{passage_id}/resume.
+    derniers compte les `limite` derniers passages finis ou en échec, de toutes les chaînes ou de la seule `chaine`
+    (services, pepites, spots, osm…), sans ceux d'avant les passages (origine « ancien »). Une chaîne inconnue est
+    refusée (422). Un passage se lance par POST /api/supervision/passages et se reprend par
+    POST /api/supervision/passages/{passage_id}/resume.
     """
-    return agents_passages.list_service_passages(limite)
+    try:
+        return agents_passages.list_service_passages(limite, chaine)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))

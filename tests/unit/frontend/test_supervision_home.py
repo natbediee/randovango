@@ -64,6 +64,14 @@ def test_waiting_unproven_services_are_shown_with_what_is_left_to_run():
     assert "summary.sans_preuve" in script and "unproven.en_attente" in script
 
 
+def test_unproven_services_outside_the_app_cities_are_counted_apart():
+    """Les supermarchés et les laveries sans preuve hors des villes de l'appli se lisent à part, à l'accueil et au Bilan : aucun passage ne peut les régler."""
+    relaunch = home_page().split("À relancer</h2>")[1].split("</section>")[0]
+    assert 'id="outsideAppNote"' in relaunch
+    assert "unproven.hors_villes" in HOME_JS.read_text()
+    assert "unproven.hors_villes" in BILAN_JS.read_text()
+
+
 def test_the_spot_tiles_are_tiles_of_the_bilan():
     """Les tuiles rangées dans le groupe Spots existent dans le bilan : le groupe ne peut pas rester vide par une faute de nom."""
     assert script_keys("SPOT_TILES") <= set(bilan_tile_keys())
