@@ -1,15 +1,15 @@
-{# Pied de page sombre commun. Il dit où l'IA intervient (AI Act, article 50) : les textes de Vany
-   et des autres agents, et les illustrations de Vany. Il mène aussi aux pages légales et aux crédits des sources. #}
+{# Pied de page sombre commun, sur une seule ligne sur ordinateur (maquette validée le 18 décembre 2026) : le logo du
+   site (le même que dans l'en-tête), les trois liens légaux, puis le ©. Sur mobile, les blocs passent les uns sous les
+   autres. La phrase sur l'IA n'y est plus : le lien « Sources, crédits et IA » mène à la page des sources, qui la porte
+   (AI Act, article 50), comme le carnet PDF. #}
 <footer class="rvg-footer">
   <div class="rvg-footer__inner">
-    <span>© {{ 2026 }} RandoVanGo - Planificateur van life + rando</span>
-    <span>
-      {% include 'partials/ai_notice.html' %}
-    </span>
+    {% include 'partials/logo.html' %}
     <nav class="rvg-footer__links" aria-label="Informations légales">
-      <a href="{{ url_for('sources') }}">Sources et crédits</a>
+      <a href="{{ url_for('sources') }}">Sources, crédits et IA</a>
       <a href="{{ url_for('legal_notice') }}">Mentions légales</a>
       <a href="{{ url_for('privacy') }}">Confidentialité</a>
     </nav>
+    <span class="rvg-footer__copy">© 2026</span>
   </div>
 </footer>

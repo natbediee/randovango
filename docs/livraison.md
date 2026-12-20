@@ -287,7 +287,7 @@ tâche `Agent des services` bloque de la même façon, partie 10) :
 
 | Étape | Ce qu'elle vérifie |
 | --- | --- |
-| `Ruff lint` | le code Python, avec les règles de `ruff.toml` |
+| `Ruff lint` | le code Python, avec les règles de `ruff.toml` : les erreurs de code de la famille F (import en double ou inutilisé, variable inutile, nom inconnu) et les règles stables de la famille E (imports en tête de fichier, une instruction par ligne, `except:` sans type d'erreur, noms ambigus…), sauf la longueur des lignes. Les espaces et les lignes vides ne sont pas vérifiés : ces règles sont encore en essai chez ruff |
 | `Tests unitaires` | `tests/unit` : une fonction ou un module seul, sans base ni réseau |
 | `Tests fonctionnels` | `tests/functional` : les scénarios de l'application vus de l'extérieur |
 | `Tests d'intégration` | `tests/integration` : les routes appelées par le site, avec une vraie base MySQL |
