@@ -36,6 +36,10 @@ Les numéros de plan se suivent : sans contrôle, changer le numéro dans l'adre
 | Le journal des connexions ne garde pas le jeton | `backend/services/authentification.py`, `insert_auth_log` | `tests/unit/api/test_auth.py::test_login_journal_holds_no_token` |
 | Chaque refus d'accès (401, 403) et chaque plafond atteint (429) est noté dans le journal (`auth_log`), avec la route, le code et le compte quand le jeton en porte un | `backend/api/refusal_log.py` | `tests/unit/api/test_refusal_log.py::test_missing_token_is_logged_with_route_code_and_address`, `test_forbidden_account_route_is_logged_for_the_guest`, `test_rate_limit_refusal_is_logged` |
 | Chaque ligne du journal garde l'adresse du visiteur transmise par nginx (`X-Real-IP`), pas celle de nginx | `backend/services/authentification.py`, `insert_auth_log` | `tests/unit/db_init/test_db_users.py::test_log_line_keeps_the_visitor_address`, `tests/unit/api/test_auth.py::test_login_journal_keeps_the_address_sent_by_nginx` |
+| Le jeton d'accès d'un compte ne vit que 15 minutes ; un jeton de rafraîchissement, dans un second cookie httpOnly, le renouvelle sans redemander le mot de passe | `backend/services/authentification.py`, `backend/api/routers/auth.py` | `tests/unit/api/test_refresh.py::test_login_sets_a_short_access_token_and_a_refresh_token`, `test_refresh_gives_new_tokens` |
+| La session d'un compte se ferme après 30 minutes sans activité pour un admin ou un contributeur, 2 heures pour un voyageur, et 12 heures après la connexion dans tous les cas | `backend/services/refresh_sessions.py` | `tests/unit/api/test_refresh.py::test_admin_session_ends_after_30_minutes_idle`, `test_traveller_session_ends_after_two_hours_idle`, `test_session_ends_twelve_hours_after_login` |
+| Un jeton de rafraîchissement déjà servi qui revient (vol probable) ferme toute la session ; la déconnexion la ferme aussi | même fichier | `tests/unit/api/test_refresh.py::test_reused_refresh_token_closes_the_session`, `test_logout_closes_the_session` |
+| La base ne garde que l'empreinte du jeton de rafraîchissement, et ce jeton n'ouvre aucune route de l'API | même fichier | `tests/unit/api/test_refresh.py::test_refresh_token_is_never_stored_in_clear`, `test_refresh_token_opens_no_api_route` |
 | Les essais de connexion manqués sont plafonnés : 5 en 15 minutes par compte, 20 par adresse, puis 429 | `backend/api/rate_limit.py` | `tests/unit/api/test_login_rate_limit.py::test_sixth_failure_on_an_account_is_refused`, `test_address_is_capped_across_account_names` |
 | Un compte bloqué refuse même le bon mot de passe, le temps du blocage | même fichier | `tests/unit/api/test_login_rate_limit.py::test_blocked_account_refuses_even_the_right_password` |
 | Un échec ne dit pas si le compte existe : même message, et même durée, car un mot de passe est vérifié même pour un compte inconnu | `backend/api/routers/auth.py`, `UNKNOWN_ACCOUNT_HASH` | `tests/unit/api/test_auth.py::test_unknown_account_and_wrong_password_get_the_same_answer`, `test_unknown_account_still_checks_a_password` |
@@ -78,11 +82,17 @@ Les numéros de plan se suivent : sans contrôle, changer le numéro dans l'adre
 
 Un texte venu de l'extérieur (un nom de ville, de service) écrit tel quel dans la page avec `innerHTML` deviendrait du
 code exécuté chez le voyageur. Il passe par `escapeHtml` (`frontend/static/js/map-helpers.js`) et s'affiche en simple
-texte ; un lien n'est accepté qu'en `http` ou `https` (`safeLink`, dans la supervision).
+texte ; un lien n'est accepté qu'en `http` ou `https` (`safeLink`, dans la supervision). En défense en profondeur, les
+textes sont aussi contrôlés à l'entrée, à un seul endroit (`backend/utils/text_rules.py`) : ce que tape
+l'administratrice dans la supervision, ce qu'apportent les chargements, et la sortie des agents, traitée comme une
+saisie extérieure.
 
 | Mesure | Code | Test qui la prouve |
 | --- | --- | --- |
 | Le nom et le département d'une ville sont échappés partout à l'étape 1 | `frontend/static/js/step1_city.js` | `tests/unit/frontend/test_step1_city_escaping.py::test_city_name_and_department_are_always_escaped` |
+| Le nom, l'adresse, le type et la distance d'un service sont échappés à l'étape 4 ; ses boutons ne reçoivent que l'identifiant du service | `frontend/static/js/step4_services.js` | `tests/unit/frontend/test_step4_services_escaping.py::test_service_texts_are_always_escaped`, `test_buttons_receive_only_the_service_id` |
+| Un nom avec une balise, un lien `javascript:` ou un texte trop long sont refusés à l'entrée ; « Bar & Grill » ou « L'Escale » passent | `backend/utils/text_rules.py` | `tests/unit/utils/test_text_rules.py::test_a_name_with_a_tag_is_refused`, `test_a_real_name_with_ampersand_or_apostrophe_is_kept`, `test_a_javascript_or_broken_link_is_refused`, `test_a_tag_in_a_description_is_refused` |
+| Venu d'un chargement ou d'un agent, un lieu au nom refusé est écarté, un lien refusé est retiré, et chaque refus est noté avec sa source | même fichier | `tests/unit/utils/test_text_rules.py::test_a_place_with_a_refused_name_is_left_out`, `test_a_place_keeps_its_name_and_loses_only_its_bad_link`, `test_a_refused_text_from_a_source_is_logged_with_its_source`, `tests/unit/etl/test_etl_pharmacies.py::test_a_pharmacy_with_a_tag_in_its_name_is_not_written` |
 
 ## Agents : le top 10 des applications à base de modèles de langage
 
@@ -97,9 +107,8 @@ texte ; un lien n'est accepté qu'en `http` ou `https` (`safeLink`, dans la supe
 
 ## Ce qui reste à faire
 
-- **Validation des textes à l'entrée** : les corps des requêtes ont des modèles Pydantic, mais la longueur et le
-  contenu des textes ne sont presque pas bornés. L'échappement à l'affichage reste la protection principale.
 - **Journal des refus** : les refus d'accès (401, 403) et de plafond (429) sont notés, mais pas encore les requêtes
   refusées parce que mal formées (422).
-- **Échappement à l'étape 4** : le nom et l'adresse d'un service y sont encore écrits sans `escapeHtml`.
+- **Échappement aux étapes 2 et 3** : les noms et les liens des randos et des spots y sont encore écrits sans
+  `escapeHtml`.
 - **Tests manquants** : `safeLink` et la règle « une page lue est une donnée » n'ont pas de test automatique.

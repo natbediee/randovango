@@ -54,6 +54,7 @@ flowchart TD
     OSM -->|"ville N prête"| PEP
     OSM -->|"ville N prête"| SER
     SRC -->|"ville N prête"| HAR
+    SRC -->|"ville N prête"| SER
 
     OSM -.->|"N fini : prend N+1"| OSM
     SRC -.->|"N fini : prend N+1"| SRC
@@ -66,7 +67,8 @@ flowchart TD
 
 Les flèches pointillées : chaque étape, dès qu'elle a fini la ville N, prend la ville N+1 si celle-ci est prête pour
 elle. Les étapes de tête (OSM, source des spots) n'attendent personne ; les autres attendent seulement que leur étape
-d'avant ait fini cette ville-là.
+d'avant ait fini cette ville-là. Les services en attendent deux : OSM et la lecture de la source des spots, pour
+qu'une grande ville soit cherchée autour de ses spots (`services/passage_steps.py`).
 
 Exemple dans le temps, trois villes envoyées ensemble (durées inventées, FINESS omis) :
 
@@ -286,6 +288,12 @@ dépendent pas de ce réglage.
   chaque appel dans cette monnaie. Par l'abonnement, c'est ce qu'aurait coûté l'appel par l'API, donné par le
   programme du fournisseur installé sur la machine : un équivalent, pas une dépense. Par l'API, c'est
   une dépense réelle, calculée avec le tarif de chaque modèle (`agents/llm_prices.py`, à tenir à jour à la main).
+- **Un modèle sans tarif.** Avec le moteur API, un modèle absent de `llm_prices.py` donnerait un coût inconnu, que le
+  budget compterait pour zéro : les passages payants attendent donc qu'un tarif lui soit ajouté, et la raison du
+  blocage le nomme. Avec l'abonnement, le programme du fournisseur donne lui-même le prix de chaque appel : le tarif
+  manquant est seulement signalé (`services/model_prices_service.py`). Un modèle et son tarif changent ensemble, dans
+  le code ; la vue Réglages de l'onglet Agents les montre en lecture seule, niveau par niveau, avec le prix des
+  recherches web (`GET /api/supervision/passages/models`).
 - **En euros à l'écran.** La conversion se fait à la lecture, jamais dans `llm_calls` : dollars ÷ taux × 1,20 (TVA),
   au taux de référence de la Banque centrale européenne du jour de l'appel. C'est une estimation : la banque applique
   son propre taux et ses frais. Le taux est lu une fois par jour sur le fichier public de la BCE (90 derniers jours) et
