@@ -223,7 +223,8 @@ La chaîne (`.github/workflows/ci.yml`) tourne sur GitHub. Ses tâches, dans l'o
 | Tâche | Ce qu'elle fait | Quand elle tourne |
 | --- | --- | --- |
 | `Lint and Unit Tests` | ruff, tests unitaires, fonctionnels et d'intégration, seuil de couverture (9.5) | toujours |
-| `Image backend`, `Image frontend`, `Image nginx` | construit chaque image, après des tests verts ; la publie sauf pour une PR | PR, fusion sur main, version, lancement à la main |
+| `Agent des services` | tests du jeu d'évaluation, tests de l'agent, évaluation comparée au seuil (partie 10) | toujours |
+| `Image backend`, `Image frontend`, `Image nginx` | construit chaque image, après ces deux tâches vertes ; la publie sauf pour une PR | PR, fusion sur main, version, lancement à la main |
 | `Note de version` | écrit la note de version : les PR fusionnées depuis la version précédente | version seulement |
 
 | Déclencheur | Pourquoi | Étiquettes des images publiées |
@@ -233,7 +234,7 @@ La chaîne (`.github/workflows/ci.yml`) tourne sur GitHub. Ses tâches, dans l'o
 | une étiquette de version `vX.Y.Z` | livrer une version connue, qu'on retrouve et qu'on peut remettre | `X.Y.Z`, `latest`, `sha-<commit>` |
 | une étiquette de version d'essai `vX.Y.Z-rc.N` | essayer une livraison avant de fusionner, depuis une branche | `X.Y.Z-rc.N`, `sha-<commit>` |
 | un lancement à la main (onglet Actions, « Run workflow ») | republier sans rien changer, par exemple après un échec du registre | `main`, `sha-<commit>` |
-| chaque nuit | les tests seulement | aucune |
+| chaque nuit | les tests et l'évaluation de l'agent seulement | aucune |
 
 Aucun secret n'entre dans une image : le `.dockerignore` écarte tout `.env`, et la chaîne n'en a pas. Pour publier,
 elle utilise le jeton que GitHub lui donne à chaque lancement, sans compte ni jeton à créer.
@@ -281,7 +282,8 @@ sur main, puis dans « Packages » l'image étiquetée `main` avec la date du jo
 
 ### 9.5 Ce qui bloque une PR
 
-La tâche `Lint and Unit Tests` échoue, et aucune image n'est construite, dès qu'une de ces vérifications échoue :
+La tâche `Lint and Unit Tests` échoue, et aucune image n'est construite, dès qu'une de ces vérifications échoue (la
+tâche `Agent des services` bloque de la même façon, partie 10) :
 
 | Étape | Ce qu'elle vérifie |
 | --- | --- |
@@ -311,3 +313,115 @@ corrige.
 Les failles de sécurité connues se règlent dans le site : « Settings », « Code security », puis activer
 « Dependabot alerts » et « Dependabot security updates ». Une faille arrive alors dans sa propre PR, sans attendre
 le lundi.
+
+## 10. La chaîne de livraison de l'agent des services
+
+### 10.1 Ce qu'elle protège
+
+L'agent des services cherche les restaurants, commerces, supermarchés et laveries d'une commune
+([architecture des agents](architecture_agents.md)). Il n'est pas un modèle entraîné : ce qu'on livre de lui, c'est
+son **réglage**, rangé dans l'image du backend :
+
+| Pièce du réglage | Où elle est | Ce qui la change |
+| --- | --- | --- |
+| les consignes de chaque catégorie, et leur numéro `prompt_version` | `backend/agents/find_restaurants.py`, `find_commerces.py`, `find_supermarches.py`, `find_laveries.py` | une consigne réécrite : le numéro monte d'un |
+| le niveau (qualité ou rapide) et l'effort de chaque agent | `backend/agents/llm_config.py` | un agent passé en Sonnet, un effort baissé |
+| la version exacte des deux modèles | le `.env` de la machine (`LLM_MODEL_QUALITE`, `LLM_MODEL_RAPIDE`) | un nouveau modèle |
+| le jeu d'évaluation, des cas réels tranchés par un humain | `tests/evaluation/` | une reconstruction après de nouvelles décisions en supervision |
+
+La chaîne garantit qu'une image du backend n'est publiée que si l'agent qu'elle porte tient son seuil de validation
+sur ce jeu. Le jeu, les mesures et le seuil sont décrits dans le [plan de tests de l'agent](plan_tests_agent.md).
+
+### 10.2 Les étapes
+
+C'est la tâche `Agent des services` de `.github/workflows/ci.yml`. Ses étapes, dans l'ordre ; la première qui
+échoue arrête la tâche :
+
+| Étape | Ce qu'elle vérifie | Fichiers |
+| --- | --- | --- |
+| `Tests des données` | le jeu d'évaluation : format, champs obligatoires, pas de doublon, répartition des cas, aucune donnée personnelle | `tests/unit/agents/test_evaluation_data.py` |
+| `Tests de l'agent` | le code de la chaîne, avec un moteur simulé : construction du jeu, message reçu par l'agent pour chaque cas, recherche, relecture, preuve, écriture des services, réglages | `tests/unit/agents/test_evaluation_set.py`, `test_evaluation_preparation.py`, `test_find_*.py` des services, `test_analyze_*.py`, `test_llm_config.py`, `tests/unit/services/test_service_store.py` |
+| `Évaluation et validation` | le rejeu hors ligne du jeu, ses mesures comparées au seuil ; sous le seuil, la commande échoue | `backend/agents/evaluate_services.py` |
+| `Version de l'agent` | lit la version des consignes des quatre catégories, pour l'image | `evaluate_services.prompt_versions` |
+| `Résultat de l'évaluation` | garde les mesures et le réglage évalué avec le lancement, même après un échec | dossier `evaluation/` du lancement |
+
+Puis, dans la tâche `Image backend`, le **packaging** et la **livraison** : l'image est construite seulement quand
+`Agent des services` et `Lint and Unit Tests` sont vertes (`needs`), et publiée sauf pour une PR (partie 9).
+
+Aucune étape n'appelle de modèle : le rejeu juge les règles du code sur des réponses déjà payées. La chaîne n'a
+d'ailleurs aucune clé d'un modèle payant : son seul secret est le jeton que GitHub lui donne à chaque lancement.
+
+### 10.3 Les déclencheurs
+
+La tâche tourne à chaque lancement de la chaîne. Le rejeu ne coûte rien et prend quelques secondes : inutile de
+chercher quels fichiers une PR touche.
+
+| Déclencheur | Pourquoi |
+| --- | --- |
+| une PR, en particulier une qui touche les consignes, `llm_config.py` ou `tests/evaluation/` | refuser avant la fusion un changement qui fait reculer l'agent |
+| une fusion sur main | ne publier l'image `main` que d'un agent validé |
+| une étiquette de version `vX.Y.Z` | ne livrer une version que d'un agent validé |
+| chaque nuit | revoir l'agent même sans changement du code, par exemple après une mise à jour d'une bibliothèque |
+| un lancement à la main (onglet Actions, « Run workflow ») | relancer l'évaluation et republier sans rien changer |
+
+L'**évaluation réelle**, qui appelle les vrais agents, n'est dans aucun déclencheur : elle est payante, lit la base
+et se lance à la main dans le conteneur, sur une commune, après l'annonce de son coût
+([plan de tests, l'évaluation réelle](plan_tests_agent.md#lévaluation-réelle-payante)). C'est elle qu'on lance avant
+de fusionner une PR qui change des consignes ou un modèle : le rejeu ne les juge pas.
+
+### 10.4 La version de l'agent
+
+Chaque évaluation est gardée dans un fichier JSON, avec ses mesures et le **réglage évalué** : pour chaque catégorie,
+la version des consignes, et pour chacun de ses trois agents (recherche, relecture, preuve) son niveau, son effort
+et son modèle. Dans la chaîne, le fichier se télécharge depuis la page du lancement, en bas, rubrique
+« Artifacts », `evaluation-agent-services`. Dans le conteneur, il est rangé dans `logs/evaluation/`.
+
+L'image du backend porte la version des consignes de deux façons :
+
+- une étiquette de plus, par exemple `agent-restaurants-13.commerces-4.supermarches-1.laveries-5` : elle désigne
+  la dernière image publiée avec ces consignes ;
+- la même valeur dans ses métadonnées, qu'on lit sur la machine :
+
+```bash
+docker inspect --format '{{ index .Config.Labels "org.randovango.agent.prompt-versions" }}' ghcr.io/natbediee/randovango-backend:main
+```
+
+### 10.5 Configuration
+
+| Réglage | Où | Quand le changer |
+| --- | --- | --- |
+| les modèles notés avec les mesures | `env` de la tâche `Agent des services` dans `ci.yml` (les valeurs de `.env.example`) | en même temps que le `.env` de la préproduction, quand on change de modèle |
+| le seuil de validation | `MIN_AGREEMENT`, `MAX_WRONGLY_SHOWN`, `MAX_FALSE_VERIFIED` dans `backend/agents/evaluate_services.py` | à relever quand une correction fait mieux ; jamais à baisser pour faire passer une PR |
+| les tests de l'étape `Tests de l'agent` | la liste de l'étape dans `ci.yml` | quand un fichier de tests de la chaîne des services est ajouté |
+
+Les noms des modèles ne sont pas des secrets : aucune valeur n'est à poser dans les réglages de GitHub.
+
+### 10.6 Rendre une PR non fusionnable tant que l'agent n'est pas validé
+
+Sans réglage, GitHub montre une PR rouge mais laisse la fusionner. Pour l'interdire, une règle sur la branche main,
+posée une fois dans le site : « Settings », « Rules », « Rulesets », « New ruleset », « New branch ruleset ».
+Donner un nom (« main protégée »), passer « Enforcement status » à « Active », dans « Target branches » ajouter
+« Include default branch », puis cocher « Require status checks to pass » et ajouter les vérifications
+`Agent des services` et `Lint and Unit Tests`. Enregistrer avec « Create ».
+
+### 10.7 Installer et essayer la chaîne sur le poste
+
+Il faut Python 3.12 et l'environnement de test ([plan de tests](plan_tests_agent.md#installation-de-lenvironnement-de-test)).
+Les mêmes étapes que la chaîne, dans le même ordre :
+
+```bash
+.venv/bin/pytest tests/unit/agents/test_evaluation_data.py
+```
+```bash
+.venv/bin/pytest tests/unit/agents/test_evaluation_set.py tests/unit/agents/test_evaluation_preparation.py tests/unit/agents/test_find_services.py tests/unit/services/test_service_store.py
+```
+```bash
+cd backend && LLM_MODEL_QUALITE=claude-opus-5-5 LLM_MODEL_RAPIDE=claude-sonnet-5-5 ../.venv/bin/python -m agents.evaluate_services --jeu ../tests/evaluation --sortie ../evaluation; echo "code de sortie : $?"
+```
+
+La dernière commande affiche les mesures et les seuils non tenus, et finit par `code de sortie : 0` quand l'agent
+est validé, `1` sinon. Le dossier `evaluation/` qu'elle crée n'est pas à commiter.
+
+Pour voir la chaîne refuser une livraison : sur une branche d'essai, monter `MIN_AGREEMENT` à `0.9`, ouvrir une PR.
+L'étape `Évaluation et validation` finit en rouge, les tâches `Image …` ne démarrent pas. Fermer ensuite la PR sans
+la fusionner.
