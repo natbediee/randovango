@@ -133,7 +133,7 @@ des fichiers du dépôt (`docker-compose.yml`, `Dockerfile.*`, `requirements.*.t
 | selenium | 4.36.0 | la lecture de la source des spots par Chromium |
 | gpxpy, geopy, pandas | 1.6.2, 2.4.1, 2.3.3 | la lecture des tracés et les calculs de distance |
 | weasyprint, staticmap | 69.0, 0.5.7 | le carnet de route en PDF et sa carte |
-| Leaflet | 1.9.4 | la carte des pages, chargée par le navigateur |
+| Leaflet, Leaflet.markercluster | 1.9.4, 1.5.3 | la carte des pages et ses groupes de marqueurs, chargés par le navigateur |
 
 La liste complète est dans `requirements.backend.txt` et `requirements.frontend.txt`, versions figées ; la
 surveillance des dépendances est décrite dans [livraison](livraison.md#96-la-surveillance-des-dépendances).
@@ -224,6 +224,10 @@ visent à n'en faire que ceux qui servent.
 - **Des données relues au plus une fois par jour.** Les prix des carburants, au début d'un voyage ; le fichier des
   pharmacies ; le taux de la BCE ; la météo, relue pour toutes les villes seulement quand la prévision à six jours
   manque. Au-delà de six jours, la tendance et le temps habituel sont demandés pour le voyage et ne sont pas gardés.
+- **Des pages légères.** La bibliothèque des cartes n'est chargée que par les pages qui ont une carte ; l'accueil,
+  une fois affiché, la met seulement dans le cache du navigateur pour l'étape 1. L'étape 4 ne construit la liste
+  d'une catégorie de services qu'au moment où le voyageur l'ouvre. Des tests gardent ces deux comportements
+  (`tests/unit/frontend/test_map_library_only_on_map_pages.py`, `tests/unit/frontend/test_step4_cards_on_open.py`).
 - **Un budget qui arrête.** Le plafond du jour et l'enveloppe du mois retiennent les passages payants, et les routes
   qui lancent Vany sont plafonnées par voyageur ([plafonds](plafonds.md)).
 - **Mesurer pour décider.** Chaque appel est noté dans `llm_calls` : c'est sur ces mesures que les modèles, les
