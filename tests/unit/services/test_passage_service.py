@@ -129,6 +129,15 @@ class _Store:
                 if passage["chain"] == chain and passage["city_id"] in city_ids and still_open(key, passage)
                 for row in self.parts[key]}
 
+    def unfinished_open_parts(self, chain, city_id):
+        # Comme la requête : les parties pas finies d'un passage en file, en attente ou en cours de la chaîne sur la
+        # ville, avec leur état et celui de leur passage.
+        return [{"part": row["part"], "part_status": row["status"], "passage_status": passage["status"]}
+                for key, passage in self.passages.items()
+                if passage["chain"] == chain and passage["city_id"] == city_id
+                and passage["status"] in ("en_file", "en_attente", "en_cours")
+                for row in self.parts[key] if row["status"] not in ("fini", "reprise")]
+
     def finished_parts(self, chain, city_ids):
         # Comme la requête : les parties finies, dans n'importe quel passage de ces villes.
         return {row["part"] for key, passage in self.passages.items()
@@ -169,7 +178,8 @@ def store(monkeypatch):
     """La trace en mémoire, branchée à la place des requêtes de passage_store."""
     fake = _Store()
     for name in ("insert_passage", "set_passage_status", "set_part", "load_passage", "load_parts", "load_calls",
-                 "passage_ids", "recent_ids", "resumed_by", "close_resumed_parts", "queued_next_parts", "pending_part", "running_ids", "active_ids", "open_parts", "finished_parts",
+                 "passage_ids", "recent_ids", "resumed_by", "close_resumed_parts", "queued_next_parts", "pending_part", "running_ids", "active_ids", "open_parts", "unfinished_open_parts",
+                 "finished_parts",
                  "failures_to_resume", "interrupted_to_resume",
                  "load_items", "count_items", "passages_of_item"):
         monkeypatch.setattr(passage_store, name, getattr(fake, name))
@@ -249,14 +259,36 @@ def test_an_unknown_chain_city_category_or_origin_is_refused(store, chain, chain
     assert store.passages == {}
 
 
-def test_a_launch_while_a_passage_runs_names_the_running_one(store, chain):
-    """Si un passage tourne déjà, le lancement est refusé avec un message qui nomme sa ville et son heure de début, à l'heure de Paris (10 h 05 en base, 11 h 05 à Paris)."""
-    running = passage_service.create_passage("services", 12)
+def test_a_launch_of_a_running_part_is_refused_in_plain_words(store, chain):
+    """Les commerces tournent déjà sur la ville : les relancer est refusé, le message nomme la partie et son état en français."""
+    running = passage_service.create_passage("services", 12, ["commerces"])
     store.set_passage_status(running, "en_cours")
+    store.set_part(running, "commerces", "en_cours")
     chain["busy"] = True
-    with pytest.raises(PassageConflict, match="tourne déjà sur Guidel, depuis le 19/11/2026 à 11 h 05"):
-        passage_service.create_passage("services", 12)
+    with pytest.raises(PassageConflict, match=r"Déjà demandé sur Guidel : Recherche des commerces \(en cours\)"):
+        passage_service.create_passage("services", 12, ["commerces"])
     assert len(store.passages) == 1
+
+
+def test_another_part_is_accepted_while_the_chain_runs_on_the_city(store, chain):
+    """Les supermarchés sont acceptés pendant que les commerces tournent sur la ville : ils entrent dans la file (Beaumont, refusés 4 fois le 17 décembre 2026)."""
+    running = passage_service.create_passage("services", 12, ["restaurants", "commerces"])
+    store.set_passage_status(running, "en_cours")
+    store.set_part(running, "restaurants", "fini")
+    store.set_part(running, "commerces", "en_cours")
+    chain["busy"] = True
+    passage_id = passage_service.create_passage("services", 12, ["supermarches"])
+    assert store.passages[passage_id]["status"] == "en_file"
+
+
+def test_a_whole_chain_launch_names_every_part_already_asked(store, chain):
+    """Toute la chaîne demandée alors que deux parties sont déjà à venir : refusé, et les deux sont nommées, pas les autres."""
+    passage_service.create_passage("services", 12, ["commerces", "laveries"], origin="etl")
+    with pytest.raises(PassageConflict) as refused:
+        passage_service.create_passage("services", 12)
+    message = str(refused.value)
+    assert "Recherche des commerces (à venir)" in message and "Recherche des laveries (à venir)" in message
+    assert "restaurants" not in message
 
 
 def test_a_launch_is_refused_when_the_budget_is_reached(store, chain):
@@ -276,11 +308,13 @@ def test_a_launch_while_the_chain_runs_on_another_city_enters_the_queue(store, c
     assert store.passages[passage_id]["status"] == "en_file"
 
 
-def test_a_launch_while_the_chain_is_queued_on_the_city_names_it(store, chain):
-    """La même chaîne déjà en file sur la ville : le lancement est refusé, le message nomme le passage qui partira."""
+def test_a_refusal_shows_neither_the_passage_reference_nor_the_raw_state(store, chain):
+    """Le refus parle en clair : ni la référence du passage ni l'état brut « en_file » (Beaumont, 17 décembre 2026)."""
     queued = passage_service.create_passage("services", 12, origin="etl")
-    with pytest.raises(PassageConflict, match=f"déjà demandé sur Guidel .{queued}, en_file"):
+    with pytest.raises(PassageConflict) as refused:
         passage_service.create_passage("services", 12)
+    message = str(refused.value)
+    assert queued not in message and "en_file" not in message and "à venir" in message
 
 
 def test_a_launch_refused_does_not_name_a_passage_of_another_chain(store, chain):
@@ -1047,11 +1081,12 @@ def test_a_free_chain_is_never_held_by_the_budget(store, free):
 
 
 def test_a_free_chain_is_refused_only_on_the_same_city(store, free):
-    """OSM qui tourne sur Guidel refuse un second OSM sur Guidel, en le nommant, mais pas OSM sur une autre ville."""
+    """OSM qui tourne sur Guidel refuse un second OSM sur Guidel, en le nommant en clair, mais pas OSM sur une autre ville."""
     running = passage_service.create_passage("osm", 12)
     store.set_passage_status(running, "en_cours")
     free["busy"].add(("osm", 12))
-    with pytest.raises(PassageConflict, match="« Lieux d'OpenStreetMap » tourne déjà sur Guidel"):
+    store.set_part(running, "osm", "en_cours")
+    with pytest.raises(PassageConflict, match=r"Déjà demandé sur Guidel : Lieux d'OpenStreetMap \(en cours\)"):
         passage_service.create_passage("osm", 12)
     assert passage_service.create_passage("osm", 13)        # Plouarzel : rien ne la retient
 

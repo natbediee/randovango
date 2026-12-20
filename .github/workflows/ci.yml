@@ -8,7 +8,7 @@ name: CI
 # - une étiquette de version d'essai (v1.0.0-rc.1), même posée sur une branche : les tests et les images publiées
 #   sous ce numéro seulement, pour essayer une livraison avant de fusionner ;
 # - un lancement à la main (onglet Actions) : comme une fusion sur main, pour republier sans rien changer ;
-# - chaque nuit : les tests seulement.
+# - chaque nuit : les tests et l'évaluation de l'agent des services, sans image.
 on:
   pull_request:
   push:
@@ -75,12 +75,79 @@ jobs:
       - name: Tests d'intégration
         run: pytest tests/integration --cov=backend --cov-append --cov-report=term-missing --cov-fail-under=79
 
-  # Construit les trois images de la préproduction (docs/livraison.md), après des tests verts, et les publie dans le
-  # registre de GitHub (ghcr.io) sauf pour une PR. Aucun secret n'entre dans une image : le .dockerignore écarte les
+  # La chaîne de livraison de l'agent des services (docs/livraison.md, partie 10) : ses données, son code et sa qualité,
+  # chacun dans son étape. Elle tourne à chaque déclencheur, donc à chaque PR qui touche ses consignes, son réglage
+  # (llm_config.py) ou son jeu d'évaluation : le rejeu ne coûte rien et prend quelques secondes. Aucun agent n'est
+  # appelé : l'évaluation réelle, payante, se lance à la main dans le conteneur (docs/plan_tests_agent.md).
+  agent:
+    name: Agent des services
+    runs-on: ubuntu-latest
+    # Les modèles notés avec les métriques : les valeurs de .env.example, celles de la préproduction. Ce ne sont pas
+    # des secrets. À changer ici en même temps que dans le .env, quand on change de modèle.
+    env:
+      LLM_MODEL_QUALITE: claude-opus-5-5
+      LLM_MODEL_RAPIDE: claude-sonnet-5-5
+    # La version des consignes, que la tâche des images écrit sur l'image du backend.
+    outputs:
+      prompt_versions: ${{ steps.version.outputs.prompt_versions }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements.dev.txt
+
+      # Le jeu d'évaluation (tests/evaluation) : format, champs obligatoires, pas de doublon, répartition des cas,
+      # aucune donnée personnelle.
+      - name: Tests des données
+        run: pytest tests/unit/agents/test_evaluation_data.py
+
+      # Le code de la chaîne, avec un moteur simulé : la construction du jeu, ce que l'agent reçoit pour chaque cas,
+      # la recherche, la relecture, la preuve et l'écriture des services.
+      - name: Tests de l'agent
+        run: >-
+          pytest tests/unit/agents/test_evaluation_set.py tests/unit/agents/test_evaluation_preparation.py
+          tests/unit/agents/test_find_services.py tests/unit/agents/test_find_restaurants.py
+          tests/unit/agents/test_find_commerces.py tests/unit/agents/test_find_supermarches.py
+          tests/unit/agents/test_find_laveries.py tests/unit/agents/test_analyze_restaurants.py
+          tests/unit/agents/test_analyze_commerces.py tests/unit/agents/test_llm_config.py
+          tests/unit/services/test_service_store.py
+
+      # Le rejeu hors ligne du jeu, comparé au seuil de validation (evaluate_services.py). Sous le seuil, la commande
+      # échoue : la tâche s'arrête, et les images, qui l'attendent, ne sont ni construites ni publiées.
+      - name: Évaluation et validation
+        working-directory: backend
+        run: python -m agents.evaluate_services --jeu ../tests/evaluation --sortie ../evaluation
+
+      - name: Version de l'agent
+        id: version
+        working-directory: backend
+        run: echo "prompt_versions=$(python -c 'from agents.evaluate_services import prompt_versions; print(prompt_versions())')" >> "$GITHUB_OUTPUT"
+
+      # Les métriques et le réglage évalué (consignes, niveau, effort, modèle), gardés avec le lancement : on les
+      # télécharge depuis sa page, en bas, « Artifacts ». Gardés même quand l'évaluation échoue, pour voir pourquoi.
+      - name: Résultat de l'évaluation
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evaluation-agent-services
+          path: evaluation/
+          if-no-files-found: ignore
+
+  # Construit les trois images de la préproduction (docs/livraison.md), après des tests verts et l'évaluation de
+  # l'agent validée, et les publie dans le registre de GitHub (ghcr.io) sauf pour une PR. Aucun secret n'entre dans une image : le .dockerignore écarte les
   # .env, et la chaîne n'en a pas. Elle se connecte au registre avec le jeton que GitHub lui donne pour ce lancement.
   images:
     name: Image ${{ matrix.image }}
-    needs: lint-and-unit-tests
+    needs: [lint-and-unit-tests, agent]
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
@@ -114,6 +181,9 @@ jobs:
       # Les étiquettes de l'image : la version (1.0.0) et « latest » pour une étiquette v1.0.0 ; « main » pour une
       # fusion ; et toujours sha-<commit>, pour retrouver le code exact d'une image. Une version d'essai (v1.0.0-rc.1,
       # avec un tiret) n'a que son numéro : elle ne devient jamais « latest ».
+      # L'image du backend, qui porte l'agent des services, a en plus l'étiquette de la version de ses consignes
+      # (agent-restaurants-13.commerces-4…) et la même valeur dans ses métadonnées (docker inspect) : on sait quelles
+      # consignes une image livre, et on retrouve la dernière image d'une version des consignes.
       - name: Étiquettes de l'image
         id: meta
         uses: docker/metadata-action@v6
@@ -124,6 +194,9 @@ jobs:
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-') }}
             type=ref,event=branch
             type=sha
+            type=raw,value=agent-${{ needs.agent.outputs.prompt_versions }},enable=${{ matrix.image == 'backend' }}
+          labels: |
+            ${{ matrix.image == 'backend' && format('org.randovango.agent.prompt-versions={0}', needs.agent.outputs.prompt_versions) || '' }}
 
       - name: Construction et publication
         uses: docker/build-push-action@v7
