@@ -1,0 +1,5 @@
+<!-- Picto météo « ensoleillé » : carré 64 × 64, même nuage, même palette que les autres pictos. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+<title>ensoleillé</title>
+<g stroke="#F9B233" stroke-width="3.0" stroke-linecap="round"><line x1="49.0" y1="32.0" x2="56.0" y2="32.0"/><line x1="44.0" y1="44.0" x2="49.0" y2="49.0"/><line x1="32.0" y1="49.0" x2="32.0" y2="56.0"/><line x1="20.0" y1="44.0" x2="15.0" y2="49.0"/><line x1="15.0" y1="32.0" x2="8.0" y2="32.0"/><line x1="20.0" y1="20.0" x2="15.0" y2="15.0"/><line x1="32.0" y1="15.0" x2="32.0" y2="8.0"/><line x1="44.0" y1="20.0" x2="49.0" y2="15.0"/></g><circle cx="32" cy="32" r="12" fill="#F9B233"/>
+</svg>

@@ -1,0 +1,5 @@
+<!-- Picto météo « orage » : carré 64 × 64, même nuage, même palette que les autres pictos. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+<title>orage</title>
+<g transform="translate(0 -10)"><g transform="translate(0 2.5)"><g fill="#666A6B"><circle cx="21" cy="35" r="8"/><circle cx="33" cy="30" r="11"/><circle cx="45" cy="35" r="7.5"/><rect x="6" y="34" width="52" height="13" rx="6.5"/></g></g><g fill="#7C8182"><circle cx="21" cy="35" r="8"/><circle cx="33" cy="30" r="11"/><circle cx="45" cy="35" r="7.5"/><rect x="6" y="34" width="52" height="13" rx="6.5"/></g></g><path d="M35 34 L26 48 H32 L28 60 L41 44 H35 L39 34 Z" fill="#F9B233"/>
+</svg>

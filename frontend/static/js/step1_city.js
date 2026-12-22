@@ -504,6 +504,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // en pointillés : le voyageur voit que ce n'est pas une prévision (issue #371).
     // Le texte de remplacement du picto (picto_label) est en français : c'est lui qu'un lecteur d'écran
     // lit à la place de l'image (« pluie », « ensoleillé »…).
+    // Les pictos sont des SVG d'une même série (même nuage, même palette) : un par nom de picto de
+    // l'API (sun, partly_cloudy, cloud, fog, rain, snow, ice, storm, indisponible).
     function updateWeatherDisplay(meteoData) {
         const weatherGrid = document.getElementById('weatherGrid');
         weatherGrid.innerHTML = '';
@@ -521,7 +523,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <div class="day-name">${forecast.day_label}</div>
                 ${forecast.kind_label ? `<div class="weather-kind">${forecast.kind_label}</div>` : ''}
                 <div class="weather-icon">
-                    <img src="/static/images/wheather/${forecast.picto}.png" alt="${forecast.picto_label}"
+                    <img src="/static/images/wheather/${forecast.picto}.svg" alt="${forecast.picto_label}"
                          style="width: 100%; max-width: 80px; height: auto;">
                 </div>
                 <div class="temperatures">
