@@ -20,6 +20,7 @@ from datetime import date, datetime
 from html import escape, unescape
 
 from utils.meteo_utils import ICE_CODES, PICTO_LABELS
+from utils.text_rules import with_scheme
 
 # ---------------------------------------------------------------------------
 # Petits utilitaires de formatage "à la JavaScript"
@@ -622,9 +623,10 @@ def enrich_poi(poi) -> dict:
                                        else f"À {distance_label(rounded)} {'de ton spot' if poi.get('from_spot') else 'du centre'}"
                                        if rounded is not None else "")
     # Nom du site affiché en clair sur la fiche, comme la source d'une pépite. OSM donne
-    # parfois l'adresse sans protocole (20 POI) : le lien renverrait vers notre propre site.
-    url = (poi.get("url") or "").strip()
-    poi["url"] = url if not url or url.startswith(("http://", "https://")) else f"https://{url}"
+    # parfois l'adresse sans protocole (« www.kermoor.com ») : le lien renverrait vers notre propre site.
+    # with_scheme n'ajoute https:// qu'à une adresse de site. Un lien « javascript: » reste tel quel, et la page le
+    # refuse (safeLink) : avec https:// devant, il passerait pour un vrai lien.
+    poi["url"] = with_scheme(poi.get("url"))
     poi["url_label"] = source_label(poi["url"])
     poi["badge"] = verified_badge(poi.get("verifie"))
     return poi
@@ -798,17 +800,19 @@ def trail_tips_html(tips) -> str:
 def result_day_display(day) -> dict:
     """Contenu prêt à afficher des cellules du tableau récapitulatif.
 
-    Les champs *_html peuvent contenir du HTML simple (<br>, <small>) inséré
-    tel quel par le JS (innerHTML) - même comportement que l'ancien affichage,
-    les données venant de nos propres bases.
+    Les champs *_html contiennent du HTML simple (<br>, <small>), inséré tel quel
+    par results.js (innerHTML). Les textes venus de la base (noms, adresses, types)
+    sont donc échappés ici, et seulement ici : un spot peut être saisi par un
+    voyageur, et un nom piégé doit s'afficher en texte. La page ne les échappe pas
+    une seconde fois, sinon le voyageur lirait « <br> » ou « &amp; ».
     """
     if day.get("hike_id"):
         distance = js_num(day["distance_km"]) if day.get("distance_km") is not None else "?"
-        activity = f"{day.get('hike_name')} ({distance} km, {day.get('difficulte') or ''})"
+        activity = f"{escape(day.get('hike_name') or '')} ({distance} km, {escape(day.get('difficulte') or '')})"
         # Adresse du point de départ de la rando (géocodée depuis start_latitude/longitude,
         # cf. le script ponctuel oneshot/backfill_addresses.py) : affichée quand elle est connue, comme le spot.
         if day.get("hike_address"):
-            activity += f"<br><small>📍 {day['hike_address']}</small>"
+            activity += f"<br><small>📍 {escape(day['hike_address'])}</small>"
         if day.get("hike_duration_h") is not None:
             activity += f"<br><small>🕘 {hike_schedule_label(day['hike_duration_h'])}</small>"
         activity += trail_tips_html(day.get("trail_tips"))
@@ -816,9 +820,9 @@ def result_day_display(day) -> dict:
         activity = "Pas de randonnée - Détente"
 
     if day.get("spot_id"):
-        accommodation = day.get("spot_name") or ""
+        accommodation = escape(day.get("spot_name") or "")
         if day.get("spot_address"):
-            accommodation += f"<br><small>📍 {day['spot_address']}</small>"
+            accommodation += f"<br><small>📍 {escape(day['spot_address'])}</small>"
     else:
         accommodation = "Aucun spot sélectionné"
 
@@ -835,11 +839,11 @@ def result_day_display(day) -> dict:
             raw_type = (p.get("service_type") or "").strip()
             kind = raw_type if raw_type and raw_type.lower() != name.lower() \
                 else poi_category_label(p.get("category"))
-            line = f'<i class="fas {icon}"></i> {name}'
+            line = f'<i class="fas {icon}"></i> {escape(name)}'
             if kind:
-                line += f' <small class="muted">· {kind}</small>'
+                line += f' <small class="muted">· {escape(kind)}</small>'
             if p.get("address"):
-                line += f"<br><small>📍 {p['address']}</small>"
+                line += f"<br><small>📍 {escape(p['address'])}</small>"
             return line
         services = "<br>".join(_service_line(p) for p in pois)
     else:

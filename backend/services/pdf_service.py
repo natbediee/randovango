@@ -696,8 +696,11 @@ def _spot_section(day) -> str:
                if day.get("spot_address") else "")
     description = escape((day.get("spot_description") or "").strip())
     description_html = f'<p class="spot-description">{description}</p>' if description else ""
-    link = (f'<a class="spot-link" href="{escape(day["spot_url"])}">Voir plus de détails&nbsp;↗</a>'
-            if day.get("spot_url") else "")
+    # Le lien vers la source du spot : http ou https seulement (jamais « javascript: »), la même règle que safeLink
+    # dans les pages. Un lien absent ou douteux n'est pas montré.
+    spot_url = day.get("spot_url") or ""
+    link = (f'<a class="spot-link" href="{escape(spot_url)}">Voir plus de détails&nbsp;↗</a>'
+            if spot_url.startswith(("http://", "https://")) else "")
     # Le type ("Parking jour et nuit") complète le nom, souvent une simple adresse.
     spot_type = f' - {escape(day["spot_type"].capitalize())}' if day.get("spot_type") else ""
 

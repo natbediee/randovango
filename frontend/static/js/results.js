@@ -1,7 +1,8 @@
 // Page « carnet » : tableau des journées complétées + carte de tous les choix
 // (randonnées, spots nuit, services), puis navigation vers le jour suivant ou la
 // fin du séjour. Les textes du tableau arrivent prêts à afficher depuis l'API
-// (champ day.display, préparé par backend/utils/display_utils.py).
+// (champ day.display, préparé par backend/utils/display_utils.py), déjà échappés. Les autres textes venus
+// de la base (la ville, les bulles de la carte) passent ici par escapeHtml (map-helpers.js).
 
 // ---------------------------------------------------------------------------
 // Icônes de la carte : mêmes pastilles que les étapes 2/3 (rando, spot) et 4
@@ -106,9 +107,11 @@ document.addEventListener('DOMContentLoaded', async function () {
             const dateLabel = formatDayDate(plan.start_date, day.day_number) || day.display.day_title;
             // data-label : en mobile le tableau est déplié en blocs (un par jour) et ces
             // libellés sont réaffichés devant chaque cellule, l'en-tête étant masqué.
+            // Les champs *_html de day.display sont insérés tels quels : l'API en a déjà échappé les textes
+            // (result_day_display). Les échapper une seconde fois montrerait leurs balises au voyageur.
             row.innerHTML = `
                 <td data-label="Date"><strong>${dateLabel}</strong></td>
-                <td data-label="Ville">${day.city_name || '?'}</td>
+                <td data-label="Ville">${escapeHtml(day.city_name || '?')}</td>
                 <td data-label="Rando">${day.display.activity_html}</td>
                 <td data-label="Spot">${day.display.accommodation_html}</td>
                 <td data-label="Services">${day.display.services_html}</td>
@@ -124,7 +127,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (resultMap && day.hike_latitude && day.hike_longitude) {
                 L.marker([day.hike_latitude, day.hike_longitude], { icon: buildDivIcon('hike', null, day.day_number), zIndexOffset: 1000 })
                     .addTo(resultMap)
-                    .bindPopup(`<b>🥾 ${day.hike_name}</b><br>Jour ${day.day_number}`);
+                    .bindPopup(`<b>🥾 ${escapeHtml(day.hike_name)}</b><br>Jour ${day.day_number}`);
                 markerPositions.push([day.hike_latitude, day.hike_longitude]);
             }
 
@@ -132,7 +135,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (resultMap && day.spot_latitude && day.spot_longitude) {
                 L.marker([day.spot_latitude, day.spot_longitude], { icon: buildDivIcon('spot', null, day.day_number) })
                     .addTo(resultMap)
-                    .bindPopup(`<b>🏕️ ${day.spot_name}</b><br>Jour ${day.day_number}${day.spot_address ? `<br><small>📍 ${day.spot_address}</small>` : ''}`);
+                    .bindPopup(`<b>🏕️ ${escapeHtml(day.spot_name)}</b><br>Jour ${day.day_number}${day.spot_address ? `<br><small>📍 ${escapeHtml(day.spot_address)}</small>` : ''}`);
                 markerPositions.push([day.spot_latitude, day.spot_longitude]);
             }
 
@@ -151,7 +154,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (resultMap && poi.latitude && poi.longitude) {
                     L.marker([poi.latitude, poi.longitude], { icon: buildDivIcon('poi', poi.category, day.day_number) })
                         .addTo(resultMap)
-                        .bindPopup(`<b>🛠️ ${poi.name}</b><br>${poi.service_type || ''}${poi.address ? `<br><small>📍 ${poi.address}</small>` : ''}`);
+                        .bindPopup(`<b>🛠️ ${escapeHtml(poi.name)}</b><br>${escapeHtml(poi.service_type)}${poi.address ? `<br><small>📍 ${escapeHtml(poi.address)}</small>` : ''}`);
                     markerPositions.push([poi.latitude, poi.longitude]);
                 }
             });

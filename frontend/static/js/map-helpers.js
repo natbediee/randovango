@@ -394,7 +394,7 @@ async function loadPreviousDaysOnMap(map, currentDay, planId, options = {}) {
                         icon: buildPoiDivIcon(poi.category, jLabel), opacity: 0.55, zIndexOffset: 100
                     })
                         .addTo(map)
-                        .bindPopup(`<b>${poi.name}</b><br>${poi.service_type || ''}<br><small>${jLabel} - déjà planifié</small>`);
+                        .bindPopup(`<b>${escapeHtml(poi.name)}</b><br>${escapeHtml(poi.service_type)}<br><small>${jLabel} - déjà planifié</small>`);
                     previousPositions.push([poi.latitude, poi.longitude]);
                 });
             }
