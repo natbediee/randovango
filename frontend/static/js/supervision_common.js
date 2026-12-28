@@ -40,12 +40,6 @@ async function supervisionCall(path, options = {}) {
     return response.json();
 }
 
-// Un lien venu de la base, sûr à mettre dans un href : http ou https seulement (jamais « javascript: »), échappé.
-// Rend null pour un lien absent ou douteux : la page n'affiche alors pas de lien.
-function safeLink(url) {
-    return /^https?:\/\//.test(url || '') ? escapeHtml(url) : null;
-}
-
 // Les onglets de l'étape 4 (CATEGORY_META de step4_services.js), dans le même ordre, puis les services sans onglet :
 // le voyageur ne les voit jamais. Le menu « Catégorie » de Services et de Modifier les propose tous.
 const SERVICE_TABS = [['eau', 'Eau'], ['vidange', 'Vidange'], ['gasoil', 'Carburant'], ['supermarche', 'Supermarché'],

@@ -149,7 +149,7 @@ async function addChosenHikeToMap(map, cityId, hikeId, currentDay) {
             position = [chosenHike.start_latitude, chosenHike.start_longitude];
             L.marker(position, { icon: buildHikeDivIcon(`J${currentDay}`), zIndexOffset: 1000 })
                 .addTo(map)
-                .bindPopup(`<b>🥾 ${chosenHike.name}</b><br>${chosenHike.summary_label}`);
+                .bindPopup(`<b>🥾 ${escapeHtml(chosenHike.name)}</b><br>${escapeHtml(chosenHike.summary_label)}`);
         }
     } catch (err) {
         console.error('Erreur chargement randonnée choisie:', err);
@@ -376,13 +376,13 @@ async function loadPreviousDaysOnMap(map, currentDay, planId, options = {}) {
             if (day.hike_latitude && day.hike_longitude) {
                 L.marker([day.hike_latitude, day.hike_longitude], { icon: buildHikeDivIcon(jLabel), zIndexOffset: 1000 })
                     .addTo(map)
-                    .bindPopup(`<b>🥾 ${day.hike_name || 'Randonnée'}</b><br>${jLabel} - déjà planifié`);
+                    .bindPopup(`<b>🥾 ${escapeHtml(day.hike_name || 'Randonnée')}</b><br>${jLabel} - déjà planifié`);
                 previousPositions.push([day.hike_latitude, day.hike_longitude]);
             }
             if (day.spot_latitude && day.spot_longitude) {
                 L.marker([day.spot_latitude, day.spot_longitude], { icon: buildSpotDivIcon(jLabel), zIndexOffset: 500 })
                     .addTo(map)
-                    .bindPopup(`<b>🛏️ ${day.spot_name || 'Spot'}</b><br>${jLabel} - déjà planifié`);
+                    .bindPopup(`<b>🛏️ ${escapeHtml(day.spot_name || 'Spot')}</b><br>${jLabel} - déjà planifié`);
                 previousPositions.push([day.spot_latitude, day.spot_longitude]);
             }
             // Services (POI) retenus les jours précédents : affichés en repère (étape 4),
@@ -407,14 +407,24 @@ async function loadPreviousDaysOnMap(map, currentDay, planId, options = {}) {
     }
 }
 
-// ----- Les pépites de Vany (étape 5 et récap) -----
+// ----- Textes et liens venus de la base ou du web : les rendre sûrs avant de les insérer en HTML -----
 
-// Les textes des idées viennent du web : on les échappe avant de les insérer en HTML.
+// Un texte à afficher tel quel : un nom qui contient une balise s'affiche en texte, il n'est pas exécuté.
+// Le navigateur échappe <, > et & ; les guillemets et les apostrophes sont remplacés à part, car il les laisse
+// tels quels : dans un attribut (href="…", title="…"), un guillemet fermerait l'attribut et en ouvrirait un autre.
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text == null ? '' : String(text);
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+
+// Un lien venu de la base, sûr à mettre dans un href : http ou https seulement (jamais « javascript: »), échappé.
+// Rend null pour un lien absent ou douteux : la page n'affiche alors pas de lien.
+function safeLink(url) {
+    return /^https?:\/\//.test(url || '') ? escapeHtml(url) : null;
+}
+
+// ----- Les pépites de Vany (étape 5 et récap) -----
 
 // Marqueur pépite : pastille blanche avec le chapeau de Vany (même image que dans le tableau).
 // À l'étape 5, le numéro de l'idée dans la liste s'affiche en plus sur le marqueur.
