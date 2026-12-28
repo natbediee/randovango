@@ -4,8 +4,8 @@
 
   Pourquoi : l'accueil n'a pas de carte, il ne charge donc pas la bibliothèque pour s'afficher (voir leaflet.html).
   Mais l'étape 1 doit alors la télécharger avant de dessiner sa carte, qui s'affiche plus lentement. Ici, une fois
-  l'accueil affiché, le navigateur télécharge les fichiers de l'étape 1 et les garde dans son cache (unpkg l'autorise
-  pendant un an) : l'étape 1 les y reprend au lieu d'attendre le réseau.
+  l'accueil affiché, le navigateur télécharge les fichiers de l'étape 1 et les garde dans son cache (nginx l'autorise
+  pendant un an, voir nginx/randovango.conf) : l'étape 1 les y reprend au lieu d'attendre le réseau.
 
   Pourquoi fetch : un <link rel="prefetch"> ne suffit pas, Safari l'ignore. fetch télécharge le fichier sans
   l'exécuter ni l'appliquer à l'accueil. Un échec ne gêne rien : l'étape 1 retéléchargera le fichier elle-même.
@@ -18,11 +18,11 @@
     // Les fichiers de la carte de l'étape 1 : la bibliothèque des cartes (Leaflet), puis le regroupement des
     // marqueurs en bulles (markercluster), dont l'étape 1 a aussi besoin avant de dessiner.
     const MAP_FILES = [
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js'
+        "{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}",
+        "{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.js') }}",
+        "{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/MarkerCluster.css') }}",
+        "{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/MarkerCluster.Default.css') }}",
+        "{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js') }}"
     ];
 
     // Télécharge chaque fichier dans le cache du navigateur. La réponse n'est pas lue : seul le cache compte.

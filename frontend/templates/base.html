@@ -8,13 +8,11 @@
 
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo/hat-right.png') }}">
 
-    <!-- Google Fonts : Archivo (titres) + Public Sans (corps) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-
+    <!-- Polices et icônes gardées sur le site (static/vendor/) : aucun serveur de bibliothèques n'est contacté.
+         Polices : Archivo (titres) + Public Sans (corps). Icônes : Font Awesome, aussi dans les marqueurs des cartes. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free-6.4.0/css/all.min.css') }}">
 
     {% block head_extra %}{% endblock %}
 </head>

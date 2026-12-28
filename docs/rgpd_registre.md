@@ -117,9 +117,10 @@ formation. Seule l'administratrice y a accès.
 
 ## Ce que voient les autres serveurs
 
-En affichant les pages, le navigateur du visiteur contacte des serveurs extérieurs, qui voient son adresse IP :
-les polices de caractères (Google Fonts), les icônes (cdnjs), la bibliothèque des cartes (unpkg) et les fonds de
-carte d'OpenStreetMap. RandoVanGo ne leur transmet rien d'autre.
+Sur les pages qui ont une carte, le navigateur du visiteur contacte un seul serveur extérieur, qui voit son adresse
+IP et la zone affichée : celui d'OpenStreetMap France (`tile.openstreetmap.fr`), qui fournit le fond de carte.
+RandoVanGo ne lui transmet rien d'autre. Les polices de caractères, les icônes et la bibliothèque des cartes sont
+servies par le site lui-même (`frontend/static/vendor/`).
 
 ## Les droits des personnes
 

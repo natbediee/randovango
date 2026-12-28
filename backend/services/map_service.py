@@ -6,8 +6,8 @@ raster à partir des mêmes tuiles OpenStreetMap, avec des marqueurs qui
 reprennent les mêmes couleurs et icônes Font Awesome que la carte interactive
 (cf. HIKE_STYLE/SPOT_STYLE/POI_MARKER_STYLES dans
 frontend/templates/pages/results.html). La police est fournie par le paquet
-pip `fontawesomefree`, qui embarque les mêmes fichiers que le webfont chargé
-par CDN sur le site (même version 6.4.0).
+pip `fontawesomefree`, qui embarque les mêmes icônes que celles du site
+(frontend/static/vendor/, même version 6.4.0).
 """
 import os
 import tempfile

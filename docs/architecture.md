@@ -133,7 +133,8 @@ des fichiers du dépôt (`docker-compose.yml`, `Dockerfile.*`, `requirements.*.t
 | selenium | 4.36.0 | la lecture de la source des spots par Chromium |
 | gpxpy, geopy, pandas | 1.6.2, 2.4.1, 2.3.3 | la lecture des tracés et les calculs de distance |
 | weasyprint, staticmap | 69.0, 0.5.7 | le carnet de route en PDF et sa carte |
-| Leaflet, Leaflet.markercluster | 1.9.4, 1.5.3 | la carte des pages et ses groupes de marqueurs, chargés par le navigateur |
+| Leaflet, Leaflet.markercluster | 1.9.4, 1.5.3 | la carte des pages et ses groupes de marqueurs, servis par le site (`frontend/static/vendor/`) |
+| Font Awesome Free, polices Archivo et Public Sans | 6.4.0, 6.0.1 | les icônes et les polices des pages, servies par le site (`frontend/static/vendor/`) |
 
 La liste complète est dans `requirements.backend.txt` et `requirements.frontend.txt`, versions figées ; la
 surveillance des dépendances est décrite dans [livraison](livraison.md#96-la-surveillance-des-dépendances).

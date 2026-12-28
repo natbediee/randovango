@@ -1,0 +1,3 @@
+# Les bibliothèques gardées sur le site (Leaflet, Font Awesome, polices) restent à l'octet près celles qui ont été
+# publiées : git n'y change pas les fins de ligne (-text) et n'y signale pas les espaces en trop (-whitespace).
+frontend/static/vendor/** -text -whitespace

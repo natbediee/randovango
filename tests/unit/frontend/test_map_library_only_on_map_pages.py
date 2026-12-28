@@ -19,7 +19,7 @@ def has_map(page: Path) -> bool:
 def test_base_template_no_longer_loads_leaflet():
     """La page commune (base.html) ne charge plus Leaflet elle-même : elle laisse la place à un bloc vide."""
     base = (TEMPLATES / "base.html").read_text()
-    assert "unpkg.com/leaflet" not in base
+    assert "vendor/leaflet" not in base
     assert "{% block map_library %}{% endblock %}" in base
 
 
@@ -53,8 +53,7 @@ def test_leaflet_loads_before_the_page_scripts():
     assert base.index("{% block map_library %}") < base.index("{% block scripts %}")
 
 
-def test_leaflet_keeps_its_integrity_check_and_3d_setting():
-    """Le morceau inclus garde l'empreinte de vérification des fichiers et le réglage 3D posé avant le script."""
+def test_leaflet_keeps_its_3d_setting_before_the_script():
+    """Le morceau inclus garde le réglage 3D posé avant le script de Leaflet, qui le lit en démarrant."""
     partial = (TEMPLATES / "partials" / "leaflet.html").read_text()
-    assert partial.count('integrity="sha256-') == 2
-    assert partial.index("window.L_DISABLE_3D") < partial.index("dist/leaflet.js")
+    assert partial.index("window.L_DISABLE_3D =") < partial.index("/leaflet.js")

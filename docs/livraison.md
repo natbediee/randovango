@@ -318,6 +318,11 @@ Les failles de sécurité connues se règlent dans le site : « Settings », « 
 « Dependabot alerts » et « Dependabot security updates ». Une faille arrive alors dans sa propre PR, sans attendre
 le lundi.
 
+Dependabot ne voit pas les bibliothèques gardées dans `frontend/static/vendor/` (cartes, icônes, polices) : leurs
+versions se surveillent à la main. Pour en changer une, ajouter un dossier au nom de la nouvelle version, avec sa
+licence, corriger les adresses dans les gabarits (et `fonts.css` pour les polices) et les empreintes dans
+`tests/unit/frontend/test_vendor_files.py`, puis supprimer l'ancien dossier.
+
 ## 10. La chaîne de livraison de l'agent des services
 
 ### 10.1 Ce qu'elle protège

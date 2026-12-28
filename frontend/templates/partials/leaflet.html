@@ -5,11 +5,12 @@
   Avant, base.html la chargeait sur toutes les pages, accueil et supervision compris, qui n'ont pas de carte :
   2 requêtes et environ 45 Ko compressés (160 Ko une fois ouverts) pour rien, qui comptent
   dans la note EcoIndex de la page.
+  Les fichiers sont sur le site (static/vendor/) : la carte ne dépend plus d'un serveur extérieur, qui voyait aussi
+  l'adresse IP de chaque voyageur. Seul le fond de carte (les tuiles) vient encore d'ailleurs.
   L'accueil ne la charge pas pour s'afficher, mais la prépare ensuite pour l'étape 1 (map_library_warmup.html) :
-  une adresse changée ici doit l'être aussi là-bas.
+  un fichier changé ici doit l'être aussi là-bas.
 #}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}">
 
 <!-- Positionnement des tuiles en left/top plutôt qu'en transform 3D : supprime les
      fins liserés blancs entre tuiles sur les écrans à mise à l'échelle fractionnaire
@@ -18,6 +19,4 @@
      restent ouvertes, déplacements saccadés). Doit être défini AVANT leaflet.js. -->
 <script>window.L_DISABLE_3D = window.devicePixelRatio % 1 !== 0;</script>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""></script>
+<script src="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.js') }}"></script>
