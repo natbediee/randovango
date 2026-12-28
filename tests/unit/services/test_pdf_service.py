@@ -189,15 +189,50 @@ def test_cover_dates_match_the_day_pages(monkeypatch) -> None:
 # --- Le mot de Vany ---
 
 def test_vany_note_conseille_les_marees_au_bord_de_mer() -> None:
-    days = [{"hike_name": "Sentier des falaises", "difficulte": "Facile"}]
+    days = [{"hike_name": "Sentier des falaises", "difficulte": "Facile", "city_department": "Finistère"}]
     note = vany_note({"city_name": "Crozon"}, days, {"days": 1, "elevation_m": 120})
     assert note["title"] == "Bonne route autour de Crozon !"
     assert "marée" in note["text"]
 
 
+def test_vany_note_has_no_tide_advice_far_from_the_sea() -> None:
+    """Loin de la mer, Vany ne parle pas des marées, même si un texte cite une falaise, une plage de lac ou « de l'autre côté » (cas réel : la rando n° 1622, à Léotoing)."""
+    for department, text in (("Haute-Loire", "De l’autre côté de la vallée"), ("Drôme", "Au pied des falaises"),
+                             ("Haute-Savoie", "La Mer de Glace et la plage du lac"), (None, "Une plage")):
+        days = [{"hike_name": "Boucle", "hike_description": text, "city_department": department}]
+        assert "marée" not in vany_note({"city_name": "Ici"}, days, {"days": 1, "elevation_m": 80})["text"]
+
+
+def test_vany_note_needs_a_whole_word_of_the_sea() -> None:
+    """Dans un département côtier mais dans les terres, « côté », « sportif » ou « portes » ne déclenchent pas le conseil sur les marées."""
+    days = [{"hike_name": "Parcours sportif", "hike_description": "De l'autre côté des portes du bourg.",
+             "city_department": "Finistère"}]
+    assert "marée" not in vany_note({"city_name": "Carhaix"}, days, {"days": 1, "elevation_m": 80})["text"]
+
+
+def test_vany_note_knows_the_seaside_words_of_the_coast() -> None:
+    """Une pointe, une rade ou une ville « sur-Mer » suffit pour le conseil sur les marées (cas réels : la pointe du Diable à Plouzané, Banyuls-sur-Mer)."""
+    for day in ({"city_name": "Plouzané", "hike_name": "La pointe du Diable", "city_department": "Finistère"},
+                {"city_name": "Banyuls-sur-Mer", "hike_name": "La Salette", "city_department": "Pyrénées-Orientales"}):
+        assert "marée" in vany_note({"city_name": day["city_name"]}, [day], {"days": 1, "elevation_m": 80})["text"]
+
+
+def test_vany_note_starts_with_a_capital_letter() -> None:
+    """Le mot de Vany commence par une majuscule, même quand son premier conseil porte sur la montée."""
+    note = vany_note({"city_name": "Crest"}, [{"hike_name": "Boucle"}], {"days": 1, "elevation_m": 1072})
+    assert note["text"].startswith("Garde de l'eau")
+
+
+def test_vany_note_reads_the_place_of_each_day() -> None:
+    """Un séjour qui commence dans les terres et finit au bord de la mer reçoit le conseil sur les marées."""
+    days = [{"hike_name": "Boucle du bourg", "city_department": "Drôme"},
+            {"spot_name": "Aire du port", "city_department": "Vendée"}]
+    assert "marée" in vany_note({"city_name": "Crest"}, days, {"days": 2, "elevation_m": 80})["text"]
+
+
 def test_vany_note_enchaine_plusieurs_conseils() -> None:
     days = [
-        {"hike_name": "Tour de la plage", "difficulte": "Difficile"},
+        {"hike_name": "Tour de la plage", "difficulte": "Difficile", "city_department": "Finistère"},
         {"hike_name": "Ménez-Hom", "difficulte": "Moyen"},
     ]
     note = vany_note({"city_name": "Telgruc-sur-Mer"}, days, {"days": 2, "elevation_m": 1072})

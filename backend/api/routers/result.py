@@ -41,6 +41,7 @@ def _fetch_plan_data(plan_id: int):
                 c2.name               AS city_name,
                 c2.latitude           AS city_latitude,
                 c2.longitude          AS city_longitude,
+                c2.department         AS city_department,
                 h.name               AS hike_name,
                 h.description        AS hike_description,
                 h.distance_km,
