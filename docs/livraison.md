@@ -124,10 +124,14 @@ docker compose run --rm --no-deps passage_worker python db_init/db_randovango.py
 *Résultat attendu* : « Initialisation de la base terminée avec succès ».
 
 **5.4 Créer les comptes de démonstration** (admin, contributeurs, voyageur), avec les mots de passe `SEED_…` du
-`.env`. Seulement à la première installation.
+`.env`. À la première installation :
 ```bash
 docker compose run --rm --no-deps passage_worker python db_init/db_users.py
 ```
+Sur une base déjà installée, relancer cette commande une fois, après avoir copié `storage/rando_users.sqlite` :
+elle ajoute l'index qui refuse deux comptes au même nom à la casse près. Les comptes en place ne changent pas, mais
+un compte de départ supprimé depuis est recréé. Si elle échoue sur `users_username_normalized`, deux comptes ont déjà
+le même nom : choisir lequel garder, puis la relancer.
 
 **5.5 Effacer les dumps** de la machine, puis du poste de développement (`~/randovango-preprod-dump`) :
 ```bash

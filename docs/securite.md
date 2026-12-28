@@ -54,6 +54,11 @@ Prouvé par `tests/unit/api/test_refresh.py`.
   `tests/unit/api/test_login_rate_limit.py`.
 - Un échec ne dit pas si le compte existe : même message et même durée, car un mot de passe est vérifié même pour un
   compte inconnu (`backend/api/routers/auth.py`). Prouvé par `tests/unit/api/test_auth.py`.
+- L'identifiant se lit sans majuscules ni espaces autour : « Admin » et « admin » sont le même compte, à la connexion
+  comme dans le compte des essais manqués (`get_user_by_username`, `backend/services/authentification.py`). Prouvé par
+  `tests/unit/api/test_login_username.py`.
+- Deux comptes ne peuvent pas avoir le même nom à la casse près : la base refuse le second (index unique
+  `users_username_normalized`, `backend/db_init/db_users.py`). Prouvé par `tests/unit/db_init/test_db_users.py`.
 
 **Le journal**
 - Le journal des connexions ne garde pas le jeton. Chaque refus d'accès (401, 403) et chaque plafond atteint (429)
