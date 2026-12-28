@@ -123,6 +123,13 @@ def test_admin_creates_a_code_for_a_contributor(client):
     assert as_traveller(client, create_access_token(CAMILLE)).post("/api/vany/redeem", json={"code": code}).status_code == 200
 
 
+def test_code_owner_is_found_without_case(client):
+    """Une admin qui écrit « Contributor1 » avec des espaces autour donne bien le code au compte contributor1."""
+    response = as_traveller(client, create_access_token(ADMIN)).post("/api/vany/codes", json={"owner_username": " Contributor1 "})
+    assert response.status_code == 201
+    assert response.json()["owner_username"] == "contributor1"
+
+
 @pytest.mark.parametrize("owner, status", [("camille", 400), ("personne", 404)])
 def test_code_goes_only_to_an_existing_contributor(client, owner, status):
     """Un code ne se donne qu'à un compte contributeur qui existe : un voyageur simple (400) ou un nom inconnu (404) est refusé."""
