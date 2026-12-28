@@ -111,3 +111,33 @@ def test_deleted_account_loses_its_vany_right_but_the_code_stays_used(conn):
     conn.execute("DELETE FROM users WHERE id = 7")
     assert conn.execute("SELECT COUNT(*) FROM vany_access").fetchone()[0] == 0
     assert conn.execute("SELECT used_at FROM vany_codes WHERE id = 3").fetchone()[0] == "2026-12-15"
+
+
+@pytest.mark.parametrize("username", ["admin", "Admin", "ADMIN", "  admin  "])
+def test_two_accounts_cannot_share_a_name(conn, username):
+    """« Admin » ou «  admin  » est refusé par la base quand le compte admin existe déjà (issue #576)."""
+    conn.execute("INSERT INTO users(username, password_hash) VALUES ('admin', 'hash')")
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO users(username, password_hash) VALUES (?, 'hash')", (username,))
+
+
+def test_existing_accounts_stay_the_same_when_the_structure_is_replayed(db_users, conn):
+    """Relancer db_users.py sur une base d'avant l'index l'ajoute sans toucher aux comptes en place (issue #576)."""
+    conn.execute("DROP INDEX users_username_normalized")
+    conn.execute("INSERT INTO users(username, password_hash) VALUES ('admin', 'hash'), ('Camille', 'hash')")
+    accounts = conn.execute("SELECT * FROM users").fetchall()
+    conn.commit()
+    conn.executescript(db_users.DDL)
+    assert conn.execute("SELECT * FROM users").fetchall() == accounts
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO users(username, password_hash) VALUES ('camille', 'hash')")
+
+
+def test_existing_duplicate_stops_the_script_and_keeps_both_accounts(db_users, conn):
+    """Sur une base qui a déjà « admin » et « Admin », le script s'arrête avec une erreur, sans supprimer de compte (issue #576)."""
+    conn.execute("DROP INDEX users_username_normalized")
+    conn.execute("INSERT INTO users(username, password_hash) VALUES ('admin', 'hash'), ('Admin', 'hash')")
+    conn.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.executescript(db_users.DDL)
+    assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 2
