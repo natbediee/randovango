@@ -29,6 +29,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     let tipsByHikeId = {};
     let tipsLayer = null;
     let viewedHikeId = null;  // rando montrée par un clic dans la liste : ses lieux restent sur la carte après le survol
+    // L'API refuse plus de 7 randos par demande (MAX_TRAIL_TIPS_HIKES, backend/api/trip_limits.py).
+    const TRAIL_TIPS_BATCH_SIZE = 7;
     const TIPS_SHOWN = 2;  // au-delà, « + N autres » : une rando à 6 lieux allongerait trop la liste
 
     // Filtres actifs (doivent être initialisés avant le premier appel à applyFilters(),
@@ -105,11 +107,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         // --- 5. Affichage : jours déjà planifiés, liste des cartes, marqueurs, tracés ---
         const { plannedHikeIds } = await loadPreviousDaysOnMap(hikeMap, currentDay, planId);
-        try {
-            if (hikes.length) tipsByHikeId = await apiGet(`/api/pepites/trail-tips?hike_ids=${hikes.map(h => h.id).join(',')}`);
-        } catch (err) {
-            console.error('Recommandations de Vany indisponibles :', err);  // la liste s'affiche sans
-        }
+        tipsByHikeId = await loadTrailTips(hikes);
         displayHikes(hikes, plannedHikeIds);
         applyFilters();
 
@@ -236,6 +234,26 @@ document.addEventListener('DOMContentLoaded', async function () {
         console.error('Erreur:', error);
         document.getElementById('hikingList').innerHTML = '<p style="text-align: center; color: red;">Erreur lors du chargement des randonnées</p>';
         document.getElementById('step2Subtitle').textContent = 'Erreur lors du chargement des randonnées';
+    }
+
+    // Demande les recommandations « En chemin » de toutes les randos de la ville, par paquets de 7.
+    // Kaysersberg a 12 randos : demandées d'un coup, l'API les refusait et aucun conseil ne s'affichait.
+    // Si un paquet échoue, les conseils des autres paquets s'affichent quand même.
+    async function loadTrailTips(hikes) {
+        const batches = [];
+        for (let start = 0; start < hikes.length; start += TRAIL_TIPS_BATCH_SIZE) {
+            batches.push(hikes.slice(start, start + TRAIL_TIPS_BATCH_SIZE));
+        }
+        const tips = {};
+        await Promise.all(batches.map(async batch => {
+            try {
+                const hikeIds = batch.map(hike => hike.id).join(',');
+                Object.assign(tips, await apiGet(`/api/pepites/trail-tips?hike_ids=${hikeIds}`));
+            } catch (err) {
+                console.error('Recommandations de Vany indisponibles :', err);  // la liste s'affiche sans
+            }
+        }));
+        return tips;
     }
 
     // Recommandation de Vany sur une carte de rando : les TIPS_SHOWN premiers lieux en
