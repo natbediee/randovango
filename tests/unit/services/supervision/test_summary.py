@@ -123,7 +123,7 @@ def test_the_city_search_offers_places_with_spots_or_services_to_settle() -> Non
     places = {8: (None, "Guilvinec")}
     pois = {5: {"commune": "Le Conquet", "address": "Quai, 29217 Le Conquet"}}
     cities, towns = summary.city_search_choices(places, [8], pois, CITIES)
-    assert cities == [{"id": 1, "name": "Le Conquet", "codes": ["29217"]}]
+    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"]}]
     assert towns == [{"nom": "Guilvinec", "codes": []}]
 
 

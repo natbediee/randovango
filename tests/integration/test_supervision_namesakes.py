@@ -1,6 +1,7 @@
 """
-Deux villes du même nom dans la supervision, page Services : Saint-Aignan est dans le Morbihan et en Gironde. Filtrer
-sur l'une d'elles donnait une erreur 500, car la ville était cherchée par son nom seul (28 décembre 2026).
+Deux villes du même nom dans la supervision : Saint-Aignan est dans le Morbihan et en Gironde. La ville était cherchée
+par son nom seul (28 décembre 2026) : une erreur 500 sur la page Services, des spots et des nombres mélangés dans les
+pages Spots, Modifier et Bilan.
 """
 from datetime import datetime
 
@@ -74,3 +75,82 @@ def test_the_summary_counts_the_services_of_one_namesake(namesakes, admin_api):
     """Le bilan d'un Saint-Aignan compte ses services à relire, comme la page Services, sans ceux de l'autre."""
     data = admin_api.get("/api/supervision/reviews/summary", params={"ville": namesakes["Morbihan"]}).json()
     assert data["services"]["a_relire"] == 1
+
+
+@pytest.fixture
+def namesake_spots(base, namesakes) -> dict:
+    """Un spot non vérifié étiqueté « Saint-Aignan » près de chacune des deux villes : {département : numéro du spot}."""
+    positions = {"Morbihan": (48.201, -3.0695), "Gironde": (44.95, -0.30)}
+    return {department: base.insert("spots", name=f"Parking {department}", type="PARKING JOUR ET NUIT",
+                                    city_label="Saint-Aignan", latitude=latitude, longitude=longitude, verifie=False)
+            for department, (latitude, longitude) in positions.items()}
+
+
+def summary_of(admin_api, city_id: int | None = None) -> dict:
+    """Ce que reçoit la page Bilan, pour une ville ou pour toute la base."""
+    response = admin_api.get("/api/supervision/reviews/summary", params={"ville": city_id} if city_id else {})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize("department", ["Morbihan", "Gironde"])
+def test_the_spots_page_shows_the_spots_of_the_right_namesake(namesakes, namesake_spots, admin_api, department):
+    """La page Spots d'un Saint-Aignan montre son seul spot, et propose les deux villes avec leur département."""
+    data = admin_api.get("/api/supervision/reviews/spots", params={"ville": namesakes[department]}).json()
+    assert [review["objet_id"] for review in data["reviews"]] == [namesake_spots[department]]
+    assert {city["departement"] for city in data["cities"]} == {"Morbihan", "Gironde"}
+
+
+@pytest.mark.parametrize("department", ["Morbihan", "Gironde"])
+def test_modifier_shows_the_spots_of_the_right_namesake(namesakes, namesake_spots, admin_api, department):
+    """Modifier montrait dans le Saint-Aignan de la Gironde les 4 spots du Morbihan : chacun a maintenant les siens."""
+    data = admin_api.get("/api/supervision/search/spots", params={"ville": namesakes[department]}).json()
+    assert [card["spot_id"] for card in data["cards"]] == [namesake_spots[department]]
+    assert {city["id"]: city["departement"] for city in data["cities"]} == {
+        namesakes["Morbihan"]: "Morbihan", namesakes["Gironde"]: "Gironde", namesakes["Finistère"]: ""}
+
+
+def test_the_summary_offers_each_namesake(namesakes, namesake_spots, admin_api):
+    """Le Bilan propose les deux Saint-Aignan avec leur département et leur code postal, et les compte sur deux lignes."""
+    data = summary_of(admin_api)
+    assert {city["id"]: (city["departement"], city["codes"]) for city in data["cities"]} == {
+        namesakes["Morbihan"]: ("Morbihan", ["56480"]), namesakes["Gironde"]: ("Gironde", ["33126"]),
+        namesakes["Finistère"]: ("", ["29000"])}
+    assert {line["label"]: line["n"] for line in data["par_ville"]} == {
+        "Saint-Aignan (Morbihan)": 2, "Saint-Aignan (Gironde)": 2, "Quimper": 1}
+
+
+def test_the_summary_offers_a_namesake_for_a_service_of_another_commune(base, namesakes, admin_api):
+    """Saint-Aignan (Gironde) est proposée pour Chez Carles, qu'elle a trouvé, même si La Rivière l'a trouvé aussi."""
+    base.cursor.execute("UPDATE poi SET address = '33240 Saint-Germain-de-la-Rivière' WHERE name = 'Le Fronsac'")
+    river = base.insert("cities", name="La Rivière", commune="La Rivière", insee="33356", department="Gironde",
+                        latitude=44.95, longitude=-0.31)
+    service = base.read("SELECT id FROM poi WHERE name = 'Le Fronsac'")[0]["id"]
+    base.insert("histo_poi", poi_id=service, city_id=river)
+    assert namesakes["Gironde"] in [city["id"] for city in summary_of(admin_api)["cities"]]
+
+
+@pytest.mark.parametrize("department", ["Morbihan", "Gironde"])
+def test_the_summary_counts_only_what_the_namesake_has(namesakes, namesake_spots, admin_api, department):
+    """Le Bilan d'un Saint-Aignan dit de quel département il est, et ne compte que son spot et son service."""
+    data = summary_of(admin_api, namesakes[department])
+    assert data["ville"]["lieu"] == f"Saint-Aignan ({department})"
+    assert (data["spots"]["non_verifies"], data["services"]["a_relire"], data["ville"]["spots"]["total"]) == (1, 1, 1)
+
+
+def test_the_summary_keeps_apart_the_masked_and_unproven_services(base, namesakes, admin_api):
+    """Un service masqué sans trace et un supermarché sans preuve du Morbihan ne comptent pas dans le Bilan de la Gironde."""
+    kind = base.insert("services", name="Supermarché", category="supermarket")
+    source = base.read("SELECT id FROM sources")[0]["id"]
+    for name, masked in (("Bar masqué", 1), ("Supermarché sans preuve", 0)):
+        poi = base.insert("poi", name=name, address="56480 Saint-Aignan", latitude=48.18, longitude=-3.01,
+                          source_id=source, masque=masked)
+        base.insert("histo_poi", poi_id=poi, city_id=namesakes["Morbihan"])
+        if not masked:
+            base.insert("poi_service", poi_id=poi, service_id=kind)
+    counts = {}
+    for department in ("Morbihan", "Gironde"):
+        data = summary_of(admin_api, namesakes[department])
+        unproven = sum(part["n"] for parts in data["sans_preuve"].values() for part in parts)
+        counts[department] = ([service["nom"] for service in data["masques_sans_trace"]], unproven)
+    assert counts == {"Morbihan": (["Bar masqué"], 1), "Gironde": ([], 0)}

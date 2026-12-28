@@ -2,6 +2,7 @@ import re
 import time
 import unicodedata
 from collections import Counter
+from functools import lru_cache
 from geopy.geocoders import Nominatim
 from geopy.exc import GeocoderTimedOut, GeocoderServiceError
 import logging
@@ -263,6 +264,8 @@ def address_town(address: str | None) -> str | None:
     return match.group(2) if match else None
 
 
+# Le résultat est gardé en mémoire (lru_cache) : ranger les spots compare les mêmes noms de communes des millions de fois.
+@lru_cache(maxsize=20_000)
 def town_key(town: str | None) -> str:
     """« Île-de-Batz », « ile de batz » et « ILE-DE-BATZ » sont la même commune."""
     plain = unicodedata.normalize("NFKD", town or "").encode("ascii", "ignore").decode()
@@ -318,6 +321,15 @@ def namesake_departments(cities: list) -> dict:
     """{identifiant : département} des villes qui partagent leur nom avec une autre ; les autres villes n'y sont pas."""
     counts = Counter(town_key(city["name"]) for city in cities)
     return {city["id"]: city.get("department") or "" for city in cities if counts[town_key(city["name"])] > 1}
+
+
+def city_label(city: dict, departments: dict) -> str:
+    """
+    Le nom d'une ville dans la supervision : « Saint-Aignan (Gironde) » quand une autre porte le même nom, sinon
+    « Quimper ». departments : ce que rend namesake_departments. La page fait de même (cityLabel, supervision_ville.js).
+    """
+    department = departments.get(city["id"])
+    return f"{city['name']} ({department})" if department else city["name"]
 
 
 def namesakes(city: dict, cities: list) -> list:

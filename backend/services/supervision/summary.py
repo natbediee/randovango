@@ -18,7 +18,7 @@ from services.pepite_service import TO_LOCATE_POSITIONS
 from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, spot_category
-from utils.geo_utils import address_town, communes_only, town_choices, town_key
+from utils.geo_utils import address_town, city_label, communes_only, namesake_departments, town_choices, town_key
 from utils.paris_time import paris_today
 
 # Les files des services (services_review.TAB_SIGNALS), avec le libellé et l'ordre du filtre
@@ -45,21 +45,20 @@ RATING_CATEGORIES = {
 # LE GARDE-FOU DES SERVICES MASQUÉS SANS TRACE (carte #186, plan 5.2) : un service masqué doit l'être par une décision
 # (d'un humain ou de la règle), ou attendre une relecture (un signal « à relire »). Le 5 novembre 2026, six services ont
 # été masqués par un passage qui n'a rien laissé : on ne les a découverts que par hasard. Le bilan les compte, pour
-# qu'un tel masquage se voie le jour même. city : le nom d'une ville de l'appli, comme sur la page Services.
+# qu'un tel masquage se voie le jour même. La ville est désignée par son identifiant : deux villes peuvent porter le même nom.
 MASKED_WITHOUT_TRACE = """
     SELECT p.id, p.name, p.address FROM poi p
     WHERE p.masque = 1
       AND NOT EXISTS (SELECT 1 FROM decisions d WHERE d.objet_type = %s AND d.objet_id = p.id AND d.annulee_at IS NULL)
       AND NOT EXISTS (SELECT 1 FROM poi_signals s WHERE s.poi_id = p.id AND s.statut = 'a_relire')
-      AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h JOIN cities c ON c.id = h.city_id
-                                 WHERE h.poi_id = p.id AND c.name = %s))
+      AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s))
     ORDER BY p.id
 """
 
 
-def masked_without_trace(cursor, city: str | None, town: str | None) -> list:
+def masked_without_trace(cursor, city_id: int | None, town: str | None) -> list:
     """Les services masqués sans décision ni signal à relire, dans la ville ou la commune choisie : [{id, nom}]."""
-    cursor.execute(MASKED_WITHOUT_TRACE, (services_review.POI, city, city))
+    cursor.execute(MASKED_WITHOUT_TRACE, (services_review.POI, city_id, city_id))
     rows = cursor.fetchall()
     if town:
         rows = [row for row in rows if town_key(address_town(row["address"])) == town_key(town)]
@@ -98,14 +97,13 @@ UNPROVEN_PARTS = {SUPERMARKET: "supermarches", LAUNDRY: "laveries"}
 
 # Les supermarchés ou les laveries affichables (pas masqués) qui n'ont pas la fiche de leur agent : l'étape 4 les
 # cache (keep_proven). Un lieu masqué l'est pour une autre raison (une décision, un signal) : il n'est pas compté ici.
-# Les marqueurs {services} sont remplis par unproven_services ; city est le nom d'une ville de l'appli.
+# Les marqueurs {services} sont remplis par unproven_services ; la ville est désignée par son identifiant.
 UNPROVEN_SERVICES = """
     SELECT DISTINCT p.id, p.address, p.latitude, p.longitude FROM poi p
     JOIN poi_service ps ON ps.poi_id = p.id JOIN services s ON s.id = ps.service_id
     WHERE s.category IN ({services}) AND p.masque = 0
       AND NOT EXISTS (SELECT 1 FROM commerces c WHERE c.poi_id = p.id AND c.categorie = %s)
-      AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h JOIN cities c ON c.id = h.city_id
-                                 WHERE h.poi_id = p.id AND c.name = %s))
+      AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s))
 """
 
 # Les villes où une recherche de la chaîne des services a fini (passage fini pour cette partie). Les recherches
@@ -171,7 +169,7 @@ def split_unproven(rows: list, searched: set, launchable: set, cities: list) -> 
     return Counter(unproven_group(place_town(row, cities), searched, launchable) for row in rows)
 
 
-def unproven_services(cursor, city: str | None, town: str | None, cities: list, all_cities: list) -> dict:
+def unproven_services(cursor, city_id: int | None, town: str | None, cities: list, all_cities: list) -> dict:
     """
     Les supermarchés et les laveries sans preuve, dans la ville ou la commune choisie, rangés en trois :
     {"ecartes_agent": [{label, n}], "en_attente": [{label, n}], "hors_villes": [{label, n}]}, une ligne par onglet
@@ -184,7 +182,7 @@ def unproven_services(cursor, city: str | None, town: str | None, cities: list, 
     for sheet, label in UNPROVEN_LABELS.items():
         services = OWN_TAB[sheet]
         query = UNPROVEN_SERVICES.format(services=", ".join(["%s"] * len(services)))
-        cursor.execute(query, (*services, sheet, city, city))
+        cursor.execute(query, (*services, sheet, city_id, city_id))
         rows = [row for row in cursor.fetchall() if in_town(row["address"], town)]
         counts = split_unproven(rows, searched_towns(cursor, UNPROVEN_PARTS[sheet], all_cities), launchable, cities)
         for group, parts in groups.items():
@@ -347,8 +345,12 @@ def summarize(states: dict, spot_cities: dict, groups: dict, pois: dict, opening
 
 
 def spot_places(spot_labels: dict, cities: list) -> dict:
-    """{numéro de spot : (identifiant de sa ville de l'appli ou None, nom de sa ville ou de sa commune)}."""
-    names = {city["id"]: city["name"] for city in cities}
+    """
+    {numéro de spot : (identifiant de sa ville de l'appli ou None, nom de sa ville ou de sa commune)}. Le nom porte le
+    département quand deux villes le partagent (geo_utils.city_label).
+    """
+    departments = namesake_departments(cities)
+    names = {city["id"]: city_label(city, departments) for city in cities}
     places = {}
     for spot_id, spot in spot_labels.items():
         fields = spots_review._place_fields(spot, cities)
@@ -366,20 +368,56 @@ def spot_in_place(place: tuple, city: dict | None, town: str | None) -> bool:
     return True
 
 
-def city_search_choices(places: dict, pending_spots: list, pois: dict, cities: list) -> tuple:
+# LES SERVICES DE DEUX VILLES DU MÊME NOM (28 décembre 2026) : le bilan range un service à relire par le nom de sa ville
+# (services_review._pending), qui ne suffit pas pour Beaumont, Saillans et Saint-Aignan. Pour ces villes seulement, on
+# lit dans histo_poi quelle ville a trouvé le service, comme le fait le filtre « Ville » de la page Services.
+NAMESAKE_SERVICES = "SELECT poi_id, city_id FROM histo_poi WHERE city_id IN ({marks})"
+
+
+def namesake_services(cursor, cities: list) -> list:
+    """Les services trouvés par les villes qui partagent leur nom avec une autre : [{poi_id, city_id}]."""
+    city_ids = tuple(namesake_departments(cities))
+    if not city_ids:
+        return []
+    cursor.execute(NAMESAKE_SERVICES.format(marks=", ".join(["%s"] * len(city_ids))), city_ids)
+    return cursor.fetchall()
+
+
+def label_namesake_services(pois: dict, found: list, cities: list) -> dict:
+    """
+    Les services à relire, avec le département dans le nom de leur ville quand deux villes le partagent :
+    « Beaumont (Haute-Savoie) ». found : ce que rend namesake_services. Les autres services ne changent pas.
+    """
+    departments = namesake_departments(cities)
+    by_id = {city["id"]: city for city in cities}
+    labelled = dict(pois)
+    for row in found:
+        poi, city = pois.get(row["poi_id"]), by_id[row["city_id"]]
+        # Saillans et Saint-Aignan (Gironde) sont voisines : un service trouvé par les deux garde la ville de son nom.
+        if poi and poi["commune"] == city["name"]:
+            labelled[row["poi_id"]] = {**poi, "commune": city_label(city, departments)}
+    return labelled
+
+
+def city_search_choices(places: dict, pending_spots: list, pois: dict, cities: list, found: list = ()) -> tuple:
     """
     Ce que la recherche de ville propose : les villes de l'appli et les communes qui ont quelque chose à trancher,
-    spots et services réunis, avec leurs codes postaux (supervision_ville.js).
+    spots et services réunis, avec leurs codes postaux (supervision_ville.js). pois et places nomment une ville comme
+    city_label ; found (namesake_services) ajoute les villes au nom partagé qui ont trouvé un service à relire.
     """
-    by_name = {city["name"]: city for city in cities}
+    departments = namesake_departments(cities)
+    by_name = {city_label(city, departments): city for city in cities}
     city_names = {places[spot_id][1] for spot_id in pending_spots if places.get(spot_id, (None,))[0] is not None}
     city_names |= {poi["commune"] for poi in pois.values() if poi.get("commune")}
+    city_names |= {name for name, city in by_name.items()
+                   if any(row["city_id"] == city["id"] and row["poi_id"] in pois for row in found)}
     town_names = {places[spot_id][1] for spot_id in pending_spots
                   if spot_id in places and places[spot_id][0] is None and places[spot_id][1]}
     city_codes, address_towns = town_choices([poi["address"] for poi in pois.values() if poi.get("address")],
-                                             [{**city, "id": city["name"]} for city in cities])
-    offered = [{"id": by_name[name]["id"], "name": name, "codes": city_codes.get(name, [])}
-               for name in sorted(city_names) if name in by_name]
+                                             cities)
+    offered = [{"id": city["id"], "name": city["name"], "departement": departments.get(city["id"], ""),
+                "codes": city_codes.get(city["id"], [])}
+               for city in (by_name[name] for name in sorted(city_names) if name in by_name)]
     towns = {town_key(town["nom"]): town for town in address_towns}
     for name in town_names:
         towns.setdefault(town_key(name), {"nom": name, "codes": []})
@@ -483,7 +521,8 @@ def city_inventory(cursor, city: dict | None, town: str | None, cities: list, hi
         # Une commune qui n'est pas une ville de l'appli : les spots dont c'est la commune.
         spot_rows = [row for row in spot_rows if town_key(spots_review.spot_town(row)) == town_key(town)]
     service_rows = services_edit._search_rows(cursor, city, "", cities, town)
-    return inventory(spot_rows, service_rows, city["name"] if city else town, hidden_ids)
+    place = city_label(city, namesake_departments(cities)) if city else town
+    return inventory(spot_rows, service_rows, place, hidden_ids)
 
 
 def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
@@ -495,7 +534,8 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute(f"SELECT id, name, commune, insee, latitude, longitude FROM cities WHERE {communes_only()} ORDER BY name")
+        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+                       f" WHERE {communes_only()} ORDER BY name")
         cities = cursor.fetchall()
         city = next((row for row in cities if row["id"] == city_id), None)
         if city_id is not None and not city:
@@ -503,10 +543,12 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         all_states = spots_review._spot_states(cursor)
         all_unverified = spots_review._unverified_ids(cursor, all_states)
         places = spot_places(spots_review._spot_labels(cursor, list({*all_states, *all_unverified})), cities)
-        all_groups, all_pois = services_review._pending(cursor, None, None)
+        found = namesake_services(cursor, cities)
+        _, all_pois = services_review._pending(cursor, None, None)
+        all_pois = label_namesake_services(all_pois, found, cities)
         pending_spots = [spot_id for spot_id, (verification, decision) in all_states.items()
                          if spots_review.spot_status(verification, decision) == "propose"] + all_unverified
-        choices = city_search_choices(places, pending_spots, all_pois, cities)
+        choices = city_search_choices(places, pending_spots, all_pois, cities, found)
 
         states = {spot_id: state for spot_id, state in all_states.items()
                   if spot_in_place(places.get(spot_id, (None, None)), city, town)}
@@ -514,7 +556,8 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
                       if spot_in_place(places.get(spot_id, (None, None)), city, town)]
         spot_cities = {spot_id: places.get(spot_id, (None, None))[1] for spot_id in [*states, *unverified]}
         groups, pois = services_review._pending(cursor, None, city["id"] if city else None, town=town)
-        untraced = masked_without_trace(cursor, city["name"] if city else None, town)
+        pois = label_namesake_services(pois, found, cities)
+        untraced = masked_without_trace(cursor, city["id"] if city else None, town)
         cursor.execute("SELECT objet_id FROM decisions WHERE objet_type = %s AND annulee_at IS NULL",
                        (spots_review.OPENING_OBJECT,))
         openings = sum(1 for row in cursor.fetchall()
@@ -527,7 +570,7 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
         pepites = approximate_pepites(cursor, city["name"] if city else town, paris_today())
-        unproven = unproven_services(cursor, city["name"] if city else None, town, cities, service_store.load_cities())
+        unproven = unproven_services(cursor, city["id"] if city else None, town, cities, service_store.load_cities())
         cursor.close()
         cities_offered, towns = choices
         data = summarize(states, spot_cities, groups, pois, openings, decisions, unverified)

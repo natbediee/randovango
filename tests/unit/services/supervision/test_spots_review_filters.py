@@ -55,7 +55,7 @@ def test_the_city_search_offers_only_places_with_spots_to_review():
     """La recherche de ville propose Le Conquet (qui a un spot à relire) et Guilvinec, pas Plougonvelin, avec leurs codes."""
     reviews = [card("gratuit", 1, None, "29217"), card("gratuit", None, "Guilvinec", "29730")]
     cities, towns = spots_review.city_choices(reviews, CITIES)
-    assert cities == [{"id": 1, "name": "Le Conquet", "codes": ["29217"]}]
+    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"]}]
     assert towns == [{"nom": "Guilvinec", "codes": ["29730"]}]
 
 
@@ -97,3 +97,26 @@ def test_an_unverified_spot_already_waiting_for_removal_is_not_counted_twice():
     assert spots_review._unverified_ids(cursor, states) == [1]
     assert "SERVICES D'APPOINT" in cursor.params
 
+
+# Deux villes du même nom, à 400 km l'une de l'autre.
+NAMESAKES = [{"id": 1202, "name": "Saint-Aignan", "commune": "Saint-Aignan", "insee": "33365", "department": "Gironde",
+              "latitude": 44.9445, "longitude": -0.29865},
+             {"id": 233, "name": "Saint-Aignan", "commune": "Saint-Aignan", "insee": "56203", "department": "Morbihan",
+              "latitude": 48.1831, "longitude": -3.01364}]
+
+
+@pytest.mark.parametrize("latitude, longitude, city_id", [
+    (48.201, -3.0695, 233),       # la D15B, dans le Morbihan : rangée en Gironde avant le 28 décembre 2026
+    (44.95, -0.30, 1202),
+    (None, None, 1202),           # sans position, on ne peut pas trancher : la première de la liste, comme avant
+])
+def test_a_spot_goes_to_the_nearest_of_two_namesakes(latitude, longitude, city_id):
+    """Un spot étiqueté « Saint-Aignan » se range dans le Saint-Aignan le plus proche, pas dans le premier de la liste."""
+    spot = {"city_label": "Saint-Aignan", "latitude": latitude, "longitude": longitude}
+    assert spots_review.spot_city(spot, NAMESAKES)["id"] == city_id
+
+
+def test_the_city_search_gives_the_department_of_a_namesake():
+    """La page Spots propose « Saint-Aignan » avec son département, même quand l'autre n'a rien à relire."""
+    cities, _ = spots_review.city_choices([card("gratuit", 233, None, "56480")], NAMESAKES)
+    assert cities == [{"id": 233, "name": "Saint-Aignan", "departement": "Morbihan", "codes": ["56480"]}]

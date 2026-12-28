@@ -5,7 +5,7 @@
 const SHOWN_ROWS = 12;   // les lignes montrées d'un bloc long (villes, types), les autres sont repliées
 let allCities = [];   // les villes de l'appli qui ont quelque chose à trancher, pour la recherche de ville
 let allTowns = [];    // les communes qui n'en sont pas
-let chosenPlace = null; // la ville ou la commune choisie : {id, name} ou {commune} ; null sans filtre
+let chosenPlace = null; // la ville ou la commune choisie : {id, name, departement} ou {commune} ; null sans filtre
 
 // Le filtre choisi, à mettre dans l'adresse de GET /reviews/summary.
 function filterQuery() {
@@ -188,10 +188,11 @@ async function load() {
     }
 }
 
-// Au choix d'une ville ou d'une commune (supervision_ville.js) : on garde aussi son nom, pour les liens vers les autres pages.
+// Au choix d'une ville ou d'une commune (supervision_ville.js) : on garde aussi son nom et son
+// département, pour les liens vers les autres pages.
 function choosePlace({ ville, commune }) {
     const city = allCities.find(item => String(item.id) === String(ville));
-    chosenPlace = city ? { id: city.id, name: city.name } : commune ? { commune } : null;
+    chosenPlace = city ? { id: city.id, name: city.name, departement: city.departement } : commune ? { commune } : null;
     chooseCity({ ville, commune });
 }
 

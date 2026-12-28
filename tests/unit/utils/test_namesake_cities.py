@@ -30,3 +30,10 @@ def test_a_locality_is_not_a_namesake_of_its_commune():
     """Lochrist est dans la commune du Conquet : ce n'est pas une autre ville du même nom."""
     assert geo_utils.namesakes(LOCHRIST, [CONQUET, MORBIHAN]) == []
     assert geo_utils.namesakes(MORBIHAN, [CONQUET, MORBIHAN, GIRONDE]) == [GIRONDE]
+
+
+def test_a_namesake_is_named_with_its_department():
+    """« Saint-Aignan (Gironde) » dans les lignes du Bilan ; Le Conquet, seul de son nom, s'écrit sans département."""
+    departments = geo_utils.namesake_departments([MORBIHAN, GIRONDE, CONQUET])
+    assert geo_utils.city_label(GIRONDE, departments) == "Saint-Aignan (Gironde)"
+    assert geo_utils.city_label(CONQUET, departments) == "Le Conquet"
