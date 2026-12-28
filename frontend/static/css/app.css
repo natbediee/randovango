@@ -2504,6 +2504,8 @@ a.home-tile:hover { border-color: var(--teal); }
 .fiche-preview h4 { margin: 8px 0 4px; font-size: 16px; }
 .fiche-preview__text { font-size: 14px; margin: 4px 0; }
 .fiche-preview__line { font-size: 13px; color: var(--muted); margin: 2px 0; }
+/* Les liens d'un spot (Modifier) : deux boutons côte à côte, l'un sous l'autre quand la place manque (téléphone). */
+.fiche-preview__links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 /* Une station-service : ce que dit l'État, sous l'aperçu ; l'autre station d'un doublon, au-dessus de la fiche. */
 .fiche-station { margin-top: 12px; }
 /* « Doublons » : les deux lieux en deux colonnes ; le lieu gardé est encadré (supervision_services.js, duplicatePair). */
