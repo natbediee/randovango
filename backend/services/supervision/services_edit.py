@@ -27,7 +27,7 @@ from utils.db_utils import MySQLUtils
 from utils.paris_time import paris_date_text
 from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, shown_verified
 from utils.geo_utils import (address_town, city_commune, communes_only, get_bounding_box, haversine_distance_km,
-                             town_choices, town_key)
+                             namesake_departments, namesakes, town_choices, town_key)
 from utils.paris_time import paris_today
 
 EDIT_FILE = "modifier"
@@ -78,7 +78,7 @@ def place_card(row: dict) -> dict:
 def _city(cursor, city_id: int | None) -> dict | None:
     if city_id is None:
         return None
-    cursor.execute("SELECT id, name, commune, latitude, longitude FROM cities WHERE id = %s", (city_id,))
+    cursor.execute("SELECT id, name, commune, insee, latitude, longitude FROM cities WHERE id = %s", (city_id,))
     city = cursor.fetchone()
     if not city:
         raise ValueError(f"Ville inconnue : {city_id}")
@@ -116,6 +116,16 @@ def nearest_city(latitude, longitude, cities: list) -> dict | None:
         return None
     return min(cities, key=lambda other: haversine_distance_km(float(latitude), float(longitude),
                                                                other["latitude"], other["longitude"]))
+
+
+def nearer_than_namesakes(row: dict, city: dict, others: list) -> bool:
+    """
+    Le lieu est-il plus près de cette ville que des autres villes du même nom (others) ? Une adresse « 56480
+    Saint-Aignan » ne dit que le nom : le Saint-Aignan de la Gironde montrait aussi les services de celui du Morbihan.
+    Sans position, on ne peut pas trancher : le lieu reste montré.
+    """
+    nearest = nearest_city(row["latitude"], row["longitude"], [city, *others])
+    return nearest is None or nearest["id"] == city["id"]
 
 
 def address_towns(cursor, cities: list) -> tuple:
@@ -166,7 +176,9 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
             row["commune"] = address_town(row.get("address"))
     if not city:
         return rows
-    return [row for row in rows if in_city(address_town(row.get("address")), row["latitude"], row["longitude"], city, cities)]
+    rows = [row for row in rows if in_city(address_town(row.get("address")), row["latitude"], row["longitude"], city, cities)]
+    others = namesakes(city, cities)
+    return [row for row in rows if nearer_than_namesakes(row, city, others)] if others else rows
 
 
 def filter_cards(rows: list, service: str | None, kind: str | None) -> tuple:
@@ -219,10 +231,13 @@ def search(city_id: int | None = None, service: str | None = None, kind: str | N
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute(f"SELECT id, name, commune, latitude, longitude FROM cities WHERE {communes_only()} ORDER BY name")
+        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+                       f" WHERE {communes_only()} ORDER BY name")
         all_cities = cursor.fetchall()
         city_codes, towns = address_towns(cursor, all_cities)
-        cities = [{"id": row["id"], "name": row["name"], "codes": city_codes.get(row["id"], [])} for row in all_cities]
+        departments = namesake_departments(all_cities)
+        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
+                   "codes": city_codes.get(row["id"], [])} for row in all_cities]
         city = _city(cursor, city_id)
         searched = bool(city or town or service or len(name) >= MIN_NAME_SEARCH)
         cards, service_counts, type_counts = [], {}, {}

@@ -47,7 +47,7 @@ from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
 from utils.text_rules import check_link, check_name, check_source_link
-from utils.geo_utils import address_town, communes_only, town_choices, town_key
+from utils.geo_utils import address_town, communes_only, namesake_departments, town_choices, town_key
 from utils.paris_time import paris_date_text
 
 POI = "poi"
@@ -465,18 +465,33 @@ def applied_fields(action: str, card: dict, months: list | None, url: str | None
     return {}
 
 
-def _pending(cursor, service: str | None, city: str | None, statut: str = "a_relire", kind: str | None = None,
+def find_city(cursor, city: str) -> dict:
+    """
+    La ville du filtre « Ville » : {id, name}. La page envoie son identifiant (« 233 »), car deux villes peuvent porter
+    le même nom ; un nom est encore accepté, pour les anciens liens (?ville=Quimper). Refuse (ValueError) une ville
+    inconnue, et un nom porté par plusieurs villes : choisir l'une des deux au hasard ferait trancher dans la mauvaise.
+    """
+    column = "id" if city.isdecimal() else "name"
+    cursor.execute(f"SELECT id, name FROM cities WHERE {column} = %s", (city,))
+    found = cursor.fetchall()
+    if not found:
+        raise ValueError(f"Ville inconnue : {city}")
+    if len(found) > 1:
+        raise ValueError(f"Plusieurs villes s'appellent {city} : vide le champ « Ville », puis choisis la bonne.")
+    return found[0]
+
+
+def _pending(cursor, service: str | None, city_id: int | None, statut: str = "a_relire", kind: str | None = None,
              town: str | None = None) -> tuple:
     """
     {(file, poi_id): signaux dans cet état} et les lieux concernés, à travers les filtres. service est un onglet de
-    l'étape 4 (« commerce »), kind le type précis dans cet onglet (« Boulangerie »), town une commune d'adresse qui
-    n'est pas une ville de l'appli (« Guilvinec », comme dans l'onglet « Modifier »).
+    l'étape 4 (« commerce »), city_id une ville de l'appli, kind le type précis dans cet onglet (« Boulangerie »), town
+    une commune d'adresse qui n'est pas une ville de l'appli (« Guilvinec », comme dans l'onglet « Modifier »).
     """
     filters, params = ["sg.statut = %s"], [statut]
-    if city:
-        filters.append("EXISTS (SELECT 1 FROM histo_poi h JOIN cities c ON c.id = h.city_id"
-                       " WHERE h.poi_id = p.id AND c.name = %s)")
-        params.append(city)
+    if city_id:
+        filters.append("EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s)")
+        params.append(city_id)
     cursor.execute(f"""
         SELECT sg.id, sg.poi_id, sg.source, sg.signal_type, sg.detail, p.id AS p_id, p.name, p.address, p.url,
                p.latitude, p.longitude, p.maps_url,
@@ -514,20 +529,23 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
                 town: str | None = None) -> dict:
     """
     Une file de relecture, ou toutes (ALL_TABS), ses compteurs, les filtres et les dernières décisions. service est un
-    onglet de l'étape 4, kind un type précis dans cet onglet (le sous-filtre, quand l'onglet en a plusieurs).
+    onglet de l'étape 4, city une ville de l'appli (son identifiant, ou son nom : find_city), kind un type précis dans
+    cet onglet (le sous-filtre, quand l'onglet en a plusieurs).
     """
     if tab not in TAB_SIGNALS and tab != ALL_TABS:
         raise ValueError(f"File inconnue : {tab}")
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        groups, pois = _pending(cursor, service, city, kind=kind, town=town)
+        chosen_city = find_city(cursor, city) if city else None
+        city_id = chosen_city["id"] if chosen_city else None
+        groups, pois = _pending(cursor, service, city_id, kind=kind, town=town)
         counts = {name: 0 for name in TAB_SIGNALS}
         for name, _ in groups:
             counts[name] += 1
         counts[ALL_TABS] = sum(counts.values())
         # Le nombre de lieux par onglet, puis par type dans l'onglet choisi, dans la file et la ville choisies.
-        all_groups, all_pois = _pending(cursor, None, city, town=town) if service or kind else (groups, pois)
+        all_groups, all_pois = _pending(cursor, None, city_id, town=town) if service or kind else (groups, pois)
         in_tab = [poi_id for name, poi_id in all_groups if tab in (name, ALL_TABS)]
         service_counts = Counter(all_pois[poi_id]["onglet"] for poi_id in in_tab)
         type_counts = Counter(all_pois[poi_id]["service"] or "" for poi_id in in_tab
@@ -545,10 +563,15 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         cards.sort(key=lambda card: (card["nom"] or "").lower())
 
         cursor.execute(f"""
-            SELECT DISTINCT c.name, c.commune FROM poi_signals sg JOIN histo_poi h ON h.poi_id = sg.poi_id
+            SELECT DISTINCT c.id, c.name, c.commune, c.insee
+            FROM poi_signals sg JOIN histo_poi h ON h.poi_id = sg.poi_id
             JOIN cities c ON c.id = h.city_id WHERE sg.statut = 'a_relire' AND {communes_only("c")} ORDER BY c.name
         """)
-        city_rows = [{"id": row["name"], "name": row["name"], "commune": row["commune"]} for row in cursor.fetchall()]
+        city_rows = cursor.fetchall()
+        # Le département des villes au nom partagé, cherché parmi toutes les villes : même seule à avoir des lieux à
+        # relire, Saint-Aignan dit de quel département elle est.
+        cursor.execute(f"SELECT id, name, department FROM cities WHERE {communes_only()}")
+        departments = namesake_departments(cursor.fetchall())
         # La recherche de ville, comme dans « Modifier » : les villes qui ont des lieux à relire, et les communes des
         # adresses de ces lieux, avec leurs codes postaux.
         cursor.execute("""
@@ -556,7 +579,8 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
             WHERE sg.statut = 'a_relire' AND p.address IS NOT NULL
         """)
         city_codes, towns = town_choices([row["address"] for row in cursor.fetchall()], city_rows)
-        cities = [{"name": row["name"], "codes": city_codes.get(row["name"], [])} for row in city_rows]
+        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
+                   "codes": city_codes.get(row["id"], [])} for row in city_rows]
         cursor.execute("""
             SELECT d.id, d.decision, d.note, d.decided_by, d.decided_at, p.name FROM decisions d
             JOIN poi p ON p.id = d.objet_id
@@ -565,18 +589,15 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         recent = [{"id": row["id"], "nom": row["name"], "action": ACTION_LABELS.get(row["decision"], row["decision"]),
                    "note": row["note"] or "", "par": row["decided_by"], "le": paris_date_text(row["decided_at"])}
                   for row in cursor.fetchall()]
-        audit = _audit_sample(cursor, tab, service, city)
-        # L'identifiant de la ville choisie, pour le lien « voir Modifier » quand elle n'a plus rien à relire : elle
-        # n'est alors plus dans la liste des villes proposées.
-        city_id = None
-        if city:
-            cursor.execute("SELECT id FROM cities WHERE name = %s", (city,))
-            row = cursor.fetchone()
-            city_id = row["id"] if row else None
+        audit = _audit_sample(cursor, tab, service, city_id)
+        # La ville choisie, pour le lien « voir Modifier » quand elle n'a plus rien à relire : elle n'est alors plus
+        # dans la liste des villes proposées.
+        place = ({"id": city_id, "name": chosen_city["name"], "departement": departments.get(city_id, "")}
+                 if chosen_city else None)
         cursor.close()
         return {"tab": tab, "counts": counts, "notation": rating.labels(), "service_counts": dict(service_counts), "type_counts": dict(type_counts),
                 "total": len(cards), "cards": cards[:PAGE_SIZE],
-                "cities": cities, "towns": towns, "recent": recent, "audit": audit, "ville_id": city_id}
+                "cities": cities, "towns": towns, "recent": recent, "audit": audit, "ville": place}
     finally:
         MySQLUtils.disconnect(connection)
 
@@ -595,7 +616,7 @@ def _masked_ids(cursor, poi_ids: list) -> set:
     return {row["id"] for row in cursor.fetchall()}
 
 
-def _audit_sample(cursor, tab: str, service: str | None = None, city: str | None = None) -> list:
+def _audit_sample(cursor, tab: str, service: str | None = None, city_id: int | None = None) -> list:
     """
     Quelques décisions de la règle, tirées au sort dans la file et les filtres affichés : si elles sont fausses, on
     resserre la règle. Chacune dit ce que la règle a lu (le signal) : le lien du lieu seul faisait croire qu'elle
@@ -608,10 +629,9 @@ def _audit_sample(cursor, tab: str, service: str | None = None, city: str | None
     if tab != ALL_TABS:
         filters.append("JSON_UNQUOTE(JSON_EXTRACT(d.detail, '$.file')) = %s")
         params.append(tab)
-    if city:
-        filters.append("EXISTS (SELECT 1 FROM histo_poi h JOIN cities c ON c.id = h.city_id"
-                       " WHERE h.poi_id = p.id AND c.name = %s)")
-        params.append(city)
+    if city_id:
+        filters.append("EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s)")
+        params.append(city_id)
     if service and service != NO_TAB:
         categories = tab_categories(service) or ("",)
         filters.append("EXISTS (SELECT 1 FROM poi_service ps JOIN services s ON s.id = ps.service_id"
