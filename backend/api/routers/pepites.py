@@ -15,23 +15,30 @@ from services import pepite_service
 router = APIRouter(dependencies=[Depends(get_current_traveller)])
 
 
-@router.get("/", summary="Les idées de Vany (pépites) pour un jour du voyage.",
+@router.get("/", summary="Les pépites de Vany pour un jour du voyage.",
             dependencies=[Depends(require_plan_owner)])
 def get_pepites(plan_id: int = Query(...), day_number: int = Query(...)):
     """
-    Contenu de l'étape « Les pépites de Vany » pour un jour : 'recherche', 'propositions',
-    'rien' ou 'vide' (voir pepite_service.get_day_state).
-    La page rappelle cette route tant que l'état vaut 'recherche'.
+    Ce que montre l'étape « Les pépites de Vany » pour un jour. Le champ `state` dit où en est Vany :
+
+    - `recherche` : elle cherche encore, et aucune pépite n'est prête ;
+    - `propositions` : ses pépites sont dans `ideas`, et `agenda_pending` dit si d'autres peuvent encore arriver ;
+    - `rien` : elle a cherché, sans rien trouver ;
+    - `pause` : elle n'a pas pu chercher, et n'a rien à proposer pour l'instant ;
+    - `vide` : aucune recherche n'a été faite pour ce jour.
+
+    La page rappelle cette route tant que Vany cherche.
     """
+    # Le détail de chaque état est dans services/pepite_service.py (get_day_state).
     return pepite_service.get_day_state(plan_id, day_number)
 
 
 @router.get("/trail-tips", summary="Les conseils « en chemin » de Vany pour les randonnées.")
 def get_trail_tips(hike_ids: str = Query(..., description="Identifiants des randos, séparés par des virgules (7 au plus)")):
     """
-    Lieux repérés par Vany à moins de 400 m du tracé de chaque rando, pour les
-    recommander dès le choix de la rando (étape 2) : {"12": [{nom, description,
-    latitude, longitude}, ...]}.
+    Les pépites repérées par Vany à moins de 400 m du tracé de chaque rando, à montrer dès le choix de la rando
+    (étape 2). La réponse les range par identifiant de rando, dans l'ordre de la marche ; une rando sans pépite n'y
+    est pas. Au-delà de 7 randos, la demande est refusée (422).
     """
     ids = [int(part) for part in hike_ids.split(",") if part.strip().isdigit()]
     # Une rando par jour d'un séjour gratuit : 7 au plus, sinon refus 422 avant de lire la base (issue #263).
@@ -39,27 +46,30 @@ def get_trail_tips(hike_ids: str = Query(..., description="Identifiants des rand
     return pepite_service.trail_tips_for_hikes(ids)
 
 
-@router.get("/news", summary="Les nouvelles idées de Vany pour un voyage, pas encore vues.",
+@router.get("/news", summary="Les nouvelles pépites de Vany pour un voyage, pas encore vues.",
             dependencies=[Depends(require_plan_owner)])
 def get_news(plan_id: int = Query(...)):
-    """Idées du séjour arrivées après le passage du voyageur : rappel de la barre du bas."""
+    """
+    Les pépites de saison arrivées après le passage du voyageur à l'étape des pépites, jour par jour, avec la phrase du
+    rappel affiché en bas de la page (`text`).
+    """
     return pepite_service.day_news(plan_id)
 
 
-@router.put("/seen/{plan_id}", summary="Le voyageur a vu les idées d'un jour du voyage.",
+@router.put("/seen/{plan_id}", summary="Note que le voyageur a vu les pépites d'un jour du voyage.",
             dependencies=[Depends(require_plan_owner)])
 def mark_seen(plan_id: int, body: DaySeen):
-    """body = {"day_number": 2} : le rappel de ce jour disparaît."""
+    """Le rappel de ce jour disparaît de la barre du bas : `{"day_number": 2}`."""
     pepite_service.mark_seen(plan_id, body.day_number)
     return {"ok": True}
 
 
-@router.put("/choose/{plan_id}", summary="Ajoute une idée à un jour du voyage, ou la retire.",
+@router.put("/choose/{plan_id}", summary="Ajoute une pépite à un jour du voyage, ou la retire.",
             dependencies=[Depends(require_plan_owner)])
 def choose_pepite(plan_id: int, body: PepiteChoice):
     """
-    body = {"day_number": 2, "pepite_id": 15, "added": true} pour ajouter une idée
-    à la journée, "added": false pour la retirer. Plusieurs idées peuvent être ajoutées.
+    Ajoute une pépite proposée par Vany à la journée : `{"day_number": 2, "pepite_id": 15, "added": true}` ;
+    `"added": false` la retire. Plusieurs pépites peuvent être ajoutées. Répond par les pépites du jour, à jour.
     """
     pepite_service.set_added(plan_id, body.day_number, body.pepite_id, body.added)
     return pepite_service.get_day_state(plan_id, body.day_number)

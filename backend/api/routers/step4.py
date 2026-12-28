@@ -399,9 +399,12 @@ def get_poi(
     day_date: date = Query(None, description="Date du jour du voyage (AAAA-MM-JJ) : un lieu fermé en cette saison n'est pas montré")
 ):
     """
-    Les services d'une ville, rangés par onglet (TABS), avec la phrase d'en-tête de chaque onglet.
-    Tous sont rendus, vérifiés ou non, que le voyageur soit connecté ou pas. Chaque onglet est limité aux services les
-    plus proches du spot choisi (ou du centre-ville à défaut), pour éviter une liste trop longue dans les grandes villes.
+    Les services d'une ville, rangés par onglet (eau, vidange, carburant, commerces, restaurants, culture…), avec la
+    phrase d'en-tête de chaque onglet (`subtitles`). Les services sont rendus vérifiés ou non, avec ou sans compte ;
+    ceux qui sont masqués, fermés au public ou fermés en cette saison ne le sont pas.
+
+    Chaque onglet est limité aux services les plus proches du spot choisi (ou du centre-ville sans spot), pour éviter
+    une liste trop longue dans les grandes villes.
     """
     check_radius(distance_km)   # avant toute lecture en base (issue #263)
     # « with » : la connexion se ferme à la sortie du bloc, même si une requête échoue (issue #206).
@@ -417,9 +420,14 @@ def get_poi(
     tabs = group_by_tab(poi_list, reference, from_spot, trip_day(day_date))
     return with_subtitles(sort_tabs(tabs, city))
 
-@router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
+@router.put("/update_plan/{plan_id}", summary="Choisit les services d'un jour du voyage.",
             dependencies=[Depends(require_plan_owner)])
 def update_plan(plan_id: int, body: DayChoice):
+    """
+    Enregistre les services choisis pour un jour du voyage : `{"day_number": 2, "services": [8, 9]}`. La liste envoyée
+    remplace celle d'avant ; une liste vide les retire tous. Un champ absent ne change rien. Un jour hors du voyage est
+    refusé (422).
+    """
     # Seuls les champs envoyés passent au service : un champ absent laisse la colonne telle quelle (issue #190).
     data = body.model_dump(exclude_unset=True)
     # Un jour hors du séjour est refusé : insert_or_update_plan en créerait la ligne (issue #263).
@@ -431,7 +439,7 @@ def update_plan(plan_id: int, body: DayChoice):
 @router.get("/fuel_choice", summary="Le dernier carburant choisi par le voyageur dans l'onglet Carburant.")
 def read_fuel_choice(traveller: dict = Depends(get_current_traveller)):
     """
-    Le carburant sur lequel rouvrir l'onglet (carte #188) : sa clé, ou None pour « Tout », y compris sans choix enregistré.
+    Le carburant sur lequel rouvrir l'onglet : sa clé, ou null pour « Tout », y compris sans choix enregistré.
     Le voyageur est lu dans le jeton : chacun ne lit que son propre choix.
     """
     return {"fuel": get_fuel_choice(traveller)}
@@ -440,8 +448,8 @@ def read_fuel_choice(traveller: dict = Depends(get_current_traveller)):
 @router.put("/fuel_choice", summary="Retient le carburant choisi par le voyageur dans l'onglet Carburant.")
 def update_fuel_choice(choice: FuelChoice, traveller: dict = Depends(get_current_traveller)):
     """
-    Retient le carburant choisi (ou « Tout », envoyé comme null) pour le voyageur du jeton (carte #188).
-    Un carburant inconnu est refusé (422) : la colonne ne garde que les clés des pastilles de prix.
+    Retient le carburant choisi (ou « Tout », envoyé comme null) pour le voyageur du jeton : Gazole, E10, SP95, SP98,
+    E85 ou GPLc. Un carburant inconnu est refusé (422).
     """
     if choice.fuel is not None and choice.fuel not in ALLOWED_FUELS:
         raise HTTPException(status_code=422, detail=f"Carburant inconnu : {choice.fuel}")

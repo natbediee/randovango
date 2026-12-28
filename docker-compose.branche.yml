@@ -66,7 +66,9 @@ services:
       PUBLIC_API_BASE_URL: http://localhost:${PORT:-8001}
     volumes:
       - ./frontend:/usr/src/app
-      - ../randovango/.env:/usr/src/app/.env:ro
+      # À côté du code, comme pour le backend, et non dedans (/usr/src/app/.env) : ce dossier est celui de la branche,
+      # où .env n'existe pas (il est hors git). Docker échouait alors au premier lancement d'un dossier neuf.
+      - ../randovango/.env:/usr/src/.env:ro
     ports:
       - "127.0.0.1:${FRONT_PORT:-5001}:5000"
     networks:

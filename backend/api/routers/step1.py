@@ -280,11 +280,8 @@ def get_all_city_stats(cursor, cities, distance_km=5):
 @router.get("/cities/bounds", summary="Le rectangle qui englobe toutes les villes disponibles.")
 def get_cities_bounds():
     """
-    Emprise géographique de toutes les villes en base (min/max lat/lon). Utilisée
-    par le front pour brider le panoramique/zoom des cartes à la zone réellement
-    couverte (pas de sens d'aller voir les États-Unis, aucune ville n'y est
-    référencée) - calculée dynamiquement, pas codée en dur, pour suivre l'ajout
-    de nouveaux départements sans changement de code.
+    Les latitudes et longitudes les plus petites et les plus grandes de toutes les villes en base. La page s'en sert
+    pour limiter la carte à la zone couverte. Le rectangle est calculé à chaque appel : il suit l'ajout de villes.
     """
     # « with » : la connexion se ferme à la sortie du bloc, même si la requête échoue (issue #206).
     with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
@@ -310,20 +307,22 @@ def load_communes(cursor) -> list:
     return cursor.fetchall()
 
 
-@router.get("/cities", response_model=List[CityList], summary="La liste des villes avec leurs chiffres et la météo à jour.")
+@router.get("/cities", response_model=List[CityList], summary="La liste des villes, avec leurs chiffres et leur météo.")
 def get_ville_list(
     request: Request,
     distance_km: float = Query(DEFAULT_RADIUS_KM, description="Rayon de recherche en km (25 au plus)")
 ):
     """
-    La liste des villes de « Où pars-tu », avec leurs statistiques et leur météo ; lance aussi les rafraîchissements
-    du jour (météo, carburants, pharmacies) en arrière-plan.
+    Les villes de « Où pars-tu » : les communes, sans les lieux-dits, par ordre alphabétique. Chacune vient avec le
+    nombre de randos, de spots et de services autour d'elle (`stats`) et sa météo à partir d'aujourd'hui.
 
-    Une route « def », et non « async def » (issue #342, même piège que les issues #328 et #367) : elle lit MySQL avec
-    une bibliothèque qui ne rend pas la main pendant la lecture (1,2 seconde mesurée le 27 novembre 2026). En
-    « async def », tout le serveur attendait avec elle : deux voyageurs qui ouvraient la page s'attendaient, et les
-    autres pages aussi. Une route « def », FastAPI la fait tourner à part, et les autres requêtes sont servies.
+    Si la météo, les prix des carburants ou les pharmacies ne sont plus à jour, leur mise à jour part à côté : la
+    réponse ne l'attend pas et donne ce qui est déjà en base.
     """
+    # Une route « def », et non « async def » (issue #342, même piège que les issues #328 et #367) : elle lit MySQL avec
+    # une bibliothèque qui ne rend pas la main pendant la lecture (1,2 seconde mesurée le 27 novembre 2026). En
+    # « async def », tout le serveur attendait avec elle : deux voyageurs qui ouvraient la page s'attendaient, et les
+    # autres pages aussi. Une route « def », FastAPI la fait tourner à part, et les autres requêtes sont servies.
     check_radius(distance_km)   # avant toute lecture en base (issue #263)
     # « with » : la connexion se ferme à la sortie du bloc, même si une requête échoue (issue #206).
     with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
@@ -402,7 +401,14 @@ def create_plan(
     start_date: date = Body(None),
     traveller: dict = Depends(get_current_traveller),
 ):
-    """Créer un nouveau plan (trip_plans + jours vides pour l'étape 1)"""
+    """
+    Crée un voyage au départ d'une ville, avec un jour vide par jour de voyage, et rend son numéro (`plan_id`). Il
+    appartient au voyageur du jeton, compte ou invité. Sans `start_date`, il part aujourd'hui. Vany commence aussitôt
+    à chercher ses pépites autour de la ville, sans faire attendre la réponse.
+
+    Un voyage dure de 1 à 7 jours : une durée plus courte est refusée (400), comme une ville inconnue ; au-delà de 7 jours,
+    422. Un voyageur crée un voyage par jour ; au-delà, 429.
+    """
     # Le propriétaire du plan vient du jeton du cookie, jamais du corps de la requête (carte #104) :
     # avant, le navigateur envoyait lui-même user_id ou user_token, et pouvait créer un plan au nom
     # d'un autre. Un compte possède le plan par son user_id, un invité par son identifiant invité.
@@ -467,8 +473,11 @@ def insert_plan_with_days(cursor, plan_start_date, duration_days, city_id, user_
 @limiter.limit(DAY_CITY_LIMIT, error_message=DAY_CHOICE_MESSAGE)
 def update_day_city(request: Request, plan_id: int, body: DayCity):
     """
-    Fixe la ville d'un jour du séjour, appelé à chaque transition de jour depuis /results.
-    Un corps sans day_number ou sans city_id est refusé par le modèle DayCity (422).
+    Enregistre la ville d'un jour du voyage : `{"day_number": 2, "city_id": 5}`. Vany cherche ensuite ses pépites
+    autour de cette ville, sans faire attendre la réponse.
+
+    Un champ manquant ou un jour hors du voyage est refusé (422). Au-delà de 15 changements par heure pour un
+    voyageur : 429.
     """
     day_number, city_id = body.day_number, body.city_id
     # Un jour hors du séjour est refusé avant d'écrire et avant de lancer Vany (issue #263).
@@ -482,7 +491,7 @@ def update_day_city(request: Request, plan_id: int, body: DayCity):
 METEO_REFRESH_FAILED_MESSAGE = "La météo de cette ville n'a pas pu être lue. Réessaie plus tard."
 
 
-@router.get("/trip-meteo/{city_id}", summary="Météo d'une ville pour les jours du voyage.")
+@router.get("/trip-meteo/{city_id}", summary="La météo d'une ville pour les jours du voyage.")
 # Chaque appel peut faire appeler Open-Meteo : plafonné par voyageur (issue #213, docs/plafonds.md).
 @limiter.limit(METEO_REFRESH_LIMIT, error_message=METEO_REFRESH_MESSAGE)
 def get_trip_meteo(
@@ -492,14 +501,15 @@ def get_trip_meteo(
     end_date: date = Query(..., description="Dernier jour du voyage"),
 ):
     """
-    La météo d'une ville pour les jours du voyage, du premier au dernier (issue #371) : la prévision jusqu'à J+6,
-    la tendance de J+7 à J+15, le temps habituel à cette période au-delà (voir services/trip_meteo_service.py).
-    La page l'appelle quand les prévisions de /cities ne couvrent pas tous les jours du voyage.
+    La météo d'une ville pour les jours du voyage, du premier au dernier, sans les jours déjà passés. Chaque jour dit
+    sa sorte (`kind`) : la prévision jusqu'à 6 jours après aujourd'hui, la tendance de 7 à 15 jours, le temps habituel
+    à cette période au-delà. La page l'appelle quand la météo de la liste des villes ne couvre pas tout le voyage.
 
-    Une route « def », et non « async def » (issue #367, même piège que l'issue #328) : elle attend Open-Meteo et
-    la base sans rendre la main. En « async def », tout le serveur attendait avec elle, environ 1 seconde, jusqu'à
-    10 si Open-Meteo ne répond pas. Une route « def », FastAPI la fait tourner à part, et les autres pages répondent.
+    7 jours au plus, sinon 422. Une ville inconnue répond 404. Au-delà de 30 demandes par heure pour un voyageur : 429.
     """
+    # Une route « def », et non « async def » (issue #367, même piège que l'issue #328) : elle attend Open-Meteo et
+    # la base sans rendre la main. En « async def », tout le serveur attendait avec elle, environ 1 seconde, jusqu'à
+    # 10 si Open-Meteo ne répond pas. Une route « def », FastAPI la fait tourner à part, et les autres pages répondent.
     check_meteo_window(start_date, end_date)   # avant toute lecture en base et tout appel à Open-Meteo
     try:
         # « with » : la connexion se ferme à la sortie du bloc, même si la requête échoue (issue #206).

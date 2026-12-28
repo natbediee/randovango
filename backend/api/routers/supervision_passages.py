@@ -120,7 +120,8 @@ def get_settings(_admin=Depends(require_admin)):
     vany_atteint dit pourquoi Vany ne cherche plus, alerte_plafond_du_jour prévient quand le plafond approche (null
     sinon).
     Les montants sont en euros TTC estimés ; la dépense est aussi donnée en dollars, la monnaie du fournisseur, avec le
-    taux de la BCE utilisé (taux). Sans aucun taux connu, les montants en euros sont null et budget_atteint le dit.
+    taux de la BCE utilisé (taux). Sans aucun taux connu, les dépenses et les restes sont null et budget_atteint dit
+    pourquoi.
     budget_actif vaut false quand AGENT_BUDGET_ENABLED=0 coupe le budget (poste de développement) : les dépenses sont
     toujours données, mais rien ne retient la file ni Vany, et budget_atteint et vany_atteint valent null.
     """

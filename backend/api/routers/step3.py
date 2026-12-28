@@ -27,11 +27,11 @@ def get_spots(
     day_number: int = Query(1, description="Jour du séjour")
 ):
     """
-    Retourne les spots (bivouac, camping, aire CC) pour une ville donnée,
-    vérifiés ou non, quel que soit le statut de connexion de l'utilisateur.
-    Avec la rando du jour, chaque spot porte sa distance au tracé : ceux à moins de
-    500 m (SPOT_ON_HIKE_KM) sont « sur ta rando », même un peu au-delà du rayon de
-    la ville, et la liste va du plus proche au plus loin de la rando.
+    Les spots où passer la nuit autour d'une ville, vérifiés ou non, avec ou sans compte. Un spot où l'on ne peut pas
+    dormir, retiré, ou fermé à la date de la nuit n'est pas rendu.
+
+    Avec la rando du jour (`hike_id`), chaque spot porte sa distance au tracé : ceux à moins de 500 m sont « sur ta
+    rando », même un peu au-delà du rayon de la ville, et la liste va du plus proche au plus loin de la rando.
     """
     check_radius(distance_km)   # avant toute lecture en base (issue #263)
     logger.info(f"Route /spots appelée avec city_id={city_id}, distance_km={distance_km}")
@@ -139,11 +139,18 @@ def _spots_around_city(connection, cursor, city_id, distance_km, get_bounding_bo
 
     return result
 
-@router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
+@router.put("/update_plan/{plan_id}", summary="Choisit le spot d'un jour du voyage, ou « autre hébergement ».",
             dependencies=[Depends(require_plan_owner)])
 # Le spot choisi lance la préparation des pépites de Vany (carte #21).
 @limiter.limit(DAY_SPOT_LIMIT, error_message=DAY_CHOICE_MESSAGE)
 def update_plan(request: Request, plan_id: int, body: DayChoice):
+    """
+    Enregistre le spot choisi pour la nuit d'un jour du voyage : `{"day_number": 2, "spot_id": 3}`. Avec `spot_id` à
+    null, le voyageur dort dans un « autre hébergement ». Un champ absent ne change rien. Vany prépare ensuite les
+    pépites de ce jour, sans faire attendre la réponse.
+
+    Un jour hors du voyage est refusé (422). Au-delà de 30 choix par heure pour un voyageur : 429.
+    """
     # Seuls les champs envoyés passent au service : un champ absent laisse la colonne telle quelle (issue #190).
     data = body.model_dump(exclude_unset=True)
     # Un jour hors du séjour est refusé avant d'écrire et avant de lancer Vany (issue #263).
