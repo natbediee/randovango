@@ -19,7 +19,10 @@ logger = logging.getLogger(__name__)
 
 @router.get("/services/{poi_id}", summary="Toutes les informations d'un service, telles que le voyageur les voit.")
 def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
-    """La fiche complète d'un service ; un service qui n'existe pas répond 404."""
+    """
+    Tout ce que l'étape 4 montre d'un service (nom, adresse, liens, texte, saison…), prêt à être corrigé. Un service
+    qui n'existe pas répond 404.
+    """
     try:
         return services_edit.get_sheet(poi_id)
     except ValueError as error:
@@ -29,8 +32,8 @@ def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
 @router.put("/services/{poi_id}", summary="Enregistre un service corrigé : seulement les champs qui ont changé.")
 def put_service_sheet(poi_id: int, body: SheetCorrection, admin=Depends(require_admin)):
     """
-    Enregistre la fiche corrigée d'un service, depuis Modifier ou depuis une carte de relecture (body.file).
-    Répond par le service et les champs changés ; la page recharge ensuite sa liste (plan de #186, 2.1).
+    Corrige un service, depuis la page Modifier ou depuis une file de relecture (`file`). Corriger le champ que cette
+    file met en doute (le lien, le nom, la saison) règle le doute. Répond par le service et les champs changés.
     Une correction refusée (lien invalide ou trop long, rien de changé, service inconnu) répond 422 avec le motif.
     """
     try:

@@ -7,5 +7,5 @@ from pydantic import BaseModel
 
 
 class FuelChoice(BaseModel):
-    """Le carburant choisi : sa clé (« Gazole », « E10 »…), ou None pour « Tout »."""
+    """Le carburant choisi : sa clé (« Gazole », « E10 »…), ou null pour « Tout »."""
     fuel: Optional[str] = None

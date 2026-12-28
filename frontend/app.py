@@ -1,8 +1,15 @@
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, url_for
 
+# Le .env du dossier du front (front principal) ou, s'il n'y est pas, d'un dossier au-dessus.
 load_dotenv()
+# Le .env rangé à côté du code (front de branche, voir docker-compose.branche.yml). Il est lu à part, car un dossier de
+# branche déjà lancé garde un frontend/.env vide, créé par Docker : load_dotenv() s'arrêterait à ce fichier vide.
+# Une variable déjà posée n'est pas remplacée ; un fichier absent est ignoré.
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 app = Flask(__name__)
 

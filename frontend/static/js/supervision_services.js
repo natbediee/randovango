@@ -237,11 +237,18 @@ function renderAudit(sample) {
     }).join('');
 }
 
+// Le menu « Type de problème », avec le nombre de lieux de chaque file ; counts vaut null quand il n'est pas connu.
+function renderProblemMenu(counts) {
+    document.getElementById('filterProblem').innerHTML = [['tous', 'Tous'], ...Object.entries(TABS)].map(([tab, label]) =>
+        `<option value="${tab}" ${tab === currentTab ? 'selected' : ''}>${label}${counts ? ` (${counts[tab]})` : ''}</option>`).join('');
+}
+
 function render(data) {
     currentCards = data.cards;
     setRatingLabels(data.notation);
     // « tous » est déjà la somme des files : l'ajouter aux autres compterait tout deux fois.
     const waiting = data.counts.tous;
+    document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent =
         waiting === 0 ? 'Rien à relire' : `${waiting} décision${waiting > 1 ? 's' : ''} en attente`;
     // Le nombre de lieux par type, dans le problème et la ville choisis.
@@ -262,8 +269,7 @@ function render(data) {
         typeLabel.style.display = 'none';
     }
 
-    document.getElementById('filterProblem').innerHTML = [['tous', 'Tous'], ...Object.entries(TABS)].map(([tab, label]) =>
-        `<option value="${tab}" ${tab === currentTab ? 'selected' : ''}>${label} (${data.counts[tab]})</option>`).join('');
+    renderProblemMenu(data.counts);
 
     allCities = data.cities;
     allTowns = data.towns || [];
@@ -289,16 +295,15 @@ function render(data) {
 function renderEmptyNote(data) {
     const note = document.getElementById('emptyNote');
     note.style.display = data.cards.length ? 'none' : '';
-    const cityName = document.getElementById('filterCity').value;
     const town = document.getElementById('filterTown').value;
-    if (!cityName && !town) {
+    // data.ville : la ville choisie, {id, name, departement}, ou null.
+    const place = town ? { commune: town } : data.ville;
+    if (!place) {
         note.textContent = 'Rien à relire ici pour l\'instant.';
         return;
     }
-    // Modifier attend l'identifiant de la ville (data.ville_id), la page Services filtre par son nom.
-    const place = town ? { commune: town } : { name: cityName };
-    const link = `${window.APP_URLS.supervisionModifier}?${placeParams(place, data.ville_id)}`;
-    note.innerHTML = `Rien à relire à ${escapeHtml(town || cityName)}. Ses services sont dans
+    const link = `${window.APP_URLS.supervisionModifier}?${placeParams(place)}`;
+    note.innerHTML = `Rien à relire à ${escapeHtml(town || cityLabel(place))}. Ses services sont dans
         <a href="${link}">Modifier</a>, pour les retrouver et les corriger.`;
 }
 
@@ -307,11 +312,26 @@ async function refresh() {
     render(await supervisionCall(`/reviews/services?${reviewsQuery()}`));
 }
 
+// Vide la page de tout ce qui venait de la ville précédente : ses services, ses décisions à contrôler et ses nombres.
+// Sans cela, après une erreur, on trancherait un service en se croyant dans la ville qu'on vient de choisir
+// (cas réel : Saint-Aignan, le 28 décembre 2026). « Décidé récemment » reste : il vaut pour toutes les villes.
+function clearReviews() {
+    currentCards = [];
+    document.getElementById('cardsList').innerHTML = '';
+    document.getElementById('emptyNote').style.display = 'none';
+    document.getElementById('moreNote').style.display = 'none';
+    document.getElementById('reviewsCount').style.display = 'none';
+    renderCategoryMenu(null, false);
+    renderProblemMenu(null);
+    renderAudit([]);
+}
+
 async function load() {
     try {
         showMessage('');
         await refresh();
     } catch (error) {
+        clearReviews();
         showMessage(error.message);
     }
 }
@@ -457,7 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('filterType').addEventListener('change', load);
     placeFromUrl();
-    citySearch({ inputId: 'filterCitySearch', boxId: 'filterCitySuggestions', cityValue: city => city.name,
+    citySearch({ inputId: 'filterCitySearch', boxId: 'filterCitySuggestions', cityValue: city => city.id,
                  sources: () => ({ cities: allCities, towns: allTowns }), onChoose: chooseCity });
     document.getElementById('filterProblem').addEventListener('change', event => selectTab(event.target.value));
     load();

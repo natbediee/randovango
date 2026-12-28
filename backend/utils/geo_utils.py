@@ -1,6 +1,7 @@
 import re
 import time
 import unicodedata
+from collections import Counter
 from geopy.geocoders import Nominatim
 from geopy.exc import GeocoderTimedOut, GeocoderServiceError
 import logging
@@ -273,9 +274,13 @@ def town_choices(addresses: list, cities: list) -> tuple:
     Ce que la recherche de ville de la supervision propose, tiré des adresses :
         ({city["id"]: [codes postaux]} des villes de l'appli (cities : id, name, commune facultative),
          [{"nom": « Guilvinec », "codes": ["29730"]}] des communes qui ne sont pas des villes de l'appli, triées).
-    Les codes postaux permettent de chercher « 29730 ».
+    Les codes postaux permettent de chercher « 29730 ». Deux villes du même nom reçoivent chacune les leurs
+    (namesake_of_postcode) ; il faut pour cela leur code INSEE (cities : insee, facultatif).
     """
-    city_of = {town_key(name): city["id"] for city in cities for name in (city["name"], city_commune(city))}
+    cities_of = {}
+    for city in cities:
+        for key in {town_key(city["name"]), town_key(city_commune(city))}:
+            cities_of.setdefault(key, []).append(city)
     city_codes, towns = {}, {}
     for address in addresses:
         match = ADDRESS_TOWN.search(address or "")
@@ -283,12 +288,43 @@ def town_choices(addresses: list, cities: list) -> tuple:
             continue
         code, town = match.groups()
         key = town_key(town)
-        if key in city_of:
-            city_codes.setdefault(city_of[key], set()).add(code)
+        if key in cities_of:
+            city = namesake_of_postcode(cities_of[key], code)
+            if city:
+                city_codes.setdefault(city["id"], set()).add(code)
         else:
             towns.setdefault(key, {"nom": town, "codes": set()})["codes"].add(code)
     return ({city_id: sorted(codes) for city_id, codes in city_codes.items()},
             [{"nom": town["nom"], "codes": sorted(town["codes"])} for _, town in sorted(towns.items())])
+
+
+# DEUX VILLES DU MÊME NOM (28 décembre 2026) : la base a deux Beaumont (Haute-Savoie, Puy-de-Dôme), deux Saillans (Drôme,
+# Gironde) et deux Saint-Aignan (Gironde, Morbihan). Un nom ne suffit donc pas à désigner une ville : la supervision la
+# désigne par son identifiant, et montre son département quand une autre porte le même nom.
+
+
+def namesake_of_postcode(cities: list, postcode: str) -> dict | None:
+    """
+    Parmi des villes du même nom, celle de ce code postal : 56480 va au Saint-Aignan du Morbihan (INSEE 56203), car les
+    deux codes commencent par le département. Une ville seule à porter son nom est rendue sans autre question ; None
+    quand aucune des villes n'est dans ce département.
+    """
+    if len(cities) == 1:
+        return cities[0]
+    return next((city for city in cities if (city.get("insee") or "")[:2] == postcode[:2]), None)
+
+
+def namesake_departments(cities: list) -> dict:
+    """{identifiant : département} des villes qui partagent leur nom avec une autre ; les autres villes n'y sont pas."""
+    counts = Counter(town_key(city["name"]) for city in cities)
+    return {city["id"]: city.get("department") or "" for city in cities if counts[town_key(city["name"])] > 1}
+
+
+def namesakes(city: dict, cities: list) -> list:
+    """Les autres communes qui portent le nom de la commune de cette ville : même nom, autre code INSEE."""
+    key = town_key(city_commune(city))
+    return [other for other in cities
+            if other.get("insee") != city.get("insee") and town_key(city_commune(other)) == key]
 
 
 def city_commune(city: dict) -> str:

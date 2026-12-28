@@ -21,9 +21,12 @@ def day_or_none(read_at):
     return read_at.date().isoformat() if read_at else None
 
 
-@router.get("/dates", summary="Dates de mise à jour des données de l'État")
+@router.get("/dates", summary="Les dates de mise à jour des données de l'État.")
 def source_dates():
-    """Le jour de la dernière lecture complète des prix des carburants et de FINESS, None si jamais lus."""
+    """
+    Le jour de la dernière lecture complète des prix des carburants et de FINESS (le registre des pharmacies), pour la
+    page « Sources et crédits » ; null pour une source jamais lue.
+    """
     return {
         "prix_carburants": day_or_none(prices_read_at()),
         "finess": day_or_none(pharmacies_read_at()),

@@ -18,9 +18,8 @@ function filterQuery() {
 }
 
 // Un lien vers une page de la supervision qui garde la ville choisie : la page s'ouvre déjà filtrée (placeFromUrl).
-// Spots attend l'identifiant de la ville, Services son nom.
-function withPlace(url, page) {
-    const place = placeParams(chosenPlace, chosenPlace && (page === 'spots' ? chosenPlace.id : chosenPlace.name));
+function withPlace(url) {
+    const place = placeParams(chosenPlace);
     if (!place) return url;
     return `${url}${url.includes('?') ? '&' : '?'}${place}`;
 }
@@ -140,24 +139,24 @@ function render(data) {
 
     document.getElementById('bilanTotals').innerHTML = [
         totalCard(data.total, 'à trancher en tout'),
-        totalCard(data.spots.a_relire + data.spots.non_verifies, 'spots à trancher', withPlace(urls.supervisionSpots, 'spots')),
-        totalCard(data.services.a_relire, 'services à relire', withPlace(urls.supervisionServices, 'services')),
+        totalCard(data.spots.a_relire + data.spots.non_verifies, 'spots à trancher', withPlace(urls.supervisionSpots)),
+        totalCard(data.services.a_relire, 'services à relire', withPlace(urls.supervisionServices)),
         totalCard(data.decisions, `décisions déjà prises${everywhere}`),
     ].join('');
 
     const spots = data.spots;
     showBlock('spotsBlock', 'spotsRows', rows([
         { label: 'Retraits proposés par l\'agent, à relire', n: spots.a_relire,
-          href: withPlace(`${urls.supervisionSpots}?probleme=retrait`, 'spots') },
+          href: withPlace(`${urls.supervisionSpots}?probleme=retrait`) },
         { label: 'Non vérifiés, à confirmer', n: spots.non_verifies,
-          href: withPlace(`${urls.supervisionSpots}?probleme=non_verifie`, 'spots') },
+          href: withPlace(`${urls.supervisionSpots}?probleme=non_verifie`) },
         { label: 'Gardés par l\'administrateur', n: spots.gardes },
         { label: 'Retirés par l\'administrateur', n: spots.retires },
         { label: 'Ouvertures tranchées par l\'administrateur', n: spots.ouvertures },
     ], item => item.href));
 
     showBlock('servicesBlock', 'servicesRows',
-        rows(data.services.files, file => withPlace(`${urls.supervisionServices}?tab=${encodeURIComponent(file.tab)}`, 'services')));
+        rows(data.services.files, file => withPlace(`${urls.supervisionServices}?tab=${encodeURIComponent(file.tab)}`)));
     // Les villes et les types les plus chargés d'abord ; les autres restent repliés.
     showBlock('citiesBlock', 'citiesRows', foldedRows(data.par_ville, 'autres villes', 'l\'autre ville'));
     showBlock('typesBlock', 'typesRows', foldedRows(data.services.par_type, 'autres types de service', 'l\'autre type de service'));
@@ -189,7 +188,7 @@ async function load() {
     }
 }
 
-// Au choix d'une ville ou d'une commune (supervision_ville.js) : on garde aussi son nom, pour les liens vers Services.
+// Au choix d'une ville ou d'une commune (supervision_ville.js) : on garde aussi son nom, pour les liens vers les autres pages.
 function choosePlace({ ville, commune }) {
     const city = allCities.find(item => String(item.id) === String(ville));
     chosenPlace = city ? { id: city.id, name: city.name } : commune ? { commune } : null;

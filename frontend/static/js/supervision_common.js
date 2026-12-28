@@ -80,11 +80,12 @@ function placeFromUrl() {
     document.getElementById('filterCitySearch').value = params.get('lieu') || '';
 }
 
-// La partie d'un lien qui garde la ville choisie (placeFromUrl la relit) : ville est ce que la page visée attend
-// (l'identifiant pour Spots, le nom pour Services). Rien de choisi : rien à ajouter.
-function placeParams(place, ville) {
+// La partie d'un lien qui garde la ville choisie (placeFromUrl la relit). place : {id, name} pour une ville de l'appli,
+// {commune} pour une commune d'adresse. L'identifiant, et non le nom, désigne la ville : deux villes peuvent porter le
+// même nom. Rien de choisi : rien à ajouter.
+function placeParams(place) {
     if (!place) return '';
-    const params = place.commune ? { commune: place.commune, lieu: place.commune } : { ville, lieu: place.name };
+    const params = place.commune ? { commune: place.commune, lieu: place.commune } : { ville: place.id, lieu: cityLabel(place) };
     return new URLSearchParams(params).toString();
 }
 

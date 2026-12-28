@@ -63,18 +63,23 @@ def decide_service(body: ServiceDecision, decided_by: str) -> list:
 @router.post("/decisions", summary="Enregistre une décision sur un spot, ses dates d'ouverture ou un service.")
 def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depends(require_admin)):
     """
-    Une seule route pour décider, depuis Spots, Services ou Modifier : le champ « objet » dit sur quoi.
-    {"objet": "spot", "objet_id": 1368, "decision": "garder", "note": "Vu sur Street View", "pertinence": "fausse",
-     "raison": "preuve_faible"}
-    {"objet": "ouverture", "objet_id": 1368, "statut": "periode", "debut": "01/04", "fin": "31/10", "convention": false}
-    {"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer", "pertinence": "a_corriger",
-     "raison": "nom_adresse"}
-    {"objet": "service", "objet_ids": [32498], "decision": "autre_nom", "nom": "Cave de Keruzas"}   (depuis Modifier)
-    Un spot ou un service inconnu, une action non permise, une date ou un lien mal tapé est refusé (422) avec le motif.
-    Répond par la décision reçue ; la page recharge ensuite sa liste (plan de #186, 2.1).
-    Un service confirmé et affiché fait repasser la règle des doublons sur ses villes, après la réponse : elle parcourt
-    toute la base (environ 8 s le 14 décembre 2026), l'admin n'a pas à l'attendre (issue #508).
+    Une seule route pour décider, depuis les pages Spots, Services ou Modifier : le champ `objet` dit sur quoi.
+
+    - un spot : `{"objet": "spot", "objet_id": 1368, "decision": "garder", "note": "Vu sur Street View",
+      "pertinence": "fausse", "raison": "preuve_faible"}`
+    - ses dates d'ouverture : `{"objet": "ouverture", "objet_id": 1368, "statut": "periode", "debut": "01/04",
+      "fin": "31/10", "convention": false}`
+    - un service à relire : `{"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer",
+      "pertinence": "a_corriger", "raison": "nom_adresse"}`
+    - un service, depuis Modifier : `{"objet": "service", "objet_ids": [32498], "decision": "autre_nom",
+      "nom": "Cave de Keruzas"}`
+
+    Un spot ou un service inconnu, une action non permise, une date ou un lien mal tapé est refusé (422) avec le motif ;
+    une note de la proposition (`pertinence`, `raison`) qui ne va pas est refusée (400). Rien n'est alors enregistré.
+    Répond par la décision reçue ; la page recharge ensuite sa liste.
     """
+    # Un service confirmé et affiché fait repasser la règle des doublons sur ses villes, après la réponse : elle parcourt
+    # toute la base (environ 8 s le 14 décembre 2026), l'admin n'a pas à l'attendre (issue #508).
     try:
         if body.objet == "spot":
             decide_spot(body, admin["username"])

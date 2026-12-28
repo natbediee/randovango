@@ -41,6 +41,7 @@ def _fetch_plan_data(plan_id: int):
                 c2.name               AS city_name,
                 c2.latitude           AS city_latitude,
                 c2.longitude          AS city_longitude,
+                c2.department         AS city_department,
                 h.name               AS hike_name,
                 h.description        AS hike_description,
                 h.distance_km,
@@ -122,6 +123,11 @@ def get_plan(
     plan_id: int = Query(...),
     up_to_day: int = Query(None, description="Ne renvoyer que les jours 1 à up_to_day (récapitulatif partiel)")
 ):
+    """
+    Le voyage et ses jours dans l'ordre. Chaque jour donne sa ville, sa rando, son spot, ses services, les pépites
+    ajoutées et les conseils « en chemin » de Vany, avec les textes prêts à afficher dans le récapitulatif (`display`).
+    Un jour où rien n'est encore choisi est rendu aussi, sans rando ni spot.
+    """
     plan = _fetch_plan_data(plan_id)
     # Sans up_to_day, comportement inchangé : tous les jours sont renvoyés
     # (l'endpoint est aussi utilisé ailleurs sans filtre).
@@ -139,11 +145,12 @@ PDF_BOOKLETS_USED_MESSAGE = (f"Tu as déjà préparé ton carnet {MAX_FREE_PDF_B
             dependencies=[Depends(require_plan_owner)])
 def get_plan_pdf(plan_id: int = Query(...)):
     """
-    Le carnet PDF du voyage. Il se fabrique 3 fois au plus par voyage (offre gratuite, issue #263) :
-    le voyageur le refait après ses modifications. Au-delà, refus 403 avec un message qui l'explique.
-    Fabriquer un carnet (cartes dessinées, mise en page) occupe le serveur plusieurs secondes :
-    sans limite, un script pourrait le demander sans fin.
+    Le carnet PDF du voyage, avec les jours où le voyageur a choisi quelque chose. Il se fabrique 3 fois au plus par
+    voyage (offre gratuite) : le voyageur le refait après ses modifications. Au-delà, refus 403 avec un message qui
+    l'explique. Une fabrication en panne ne compte pas.
     """
+    # Fabriquer un carnet (cartes dessinées, mise en page) occupe le serveur plusieurs secondes : sans limite, un
+    # script pourrait le demander sans fin (issue #263).
     plan = _fetch_plan_data(plan_id)
     if not plan:
         return Response(content="Plan introuvable", status_code=404)

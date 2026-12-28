@@ -14,7 +14,7 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
-from utils.display_utils import PEPITE_MOMENTS, hike_schedule_label
+from utils.display_utils import PEPITE_MOMENTS, hike_description_text, hike_schedule_label
 from services.map_service import (
     POI_CATEGORY_STYLES,
     DEFAULT_POI_STYLE,
@@ -587,7 +587,8 @@ def _step_item(index, waypoint) -> str:
     # (issu tel quel du GPX) est redondant et n'est donc pas ré-affiché à côté.
     raw_name = (waypoint.get("name") or "").strip()
     name = "" if _STEP_NAME_RE.match(raw_name) else escape(raw_name)
-    desc_html = _highlight_brackets(escape(waypoint.get("desc") or ""))
+    # Même règle que la description de la rando : des étapes écrivent « > » en code HTML (« [O&gt; vue sur le lac] »).
+    desc_html = _highlight_brackets(escape(hike_description_text(waypoint.get("desc"))))
     if name and desc_html:
         text = f"<strong>{name}</strong> - {desc_html}"
     else:
@@ -641,7 +642,9 @@ def _hike_section(day) -> str:
         start_lines.append(hike_schedule_label(day["hike_duration_h"]))
     address_html = f'<div class="hike-address">{"<br>".join(start_lines)}</div>' if start_lines else ""
 
-    description = escape((day.get("hike_description") or "").strip())
+    # D'abord décoder les accents écrits en code HTML, puis échapper une seule fois : dans l'autre ordre, un chevron
+    # de la description deviendrait une balise et casserait la page.
+    description = escape(hike_description_text(day.get("hike_description")).strip())
     description_html = f'<p class="hike-description">{description}</p>' if description else ""
 
     waypoints = fetch_hike_waypoints(day.get("hike_mongo_id"))
@@ -883,17 +886,36 @@ def _cover_section(plan, days, totals) -> str:
 # Clôture : le mot de Vany
 # ---------------------------------------------------------------------------
 
-# Un séjour "en bord de mer" ne se déduit d'aucune colonne : on le repère aux
-# mots des noms/descriptions des randos et des spots retenus.
-_SEASIDE_RE = re.compile(r"\bmer\b|plage|côt|littoral|dune|falaise|océan|baie|anse|port",
-                         re.IGNORECASE)
+# Un séjour « en bord de mer » ne se déduit d'aucune colonne. Il faut deux indices le même jour :
+#   1. la ville du jour est dans un département qui touche la mer. Les mots seuls ne suffisent pas : la Drôme a ses
+#      falaises, la Haute-Savoie sa Mer de Glace, et les lacs ont des plages ;
+#   2. un mot de la mer dans le nom de la ville, ou les textes de la rando ou du spot. Le département seul ne suffit pas non plus : le
+#      centre du Finistère est loin de la côte.
+SEASIDE_DEPARTMENTS = {
+    # Manche et mer du Nord
+    "Nord", "Pas-de-Calais", "Somme", "Seine-Maritime", "Eure", "Calvados", "Manche", "Ille-et-Vilaine", "Côtes-d'Armor",
+    # Atlantique
+    "Finistère", "Morbihan", "Loire-Atlantique", "Vendée", "Charente-Maritime", "Gironde", "Landes",
+    "Pyrénées-Atlantiques",
+    # Méditerranée
+    "Pyrénées-Orientales", "Aude", "Hérault", "Gard", "Bouches-du-Rhône", "Var", "Alpes-Maritimes",
+    "Corse-du-Sud", "Haute-Corse",
+    # Espagne : la Costa Brava, seule côte étrangère parmi les villes proposées (28 décembre 2026)
+    "Haut-Ampourdan",
+}
+# Des mots entiers (« \b ») : sans cela, « côt » se trouve dans « de l'autre côté », et « port » dans « sportif ».
+_SEASIDE_RE = re.compile(r"\b(mer|plages?|côtes?|côti(er|ers|ère|ères)|littora(l|le|les|ux)|dunes?|falaises?|océan|"
+                         r"baies?|anses?|ports?|grèves?|criques?|rades?|calanques?|abers?|pointe)\b", re.IGNORECASE)
 BIG_CLIMB_M = 500
 
 
 def _is_seaside(days) -> bool:
+    """Vrai si un jour du séjour se passe en bord de mer : un département côtier et un mot de la mer."""
     for day in days:
+        if day.get("city_department") not in SEASIDE_DEPARTMENTS:
+            continue
         haystack = " ".join(str(day.get(field) or "") for field in
-                            ("hike_name", "hike_description", "spot_name",
+                            ("city_name", "hike_name", "hike_description", "spot_name",
                              "spot_address", "spot_description"))
         if _SEASIDE_RE.search(haystack):
             return True
@@ -917,6 +939,8 @@ def vany_note(plan, days, totals) -> dict:
 
     # Conseils enchaînés en une seule phrase : "A, B et C".
     advice = tips[0] if len(tips) == 1 else ", ".join(tips[:-1]) + " et " + tips[-1]
+    # Le premier conseil change d'un voyage à l'autre : c'est lui, quel qu'il soit, qui prend la majuscule.
+    advice = advice[0].upper() + advice[1:]
     return {
         "title": f"Bonne route autour de {city} !",
         "text": f"{advice}. On se retrouve sur RandoVanGo pour le prochain voyage.",
