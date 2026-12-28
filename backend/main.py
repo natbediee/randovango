@@ -13,49 +13,75 @@ from utils.logger_util import LoggerUtil
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-# Description affichée en tête de /docs : comment on s'authentifie, et qui a le droit de quoi.
+# Le texte d'accueil de /docs : ce que fait l'API, comment on se connecte, qui a le droit de quoi, et les plafonds.
+# tests/functional/test_docs_home.py le compare au code : une durée, un niveau d'accès ou un plafond changé dans le code
+# sans l'être ici fait échouer les tests.
 API_DESCRIPTION = """
-API du planificateur de voyages en van RandoVanGo.
+L'API de RandoVanGo prépare des voyages en van et en randonnée. Pour chaque jour du **voyage**, le voyageur choisit une
+ville, une rando, un **spot** où passer la nuit, des **services** (eau, carburant, commerces, restaurants…) et des
+**pépites**, les trouvailles de Vany. Le tout forme son carnet de voyage. Les routes de supervision, réservées à
+l'administratrice, servent à vérifier ces informations et à suivre les agents qui les cherchent.
 
-## Authentification
+Dans les noms des routes et des champs, `plan` désigne un voyage et `poi` un service.
 
-Le jeton (JWT signé par l'API) est posé dans un **cookie httpOnly `access_token`**, jamais dans le JSON
-ni dans un en-tête : le JavaScript des pages ne peut pas le lire.
+## Connexion
 
-- **Compte** (contributeur, admin) : `POST /api/auth/login` pose un jeton valable 60 minutes.
-- **Voyageur sans compte** : `POST /api/auth/guest` pose un jeton invité valable 30 jours.
-- **Déconnexion** : `POST /api/auth/logout` efface le cookie.
+Le jeton de connexion est posé dans un **cookie httpOnly `access_token`**, jamais dans la réponse ni dans un en-tête :
+le JavaScript des pages ne peut pas le lire.
 
-Depuis /docs, se connecter avec `/api/auth/login` suffit : le navigateur garde le cookie et le joint aux appels suivants.
+- **Compte** : `POST /api/auth/login` pose un jeton d'accès valable **15 minutes**, et un second cookie,
+  `refresh_token`, qui sert seulement à le renouveler.
+- **Renouvellement** : `POST /api/auth/refresh` donne un nouveau jeton d'accès sans redemander le mot de passe. La
+  session se ferme après **30 minutes** sans activité pour un admin ou un contributeur, **2 heures** pour un autre
+  compte, et **12 heures** après la connexion dans tous les cas : il faut alors se reconnecter.
+- **Voyageur sans compte** : `POST /api/auth/guest` pose un jeton invité valable **30 jours**, sans renouvellement.
+- **Déconnexion** : `POST /api/auth/logout` ferme la session et efface les cookies.
 
-## Autorisation
+Depuis cette page, il suffit d'appeler `/api/auth/login` ou `/api/auth/guest` : le navigateur garde le cookie et le
+joint aux appels suivants. Si un compte reçoit une réponse 401 après 15 minutes, appeler `/api/auth/refresh`.
 
-Chaque route affiche son niveau d'accès, lu dans ses dépendances (`api/access.py`) :
+## Niveaux d'accès
+
+Chaque route affiche le sien au début de sa description.
 
 | Niveau | Il faut | Sinon |
 | --- | --- | --- |
 | public | rien | |
 | voyageur | un jeton, de compte ou d'invité | 401 |
-| propriétaire du plan | un jeton, et le plan doit être à ce voyageur | 401, 404, 403 |
-| compte | un jeton de compte (pas d'invité) | 401, 403 |
-| admin | un compte qui a le rôle admin, relu en base | 401, 403 |
+| propriétaire du plan | un jeton, et le voyage doit être à ce voyageur | 401, 403, 404 |
+| compte | un compte connecté (pas un invité) | 401, 403 |
+| compte avec Vany | un compte qui a débloqué Vany (aucune route pour l'instant : il attend le chat de Vany) | 401, 403 |
+| contributeur | un compte qui a le rôle contributeur ou admin | 401, 403 |
+| admin | un compte qui a le rôle admin | 401, 403 |
 
-401 : « je ne sais pas qui tu es » (jeton absent, faux ou expiré). 403 : « je sais qui tu es, et c'est non ».
+Les rôles et le déblocage de Vany sont relus en base à chaque appel. 401 : « je ne sais pas qui tu es » (jeton absent,
+faux ou expiré). 403 : « je sais qui tu es, et c'est non ». 404 : ce voyage n'existe pas.
 
 ## Plafonds de débit
 
-Les routes qui lancent les recherches de Vany sont plafonnées par voyageur, et répondent **429** au-delà :
-création du plan (1 par jour), ville du jour (15 par heure), spot du jour (30 par heure), jeton invité
-(10 par heure et par adresse IP).
+Au-delà de ces plafonds, la route répond **429** sans s'exécuter, avec un message qui dit quand réessayer.
 
-## CORS
+| Route | Plafond | Compté par |
+| --- | --- | --- |
+| `POST /api/step1/create_plan` (créer un voyage) | 1 par jour | voyageur |
+| `PUT /api/step1/update_day_city/{plan_id}` (ville du jour) | 15 par heure | voyageur |
+| `PUT /api/step3/update_plan/{plan_id}` (spot du jour) | 30 par heure | voyageur |
+| `GET /api/step1/trip-meteo/{city_id}` (météo d'une ville) | 30 par heure | voyageur |
+| `POST /api/vany/redeem` (saisir un code Vany) | 10 par heure | compte |
+| `POST /api/auth/guest` (jeton invité) | 10 par heure | adresse IP |
+| `POST /api/auth/login` (connexions manquées) | 5 en 15 minutes | compte |
+| `POST /api/auth/login` (connexions manquées) | 20 en 15 minutes | adresse IP |
 
-Seules les origines de `ALLOWED_ORIGINS` peuvent appeler l'API avec le cookie (jamais `*`), avec les
-méthodes GET, POST, PUT, DELETE et l'en-tête Content-Type.
+À la connexion, seuls les essais manqués comptent. Le carnet PDF a sa propre limite : 3 par voyage, puis 403.
+
+## Appels depuis une page web (CORS)
+
+Seules les pages des sites autorisés (`ALLOWED_ORIGINS`) peuvent appeler l'API avec le cookie, avec les méthodes GET,
+POST, PUT et DELETE et l'en-tête Content-Type.
 """
 
 app = FastAPI(
-    title="RandoVanGo API",
+    title="API RandoVanGo",
     description=API_DESCRIPTION,
 )
 
