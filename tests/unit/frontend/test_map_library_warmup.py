@@ -12,9 +12,9 @@ WARMUP = TEMPLATES / "partials" / "map_library_warmup.html"
 INCLUDE = "partials/map_library_warmup.html"
 
 
-def unpkg_urls(text: str) -> set[str]:
-    """Les adresses des fichiers venus d'unpkg, le site qui sert la bibliothèque des cartes."""
-    return set(re.findall(r"https://unpkg\.com/[^\"' ]+", text))
+def map_files(text: str) -> set[str]:
+    """Les fichiers de la bibliothèque des cartes (Leaflet et markercluster) cités dans un gabarit."""
+    return set(re.findall(r"vendor/leaflet[^\"' ]+", text))
 
 
 def test_home_page_warms_up_the_map_library():
@@ -33,7 +33,7 @@ def test_home_page_still_does_not_load_the_map_library_to_display():
     """L'accueil ne charge toujours pas la bibliothèque des cartes pour s'afficher : aucune balise de Leaflet."""
     home = (PAGES / "step_duration.html").read_text()
     assert "partials/leaflet.html" not in home
-    assert "unpkg.com" not in home
+    assert "vendor/leaflet" not in home
 
 
 def test_warmup_fetches_exactly_the_files_of_step1():
@@ -41,9 +41,10 @@ def test_warmup_fetches_exactly_the_files_of_step1():
 
     Cas visé : une montée de version de Leaflet dans leaflet.html, oubliée ici, ferait préparer l'ancienne version.
     """
-    step1_files = (unpkg_urls((TEMPLATES / "partials" / "leaflet.html").read_text())
-                   | unpkg_urls((PAGES / "step1_city.html").read_text()))
-    assert unpkg_urls(WARMUP.read_text()) == step1_files
+    step1_files = (map_files((TEMPLATES / "partials" / "leaflet.html").read_text())
+                   | map_files((PAGES / "step1_city.html").read_text()))
+    assert len(step1_files) == 5
+    assert map_files(WARMUP.read_text()) == step1_files
 
 
 def test_warmup_waits_until_the_home_page_is_displayed():
