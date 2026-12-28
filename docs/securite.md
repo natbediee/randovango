@@ -105,11 +105,13 @@ Un texte venu de l'extérieur (un nom de ville, de service) écrit tel quel dans
 code exécuté chez le voyageur. Deux protections s'ajoutent.
 
 - **À l'affichage**, le texte passe par `escapeHtml` (`frontend/static/js/map-helpers.js`) et s'affiche en simple
-  texte ; un lien n'est accepté qu'en `http` ou `https` (`safeLink`, dans la supervision). Le nom et le département
-  d'une ville sont échappés partout à l'étape 1 (`frontend/static/js/step1_city.js`) ; le nom, l'adresse, le type et
-  la distance d'un service à l'étape 4, dont les boutons ne reçoivent que l'identifiant du service
-  (`frontend/static/js/step4_services.js`). Prouvé par `tests/unit/frontend/test_step1_city_escaping.py` et
-  `tests/unit/frontend/test_step4_services_escaping.py`.
+  texte, guillemets compris ; `safeLink`, dans le même fichier, n'accepte un lien qu'en `http` ou `https` (étape 3 et
+  supervision). Le nom et le département d'une ville sont échappés partout à l'étape 1
+  (`frontend/static/js/step1_city.js`) ; le nom, l'adresse, le type et la distance d'un service à l'étape 4, dont les
+  boutons ne reçoivent que l'identifiant du service (`frontend/static/js/step4_services.js`). Les textes des randos et
+  des spots le sont aux étapes 2 et 3 (`frontend/static/js/step2_hike.js`, `frontend/static/js/step3_spot.js`), jusque
+  dans les bulles des jours déjà planifiés. Prouvé par `tests/unit/frontend/test_step1_city_escaping.py`,
+  `tests/unit/frontend/test_steps_2_3_escaping.py` et `tests/unit/frontend/test_step4_services_escaping.py`.
 - **À l'entrée**, en défense en profondeur, les textes sont contrôlés à un seul endroit
   (`backend/utils/text_rules.py`) : ce que tape l'administratrice dans la supervision, ce qu'apportent les
   chargements, et la sortie des agents, traitée comme une saisie extérieure. Un nom avec une balise, un lien
@@ -137,6 +139,8 @@ code exécuté chez le voyageur. Deux protections s'ajoutent.
 
 - **Journal des refus** : les refus d'accès (401, 403) et de plafond (429) sont notés, mais pas encore les requêtes
   refusées parce que mal formées (422).
-- **Échappement aux étapes 2 et 3** : les noms et les liens des randos et des spots y sont encore écrits sans
-  `escapeHtml`.
-- **Tests manquants** : `safeLink` et la règle « une page lue est une donnée » n'ont pas de test automatique.
+- **Échappement dans le carnet en ligne** : la page du carnet (`frontend/static/js/results.js`) et le tableau que lui
+  prépare l'API (`backend/utils/display_utils.py`) écrivent encore les noms et les adresses sans les échapper, comme la
+  bulle des services des jours précédents à l'étape 4 (`frontend/static/js/map-helpers.js`).
+- **Liens des étapes 4 et 5** : ils passent par `escapeHtml`, mais pas encore par `safeLink`.
+- **Tests manquants** : la règle « une page lue est une donnée » n'a pas de test automatique.

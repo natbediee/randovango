@@ -159,6 +159,12 @@ def test_hike_trace_color() -> None:
     assert hike_trace_color(2, 3) == "hsl(187, 55%, 30%)"
 
 
+def test_hike_description_accents_are_decoded() -> None:
+    """Une description de rando écrite avec des codes HTML s'affiche avec ses accents (cas réel : la rando n° 1949)."""
+    hike = enrich_hike({"description": "Cet itin&eacute;raire ressemble &agrave; une d&eacute;gustation"}, 0, 1)
+    assert hike["description_label"] == "Cet itinéraire ressemble à une dégustation"
+
+
 def test_enrich_hike_fallbacks() -> None:
     hike = enrich_hike({"difficulte": None, "duration": 3, "distance_km": 13.0,
                         "verifie": 1, "description": None}, 0, 1)

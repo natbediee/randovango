@@ -192,8 +192,10 @@ function spotSheet(card) {
                     <h4>${escapeHtml(card.nom)}</h4>
                     ${lines.length ? `<p class="fiche-preview__line"><strong>À savoir :</strong></p><ul>${lines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
                     ${openingLabel(opening) ? `<p class="fiche-preview__line"><i class="fas fa-sun"></i> ${escapeHtml(openingLabel(opening))}</p>` : ''}
-                    ${link ? `<p class="fiche-preview__line"><a href="${link}" target="_blank" rel="noopener">Fiche du spot</a></p>` : ''}
-                    <a class="btn btn--outline btn--sm" href="https://www.google.com/maps/search/?api=1&query=${card.position[0]},${card.position[1]}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>
+                    <div class="fiche-preview__links">
+                        ${link ? `<a class="btn btn--outline btn--sm" href="${link}" target="_blank" rel="noopener">Fiche du spot ↗</a>` : ''}
+                        <a class="btn btn--outline btn--sm" href="https://www.google.com/maps/search/?api=1&query=${card.position[0]},${card.position[1]}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>
+                    </div>
                 </div>
                 <p class="muted" style="font-size:13px; margin-top:6px;">Ouverture lue sur la fiche : ${escapeHtml(opening.texte || 'rien')}</p>
             </div>

@@ -5,7 +5,7 @@
 // annulable (services/supervision/services_edit.py, decide_sheet).
 // Une station-service a sa fiche à elle (view.station, station_selection_service.station_view) : la carte de l'étape 4
 // avec ses prix, ce que dit l'État, et seulement le nom, l'adresse et le lien Google Maps à corriger.
-// safeLink vient de supervision_common.js, chargé avant ce fichier.
+// safeLink vient de map-helpers.js, chargé avant ce fichier.
 
 const FICHE_MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 const FICHE_FRENCH_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre',

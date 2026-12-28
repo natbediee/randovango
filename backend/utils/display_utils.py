@@ -17,7 +17,7 @@ dans tests/unit/utils/test_display_utils.py.
 import math
 import re
 from datetime import date, datetime
-from html import escape
+from html import escape, unescape
 
 from utils.meteo_utils import ICE_CODES, PICTO_LABELS
 
@@ -244,7 +244,9 @@ def enrich_hike(hike, index, total) -> dict:
     hike["difficulty_label"] = difficulte or "N/A"
     hike["duration_category"] = duration_category(hike.get("duration"))
     hike["badge"] = verified_badge(hike.get("verifie"))
-    hike["description_label"] = hike.get("description") or "Randonnée sans description"
+    # 66 descriptions en base (27 décembre 2026) écrivent leurs accents en code HTML : « itin&eacute;raire ». On les
+    # décode ici, car la page échappe ce texte avant de l'afficher : le voyageur lirait sinon « &eacute; ».
+    hike["description_label"] = unescape(hike.get("description") or "Randonnée sans description")
     # Résumé affiché dans les popups de la carte ("13 km - 4h").
     hike["summary_label"] = f"{js_num(hike.get('distance_km'))} km - {js_num(hike.get('duration'))}h"
     hike["schedule_label"] = hike_schedule_label(hike.get("duration"))

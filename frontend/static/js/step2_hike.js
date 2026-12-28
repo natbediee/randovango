@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             });
             L.marker([selectedCity.latitude, selectedCity.longitude], { icon: cityIcon })
                 .addTo(hikeMap)
-                .bindPopup(`<b>📍 ${selectedCity.name}</b><br>Centre de recherche`);
+                .bindPopup(`<b>📍 ${escapeHtml(selectedCity.name)}</b><br>Centre de recherche`);
             hikeMap.setView([selectedCity.latitude, selectedCity.longitude], 12);
         }
     } catch (error) {
@@ -66,9 +66,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     // de session si elles ont déjà été chargées pour cette ville lors d'un jour
     // précédent du même séjour. Le numéro de version de la clé invalide les anciens
     // caches : "v2" pour les champs prêts à afficher ajoutés par l'API, "v3" pour
-    // le tri par distance à la ville, "v4" pour l'heure de départ (schedule_label).
+    // le tri par distance à la ville, "v4" pour l'heure de départ (schedule_label),
+    // "v5" pour les descriptions dont l'API décode les accents (&eacute; → é).
     try {
-        const cacheKey = `hikesCache_v4_${cityId}`;
+        const cacheKey = `hikesCache_v5_${cityId}`;
         let hikes, tracesByHikeId;
         try {
             const cached = JSON.parse(sessionStorage.getItem(cacheKey));
@@ -121,8 +122,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             hikes.forEach(hike => {
                 // Tooltip d'aperçu au survol : nom + infos de base (distance, durée, difficulté).
                 const hikeTipHtml =
-                    `<span class="map-tip__name">🥾 ${hike.name}</span>` +
-                    `<span class="map-tip__stats">${hike.summary_label} · ${hike.difficulty_label}</span>`;
+                    `<span class="map-tip__name">🥾 ${escapeHtml(hike.name)}</span>` +
+                    `<span class="map-tip__stats">${escapeHtml(hike.summary_label)} · ${escapeHtml(hike.difficulty_label)}</span>`;
                 const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'map-tip', opacity: 1 };
                 const marker = L.marker([hike.start_latitude, hike.start_longitude], { icon: buildHikeDivIcon() })
                     .addTo(hikeMap)
@@ -196,8 +197,8 @@ document.addEventListener('DOMContentLoaded', async function () {
                 // marqueur de départ. Tooltip « sticky » : il suit le curseur le long du
                 // tracé. Masqué quand le popup du tracé est ouvert (pas de doublon).
                 const traceTipHtml =
-                    `<span class="map-tip__name">🥾 ${hike.name}</span>` +
-                    `<span class="map-tip__stats">${hike.summary_label} · ${hike.difficulty_label}</span>`;
+                    `<span class="map-tip__name">🥾 ${escapeHtml(hike.name)}</span>` +
+                    `<span class="map-tip__stats">${escapeHtml(hike.summary_label)} · ${escapeHtml(hike.difficulty_label)}</span>`;
                 const TRACE_TIP_OPTS = { sticky: true, className: 'map-tip', opacity: 1 };
                 const polyline = L.polyline(latlngs, { color: hike.color, weight: 3, opacity: 0.8 })
                     .addTo(hikeMap)
@@ -305,19 +306,20 @@ document.addEventListener('DOMContentLoaded', async function () {
             card.setAttribute('data-difficulty', hike.difficulty_css);
             card.setAttribute('data-duration', hike.duration_category);
 
+            // Les textes venus de la base passent par escapeHtml (map-helpers.js) : ils s'affichent en texte.
             card.innerHTML = `
                 <div class="hiking-info">
                     <div class="hiking-title">
-                        <h3>${hike.name}</h3>
+                        <h3>${escapeHtml(hike.name)}</h3>
                         <span class="status-badge ${hike.badge.css}">${hike.badge.text}</span>
                     </div>
-                    <p class="hiking-description">${hike.description_label}</p>
+                    <p class="hiking-description">${escapeHtml(hike.description_label)}</p>
                     <div class="hiking-stats">
                         <span class="stat"><i class="fas fa-clock"></i>${hike.duration}h</span>
                         <span class="stat"><i class="fas fa-route"></i>${hike.distance_km} km</span>
                         <span class="stat"><i class="fas fa-mountain"></i>+${hike.elevation_gain_m}m</span>
-                        <span class="stat difficulty-${hike.difficulty_css}">
-                            <i class="fas fa-signal"></i>${hike.difficulty_label}
+                        <span class="stat difficulty-${escapeHtml(hike.difficulty_css)}">
+                            <i class="fas fa-signal"></i>${escapeHtml(hike.difficulty_label)}
                         </span>
                     </div>
                     ${hike.schedule_label ? `<p class="hiking-schedule"><i class="far fa-clock" aria-hidden="true"></i> ${hike.schedule_label}</p>` : ''}
@@ -399,7 +401,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Contenu du popup d'une randonnée, avec le bouton "Choisir" qui reflète l'état sélectionné
     function buildHikePopupContent(hike, isSelected) {
-        return `<b>🥾 ${hike.name}</b><br>${hike.summary_label}
+        return `<b>🥾 ${escapeHtml(hike.name)}</b><br>${escapeHtml(hike.summary_label)}
             <div style="margin-top:6px;display:flex;gap:6px;">
                 <button class="btn btn-outline btn-sm" onclick="showHikeDetail(${hike.id})">Détail</button>
                 <button class="btn btn-sm ${isSelected ? 'btn-selected' : 'btn-primary'}" onclick="selectHiking(${hike.id})">

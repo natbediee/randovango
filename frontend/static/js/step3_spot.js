@@ -124,8 +124,8 @@ function displaySpots(spots, map, hikeMarkerPosition, plannedSpotIds = new Map()
         if (map && spot.latitude && spot.longitude) {
             // Tooltip d'aperçu au survol : nom + infos de base (type, note si dispo).
             const spotTipHtml =
-                `<span class="map-tip__name">${spot.name_label}</span>` +
-                `<span class="map-tip__stats">${spot.type_label}${spot.rating_label ? ' · ' + spot.rating_label : ''}</span>`;
+                `<span class="map-tip__name">${escapeHtml(spot.name_label)}</span>` +
+                `<span class="map-tip__stats">${escapeHtml(spot.type_label)}${spot.rating_label ? ' · ' + spot.rating_label : ''}</span>`;
             const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'map-tip', opacity: 1 };
             const marker = L.marker([spot.latitude, spot.longitude], { icon: buildSpotDivIcon(null, spot.on_hike), zIndexOffset: spot.on_hike ? 650 : 600 })
                 .addTo(map)
@@ -204,21 +204,27 @@ function createSpotCard(spot, plannedDay) {
 
     // Liste des services du spot (icône + nom, préparés côté Python)
     const servicesHTML = spot.services_display.length > 0
-        ? spot.services_display.map(s => `<span class="feature">${s.icon} ${s.name}</span>`).join('')
+        ? spot.services_display.map(s => `<span class="feature">${s.icon} ${escapeHtml(s.name)}</span>`).join('')
         : '<span class="feature feature--none">Pas de service signalé</span>';
 
+    // Le lien vers la source du spot : null s'il n'est pas en http ou https, et la fiche n'en montre alors pas.
+    const sourceLink = safeLink(spot.url);
+
+    // Les textes venus de la base passent par escapeHtml (map-helpers.js) : ils s'affichent en texte.
+    // Seule exception, description_html : l'API l'a déjà échappée (spot_description_html), une seconde fois
+    // montrerait ses balises au voyageur.
     card.innerHTML = `
         <div class="spot-content-grid">
             <!-- Infos du spot : type, vérifié et note au-dessus du nom -->
             <div class="spot-center">
                 <div class="spot-tags">
                     ${spot.hike_distance_label ? `<span class="hike-distance${spot.on_hike ? ' hike-distance--on' : ''}">${spot.hike_distance_label}</span>` : ''}
-                    <span class="spot-type">${spot.type_label}</span>
+                    <span class="spot-type">${escapeHtml(spot.type_label)}</span>
                     <span class="status-badge ${spot.badge.css}">${spot.badge.text}</span>
                 </div>
                 <!-- La note suit le nom : en bout d'étiquettes, elle passait seule à la ligne, collée à droite -->
-                <h4>${spot.name_label}${spot.rating_label ? ` <span class="rating">${spot.rating_label}</span>` : ''}</h4>
-                ${spot.address ? `<p class="spot-address"><i class="fas fa-map-marker-alt"></i> ${spot.address}</p>` : ''}
+                <h4>${escapeHtml(spot.name_label)}${spot.rating_label ? ` <span class="rating">${spot.rating_label}</span>` : ''}</h4>
+                ${spot.address ? `<p class="spot-address"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(spot.address)}</p>` : ''}
                 ${spot.description_html ? `<p class="spot-description">${spot.description_html}</p>` : ''}
                 <div class="spot-features">
                     ${servicesHTML}
@@ -230,8 +236,8 @@ function createSpotCard(spot, plannedDay) {
                 ${plannedBadge}
                 <!-- Le lien vers la source du spot reste : ce n'est pas une action sur la carte. Tous les spots en ont un
                      (aucun sans lien le 14 novembre 2026) : l'ancien bouton « Carte » prévu pour un spot sans lien est retiré. -->
-                ${spot.url
-                    ? `<a href="${spot.url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm btn-external">Voir plus de détails ↗</a>`
+                ${sourceLink
+                    ? `<a href="${sourceLink}" target="_blank" rel="noopener" class="btn btn-outline btn-sm btn-external">Voir plus de détails ↗</a>`
                     : ''
                 }
                 <button class="btn btn-primary btn-sm" id="select-spot-btn-${spot.id}" onclick="selectSpot(${spot.id})">
@@ -396,8 +402,8 @@ function showSpotDetail(spotId) {
 
 // Contenu du popup d'un spot, avec le bouton "Choisir" qui reflète l'état sélectionné
 function buildSpotPopupContent(spot, isSelected) {
-    return `<b>${spot.name_label}</b><br>${spot.type}
-        ${spot.address ? `<br><small>📍 ${spot.address}</small>` : ''}
+    return `<b>${escapeHtml(spot.name_label)}</b><br>${escapeHtml(spot.type)}
+        ${spot.address ? `<br><small>📍 ${escapeHtml(spot.address)}</small>` : ''}
         <div style="margin-top:6px;display:flex;gap:6px;">
             <button class="btn btn-outline btn-sm" onclick="showSpotDetail(${spot.id})">Détail</button>
             <button class="btn btn-sm ${isSelected ? 'btn-selected' : 'btn-primary'}" onclick="selectSpot(${spot.id})">
