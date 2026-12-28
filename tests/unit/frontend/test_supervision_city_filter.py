@@ -41,3 +41,8 @@ def test_an_error_clears_the_services_of_the_previous_city():
     for step in ("currentCards = [];", "getElementById('cardsList').innerHTML = ''", "renderAudit([]);",
                  "getElementById('reviewsCount').style.display = 'none'"):
         assert step in body
+
+
+def test_the_summary_keeps_the_department_of_the_chosen_city():
+    """Les liens du Bilan ouvrent les autres pages avec « Saint-Aignan (Gironde) » dans le champ, pas « Saint-Aignan » seul."""
+    assert "departement: city.departement" in function_body("supervision_bilan.js", "choosePlace")

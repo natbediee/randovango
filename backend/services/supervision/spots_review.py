@@ -36,7 +36,7 @@ from services.supervision.decisions import record_decision
 from utils.db_utils import MySQLUtils
 from utils.text_rules import check_text
 from utils.display_utils import HIDDEN_SPOT_TYPES, a_savoir_on, spot_category, spot_name_label
-from utils.geo_utils import address_town, communes_only, town_key
+from utils.geo_utils import address_town, communes_only, namesake_departments, namesakes, town_key
 from utils.paris_time import paris_date_text
 
 DECISIONS = ("retirer", "garder")
@@ -261,13 +261,18 @@ def spot_city(spot: dict, cities: list) -> dict | None:
     """
     La ville de l'appli où se range le spot, None s'il est dans une commune qui n'en est pas une.
     La règle est celle de services_edit.in_city : la ville qui porte le nom de sa commune, sinon, sans commune connue,
-    la ville de l'appli la plus proche.
+    la ville de l'appli la plus proche. Quand deux villes portent ce nom (Saint-Aignan, Morbihan et Gironde), c'est la
+    plus proche des deux ; sans position, la première de la liste.
     """
     # Import ici : services_edit charge la relecture des services et les agents, inutiles au reste de ce module.
     from services.supervision.services_edit import in_city, nearest_city
     town = spot_town(spot)
     if town:
-        return next((city for city in cities if in_city(town, None, None, city, cities)), None)
+        found = next((city for city in cities if in_city(town, None, None, city, cities)), None)
+        others = namesakes(found, cities) if found else []
+        if not others:
+            return found
+        return nearest_city(spot.get("latitude"), spot.get("longitude"), [found, *others]) or found
     # LA VILLE LA PLUS PROCHE, CHERCHÉE UNE SEULE FOIS (issue #409) : demander à in_city, ville après ville, si le
     # spot est dans chacune recalculait la ville la plus proche à chaque question. Avec 875 villes, le bilan mettait
     # 18 secondes à répondre. Le résultat est le même : la ville la plus proche est la seule où in_city dit oui.
@@ -294,8 +299,10 @@ def filter_reviews(reviews: list, city_id: int | None, town: str | None, categor
 def city_choices(reviews: list, cities: list) -> tuple:
     """
     Ce que la recherche de ville propose (supervision_ville.js) : les villes qui ont des spots à relire, puis les
-    communes qui n'en sont pas, chacune avec les codes postaux de ses spots.
+    communes qui n'en sont pas, chacune avec les codes postaux de ses spots. Une ville qui partage son nom avec une autre
+    donne aussi son département.
     """
+    departments = namesake_departments(cities)
     city_codes, towns = {}, {}
     for review in reviews:
         codes = {review["code_postal"]} if review["code_postal"] else set()
@@ -303,7 +310,8 @@ def city_choices(reviews: list, cities: list) -> tuple:
             city_codes.setdefault(review["ville_id"], set()).update(codes)
         elif review["commune"]:
             towns.setdefault(town_key(review["commune"]), {"nom": review["commune"], "codes": set()})["codes"].update(codes)
-    offered = [{"id": city["id"], "name": city["name"], "codes": sorted(city_codes[city["id"]])}
+    offered = [{"id": city["id"], "name": city["name"], "departement": departments.get(city["id"], ""),
+                "codes": sorted(city_codes[city["id"]])}
                for city in cities if city["id"] in city_codes]
     return offered, [{"nom": town["nom"], "codes": sorted(town["codes"])} for _, town in sorted(towns.items())]
 
@@ -353,7 +361,8 @@ def get_reviews(city_id: int | None = None, town: str | None = None, category: s
                     if spot_status(verification, decision) == "propose"]
         unverified = _unverified_ids(cursor, states)
         spots = _spot_labels(cursor, removals + unverified)
-        cursor.execute(f"SELECT id, name, commune, latitude, longitude FROM cities WHERE {communes_only()} ORDER BY name")
+        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+                       f" WHERE {communes_only()} ORDER BY name")
         cities = cursor.fetchall()
         reviews = [_review_card(cursor, spot_id, states.get(spot_id, (None, None))[0], spots.get(spot_id) or {},
                                 cities, file)
