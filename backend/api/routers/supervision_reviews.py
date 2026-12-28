@@ -17,9 +17,9 @@ def get_spot_reviews(ville: int | None = None, commune: str | None = None, categ
                      probleme: str | None = None, _admin=Depends(require_admin)):
     """
     Les spots à trancher (retrait proposé par l'agent, ou non vérifié), avec les preuves de l'agent, les dernières
-    décisions et les ouvertures décidées. Filtres de la page : ville de l'appli (son identifiant), commune d'adresse
-    qui n'en est pas une, catégorie (gratuit, payant, autres), problème (retrait, non_verifie). Une catégorie ou un
-    problème inconnu est refusé (422).
+    décisions et les ouvertures décidées. Filtres : `ville` (l'identifiant d'une ville de l'application), `commune`
+    (celle d'une adresse, quand ce n'est pas une ville de l'application), `categorie` (gratuit, payant, autres),
+    `probleme` (retrait, non_verifie). Une catégorie ou un problème inconnu est refusé (422).
     """
     try:
         return spots_review.get_reviews(ville, commune or None, categorie or None, probleme or None)
@@ -31,10 +31,11 @@ def get_spot_reviews(ville: int | None = None, commune: str | None = None, categ
 def get_service_reviews(file: str = "liens", service: str | None = None, ville: str | None = None,
                         type: str | None = None, commune: str | None = None, _admin=Depends(require_admin)):
     """
-    Une file des services à relire (file : liens, fermetures, saison, doublons, confirmer, ou « tous »), avec les
-    filtres de la page : catégorie (service), sous-catégorie (type), ville de l'appli (ville) ou commune d'adresse
-    qui n'en est pas une (commune). ville est l'identifiant de la ville ; son nom est encore accepté quand une seule
-    ville le porte. Une file ou une ville inconnue, ou un nom porté par plusieurs villes, est refusé (422).
+    Une file des services à relire (`file` : liens, fermetures, saison, doublons, confirmer, ou tous). Filtres :
+    `service` (la catégorie), `type` (la sous-catégorie), `ville` (une ville de l'application) ou `commune` (celle
+    d'une adresse, quand ce n'est pas une ville de l'application). `ville` est l'identifiant de la ville ; son nom est
+    encore accepté quand une seule ville le porte. Une file ou une ville inconnue, ou un nom porté par plusieurs
+    villes, est refusé (422).
     """
     try:
         return service_reviews(file, service or None, ville or None, type or None, commune or None)
@@ -56,8 +57,9 @@ def get_summary(ville: int | None = None, commune: str | None = None, listes: bo
                 _admin=Depends(require_admin)):
     """
     Le bilan : combien il reste à trancher, file par file, et les notes données aux propositions des agents.
-    Un seul filtre : une ville de l'appli (son identifiant) ou une commune d'adresse. Une ville inconnue est refusée (422).
-    listes=false : sans les listes de la recherche de ville (without_lists), dont l'accueil n'a pas besoin.
+    Un seul filtre : `ville` (l'identifiant d'une ville de l'application) ou `commune` (celle d'une adresse). Une ville
+    inconnue est refusée (422). Avec `listes=false`, la réponse vient sans les listes de la recherche de ville
+    (`cities` et `towns`), dont l'accueil de la supervision n'a pas besoin.
     """
     try:
         data = summary.get_summary(ville, commune or None)

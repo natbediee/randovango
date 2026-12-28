@@ -34,7 +34,7 @@ def safe_gpx_name(filename) -> str | None:
     return name
 
 
-@router.post("/upload_gpx", summary="Dépose un fichier GPX et lance la chaîne ETL (administratrice et contributeur seulement).", response_model=GPXUploadResponse)
+@router.post("/upload_gpx", summary="Ajoute une rando à partir de son fichier GPX (administratrice et contributeur seulement).", response_model=GPXUploadResponse)
 def upload_gpx(
     request: Request,
     file: UploadFile = File(..., description="Fichier GPX"),
@@ -42,18 +42,21 @@ def upload_gpx(
     user=Depends(require_contributor)
 ):
     """
-    Reçoit le GPX d'une rando depuis la page d'ajout, le charge en base et dit ce qui s'est vraiment passé :
-    la ville du tracé chargé, ou le motif du refus (issue #266).
-    Seul ce fichier est attendu : ceux d'un envoi en masse, déposés dans le dossier d'attente, passent ensuite, en fond.
-    Une route « def », et non « async def » (issue #328) : le pipeline attend la base et des API sans rendre la main.
-    Dans une route « async def », il bloquait tout le serveur : le 25 novembre 2026, pendant les 5 minutes d'un envoi
-    de 240 randos, ni l'application ni la supervision ne répondaient. Une route « def », FastAPI la fait tourner à
-    part (dans un fil de son groupe de fils) : les autres requêtes continuent d'être servies pendant l'envoi.
-    Un tracé qui suit le chemin d'une rando déjà en base est refusé avec le nom de cette rando (issue #271). Seul un
-    admin peut alors le charger quand même, en le renvoyant avec load_anyway : pour un contributeur, le refus reste.
-    Un tracé identique (même chemin, même départ) est refusé pour tous : le bouton n'est pas proposé.
-    Une rando dont le départ est hors de France est chargée, avec un avertissement qui dit ce qui manquera (issue #272).
+    Reçoit le fichier GPX d'une rando, la charge en base avec son tracé et dit ce qui s'est vraiment passé : la ville
+    de la rando chargée, ou le motif du refus. Un refus répond 200, avec `success` à false et le motif dans `message`.
+    Les spots et les services autour de la rando sont cherchés ensuite, sans faire attendre la réponse.
+
+    - Un tracé qui suit le chemin d'une rando déjà en base est refusé, avec le nom de cette rando. Seul un admin peut
+      alors le charger quand même, en le renvoyant avec `load_anyway` : pour un contributeur, le refus reste.
+    - Un tracé identique (même chemin, même départ) est refusé pour tous.
+    - Une rando dont le départ est hors de France est chargée, avec un avertissement (`warning`) qui dit ce qui
+      manquera.
     """
+    # Seul ce fichier est attendu : ceux d'un envoi en masse, déposés dans le dossier d'attente, passent ensuite, en fond.
+    # Une route « def », et non « async def » (issue #328) : le pipeline attend la base et des API sans rendre la main.
+    # Dans une route « async def », il bloquait tout le serveur : le 25 novembre 2026, pendant les 5 minutes d'un envoi
+    # de 240 randos, ni l'application ni la supervision ne répondaient. Une route « def », FastAPI la fait tourner à
+    # part (dans un fil de son groupe de fils) : les autres requêtes continuent d'être servies pendant l'envoi.
     # Récupérer le rôle de l'utilisateur
     user_id = user["user_id"]
     roles = get_roles_for_user(user_id)
@@ -130,20 +133,20 @@ def can_load_anyway(same_path, user_role) -> bool:
     return bool(same_path) and not same_path["identical"] and user_role == "admin"
 
 
-@router.delete("/delete_gpx/{filename}", summary="Supprime un fichier GPX (administratrice seulement).", response_model=GPXDeleteResponse)
+@router.delete("/delete_gpx/{filename}", summary="Supprime une rando et son tracé, d'après le nom de son fichier GPX (administratrice seulement).", response_model=GPXDeleteResponse)
 def delete_gpx(
     request: Request,
     filename: str,
     user=Depends(require_admin)
 ):
     """
-    Supprime un fichier GPX du dossier data et la randonnée associée dans MySQL/MongoDB. Nécessite un rôle admin :
-    require_admin le vérifie avant la route (carte #106), comme pour la supervision, et la doc l'affiche.
-
-    Une route « def », et non « async def » (issue #384, comme l'envoi d'un GPX dans l'issue #328) : MySQL et
-    MongoDB s'attendent sans rendre la main. En « async def », tout le serveur attendait la fin de la suppression.
-    Une route « def », FastAPI la fait tourner à part, et les autres pages continuent de répondre.
+    Retire de la base la rando chargée depuis ce fichier, et son tracé : les deux ensemble, ou rien si l'un des deux
+    retraits échoue. Une rando déjà choisie dans un voyage n'est pas supprimée. `message` dit combien de randos et de
+    tracés ont été retirés (0 si aucun ne porte ce nom de fichier).
     """
+    # Une route « def », et non « async def » (issue #384, comme l'envoi d'un GPX dans l'issue #328) : MySQL et
+    # MongoDB s'attendent sans rendre la main. En « async def », tout le serveur attendait la fin de la suppression.
+    # Une route « def », FastAPI la fait tourner à part, et les autres pages continuent de répondre.
     user_id = user["user_id"]
 
     # Vérifier l'extension

@@ -17,11 +17,10 @@ def get_hikes(
     distance_km: float = Query(DEFAULT_RADIUS_KM, description="Rayon de recherche en km autour de la ville (25 au plus)")
 ):
     """
-    Retourne les randonnées pour une ville donnée avec tous les détails :
-    - difficulte, duration, verifie, name, distance_km,
-    - start_latitude, start_longitude, elevation_gain_m
-
-    Vérifiées ou non, quel que soit le statut de connexion de l'utilisateur.
+    Les randos qui partent près de la ville (`distance_km`), plus celles d'un lieu-dit de la même commune, de la plus
+    proche à la plus lointaine. Chacune vient avec son nom, sa description, sa distance, son dénivelé, sa durée, sa
+    difficulté et son point de départ. Toutes sont rendues, vérifiées ou non, avec ou sans compte. Une ville inconnue
+    rend une liste vide.
     """
     check_radius(distance_km)   # avant toute lecture en base (issue #263)
     logger.info(f"Route /hikes appelée avec city_id={city_id}")
@@ -79,9 +78,12 @@ def get_hikes(
     # le frontend n'a plus qu'à les insérer dans la page.
     return [enrich_hike(h, i, len(hikes)) for i, h in enumerate(hikes)]
 
-@router.get("/hike/{hike_id}/trace", summary="Les points GPS du tracé d'une randonnée, lus dans MongoDB.")
+@router.get("/hike/{hike_id}/trace", summary="Les points GPS du tracé d'une randonnée.")
 def get_hike_trace(hike_id: int):
-    """Retourne les points lat/lon de la trace GPX depuis MongoDB."""
+    """
+    Les points du tracé (latitude et longitude), dans l'ordre de la marche, pour le dessiner sur la carte. Une rando
+    inconnue ou sans tracé rend une liste vide.
+    """
     from utils.mongo_utils import MongoUtils
     from bson import ObjectId
 
@@ -105,9 +107,13 @@ def get_hike_trace(hike_id: int):
         return {"points": []}
 
 
-@router.put("/update_plan/{plan_id}", summary="Met à jour un voyage existant avec les nouveaux choix.",
+@router.put("/update_plan/{plan_id}", summary="Choisit la rando d'un jour du voyage, ou « sans rando ».",
             dependencies=[Depends(require_plan_owner)])
 def update_plan(plan_id: int, body: DayChoice):
+    """
+    Enregistre la rando choisie pour un jour du voyage : `{"day_number": 2, "hike_id": 12}`. Avec `hike_id` à null, le
+    jour est « sans rando ». Un champ absent ne change rien. Un jour hors du voyage est refusé (422).
+    """
     # Seuls les champs envoyés passent au service : un champ absent laisse la colonne telle quelle (issue #190).
     data = body.model_dump(exclude_unset=True)
     # Un jour hors du séjour est refusé : insert_or_update_plan en créerait la ligne (issue #263).
