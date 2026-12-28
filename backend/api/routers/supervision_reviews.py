@@ -33,7 +33,8 @@ def get_service_reviews(file: str = "liens", service: str | None = None, ville: 
     """
     Une file des services à relire (file : liens, fermetures, saison, doublons, confirmer, ou « tous »), avec les
     filtres de la page : catégorie (service), sous-catégorie (type), ville de l'appli (ville) ou commune d'adresse
-    qui n'en est pas une (commune). Une file inconnue est refusée (422).
+    qui n'en est pas une (commune). ville est l'identifiant de la ville ; son nom est encore accepté quand une seule
+    ville le porte. Une file ou une ville inconnue, ou un nom porté par plusieurs villes, est refusé (422).
     """
     try:
         return service_reviews(file, service or None, ville or None, type or None, commune or None)

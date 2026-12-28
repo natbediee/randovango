@@ -238,6 +238,17 @@ def hike_schedule_label(duration_h) -> str:
     return f"Départ conseillé vers {hour_label(HIKE_START_H)}, retour vers {hour_label(HIKE_START_H + float(duration_h))}"
 
 
+def hike_description_text(description) -> str:
+    """
+    La description d'une rando en texte simple, avec ses accents ; vide quand la rando n'en a pas.
+
+    66 descriptions en base (27 décembre 2026) écrivent leurs accents en code HTML : « itin&eacute;raire ». L'étape 2
+    et le carnet PDF échappent ce texte avant de l'afficher : sans ce décodage, le voyageur lirait « &eacute; ».
+    Le texte rendu peut contenir un vrai chevron (« < 5 km/h ») : toujours l'échapper APRÈS, jamais avant.
+    """
+    return unescape(description or "")
+
+
 def enrich_hike(hike, index, total) -> dict:
     """Ajoute à une randonnée ses champs prêts à afficher."""
     difficulte = hike.get("difficulte")
@@ -245,9 +256,7 @@ def enrich_hike(hike, index, total) -> dict:
     hike["difficulty_label"] = difficulte or "N/A"
     hike["duration_category"] = duration_category(hike.get("duration"))
     hike["badge"] = verified_badge(hike.get("verifie"))
-    # 66 descriptions en base (27 décembre 2026) écrivent leurs accents en code HTML : « itin&eacute;raire ». On les
-    # décode ici, car la page échappe ce texte avant de l'afficher : le voyageur lirait sinon « &eacute; ».
-    hike["description_label"] = unescape(hike.get("description") or "Randonnée sans description")
+    hike["description_label"] = hike_description_text(hike.get("description")) or "Randonnée sans description"
     # Résumé affiché dans les popups de la carte ("13 km - 4h").
     hike["summary_label"] = f"{js_num(hike.get('distance_km'))} km - {js_num(hike.get('duration'))}h"
     hike["schedule_label"] = hike_schedule_label(hike.get("duration"))

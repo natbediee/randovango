@@ -8,8 +8,14 @@
 
 const CITY_SEARCH_MAX = 8;
 
+// Le nom d'une ville dans la supervision : son département le suit quand une autre ville porte le même nom
+// (« Saint-Aignan (Morbihan) »). L'API ne donne le département (city.departement) que dans ce cas.
+function cityLabel(city) {
+    return city.departement ? `${city.name} (${city.departement})` : city.name;
+}
+
 // options : inputId (le champ texte), boxId (la liste des propositions), cityValue(ville) : ce que la page envoie à l'API
-// pour une ville (son identifiant, ou son nom), sources() : {cities: [{name, codes}], towns: [{nom, codes}]},
+// pour une ville (son identifiant), sources() : {cities: [{name, departement, codes}], towns: [{nom, codes}]},
 // onChoose({ville, commune}) : appelée au choix, et quand le champ est vidé.
 function citySearch(options) {
     const input = document.getElementById(options.inputId);
@@ -41,9 +47,9 @@ function citySearch(options) {
             : name.toLowerCase().includes(typed);
         const { cities, towns } = options.sources();
         const matches = [
-            ...(cities || []).filter(city => fits(city.name, city.codes)).map(city => [city.name,
+            ...(cities || []).filter(city => fits(city.name, city.codes)).map(city => [cityLabel(city),
                 `<div class="city-suggestion-item" data-ville="${escapeHtml(String(options.cityValue(city)))}"
-                      data-label="${escapeHtml(city.name)}">${escapeHtml(city.name)}${codesText(city.codes)}</div>`]),
+                      data-label="${escapeHtml(cityLabel(city))}">${escapeHtml(cityLabel(city))}${codesText(city.codes)}</div>`]),
             ...(towns || []).filter(town => fits(town.nom, town.codes)).map(town => [town.nom,
                 `<div class="city-suggestion-item" data-commune="${escapeHtml(town.nom)}"
                       data-label="${escapeHtml(town.nom)}">${escapeHtml(town.nom)}${codesText(town.codes)}</div>`]),
