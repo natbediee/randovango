@@ -49,7 +49,7 @@ def create(body: VanyCodeCreate = Body(...)) -> dict:
     Un admin donne un nouveau code à un contributeur, qui l'offrira à qui il veut. Le compte doit exister, être
     actif et avoir le rôle contributor ou admin : la base ne peut pas le vérifier, la route le fait.
     """
-    owner = get_user_by_username(body.owner_username.strip())
+    owner = get_user_by_username(body.owner_username)
     if owner is None or not owner[3]:
         raise HTTPException(status_code=404, detail="Compte introuvable ou inactif")
     if not CODE_OWNER_ROLES & set(get_roles_for_user(owner[0])):

@@ -1,11 +1,13 @@
 {# Bandeau menthe avec la mascotte Vany. Paramètres (via {% with %}) :
-     - vany_pose    : nom de fichier dans images/vany/ (défaut 'front-soft.png')
+     - vany_pose    : nom de fichier dans images/vany/ (défaut 'front-soft.webp'). Toujours le .webp : 240 pixels de
+                      large, le double de la plus grande taille affichée (118 pixels), pour rester net sur un écran
+                      Retina. Le .png du même nom est l'original, vingt fois plus lourd : aucune page ne le charge.
      - vany_eyebrow : libellé majuscule (défaut 'Voyage 100% IA')
      - vany_title   : titre
      - vany_text    : description
      - vany_cta_label / vany_cta_url : bouton (optionnel) #}
 <div class="vany-banner">
-  <img class="vany-banner__img" src="{{ url_for('static', filename='images/vany/' ~ (vany_pose | default('front-soft.png'))) }}" alt="Vany, l'assistant IA de RandoVanGo">
+  <img class="vany-banner__img" src="{{ url_for('static', filename='images/vany/' ~ (vany_pose | default('front-soft.webp'))) }}" alt="Vany, l'assistant IA de RandoVanGo">
   <div class="vany-banner__body">
     <span class="eyebrow">{{ vany_eyebrow | default('Voyage 100% IA') }}</span>
     <div class="vany-banner__title">{{ vany_title }}</div>

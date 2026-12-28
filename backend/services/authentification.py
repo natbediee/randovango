@@ -140,9 +140,17 @@ def connect() -> sqlite3.Connection:
 
 
 # --- Util DB ---
-def get_user_by_username(username) -> tuple | None:
+def get_user_by_username(username: str) -> tuple | None:
+    """
+    Le compte qui porte ce nom, sans tenir compte des majuscules ni des espaces autour ; None s'il n'existe pas.
+    Un clavier de téléphone met souvent une majuscule au début : « Admin » et « admin » sont le même compte.
+
+    SQLite transforme les deux côtés, le nom rangé en base et le nom tapé, avec la même expression que l'index
+    unique de db_init/db_users.py. Ne pas passer par lower() de Python : il change aussi les lettres accentuées,
+    que SQLite laisse telles quelles, et un compte « ÉVA » ne serait plus trouvé, même avec son nom exact.
+    """
     with connect() as c:
-        cur = c.execute("SELECT * FROM users WHERE username=?", (username,))
+        cur = c.execute("SELECT * FROM users WHERE lower(trim(username)) = lower(trim(?))", (username,))
         return cur.fetchone()
 
 

@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     const pos = [chosenSpot.latitude, chosenSpot.longitude];
                     L.marker(pos, { icon: buildSpotDivIcon(`J${currentDay}`), zIndexOffset: 500 })
                         .addTo(serviceMap)
-                        .bindPopup(`<b>${chosenSpot.name}</b><br>${chosenSpot.type}`);
+                        .bindPopup(`<b>${escapeHtml(chosenSpot.name)}</b><br>${escapeHtml(chosenSpot.type)}`);
                     referencePositions.push(pos);
                 }
             }
@@ -276,6 +276,10 @@ function renderCategoryCards(categoryId) {
     // une apostrophe ou un guillemet dans le nom ne peut donc plus casser leur onclick.
     (poisByCategory[categoryId] || []).forEach(poi => {
         const card = document.createElement('div');
+        // Les deux liens du service : null s'ils ne sont pas en http ou https (safeLink, map-helpers.js). La carte ne
+        // montre alors pas le site, et le bouton « Voir » ouvre la carte de la page au lieu de Google Maps.
+        const siteLink = safeLink(poi.url);
+        const mapsLink = safeLink(poi.maps_url);
         // .selected : la carte du service ajouté reste en teal (comme spot/rando)
         // .service-card--near-spot : à pied du spot, la carte est entourée comme un spot sur la rando
         card.className = 'service-card' + (poi.near_spot ? ' service-card--near-spot' : '') + (selectedPoiIds.has(poi.id) ? ' selected' : '');
@@ -296,17 +300,17 @@ function renderCategoryCards(categoryId) {
                         ${poi.fermeture_label ? `<span class="status-badge pending">${escapeHtml(poi.fermeture_label)}</span>` : ''}
                         ${previousPoiDay.has(poi.id) ? `<span class="status-badge planned"><i class="fas fa-check"></i> J${previousPoiDay.get(poi.id)} déjà planifié</span>` : ''}                    </div>
                     <h4>${escapeHtml(poi.name)}</h4>
-                    ${poi.address && !poi.maps_url ? `<p class="service-address"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(poi.address)}</p>` : ''}
+                    ${poi.address && !mapsLink ? `<p class="service-address"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(poi.address)}</p>` : ''}
                     ${poi.prix ? fuelPricesHtml(poi) : ''}
                     ${poi.description ? `<p class="service-description">${escapeHtml(poi.description)}</p>` : ''}
                     ${poi.distinction ? `<p class="service-address"><i class="fas fa-star"></i> ${escapeHtml(poi.distinction)}</p>` : ''}
                     ${poi.jours ? `<p class="service-address"><i class="fas fa-calendar-day"></i> ${escapeHtml(poi.jours)}</p>` : ''}
                     ${poi.saison_label ? `<p class="service-address"><i class="fas fa-sun"></i> ${escapeHtml(poi.saison_label)}</p>` : ''}
                     <!-- Le lien du lieu (son site, ou la page qui le prouve) reste à côté du bouton Google Maps : c'est le recours du voyageur. -->
-                    ${poi.url ? `<p class="service-address"><a href="${escapeHtml(poi.url)}" target="_blank" rel="noopener">Site : ${escapeHtml(poi.url_label)}</a></p>` : ''}                </div>
+                    ${siteLink ? `<p class="service-address"><a href="${siteLink}" target="_blank" rel="noopener">Site : ${escapeHtml(poi.url_label)}</a></p>` : ''}                </div>
                 <div class="service-right">
                     <!-- Essai de mise en page : pour un restaurant, le bouton Voir ouvre Google Maps -->
-                    ${poi.maps_url ? `<a href="${escapeHtml(poi.maps_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm btn-external">Voir sur Google Maps ↗
+                    ${mapsLink ? `<a href="${mapsLink}" target="_blank" rel="noopener" class="btn btn-outline btn-sm btn-external">Voir sur Google Maps ↗
                     </a>` : `<button class="btn btn-outline btn-sm"
                         onclick="showPoiOnMap(${poi.id})">
                         <i class="fas fa-map"></i> Voir

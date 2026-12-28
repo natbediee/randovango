@@ -121,8 +121,10 @@ function ideaCard(idea, number) {
         ? `<p class="pepite-why"><i class="pepite-icon" aria-hidden="true"></i>${escapeHtml(idea.why)}</p>` : '';
     const approx = idea.position_approx
         ? '<p class="spot-address"><i class="fas fa-location-dot"></i> Emplacement approximatif sur la carte</p>' : '';
-    const source = idea.source_url
-        ? `<p class="spot-address"><a href="${escapeHtml(idea.source_url)}" target="_blank" rel="noopener">Source : ${escapeHtml(idea.source_label)}</a></p>` : '';
+    // Le lien de la source : null s'il n'est pas en http ou https (safeLink, map-helpers.js), et la fiche n'en montre pas.
+    const sourceLink = safeLink(idea.source_url);
+    const source = sourceLink
+        ? `<p class="spot-address"><a href="${sourceLink}" target="_blank" rel="noopener">Source : ${escapeHtml(idea.source_label)}</a></p>` : '';
     return `
         <div class="spot-card${idea.added ? ' selected' : ''}" data-idea-id="${idea.id}">
             <div class="spot-content-grid">
