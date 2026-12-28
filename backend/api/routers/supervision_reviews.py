@@ -32,8 +32,10 @@ def get_service_reviews(file: str = "liens", service: str | None = None, ville: 
                         type: str | None = None, commune: str | None = None, _admin=Depends(require_admin)):
     """
     Une file des services à relire (`file` : liens, fermetures, saison, doublons, confirmer, ou tous). Filtres :
-    `service` (la catégorie), `type` (la sous-catégorie), `ville` (le nom d'une ville de l'application) ou `commune`
-    (celle d'une adresse, quand ce n'est pas une ville de l'application). Une file inconnue est refusée (422).
+    `service` (la catégorie), `type` (la sous-catégorie), `ville` (une ville de l'application) ou `commune` (celle
+    d'une adresse, quand ce n'est pas une ville de l'application). `ville` est l'identifiant de la ville ; son nom est
+    encore accepté quand une seule ville le porte. Une file ou une ville inconnue, ou un nom porté par plusieurs
+    villes, est refusé (422).
     """
     try:
         return service_reviews(file, service or None, ville or None, type or None, commune or None)

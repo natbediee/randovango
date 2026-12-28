@@ -495,7 +495,7 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute(f"SELECT id, name, commune, latitude, longitude FROM cities WHERE {communes_only()} ORDER BY name")
+        cursor.execute(f"SELECT id, name, commune, insee, latitude, longitude FROM cities WHERE {communes_only()} ORDER BY name")
         cities = cursor.fetchall()
         city = next((row for row in cities if row["id"] == city_id), None)
         if city_id is not None and not city:
@@ -513,7 +513,7 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         unverified = [spot_id for spot_id in all_unverified
                       if spot_in_place(places.get(spot_id, (None, None)), city, town)]
         spot_cities = {spot_id: places.get(spot_id, (None, None))[1] for spot_id in [*states, *unverified]}
-        groups, pois = services_review._pending(cursor, None, city["name"] if city else None, town=town)
+        groups, pois = services_review._pending(cursor, None, city["id"] if city else None, town=town)
         untraced = masked_without_trace(cursor, city["name"] if city else None, town)
         cursor.execute("SELECT objet_id FROM decisions WHERE objet_type = %s AND annulee_at IS NULL",
                        (spots_review.OPENING_OBJECT,))

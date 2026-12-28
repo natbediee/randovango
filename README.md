@@ -252,7 +252,18 @@ sont pas touchés.
 - **L'image `randovango-backend`** est celle du projet principal : quand les dépendances changent, la reconstruire
   d'abord depuis `~/Dev/randovango` (`docker compose build backend`).
 
-Depuis le dossier du worktree :
+La base des comptes (`storage/rando_users.sqlite`) est propre à chaque dossier : sans elle, personne ne peut se
+connecter sur la branche. Depuis le dossier du worktree, la copier du projet principal avant le premier lancement :
+```bash
+mkdir -p storage && cp ../randovango/storage/rando_users.sqlite storage/
+```
+Cette copie contient de vraies données personnelles : les comptes, leurs mots de passe hachés (jamais en clair), leurs
+rôles, leurs sessions, les codes Vany et le journal des accès, avec les adresses IP. Elle reste sur la machine
+(`storage/` est hors git) et disparaît avec le dossier de la branche. On se connecte avec ses identifiants habituels ;
+un compte créé ou modifié sur la branche ne change pas le projet principal. Relancer la commande remplace la copie par
+une neuve.
+
+Puis lancer le backend de la branche :
 ```bash
 BRANCHE=carburants PORT=8001 docker compose -f docker-compose.branche.yml up -d
 ```
