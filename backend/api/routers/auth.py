@@ -51,18 +51,20 @@ def password_matches(user, password: str) -> bool:
     return matches and user is not None
 
 
-@router.post("/login", summary="Connecte un utilisateur : le JWT est posé dans un cookie httpOnly.")
+@router.post("/login", summary="Connecte un compte : le jeton est posé dans un cookie httpOnly.")
 def login(request: Request, body: UserLogin = Body(...)) -> ORJSONResponse:
     """
-    Vérifie le mot de passe, puis pose le jeton dans le cookie. La réponse donne seulement
-    ce que le front affiche (nom, rôles) et l'heure d'expiration de la session.
-    Au-delà de 5 échecs pour un compte, ou de 20 pour une adresse, en 15 minutes : 429 (api/rate_limit.py).
+    Vérifie le mot de passe, puis pose deux cookies : le jeton d'accès (15 minutes) et le jeton de rafraîchissement,
+    qui le renouvelle par `POST /api/auth/refresh`. La réponse donne seulement ce que la page affiche (nom, rôles) et
+    l'heure de fin du jeton d'accès.
 
-    Une route « def », et non « async def » (issue #384, même piège que les issues #328, #367 et #342) : bcrypt
-    vérifie le mot de passe par un calcul volontairement lent (0,2 à 0,3 seconde), et la base des comptes se lit
-    et s'écrit sans rendre la main. En « async def », tout le serveur attendait la fin de la connexion. Une route
-    « def », FastAPI la fait tourner à part, et les autres pages continuent de répondre.
+    Un compte inconnu, un mauvais mot de passe ou un compte désactivé : 401. Au-delà de 5 essais manqués pour un
+    compte, ou de 20 pour une adresse IP, en 15 minutes : 429.
     """
+    # Une route « def », et non « async def » (issue #384, même piège que les issues #328, #367 et #342) : bcrypt
+    # vérifie le mot de passe par un calcul volontairement lent (0,2 à 0,3 seconde), et la base des comptes se lit
+    # et s'écrit sans rendre la main. En « async def », tout le serveur attendait la fin de la connexion. Une route
+    # « def », FastAPI la fait tourner à part, et les autres pages continuent de répondre.
     username = body.username
     password = body.password
     ip = client_ip(request)
@@ -128,13 +130,14 @@ def session_over_response() -> ORJSONResponse:
 @router.post("/refresh", summary="Renouvelle la connexion d'un compte : un nouveau jeton d'accès et un nouveau jeton de rafraîchissement.")
 def refresh(request: Request) -> ORJSONResponse:
     """
-    Appelée par le front quand le jeton d'accès a expiré (401). Le jeton de rafraîchissement du cookie est
-    vérifié en base (services/refresh_sessions.py refusal_reason), puis remplacé par un nouveau (rotation).
-    Refusé (401) quand la session est finie, révoquée, trop longtemps inactive, ou quand le jeton a déjà servi.
-    Les rôles sont relus en base : un rôle retiré vaut au prochain renouvellement.
+    À appeler quand le jeton d'accès a expiré (401) : la connexion continue sans redemander le mot de passe. Le jeton
+    de rafraîchissement, lu dans son cookie, est vérifié en base, puis remplacé par un nouveau.
 
-    Une route « def » : elle lit et écrit la base des comptes sans rendre la main (même raison que login).
+    Refusé (401) quand la session est finie, fermée ou trop longtemps inactive, quand le compte est désactivé, ou
+    quand le jeton a déjà servi : il faut alors se reconnecter. Un invité n'a pas de jeton de rafraîchissement.
     """
+    # Les règles du refus sont dans services/refresh_sessions.py (refusal_reason). Les rôles sont relus en base.
+    # Une route « def » : elle lit et écrit la base des comptes sans rendre la main (même raison que login).
     token = request.cookies.get(REFRESH_COOKIE_NAME)
     session_id = read_session_id(token)
     if session_id is None:
@@ -157,13 +160,14 @@ def refresh(request: Request) -> ORJSONResponse:
     return account_response(user[0], user[1], roles, new_refresh_token, session["created_at"])
 
 
-@router.post("/guest", summary="Ouvre une session invité : un JWT pour un voyageur sans compte.")
+@router.post("/guest", summary="Reconnaît un voyageur sans compte : un jeton invité, posé dans un cookie.")
 # Compté par adresse IP (carte #21, api/rate_limit.py).
 @limiter.limit(GUEST_TOKEN_LIMIT, key_func=client_ip, error_message=GUEST_TOKEN_MESSAGE)
 async def guest(request: Request) -> ORJSONResponse:
     """
-    Un voyageur sans compte reçoit un jeton invité, dans le même cookie httpOnly qu'une connexion.
-    Les routes du voyage exigent un jeton (carte #103) : c'est par lui qu'un voyageur est reconnu.
+    Un voyageur sans compte reçoit un jeton invité, valable 30 jours, dans le même cookie httpOnly qu'une connexion.
+    Les routes du voyage exigent un jeton : c'est par lui que le voyageur retrouve son voyage.
+    Au-delà de 10 jetons invités par heure pour une même adresse IP : 429.
     """
     expires_delta = timedelta(days=GUEST_TOKEN_EXPIRE_DAYS)
     expires_at = (datetime.utcnow() + expires_delta).isoformat() + "Z"
@@ -172,13 +176,13 @@ async def guest(request: Request) -> ORJSONResponse:
     return response
 
 
-@router.post("/logout", summary="Déconnecte l'utilisateur : la session est fermée et les cookies effacés.")
+@router.post("/logout", summary="Déconnecte le compte : la session est fermée et les cookies effacés.")
 def logout(request: Request) -> ORJSONResponse:
     """
-    Ferme la session en base (issue #62) : un jeton de rafraîchissement copié avant la déconnexion ne vaut plus
-    rien. Puis efface les deux cookies : seul le serveur le peut, puisque le JavaScript ne les voit pas.
-    Une route « def » : elle écrit dans la base des comptes sans rendre la main.
+    Ferme la session en base : son jeton de rafraîchissement ne vaut plus rien, même copié avant la déconnexion.
+    Puis efface les deux cookies : seul le serveur le peut, puisque le JavaScript ne les voit pas.
     """
+    # Une route « def » : elle écrit dans la base des comptes sans rendre la main.
     session_id = read_session_id(request.cookies.get(REFRESH_COOKIE_NAME))
     if session_id is not None:
         revoke_session(session_id)
@@ -191,10 +195,10 @@ def logout(request: Request) -> ORJSONResponse:
 @router.get("/me", summary="Dit qui est connecté, et si Vany est débloqué sur son compte.")
 def me(traveller: dict = Depends(get_current_traveller)) -> dict:
     """
-    Le navigateur demande ici si le voyageur a accès à Vany (issue #23), au lieu de le garder lui-même : un droit
-    rangé dans le navigateur se donne depuis la console. Un invité n'a jamais Vany : il lui faut un compte.
-    Une route « def » : elle lit la base des comptes sans rendre la main.
+    Dit si le voyageur a un compte (`account`), son nom, et si Vany est débloqué (`vany`). Ce droit est lu en base,
+    jamais dans le navigateur. Un invité n'a jamais Vany : il lui faut un compte.
     """
+    # Une route « def » : elle lit la base des comptes sans rendre la main.
     if traveller["user_id"] is None:
         return {"account": False, "username": None, "vany": False}
     return {"account": True, "username": traveller["username"], "vany": has_vany_access(traveller["user_id"])}

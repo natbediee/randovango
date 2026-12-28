@@ -19,8 +19,8 @@ def get_found(passage_id: str | None = None, _admin=Depends(require_admin)):
     """
     Ce que les agents ont trouvé pour un fichier exécuté (une lecture de la source des spots sur une ville) : le
     traitement des spots étape par étape, les spots proposés et masqués, les services rattachés par origine et par
-    type, les pépites nommées et le coût de tous les passages que ce fichier a déclenchés. Sans passage_id, le fichier
-    le plus récent. La liste des fichiers à choisir (ville et date) vient avec.
+    type, les pépites nommées et le coût de tous les passages que ce fichier a déclenchés. Sans `passage_id`, le
+    fichier le plus récent. La liste des fichiers à choisir (ville et date) vient avec.
     """
     found = agents_found.get_found(passage_id or None)
     if found is None:

@@ -29,9 +29,9 @@ def redeem(request: Request, body: VanyCodeRedeem = Body(...), user: dict = Depe
     """
     Vérifie le code et pose le droit sur le compte. Un code inconnu, déjà utilisé ou expiré est refusé (400),
     avec un message que la page affiche tel quel. Un compte qui a déjà Vany le garde, sans dépenser le code.
-
-    Une route « def » : elle lit et écrit la base des comptes sans rendre la main (même raison que la connexion).
+    Au-delà de 10 essais par heure pour un compte : 429.
     """
+    # Une route « def » : elle lit et écrit la base des comptes sans rendre la main (même raison que la connexion).
     if user["username"] == ANONYMOUS_USERNAME:
         raise HTTPException(status_code=403, detail="Accès refusé : compte requis")
     if has_vany_access(user["user_id"]):
@@ -46,9 +46,11 @@ def redeem(request: Request, body: VanyCodeRedeem = Body(...), user: dict = Depe
              dependencies=[Depends(require_admin)])
 def create(body: VanyCodeCreate = Body(...)) -> dict:
     """
-    Un admin donne un nouveau code à un contributeur, qui l'offrira à qui il veut. Le compte doit exister, être
-    actif et avoir le rôle contributor ou admin : la base ne peut pas le vérifier, la route le fait.
+    Un admin donne un nouveau code à un contributeur, qui l'offrira à qui il veut. Le code sert une seule fois, dans
+    les 90 jours. Un compte introuvable ou inactif répond 404 ; un compte qui n'a pas le rôle contributor ou admin
+    est refusé (400).
     """
+    # La base ne peut pas vérifier le rôle du compte qui reçoit le code : la route le fait.
     owner = get_user_by_username(body.owner_username)
     if owner is None or not owner[3]:
         raise HTTPException(status_code=404, detail="Compte introuvable ou inactif")

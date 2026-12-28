@@ -20,9 +20,9 @@ class TextCorrection(BaseModel):
 
 class SheetCorrection(BaseModel):
     """
-    Les champs corrigés de la fiche d'un service (PUT /services/{poi_id}) : seuls les champs changés sont envoyés,
+    Les champs corrigés d'un service (PUT /services/{poi_id}) : seuls les champs changés sont envoyés,
     par exemple {"name": "Chez Sylvain", "maps_url": "https://maps.app.goo.gl/..."}. La valeur de chaque champ est
-    contrôlée par le service (services_edit.decide_sheet), qui refuse une fiche sans changement.
+    contrôlée par le serveur (services_edit.decide_sheet), qui refuse une correction sans changement.
 
     note : facultative, gardée avec la décision. file : la file de relecture d'où vient la correction (« liens »,
     « fermetures »…) ; corriger le champ que cette file met en doute la tranche. Absente, la correction vient de Modifier.
@@ -36,7 +36,7 @@ class SpotDecision(BaseModel):
     """
     Décider sur un spot remonté par les agents (POST /decisions, "objet": "spot") : le garder ou le retirer.
     a_savoir : le texte corrigé, une phrase par ligne ; absent, celui de l'agent reste.
-    pertinence et raison : la note facultative de la proposition de l'agent (carte #201) ; vides, pas de note.
+    pertinence et raison : la note facultative de la proposition de l'agent ; vides, pas de note.
     """
     objet: Literal["spot"]
     objet_id: int
@@ -51,7 +51,7 @@ class OpeningDecision(BaseModel):
     """
     Les dates d'ouverture d'un spot (POST /decisions, "objet": "ouverture"), tapées dans Modifier.
     statut : toute l'année, une période, la saison, ou inconnue ; debut et fin (« JJ/MM ») ne servent qu'à une période.
-    convention : l'admin a choisi ces dates, la fiche du spot ne les donne pas.
+    convention : l'admin a choisi ces dates, la source du spot ne les donne pas.
     """
     objet: Literal["ouverture"]
     objet_id: int
@@ -69,7 +69,7 @@ class ServiceDecision(BaseModel):
     objet_ids : un service, ou un lot de liens contrôlés (« valider_lien » dans la file « liens »).
     file : la file de relecture d'où vient la décision (page Services) ; absente, elle vient de Modifier.
     mois, url, nom : ce que l'admin a choisi ou tapé (mois d'ouverture, lien trouvé, nouveau nom).
-    pertinence et raison : la note facultative de la proposition de l'agent (carte #201), pour un seul service.
+    pertinence et raison : la note facultative de la proposition de l'agent, pour un seul service.
     """
     objet: Literal["service"]
     objet_ids: list[int] = Field(min_length=1)
@@ -90,7 +90,7 @@ Decision = Annotated[SpotDecision | OpeningDecision | ServiceDecision, Field(dis
 
 class PassageRequest(BaseModel):
     """
-    Lancer un passage d'une chaîne d'agents sur une ville (POST /passages, issue #204), toujours en vraie mise à jour :
+    Lancer un passage d'une chaîne d'agents sur une ville (POST /passages), toujours en vraie mise à jour :
     {"chaine": "services", "ville_id": 12, "categories": ["restaurants", "laveries"]}
     chaine : la chaîne à lancer : « services », « spots » ou « pepites » (payantes ; la source des spots est gratuite), « osm »,
     « finess » ou « carburants » (gratuites). La liste et les parties de chacune : GET /passages/chains.
@@ -107,11 +107,11 @@ class PassageRequest(BaseModel):
 
 class AgentSettingsRequest(BaseModel):
     """
-    Changer le réglage des agents (PUT /passages/settings, issue #211). Seuls les champs envoyés changent :
+    Changer le réglage des agents (PUT /passages/settings). Seuls les champs envoyés changent :
     {"services_apres_etl": false} coupe la mise à jour automatique sans toucher au budget.
     services_apres_etl : la chaîne des services se lance-t-elle seule à la fin de l'ETL d'une nouvelle ville ?
     Les montants sont en euros TTC, jamais négatifs : enveloppe_du_mois_eur, plafond_du_jour_eur, et reserve_vany_eur,
-    la part du mois gardée pour Vany. La dépense des agents, en dollars, est convertie au taux de la BCE (#275).
+    la part du mois gardée pour Vany. La dépense des agents, en dollars, est convertie au taux de la BCE.
     raison : pourquoi l'admin change le réglage, en texte libre, gardé avec le changement ; facultatif, sauf pour
     mettre l'enveloppe du mois à 0.
     """
