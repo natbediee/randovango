@@ -9,6 +9,8 @@ from services.pdf_service import (
     AI_NOTICE,
     MAP_CREDIT_HTML,
     _closing_section,
+    _cover_section,
+    _day_date_label,
     _day_section,
     _hike_map_html,
     _map_section,
@@ -19,6 +21,7 @@ from services.pdf_service import (
     _fr_number,
     _highlight_brackets,
     _long_date,
+    _stay_dates_label,
     _trail_tips_section,
     _trip_totals,
     vany_note,
@@ -52,6 +55,15 @@ def test_long_date_en_francais() -> None:
     assert _long_date(date(2026, 7, 15)) == "mercredi 15 juillet 2026"
     # La date d'édition du carnet se passe du jour de la semaine
     assert _long_date(date(2026, 7, 15), weekday=False) == "15 juillet 2026"
+
+
+def test_first_day_of_the_month_is_written_1er() -> None:
+    """Le premier du mois s'écrit « 1er » en haut d'une page de jour et dans « Établi le … » ; le 2, le 11 et le 21 ne changent pas."""
+    assert _day_date_label(date(2027, 1, 1), 1) == "vendredi 1er janvier 2027"
+    assert _long_date(date(2027, 1, 1), weekday=False) == "1er janvier 2027"
+    assert _long_date(date(2027, 1, 2), weekday=False) == "2 janvier 2027"
+    assert _long_date(date(2027, 1, 11), weekday=False) == "11 janvier 2027"
+    assert _long_date(date(2027, 1, 21), weekday=False) == "21 janvier 2027"
 
 
 # --- Descriptifs d'étape ---
@@ -89,6 +101,79 @@ def test_cover_subtitle_situe_le_sejour() -> None:
 def test_cover_subtitle_sans_departement_ni_region() -> None:
     subtitle = _cover_subtitle({"city_name": "Brest"}, {"days": 1, "hikes": 1, "nights": 0})
     assert subtitle == "1 jour en van autour de Brest. 1 randonnée et les services utiles à proximité."
+
+
+# --- Dates du séjour sur la couverture ---
+
+def _stay_days(count: int) -> list[dict]:
+    """Les jours 1 à `count` d'un séjour, réduits à leur numéro : c'est tout ce que lisent les dates."""
+    return [{"day_number": number} for number in range(1, count + 1)]
+
+
+def test_stay_dates_of_several_days_name_the_month_once() -> None:
+    """Un séjour de plusieurs jours dans le même mois s'écrit « Du 23 au 26 décembre 2026 »."""
+    assert _stay_dates_label(date(2026, 12, 23), _stay_days(4)) == "Du 23 au 26 décembre 2026"
+
+
+def test_stay_dates_of_a_single_day_show_one_date() -> None:
+    """Un séjour d'un seul jour n'affiche qu'une date."""
+    assert _stay_dates_label(date(2026, 12, 23), _stay_days(1)) == "Le 23 décembre 2026"
+
+
+def test_stay_dates_over_two_months_are_written_in_full() -> None:
+    """Un séjour à cheval sur deux mois affiche les deux dates en entier."""
+    assert _stay_dates_label(date(2026, 7, 30), _stay_days(4)) == "Du 30 juillet 2026 au 2 août 2026"
+
+
+def test_stay_dates_over_two_years_are_written_in_full() -> None:
+    """Un séjour qui passe le nouvel an affiche les deux dates en entier, chacune avec son année."""
+    assert _stay_dates_label(date(2026, 12, 30), _stay_days(4)) == "Du 30 décembre 2026 au 2 janvier 2027"
+
+
+def test_stay_dates_write_1er_for_the_first_of_the_month() -> None:
+    """La couverture écrit « 1er » dans la forme courte, dans la forme longue et pour un séjour d'un seul jour."""
+    assert _stay_dates_label(date(2027, 5, 1), _stay_days(4)) == "Du 1er au 4 mai 2027"
+    assert _stay_dates_label(date(2026, 12, 30), _stay_days(3)) == "Du 30 décembre 2026 au 1er janvier 2027"
+    assert _stay_dates_label(date(2027, 5, 1), _stay_days(1)) == "Le 1er mai 2027"
+
+
+def test_stay_dates_name_a_weekend() -> None:
+    """Un samedi et un dimanche s'annoncent « Week-end du … », même à cheval sur deux mois."""
+    assert _stay_dates_label(date(2026, 12, 19), _stay_days(2)) == "Week-end du 19 au 20 décembre 2026"
+    assert _stay_dates_label(date(2027, 7, 31), _stay_days(2)) == "Week-end du 31 juillet 2027 au 1er août 2027"
+
+
+def test_stay_dates_name_a_long_weekend() -> None:
+    """Trois jours, du vendredi au dimanche ou du samedi au lundi, s'annoncent « Long week-end du … »."""
+    assert _stay_dates_label(date(2026, 12, 18), _stay_days(3)) == "Long week-end du 18 au 20 décembre 2026"
+    assert _stay_dates_label(date(2026, 12, 19), _stay_days(3)) == "Long week-end du 19 au 21 décembre 2026"
+
+
+def test_stay_dates_do_not_call_other_stays_a_weekend() -> None:
+    """Deux jours en semaine, un vendredi et un samedi, un samedi seul ou une semaine entière ne sont pas un week-end."""
+    assert _stay_dates_label(date(2026, 12, 15), _stay_days(2)) == "Du 15 au 16 décembre 2026"
+    assert _stay_dates_label(date(2026, 12, 18), _stay_days(2)) == "Du 18 au 19 décembre 2026"
+    assert _stay_dates_label(date(2026, 12, 19), _stay_days(1)) == "Le 19 décembre 2026"
+    assert _stay_dates_label(date(2026, 12, 19), _stay_days(7)) == "Du 19 au 25 décembre 2026"
+
+
+def test_cover_without_start_date_has_no_dates_line(monkeypatch) -> None:
+    """Sans date de départ, la couverture n'a pas de ligne de dates, même vide."""
+    monkeypatch.setattr(pdf_service, "render_overview_map_png", lambda days, width, height: None)
+    days = _stay_days(2)
+    html = _cover_section({"city_name": "Brest", "start_date": None}, days, _trip_totals(days))
+    assert "Brest" in html
+    assert "hero__dates" not in html
+
+
+def test_cover_dates_match_the_day_pages(monkeypatch) -> None:
+    """La couverture affiche, sous la ville, les dates des pages du premier et du dernier jour."""
+    monkeypatch.setattr(pdf_service, "render_overview_map_png", lambda days, width, height: None)
+    start, days = date(2026, 12, 30), _stay_days(4)
+    html = _cover_section({"city_name": "Brest", "start_date": start}, days, _trip_totals(days))
+    assert html.index("Brest") < html.index("Du 30 décembre 2026 au 2 janvier 2027")
+    assert _day_date_label(start, 1) == "mercredi 30 décembre 2026"
+    assert _day_date_label(start, 4) == "samedi 2 janvier 2027"
 
 
 # --- Le mot de Vany ---

@@ -99,20 +99,65 @@ def _fr_measure(value) -> str:
     return _fr_number(number, 1)
 
 
+def _day_of_month(day: date) -> str:
+    """Le numéro du jour dans le mois : « 1er » pour le premier, « 2 », « 3 »… pour les autres."""
+    return "1er" if day.day == 1 else str(day.day)
+
+
 def _long_date(day: date, weekday: bool = True) -> str:
     """Date en toutes lettres : "mercredi 15 juillet 2026" (le jour de la semaine
     situe une journée du séjour, mais n'apporte rien à une date d'édition)."""
     prefix = f"{FR_WEEKDAYS[day.weekday()]} " if weekday else ""
-    return f"{prefix}{day.day} {FR_MONTHS[day.month - 1]} {day.year}"
+    return f"{prefix}{_day_of_month(day)} {FR_MONTHS[day.month - 1]} {day.year}"
+
+
+def _day_date(start_date, day_number) -> date | None:
+    """La date d'un jour du séjour (le jour 1 est celui du départ), ou None sans date de départ.
+    La couverture et les pages de chaque jour passent toutes par ici : leurs dates ne peuvent pas se contredire."""
+    if not start_date:
+        return None
+    try:
+        return start_date + timedelta(days=day_number - 1)
+    except TypeError:
+        return None
 
 
 def _day_date_label(start_date, day_number) -> str:
-    if not start_date:
+    """La date affichée en haut de la page d'un jour, vide sans date de départ."""
+    day = _day_date(start_date, day_number)
+    return _long_date(day) if day else ""
+
+
+def _stay_dates_prefix(first: date, last: date) -> str:
+    """Le début de la ligne des dates : « Week-end du » pour un samedi et un dimanche, « Long week-end du » quand le
+    vendredi ou le lundi s'y ajoute (les mots du choix de la durée dans l'application), « Du » pour les autres séjours."""
+    # Le jour de départ (lundi = 0, vendredi = 4, samedi = 5) et le nombre de jours suffisent à reconnaître un week-end.
+    departure, day_count = first.weekday(), (last - first).days + 1
+    if departure == 5 and day_count == 2:
+        return "Week-end du"
+    if departure in (4, 5) and day_count == 3:
+        return "Long week-end du"
+    return "Du"
+
+
+def _stay_dates_label(start_date, days) -> str:
+    """Les dates du séjour pour la couverture, du premier au dernier jour du carnet :
+    « Du 23 au 26 décembre 2026 », « Week-end du 19 au 20 décembre 2026 ».
+    Vide sans date de départ ou sans aucun jour."""
+    if not days:
         return ""
-    try:
-        return _long_date(start_date + timedelta(days=day_number - 1))
-    except TypeError:
+    first = _day_date(start_date, days[0]["day_number"])
+    last = _day_date(start_date, days[-1]["day_number"])
+    if not first or not last:
         return ""
+    last_label = _long_date(last, weekday=False)
+    if first == last:
+        return f"Le {last_label}"
+    prefix = _stay_dates_prefix(first, last)
+    # Dans un même mois, le mois et l'année ne s'écrivent qu'une fois, à la fin.
+    if (first.year, first.month) == (last.year, last.month):
+        return f"{prefix} {_day_of_month(first)} au {last_label}"
+    return f"{prefix} {_long_date(first, weekday=False)} au {last_label}"
 
 
 def _plural(count, singular, plural=None) -> str:
@@ -204,6 +249,7 @@ a {{ color: {TEAL}; text-decoration: none; }}
     letter-spacing: -1px;
     margin-bottom: 12px;
 }}
+.hero__dates {{ font-size: 17px; font-weight: 700; color: {TEAL}; margin-bottom: 10px; }}
 .hero__subtitle {{ font-size: 15.5px; line-height: 1.5; color: {MUTED}; max-width: 440px; }}
 .hero__vany {{ width: 150px; }}
 
@@ -801,7 +847,14 @@ def _map_section(days) -> str:
     """
 
 
+def _cover_dates(plan, days) -> str:
+    """La ligne des dates sous le nom de la ville. Sans date de départ, aucune balise : pas de ligne vide."""
+    label = _stay_dates_label(plan.get("start_date"), days)
+    return f'<div class="hero__dates">{label}</div>' if label else ""
+
+
 def _cover_section(plan, days, totals) -> str:
+    """La première page du carnet : ville, dates et résumé du séjour, totaux, carte de l'itinéraire."""
     return f"""
     <div class="cover-head">
         {_lockup_html()}
@@ -812,6 +865,7 @@ def _cover_section(plan, days, totals) -> str:
         <div class="hero__text">
             <span class="hero__eyebrow">Carnet de voyage</span>
             <div class="hero__title">{escape(plan.get("city_name") or "Ton séjour")}</div>
+            {_cover_dates(plan, days)}
             <div class="hero__subtitle">{_cover_subtitle(plan, totals)}</div>
         </div>
         <img class="hero__vany" src="{_asset_data_uri("vany", "front.png")}"
