@@ -23,6 +23,7 @@ from services.pdf_service import (
     _hike_section,
     _long_date,
     _stay_dates_label,
+    _step_item,
     _trail_tips_section,
     _trip_totals,
     vany_note,
@@ -77,6 +78,14 @@ def test_highlight_brackets_distingue_avertissements_et_notes() -> None:
 
 def test_highlight_brackets_laisse_le_texte_sans_crochets_intact() -> None:
     assert _highlight_brackets("Prendre à gauche.") == "Prendre à gauche."
+
+
+def test_step_shows_a_coded_chevron_as_text() -> None:
+    """Dans l'itinéraire pas à pas, un « > » écrit en code HTML s'affiche « > » (cas réel : la rando n° 751)."""
+    # Dans la page du carnet, « &gt; » (échappé une seule fois) se lit « > » ; « &amp;gt; » se lirait « &gt; ».
+    for description in ("Suivre le GR [O&gt; vue sur le lac]", "Suivre le GR [O> vue sur le lac]"):
+        html = _step_item(1, {"desc": description})
+        assert '<span class="step__note">[O&gt; vue sur le lac]</span>' in html
 
 
 # --- Totaux et couverture ---

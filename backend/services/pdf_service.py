@@ -587,7 +587,8 @@ def _step_item(index, waypoint) -> str:
     # (issu tel quel du GPX) est redondant et n'est donc pas ré-affiché à côté.
     raw_name = (waypoint.get("name") or "").strip()
     name = "" if _STEP_NAME_RE.match(raw_name) else escape(raw_name)
-    desc_html = _highlight_brackets(escape(waypoint.get("desc") or ""))
+    # Même règle que la description de la rando : des étapes écrivent « > » en code HTML (« [O&gt; vue sur le lac] »).
+    desc_html = _highlight_brackets(escape(hike_description_text(waypoint.get("desc"))))
     if name and desc_html:
         text = f"<strong>{name}</strong> - {desc_html}"
     else:
