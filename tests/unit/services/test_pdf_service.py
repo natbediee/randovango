@@ -274,3 +274,18 @@ def test_day_without_hike_nor_spot_shows_its_choices_without_map(monkeypatch) ->
     assert "Marché du Conquet" in html
     assert "Crêperie du port" in html
     assert MAP_CREDIT_HTML not in html
+
+
+def test_booklet_shows_the_web_link_of_a_spot() -> None:
+    """Dans le carnet PDF, le lien d'un spot en http ou https est proposé, avec ses « & » échappés."""
+    for url in ("https://exemple.fr/spot?a=1&b=2", "http://exemple.fr/spot"):
+        section = pdf_service._spot_section({"spot_id": 7, "spot_name": "Aire du port", "spot_url": url})
+        assert f'href="{url.replace("&", "&amp;")}"' in section
+
+
+def test_booklet_hides_a_spot_link_that_is_not_a_web_link() -> None:
+    """Dans le carnet PDF, un lien « javascript: », vide ou absent n'est pas proposé ; le spot reste montré."""
+    for url in ("javascript:alert(1)", "file:///etc/passwd", "", None):
+        section = pdf_service._spot_section({"spot_id": 7, "spot_name": "Aire du port", "spot_url": url})
+        assert "Aire du port" in section
+        assert "<a " not in section
