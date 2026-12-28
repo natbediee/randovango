@@ -118,6 +118,12 @@ CREATE TABLE IF NOT EXISTS vany_access (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (code_id) REFERENCES vany_codes(id) ON DELETE SET NULL
 );
+
+-- Deux comptes ne peuvent pas avoir le même nom à la casse et aux espaces près : « Admin » est refusé à côté de
+-- « admin ». La connexion cherche le compte avec la même expression (services/authentification.py).
+-- À garder en dernier : si une base contient déjà un doublon, cette ligne échoue et arrête le script, mais toutes
+-- les tables sont alors créées. L'erreur reste visible exprès : c'est à une personne de choisir quel compte garder.
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_normalized ON users(lower(trim(username)));
 """
 
 
