@@ -42,6 +42,15 @@ def test_privacy_page_lists_kept_data_and_deletion():
     assert "supprimer ce qui te concerne" in page
 
 
+def test_privacy_page_lists_the_only_outside_server():
+    """La confidentialité ne cite plus qu'un serveur extérieur, celui du fond de carte (OpenStreetMap France) : les
+    polices, les icônes et la bibliothèque des cartes viennent du site."""
+    _, page = render("/confidentialite")
+    assert "OpenStreetMap France" in page
+    for former_server in ("Google Fonts", "cdnjs", "unpkg"):
+        assert former_server not in page
+
+
 def test_sources_page_credits_open_data():
     """La page des sources cite OpenStreetMap (ODbL), Wikidata, la Licence Ouverte de l'État et ses trois jeux."""
     status, page = render("/sources")
