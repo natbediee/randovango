@@ -126,3 +126,24 @@ def test_the_state_is_asked_three_times_at_most(monkeypatch) -> None:
     monkeypatch.setattr(geo_utils.requests, "get", down)
     assert geo_utils.get_commune_from_coordinates(46.4372, -1.37843) == (None, None)
     assert len(calls) == geo_utils.GEO_API_ATTEMPTS == 3
+
+
+PLOUGUERNEAU_ROW = {"nom": "Plouguerneau", "code": "29195", "centre": {"type": "Point", "coordinates": [-4.5104, 48.6046]},
+                    "departement": {"code": "29", "nom": "Finistère"}, "region": {"code": "53", "nom": "Bretagne"}}
+
+
+def test_the_details_of_a_commune_put_the_latitude_first(monkeypatch) -> None:
+    """Le centre de Plouguerneau, écrit longitude d'abord par geo.api.gouv.fr, est rangé en latitude et longitude."""
+    monkeypatch.setattr(geo_utils.requests, "get", lambda *a, **k: FakeCommunes(PLOUGUERNEAU_ROW))
+    assert geo_utils.get_commune_details("29195") == {
+        "name": "Plouguerneau", "insee": "29195", "latitude": 48.6046, "longitude": -4.5104,
+        "department": "Finistère", "region": "Bretagne"}
+
+
+def test_geo_api_down_gives_no_commune_details(monkeypatch) -> None:
+    """Sans réponse de geo.api.gouv.fr, aucun détail n'est rendu : la commune n'est jamais décrite à moitié."""
+    def down(*args, **kwargs):
+        raise geo_utils.requests.ConnectionError("injoignable")
+    monkeypatch.setattr(geo_utils, "GEO_API_PAUSE_SECONDS", 0)
+    monkeypatch.setattr(geo_utils.requests, "get", down)
+    assert geo_utils.get_commune_details("29195") is None

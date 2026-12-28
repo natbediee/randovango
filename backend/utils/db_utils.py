@@ -242,7 +242,7 @@ def p4n_id_exists(p4n_id: str) -> bool:
 def get_all_city_ids():
     """
     Retourne la liste de tuples (id, name) de toutes les communes de la table cities, sans les lieux-dits (issue #184) :
-    les passages « --toutes » (pharmacies, carburants, rattrapage) repassaient sinon par Penmarc'h, Lochrist ou Lilia,
+    les passages « --toutes » (pharmacies, carburants) repassaient sinon par Penmarc'h, Lochrist ou Lilia,
     dont les services et les spots sont repris par leur commune.
     """
     # Importée ici : geo_utils importe déjà ce module, un import en tête de fichier ferait une boucle.
@@ -253,38 +253,6 @@ def get_all_city_ids():
         cursor.execute(f"SELECT id, name FROM cities WHERE {communes_only()}")
         rows = cursor.fetchall()
     return [(row[0], row[1]) for row in rows]
-
-def get_histo_poi_city_ids(source: str):
-    """
-    Retourne la liste des city_id ayant déjà au moins un POI chargé pour la
-    source donnée ('osm' ou 'wikidata'). Suivi par source (et non par ville
-    seule) : une ville où seule Wikidata a réussi doit pouvoir être retentée
-    pour OSM, et inversement.
-    """
-    # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
-    with MySQLUtils.open_cursor() as (conn, cursor):
-        cursor.execute(
-            """
-            SELECT DISTINCT hp.city_id
-            FROM histo_poi hp
-            JOIN poi p ON hp.poi_id = p.id
-            JOIN sources s ON p.source_id = s.id
-            WHERE s.name = %s
-            """,
-            (source,)
-        )
-        ids = [row[0] for row in cursor.fetchall()]
-    return ids
-
-def get_histo_scrap_city_ids():
-    """
-    Retourne la liste des city_id présents dans histo_scrap.
-    """
-    # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
-    with MySQLUtils.open_cursor() as (conn, cursor):
-        cursor.execute("SELECT DISTINCT city_id FROM histo_scrap")
-        ids = [row[0] for row in cursor.fetchall()]
-    return ids
 
 def gpx_already_in_mysql(fname: str) -> bool:
     """
