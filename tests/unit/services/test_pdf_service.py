@@ -20,6 +20,7 @@ from services.pdf_service import (
     _fr_measure,
     _fr_number,
     _highlight_brackets,
+    _hike_section,
     _long_date,
     _stay_dates_label,
     _trail_tips_section,
@@ -289,3 +290,23 @@ def test_booklet_hides_a_spot_link_that_is_not_a_web_link() -> None:
         section = pdf_service._spot_section({"spot_id": 7, "spot_name": "Aire du port", "spot_url": url})
         assert "Aire du port" in section
         assert "<a " not in section
+
+
+def test_booklet_shows_the_accents_of_a_hike_description() -> None:
+    """Dans le carnet PDF, une description de rando écrite avec des codes HTML montre ses accents (cas réel : la rando n° 1949)."""
+    section = _hike_section({"hike_id": 1949, "hike_description": "Cet itin&eacute;raire ressemble &agrave; une d&eacute;gustation"})
+    assert '<p class="hike-description">Cet itinéraire ressemble à une dégustation</p>' in section
+
+
+def test_booklet_keeps_the_marks_of_a_hike_description_as_text() -> None:
+    """Dans le carnet PDF, un chevron ou un guillemet de la description, codé ou non, reste du texte (cas réel : la rando n° 2258)."""
+    for description in ('vitesse &lt; 5 km/h, dite &quot;libre&quot; <b>', 'vitesse < 5 km/h, dite "libre" &lt;b&gt;'):
+        section = _hike_section({"hike_id": 2258, "hike_description": description})
+        assert "vitesse &lt; 5 km/h, dite &quot;libre&quot; &lt;b&gt;</p>" in section
+
+
+def test_booklet_leaves_other_hike_descriptions_unchanged() -> None:
+    """Dans le carnet PDF, une description déjà écrite avec ses accents ne change pas ; sans description, rien ne s'affiche."""
+    section = _hike_section({"hike_id": 7, "hike_description": "Vue sur l’océan & la dune, à 2 km."})
+    assert '<p class="hike-description">Vue sur l’océan &amp; la dune, à 2 km.</p>' in section
+    assert "hike-description" not in _hike_section({"hike_id": 7, "hike_description": None})

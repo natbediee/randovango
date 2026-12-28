@@ -14,7 +14,7 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
-from utils.display_utils import PEPITE_MOMENTS, hike_schedule_label
+from utils.display_utils import PEPITE_MOMENTS, hike_description_text, hike_schedule_label
 from services.map_service import (
     POI_CATEGORY_STYLES,
     DEFAULT_POI_STYLE,
@@ -641,7 +641,9 @@ def _hike_section(day) -> str:
         start_lines.append(hike_schedule_label(day["hike_duration_h"]))
     address_html = f'<div class="hike-address">{"<br>".join(start_lines)}</div>' if start_lines else ""
 
-    description = escape((day.get("hike_description") or "").strip())
+    # D'abord décoder les accents écrits en code HTML, puis échapper une seule fois : dans l'autre ordre, un chevron
+    # de la description deviendrait une balise et casserait la page.
+    description = escape(hike_description_text(day.get("hike_description")).strip())
     description_html = f'<p class="hike-description">{description}</p>' if description else ""
 
     waypoints = fetch_hike_waypoints(day.get("hike_mongo_id"))
