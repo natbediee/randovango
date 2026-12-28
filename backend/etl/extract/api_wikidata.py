@@ -99,8 +99,8 @@ def extract_wikidata(city: dict) -> dict:
                 time.sleep(5)
                 continue
             # Échec définitif : on logue et on renvoie None plutôt que de lever une
-            # exception, pour qu'un échec Wikidata sur une ville n'interrompe pas
-            # tout le traitement en lot (etl_rattrapage.py notamment).
+            # exception, pour qu'un échec Wikidata sur une ville ne fasse pas
+            # échouer sa partie OSM, dont il est la dernière étape (etl_wikidata.py).
             logger.error(f"[Extract] : Erreur HTTP {response.status_code} pour '{city['name']}', abandon après {attempt + 1} tentative(s) : {e}")
             return None
 

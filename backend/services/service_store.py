@@ -232,7 +232,7 @@ def one_city_per_commune(cities: list) -> list:
 
 
 def load_cities() -> list:
-    """Toutes les villes, avec leur commune officielle (cities.commune et cities.insee, etl/fill_communes.py)."""
+    """Toutes les villes, avec leur commune officielle (cities.commune et cities.insee, remplies par load_gpx.py)."""
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (connection, cursor):
         cursor.execute("SELECT id, name, commune, insee, latitude, longitude, department FROM cities ORDER BY id")
