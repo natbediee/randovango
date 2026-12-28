@@ -343,6 +343,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Mettre à jour le champ de recherche
         const citySearch = document.getElementById('citySearch');
         if (citySearch) citySearch.value = city.name;
+        // La ville est choisie (par la recherche, la carte ou la liste) : les résultats de recherche n'ont plus lieu d'être.
+        clearSearchResults();
 
         // Mettre à jour icône ET popup de chaque marqueur (état sélectionné vs non).
         // Le tooltip de survol est géré par les handlers popupopen/popupclose du marqueur.
@@ -438,52 +440,112 @@ document.addEventListener('DOMContentLoaded', async function() {
     const citySuggestions = document.getElementById('citySuggestions');
     const cityNotFound = document.getElementById('cityNotFound');
 
-    citySearch.addEventListener('input', () => {
-        const q = citySearch.value.trim().toLowerCase();
+    const citySearchBtn = document.getElementById('citySearchBtn');
+    const citySearchStatus = document.getElementById('citySearchStatus');
+    const MAX_SUGGESTIONS = 8;
+
+    // Le texte tapé, sans espaces autour et en minuscules : « MANSAC » trouve Mansac.
+    function typedText() {
+        return citySearch.value.trim().toLowerCase();
+    }
+
+    // Les villes qui portent exactement le nom tapé : plusieurs parfois (il y a deux Beaumont).
+    function findExactCities(text) {
+        return allCities.filter(c => c.name.toLowerCase() === text);
+    }
+
+    // Les villes dont le nom ou le département contient le texte tapé. Celles au nom exact passent
+    // en premier : la liste est coupée à 8 villes, et elles doivent toujours y figurer.
+    function findCities(text) {
+        const exact = findExactCities(text);
+        const others = allCities.filter(c => !exact.includes(c) &&
+            (c.name.toLowerCase().includes(text) || c.dept.toLowerCase().includes(text)));
+        return [...exact, ...others];
+    }
+
+    // Referme la liste et efface les messages de la recherche.
+    function clearSearchResults() {
+        citySuggestions.style.display = 'none';
         cityNotFound.style.display = 'none';
-        if (q.length < 2) { citySuggestions.style.display = 'none'; return; }
+        citySearchStatus.textContent = '';
+    }
 
-        const matches = allCities.filter(c =>
-            c.name.toLowerCase().includes(q) || c.dept.toLowerCase().includes(q)
-        ).slice(0, 8);
-
-        if (matches.length === 0) {
-            citySuggestions.style.display = 'none';
+    // Ouvre la liste des villes trouvées, ou affiche « Ville introuvable » s'il n'y en a aucune.
+    // Chaque ville est un vrai bouton : on l'atteint avec Tab et on la choisit avec Entrée.
+    function showSearchResults(cities) {
+        clearSearchResults();
+        if (cities.length === 0) {
             cityNotFound.style.display = 'block';
             return;
         }
-
-        citySuggestions.innerHTML = matches.map(c =>
-            `<div class="city-suggestion-item" data-id="${c.id}" style="
-                padding:0.65rem 1rem;cursor:pointer;border-bottom:1px solid #f5f5f5;
-                display:flex;justify-content:space-between;align-items:center;">
+        citySuggestions.innerHTML = cities.slice(0, MAX_SUGGESTIONS).map(c =>
+            `<button type="button" class="city-suggestion-item" data-id="${c.id}">
                 <span style="font-size:0.95rem;"><b>${escapeHtml(c.name)}</b> <small style="color:#999;">${escapeHtml(c.dept)}</small></span>
                 <small style="color:#bbb;">${c.hikes} randos</small>
-            </div>`
+            </button>`
         ).join('');
         citySuggestions.style.display = 'block';
+    }
+
+    // Choisit une ville trouvée par la recherche et l'écrit sous le champ, avec son département :
+    // un lecteur d'écran l'annonce, et le voyageur sait lequel des deux Beaumont il a pris.
+    function chooseFoundCity(cityId) {
+        selectCity(cityId);
+        const city = allCities.find(c => c.id == cityId);
+        // textContent affiche du texte brut : pas besoin d'escapeHtml ici.
+        citySearchStatus.textContent = 'Ville choisie : ' + city.name + (city.dept ? ' (' + city.dept + ')' : '');
+    }
+
+    // Valide le nom tapé (bouton « Rechercher » ou touche Entrée). Une seule ville porte ce nom : elle est
+    // choisie. Sinon la liste reste ouverte : deux villes peuvent avoir le même nom, c'est au voyageur de
+    // dire laquelle est la sienne.
+    function validateSearch() {
+        const text = typedText();
+        if (!text) return;
+
+        const exact = findExactCities(text);
+        if (exact.length === 1) {
+            chooseFoundCity(exact[0].id);
+            return;
+        }
+
+        const cities = findCities(text);
+        showSearchResults(cities);
+        if (cities.length > 0) {
+            citySearchStatus.textContent = 'Choisis ta ville dans la liste, ou précise son nom.';
+        }
+    }
+
+    // La liste suit la saisie, à partir de 2 lettres.
+    function suggestCities() {
+        const text = typedText();
+        if (text.length < 2) { clearSearchResults(); return; }
+        showSearchResults(findCities(text));
+    }
+
+    citySearch.addEventListener('input', suggestCities);
+    citySearchBtn.addEventListener('click', validateSearch);
+    citySearch.addEventListener('keydown', e => {
+        if (e.key === 'Enter') validateSearch();
     });
+
+    // Les villes mettent quelques secondes à arriver : le bouton, désactivé dans la page en attendant, s'active
+    // maintenant, et un nom tapé pendant l'attente ouvre tout de suite sa liste.
+    citySearchBtn.disabled = false;
+    suggestCities();
 
     citySuggestions.addEventListener('click', e => {
         const item = e.target.closest('.city-suggestion-item');
         if (!item) return;
-        citySuggestions.style.display = 'none';
-        cityNotFound.style.display = 'none';
-        selectCity(item.dataset.id);
+        // La liste va se fermer avec le bouton cliqué : sans ce retour sur « Rechercher », une personne
+        // au clavier repartirait du début de la page.
+        citySearchBtn.focus();
+        chooseFoundCity(item.dataset.id);
     });
 
-    // Hover sur les suggestions
-    citySuggestions.addEventListener('mouseover', e => {
-        const item = e.target.closest('.city-suggestion-item');
-        if (item) item.style.background = '#f0f7ff';
-    });
-    citySuggestions.addEventListener('mouseout', e => {
-        const item = e.target.closest('.city-suggestion-item');
-        if (item) item.style.background = '';
-    });
-
+    // Un clic ailleurs dans la page ferme la liste ; un clic sur « Rechercher », lui, la laisse ouverte.
     document.addEventListener('click', e => {
-        if (!e.target.closest('#citySearch') && !e.target.closest('#citySuggestions')) {
+        if (!e.target.closest('#citySearch, #citySearchBtn, #citySuggestions')) {
             citySuggestions.style.display = 'none';
         }
     });
