@@ -260,7 +260,7 @@ def test_result_day_display_complet() -> None:
     assert display["services_html"] == (
         '<i class="fas fa-map-marker-alt"></i> Folavoine'
         ' <small class="muted">· service</small>'
-        "<br><small>📍 Place de l'Église</small>"
+        "<br><small>📍 Place de l&#x27;Église</small>"
     )
 
 
@@ -286,6 +286,26 @@ def test_result_day_display_service_ne_repete_pas_le_nom() -> None:
     assert display["services_html"] == (
         '<i class="fas fa-camera"></i> Plage <small class="muted">· site culturel</small>'
     )
+
+
+def test_result_day_display_escapes_every_text_of_the_table() -> None:
+    """Dans le tableau du carnet, un nom ou une adresse piégés de rando, de spot ou de service s'affichent en texte."""
+    trap = '<img src=x onerror="alert(1)">'
+    display = result_day_display({
+        "day_number": 1, "hike_id": 5, "hike_name": trap, "hike_address": trap, "distance_km": 3, "difficulte": trap,
+        "spot_id": 7, "spot_name": trap, "spot_address": trap,
+        "pois": [{"name": trap, "address": trap, "service_type": "Bar " + trap}],
+    })
+    shown = "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"
+    for cell, count in (("activity_html", 3), ("accommodation_html", 2), ("services_html", 3)):
+        assert "<img" not in display[cell]
+        assert display[cell].count(shown) == count
+
+
+def test_result_day_display_escapes_only_once() -> None:
+    """Un « & » du nom est échappé une seule fois : « Bar & Grill » ne devient pas « Bar &amp; Grill » à l'écran."""
+    display = result_day_display({"day_number": 1, "spot_id": 7, "spot_name": "Bar & Grill", "pois": []})
+    assert display["accommodation_html"] == "Bar &amp; Grill"
 
 
 def test_result_day_display_jour_vide() -> None:
@@ -471,6 +491,11 @@ def test_a_service_shows_the_name_of_its_site() -> None:
     # OSM donne parfois l'adresse sans protocole : le lien renverrait vers notre propre site.
     poi = enrich_poi({"url": "www.labasebrest.com"})
     assert (poi["url"], poi["url_label"]) == ("https://www.labasebrest.com", "labasebrest.com")
+
+
+def test_a_trapped_service_link_is_not_turned_into_a_web_link() -> None:
+    """Un lien « javascript: » ne reçoit pas https:// devant : la page le reconnaît (safeLink) et ne le montre pas."""
+    assert enrich_poi({"url": "javascript:alert(1)"})["url"] == "javascript:alert(1)"
 
 
 def test_a_seasonal_sentence_only_shows_during_its_period() -> None:
