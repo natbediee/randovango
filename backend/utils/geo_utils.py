@@ -349,7 +349,7 @@ def communes_only(alias: str = "") -> str:
     Le filtre SQL qui ne garde que les communes de la table cities, pas les lieux-dits (issue #184, décision du
     15 novembre 2026). Une ville vient du départ d'une rando : parfois un lieu-dit (Lochrist, au Conquet ; Lilia et
     Tremenac'h, en Plouguerneau). Une commune est une ligne dont le nom est celui de sa commune ; celles qui
-    manquaient ont été créées par etl/add_missing_communes.py. Les lieux-dits restent en base pour les anciens voyages.
+    manquaient ont été ajoutées en novembre 2026. Les lieux-dits restent en base pour les anciens voyages.
     MySQL compare sans tenir compte de la casse ni des accents : « Plounéour-Brignogan-plages » est bien sa commune.
     Une ville dont la commune n'est pas encore connue reste gardée : on ne sait pas si c'est un lieu-dit.
     alias : la lettre de la table cities dans une jointure (« c »), pour ne pas confondre avec un autre « name ».
