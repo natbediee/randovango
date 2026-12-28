@@ -18,17 +18,23 @@
       <p class="muted" style="font-size:14.5px;">Choisis la ville de départ de ta première journée.</p>
     </div>
 
-    {# Recherche de ville #}
+    {# Recherche de ville : la liste s'ouvre à chaque lettre ; « Rechercher » ou Entrée valide le nom tapé.
+       Les résultats suivent le bouton dans la page : la touche Tab passe du champ au bouton, puis à la liste.
+       Le bouton est désactivé tant que les villes ne sont pas chargées ; step1_city.js l'active ensuite. #}
     <div class="search-wrap" style="flex:1;">
       <label class="field field--search">
         <i class="fas fa-search muted"></i>
-        <input type="text" id="citySearch" placeholder="Recherche une ville…" autocomplete="off">
-        <button type="button" class="btn btn--primary btn--sm" id="citySearchBtn" tabindex="-1">Rechercher</button>
+        <input type="text" id="citySearch" aria-label="Nom de la ville" placeholder="Recherche une ville…" autocomplete="off">
+        <button type="button" class="btn btn--primary btn--sm" id="citySearchBtn" disabled>Rechercher</button>
       </label>
       <div id="citySuggestions" class="city-suggestions" style="display:none;"></div>
-      <div id="cityNotFound" class="city-notfound" style="display:none;">
-        <p class="city-notfound__title"><i class="fas fa-map-marker-alt"></i> Cette ville n'est pas encore disponible</p>
-        <p class="city-notfound__text">Tu peux l'ajouter en devenant contributeur : connecte-toi puis dépose un fichier <strong>GPX</strong> d'une randonnée dans cette ville - elle sera créée automatiquement avec ses spots et services.</p>
+      {# aria-live : un lecteur d'écran lit tout seul le message qui apparaît dans ce bloc. #}
+      <div aria-live="polite">
+        <p id="citySearchStatus" class="city-search-status"></p>
+        <div id="cityNotFound" class="city-notfound" style="display:none;">
+          <p class="city-notfound__title"><i class="fas fa-map-marker-alt"></i> Ville introuvable : elle n'est pas encore disponible</p>
+          <p class="city-notfound__text">Tu peux l'ajouter en devenant contributeur : connecte-toi puis dépose un fichier <strong>GPX</strong> d'une randonnée dans cette ville - elle sera créée automatiquement avec ses spots et services.</p>
+        </div>
       </div>
     </div>
 
