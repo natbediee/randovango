@@ -918,6 +918,8 @@ input.duration-card__num:focus-visible {
 
 /* ===== STEP1 - VILLE ===== */
 .search-wrap { position: relative; }
+/* Étape 1 : calé en haut de l'en-tête, le champ ne bouge pas quand un message apparaît dessous. */
+.step-head > .search-wrap { align-self: flex-start; }
 .field--search #citySearch { min-width: 0; }
 .city-suggestions {
   position: absolute;
@@ -940,8 +942,25 @@ input.duration-card__num:focus-visible {
   font-size: 14px;
   border-bottom: 1px solid var(--divider);
 }
-.city-suggestion-item:last-child { border-bottom: 0; }
-.city-suggestion-item:hover { background: var(--mint); }
+/* À l'étape 1, une ville proposée est un <button> : on lui retire l'allure de bouton du navigateur.
+   Les lignes de la supervision, qui ne sont pas des boutons, gardent leur présentation. */
+button.city-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border-width: 0 0 1px;
+}
+.city-suggestion-item:last-child, button.city-suggestion-item:last-child { border-bottom: 0; }
+.city-suggestion-item:hover, button.city-suggestion-item:hover { background: var(--mint); }
+/* Contour de la ville atteinte avec Tab, dessiné vers l'intérieur : la liste coupe ce qui dépasse. */
+.city-suggestion-item:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+/* Message sous le champ après « Rechercher » ou Entrée ; vide, il ne prend pas de place. */
+.city-search-status { margin: 6px 0 0 18px; color: var(--muted); font-size: 13px; }
+.city-search-status:empty { display: none; }
 .city-notfound {
   margin-top: 10px;
   background: var(--mint);
