@@ -152,6 +152,20 @@
     notice.appendChild(guestLink);
   }
 
+  // Pour une page qui n'appelle pas l'API à l'ouverture (espace contributeur, issue #602) : demande à l'API si la
+  // connexion du compte tient toujours. Si elle a pris fin, le bandeau le dit ; si elle peut être renouvelée, elle
+  // l'est sans rien afficher. Une panne de l'API n'est pas une fin de connexion : la page ne dit rien.
+  async function checkAccountSession() {
+    try {
+      // Un 401 est déjà traité par apiFetch : renouvellement, puis bandeau si le renouvellement est refusé.
+      var response = await apiFetch('/api/auth/me');
+      if (!response.ok || (await response.json()).account) return;
+      // Réponse 200, mais pour un invité (account: false) : un jeton invité a pris la place de celui du compte dans
+      // le cookie. Le renouvellement remet le compte s'il est encore possible ; sinon, sa connexion est finie.
+      if (!await refreshAccountSession()) endAccountSession();
+    } catch (err) { /* API injoignable : on ne sait pas, on ne dit rien */ }
+  }
+
   // Une réponse au même code HTTP, dont detail est un message lisible par le voyageur.
   function clearResponse(status, message) {
     return new Response(JSON.stringify({ detail: message }), {
@@ -501,7 +515,9 @@
   window.RVG = window.RVG || {};
   window.RVG.apiFetch = apiFetch;
   window.RVG.storeSession = storeSession;
+  window.RVG.hasAccount = hasAccount;
   window.RVG.isLoggedIn = isLoggedIn;
+  window.RVG.checkAccountSession = checkAccountSession;
   window.RVG.logout = logout;
 
   // Un séjour gratuit dure 7 jours au plus, comme l'API le vérifie (backend/api/trip_limits.py, issue #263).
