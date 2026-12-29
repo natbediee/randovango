@@ -1,5 +1,5 @@
 """
-Supervision, onglet « Modifier » : corriger n'importe quel spot, même sans vérification à relire (7 novembre 2026).
+Supervision, « Tous les spots » : corriger n'importe quel spot, même sans vérification à relire (7 novembre 2026).
 
 La relecture des spots (spots_review.py) ne montre que ceux que verify_spots.py propose de retirer. Ici, on
 retrouve un spot comme le voyageur le voit à l'étape 3 (la même zone autour de la ville, ZONE_KM), puis on le corrige
@@ -14,7 +14,7 @@ from datetime import date
 from services.supervision import spots_review as supervision
 from services.supervision.services_edit import address_town, in_city, nearer_than_namesakes
 from utils.db_utils import MySQLUtils
-from utils.geo_utils import city_commune, communes_only, get_bounding_box, namesake_departments, namesakes
+from utils.geo_utils import city_commune, communes_only, get_bounding_box, namesake_departments, namesakes, town_key
 from utils.paris_time import paris_date_text, paris_today
 from utils.postcode_utils import city_choice
 
@@ -69,7 +69,7 @@ def spot_card(spot: dict, verification: dict | None, decision: dict | None, a_sa
     }
 
 
-def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None) -> list:
+def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None) -> list:
     # Les spots que l'étape 3 peut proposer (spot_selection_service.proposable_spots), masqués compris.
     filters, params = ["s.duplicate_of_spot_id IS NULL", "s.p4n_removed = 0"], []
     if city:
@@ -77,6 +77,10 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
         # Comme pour les services (services_edit.in_city) : la commune du spot, sinon la ville la plus proche.
         filters.append("((s.latitude BETWEEN %s AND %s AND s.longitude BETWEEN %s AND %s) OR s.address LIKE %s OR s.city_label IN (%s, %s))")
         params += [min_lat, max_lat, min_lon, max_lon, f"%{city_commune(city)}", city["name"], city_commune(city)]
+    if town:
+        # Les candidats ; town_key tranche plus bas, sur la commune que la page « À trancher » donne au spot (spot_town).
+        filters.append("(s.address LIKE %s OR s.city_label = %s)")
+        params += [f"%{town}", town]
     if name:
         filters.append("(s.name LIKE %s OR s.place_label LIKE %s)")
         params += [f"%{name}%", f"%{name}%"]
@@ -86,6 +90,8 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
         FROM spots s WHERE {' AND '.join(filters)}
     """, tuple(params))
     rows = cursor.fetchall()
+    if town:
+        rows = [row for row in rows if town_key(supervision.spot_town(row)) == town_key(town)]
     if not city:
         return rows
     rows = [row for row in rows
@@ -120,8 +126,13 @@ def _recent(cursor) -> list:
              "par": row["decided_by"], "le": paris_date_text(row["decided_at"])} for row in rows]
 
 
-def search(city_id: int | None = None, name: str | None = None, on_date: date | None = None) -> dict:
-    """Les spots d'une ville dont le nom contient `name`. Il faut une ville ou un bout de nom."""
+def search(city_id: int | None = None, name: str | None = None, town: str | None = None,
+           on_date: date | None = None) -> dict:
+    """
+    Les spots d'une ville, ou d'une commune qui n'est pas une ville de l'appli (town), dont le nom contient `name`. Il faut
+    une ville, une commune ou un bout de nom.
+    """
+    town = " ".join((town or "").split()) or None
     name = " ".join((name or "").split())
     connection = MySQLUtils.connect()
     try:
@@ -137,10 +148,10 @@ def search(city_id: int | None = None, name: str | None = None, on_date: date | 
             city = cursor.fetchone()
             if not city:
                 raise ValueError(f"Ville inconnue : {city_id}")
-        searched = bool(city or len(name) >= MIN_NAME_SEARCH)
+        searched = bool(city or town or len(name) >= MIN_NAME_SEARCH)
         cards = []
         if searched:
-            rows = _search_rows(cursor, city, name, all_cities)
+            rows = _search_rows(cursor, city, name, all_cities, town)
             ids = [row["id"] for row in rows]
             states = supervision._spot_states(cursor)
             texts = supervision.reworked_a_savoir(cursor, ids, on_date or paris_today())
