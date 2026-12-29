@@ -40,6 +40,32 @@ async function supervisionCall(path, options = {}) {
     return response.json();
 }
 
+// Le numéro du dernier chargement lancé par la page (latestCall).
+let lastLoadNumber = 0;
+
+// Lit ce que la page affiche (GET), en ne gardant que le dernier chargement demandé. On peut choisir une ville avant que la
+// précédente ait répondu : la réponse en retard, bonne ou en erreur, rend alors null, et la page l'ignore. Sans cela, la
+// ville lente s'afficherait sous le nom, ou sous le message d'erreur, de la ville choisie après elle.
+async function latestCall(path) {
+    lastLoadNumber += 1;
+    const loadNumber = lastLoadNumber;
+    try {
+        const data = await supervisionCall(path);
+        return loadNumber === lastLoadNumber ? data : null;
+    } catch (error) {
+        if (loadNumber !== lastLoadNumber) return null;
+        throw error;
+    }
+}
+
+// Retire les nombres d'un menu, « Gratuit (3) » devient « Gratuit » : après une erreur, ils sont ceux de la ville
+// précédente. Les choix du menu restent, et celui qui est sélectionné aussi.
+function hideMenuNumbers(selectId) {
+    for (const option of document.getElementById(selectId).options) {
+        option.textContent = option.textContent.replace(/ \(\d+\)$/, '');
+    }
+}
+
 // Les onglets de l'étape 4 (CATEGORY_META de step4_services.js), dans le même ordre, puis les services sans onglet :
 // le voyageur ne les voit jamais. Le menu « Catégorie » de Services et de Modifier les propose tous.
 const SERVICE_TABS = [['eau', 'Eau'], ['vidange', 'Vidange'], ['gasoil', 'Carburant'], ['supermarche', 'Supermarché'],

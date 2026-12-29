@@ -105,14 +105,9 @@ async function saveSheet(poiId) {
         showMessage('Rien n\'a changé sur cette fiche.');
         return;
     }
-    try {
-        showMessage('');
-        await supervisionCall(`/services/${poiId}`, { method: 'PUT', body: JSON.stringify({ changes, note: ficheNote(key) }) });
-        // La liste et la fiche ouverte se rechargent : elles montrent ce que voit maintenant le voyageur.
-        await refresh();
-    } catch (error) {
-        showMessage(error.message);
-    }
+    // La liste et la fiche ouverte se rechargent ensuite : elles montrent ce que voit maintenant le voyageur. Si seul ce
+    // rechargement échoue, la page se vide, et decisionGesture dit que la correction est bien enregistrée.
+    await decisionGesture(`/services/${poiId}`, { method: 'PUT', body: JSON.stringify({ changes, note: ficheNote(key) }) });
 }
 
 // « Retirer le lieu » ou « Remettre le lieu » : une décision sur le service, sans file (elle vient de Modifier).
@@ -288,6 +283,7 @@ function render(data) {
     const more = document.getElementById('moreNote');
     more.innerHTML = pagesHtml(data);
     more.style.display = data.total > data.cards.length ? '' : 'none';
+    document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent = data.searched ? `${data.total} trouvé${data.total > 1 ? 's' : ''}` : '';
 
     document.getElementById('recentSection').style.display = data.recent.length ? '' : 'none';
@@ -301,9 +297,33 @@ function render(data) {
 
 // Redessine la liste avec la recherche affichée, sans fermer la fiche ouverte : après une annulation
 // (cancelDecision de supervision_common.js), elle montre ce que voit maintenant le voyageur.
+// Une erreur vide d'abord la page, puis remonte à l'appelant, qui affiche son message.
 async function refresh() {
-    render(await supervisionCall(`/search/${mode}?${filterQuery()}`));
-    if (mode === 'services' && openId) showSheet(openId);
+    try {
+        const data = await latestCall(`/search/${mode}?${filterQuery()}`);
+        if (!data) return;
+        render(data);
+        if (mode === 'services' && openId) showSheet(openId);
+    } catch (error) {
+        clearResults();
+        throw error;
+    }
+}
+
+// Vide la page de tout ce qui venait de la ville précédente : la liste, la fiche ouverte (elle est dans la liste), les
+// pages et les nombres. Sans cela, après une erreur, on corrigerait un service ou un spot en se croyant dans la ville
+// qu'on vient de choisir. « Corrigé récemment » reste : il vaut pour toutes les villes.
+function clearResults() {
+    openId = null;
+    lastData = null;
+    const list = document.getElementById('cardsList');
+    list.innerHTML = '';
+    list.className = '';   // sans quoi le cadre de la liste vide resterait visible, comme un trait
+    document.getElementById('emptyNote').style.display = 'none';
+    document.getElementById('moreNote').style.display = 'none';
+    document.getElementById('reviewsCount').style.display = 'none';
+    hideMenuNumbers('filterService');
+    hideMenuNumbers('filterType');
 }
 
 // Une nouvelle recherche : la fiche ouverte se ferme, et la liste repart de sa première page (sauf quand on change
