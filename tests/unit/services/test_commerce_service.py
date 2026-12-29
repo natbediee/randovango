@@ -203,6 +203,30 @@ def test_a_possible_duplicate_goes_to_the_duplicates_queue(monkeypatch):
     assert card["actions"][:3] == ["garder_celui_ci", "fusionner", "deux_lieux"] and "Fumaisons d'Iroise" in card["preuves"][0]["texte"]
 
 
+def test_a_shop_found_twice_is_not_its_own_duplicate(monkeypatch):
+    """Un commerce trouvé sous deux noms, réuni en un seul service (U Express, La Clusaz), n'est pas son propre doublon."""
+    monkeypatch.setattr(service_store, "save_signal", lambda *args: pytest.fail("pas de signal"))
+    rows = [{"nom": "U Express"}, {"nom": "U Express La Clusaz", "doublon_possible": {"nom": "U Express"}}]
+    saved = {"U Express": {"id": 76562, "latitude": 45.906, "longitude": 6.42416},
+             "U Express La Clusaz": {"id": 76562, "latitude": None, "longitude": None}}
+    assert service_store.flag_possible_duplicates(COMMERCES, MagicMock(), rows, saved) == 0
+
+
+def test_a_real_doubt_is_kept_next_to_a_shop_found_twice(monkeypatch):
+    """Dans une même commune, le commerce trouvé deux fois est ignoré, et le doute entre deux services différents est gardé."""
+    signals = []
+    monkeypatch.setattr(service_store, "save_signal",
+                        lambda cursor, poi_id, source, kind, detail: signals.append((poi_id, detail["autre_id"])))
+    rows = [{"nom": "Les Magnans dépôt de pain"},
+            {"nom": "Les Magnans", "doublon_possible": {"nom": "Les Magnans dépôt de pain"}},
+            {"nom": "Proxi Magnans", "doublon_possible": {"nom": "Les Magnans dépôt de pain"}}]
+    place = {"latitude": 43.844, "longitude": 6.2214}
+    saved = {"Les Magnans dépôt de pain": {"id": 1, **place}, "Les Magnans": {"id": 1, **place},
+             "Proxi Magnans": {"id": 2, **place}}
+    assert service_store.flag_possible_duplicates(COMMERCES, MagicMock(), rows, saved) == 1
+    assert signals == [(2, 1)]
+
+
 def test_a_visible_twin_wins_over_a_masked_one():
     """Entre deux jumeaux, le service visible est choisi avant le service masqué."""
     masked = {"id": 1, "name": "Boulangerie Lemaire", "address": "1 rue", "latitude": 48.40, "longitude": -4.00, "masque": 1}
@@ -246,6 +270,36 @@ def test_a_new_pass_leaves_the_place_fields_a_human_corrected(monkeypatch):
     cursor.fetchone.return_value = None
     service_store._save_season(cursor, 7, {"saisonnier": True, "mois_ouverture": "juillet à août"})
     assert not any("statut_saison" in call[0][0] for call in cursor.execute.call_args_list)
+
+
+FULL_ADDRESS = "464 Avenue de Lérins, 04360 Moustiers-Sainte-Marie"
+
+
+@pytest.mark.parametrize("saved, found, written", [
+    # L'adresse complète reste, avec sa position : rien n'est réécrit.
+    ({"address": FULL_ADDRESS, "latitude": 43.844}, "Avenue de Lérins", {}),
+    ({"address": FULL_ADDRESS, "latitude": 43.844}, None, {}),
+    # Le service n'était pas placé : son adresse reste, et il gagne la position trouvée.
+    ({"address": FULL_ADDRESS, "latitude": None}, "Avenue de Lérins", {"latitude": 43.8, "longitude": 6.2}),
+    # Une adresse complète remplace toujours l'ancienne, et une adresse courte remplace une adresse courte.
+    ({"address": "Avenue de Lérins", "latitude": 43.844}, FULL_ADDRESS,
+     {"address": FULL_ADDRESS, "latitude": 43.8, "longitude": 6.2}),
+    ({"address": "Le bourg", "latitude": 43.844}, "Avenue de Lérins",
+     {"address": "Avenue de Lérins", "latitude": 43.8, "longitude": 6.2}),
+])
+def test_a_full_address_is_never_replaced_by_a_shorter_one(monkeypatch, saved, found, written):
+    """Une adresse avec sa commune n'est jamais remplacée par une adresse sans commune (Les Magnans, absent de l'étape 4)."""
+    monkeypatch.setattr(service_store, "human_fields", lambda cursor, poi_id: set())
+    monkeypatch.setattr(service_store, "address_with_commune", lambda address, latitude, longitude: address)
+    cursor = MagicMock()
+    cursor.fetchone.return_value = saved
+    service_store._update_poi(cursor, {"id": 7, "name": "Les Magnans"}, {"nom": "Les Magnans", "adresse": found}, (43.8, 6.2))
+    updates = [call[0] for call in cursor.execute.call_args_list if call[0][0].startswith("UPDATE poi")]
+    if not written:
+        assert updates == []
+    else:
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        assert updates == [(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), 7))]
 
 
 def test_an_alert_contradicted_by_an_active_line_at_the_same_name_and_address_is_cleared():

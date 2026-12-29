@@ -387,7 +387,7 @@ def test_a_link_decided_by_a_human_is_never_replaced_by_the_agent():
 def test_a_name_decided_by_a_human_is_never_replaced_by_the_agent():
     """Un nom décidé par un humain n'est jamais remplacé par celui de l'agent."""
     cursor = MagicMock()
-    cursor.fetchone.side_effect = [None, (1,)]
+    cursor.fetchone.side_effect = [None, None, (1,)]    # l'adresse en base, la décision sur le lien, celle sur le nom
     service_store._update_poi(cursor, {"id": 5, "name": "Le Triskell", "url": None},
                                    {"lien": "https://leneuf.fr", "nom": "Le Neuf", "ancien_nom": "Le Triskell", "adresse": "9 rue de Brest"}, None)
     assert "name" not in cursor.execute.call_args[0][0] and "url" in cursor.execute.call_args[0][0]
