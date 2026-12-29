@@ -21,6 +21,7 @@ from services import service_store
 from services.supervision import services_review as review
 from services.supervision.decisions import record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS
+from services.service_commune import reset_commune
 from services.restaurant_selection_service import CONFIRMED_SEASON, PROBABLE_SEASON, TABLE_CATEGORY_LABELS, season_label
 from services.station_selection_service import STATION_VIEW_SQL, station_view
 from utils.db_utils import MySQLUtils
@@ -268,8 +269,9 @@ def decide_one(cursor, poi_id: int, action: str, note: str, decided_by: str, mon
     # Hors de la file des fermetures, renommer ne remet pas un lieu masqué : on le remet à part (« Remettre le lieu »).
     fields = review.applied_fields(action, {"tab": EDIT_FILE}, months, url, name)
     if fields:
-        assignments = ", ".join(f"{column} = %s" for column in fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*fields.values(), poi_id))
+        written = reset_commune(fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     signal_ids = []
     if action == "retirer":
         # Comme dans la relecture : un lieu retiré sort de toutes les files, et y revient si on annule.
@@ -503,8 +505,9 @@ def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: 
         if tab == "fermetures" and before.get("masque"):
             poi_fields["masque"] = 0
     if poi_fields:
-        assignments = ", ".join(f"{column} = %s" for column in poi_fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*poi_fields.values(), poi_id))
+        written = reset_commune(poi_fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     if sheet_fields:
         _write_sheet(cursor, poi_id, sheet, sheet_fields)
     if signal_ids:

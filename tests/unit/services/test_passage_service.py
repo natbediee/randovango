@@ -1032,6 +1032,7 @@ def free(monkeypatch):
     monkeypatch.setattr(passage_service.etl_chains, "run_osm_etl", etl_step("osm"))
     monkeypatch.setattr(passage_service.etl_chains, "run_fuel_etl", etl_step("carburants"))
     monkeypatch.setattr(passage_service.etl_chains, "run_wikidata_etl", lambda city: None)
+    monkeypatch.setattr(passage_service.etl_chains.service_commune, "fill_communes", lambda city: 0)   # ni base ni réseau
     monkeypatch.setattr(passage_service.etl_chains, "city_lock", lock)
     monkeypatch.setattr(passage_service.etl_chains, "city_lock_is_free",
                         lambda key, city_id: (key, city_id) not in state["busy"])

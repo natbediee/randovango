@@ -30,6 +30,7 @@ from etl.load.load_poi import get_or_create_source, insert_histo_poi, insert_ser
 from etl.load.load_poi_checks import save_signal
 from services import passage_store
 from services.pepite_service import is_generic, name_key
+from services.service_commune import clear_moved_commune
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, PROVED_LINK_SQL
 from utils.geo_utils import (address_town, address_with_commune, city_commune, geocode_address_ban, geocode_locality_ban,
@@ -579,6 +580,7 @@ def _update_poi(cursor, poi: dict, row: dict, position: tuple | None) -> None:
     already_placed = kept and kept["latitude"] is not None
     if position and not already_placed and "maps_url" not in human:
         fields |= {"latitude": position[0], "longitude": position[1]}
+        clear_moved_commune(cursor, poi["id"], *position)     # l'ancienne commune décrirait l'ancien endroit
     if row.get("ancien_nom") and name_key(poi["name"]) == name_key(row["ancien_nom"]) \
             and "name" not in human and not _decided_by_human(cursor, poi["id"], HUMAN_NAME_DECISIONS):
         fields["name"] = row["nom"]

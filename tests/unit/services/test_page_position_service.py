@@ -111,8 +111,8 @@ def test_the_position_goes_through_the_decision_to_be_cancelled(monkeypatch):
     review.decide_one(cursor, "confirmer", 32017, "valider_pepite", "", "règle automatique", None,
                       position=(48.4567179, -5.0957935))
     sql = [(" ".join(call[0][0].split()), call[0][1] if len(call[0]) > 1 else None) for call in cursor.execute.call_args_list]
-    assert ("UPDATE poi SET masque = %s, latitude = %s, longitude = %s WHERE id = %s",
-            (0, 48.4567179, -5.0957935, 32017)) in sql
+    assert ("UPDATE poi SET masque = %s, latitude = %s, longitude = %s, commune = %s WHERE id = %s",
+            (0, 48.4567179, -5.0957935, None, 32017)) in sql
     detail = json.loads(next(params[-1] for query, params in sql if query.startswith("INSERT INTO decisions")))
     assert detail["avant"] == {"masque": 1, "latitude": None, "longitude": None}
 
