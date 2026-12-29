@@ -9,6 +9,7 @@ from pathlib import Path
 FRONT = Path(__file__).resolve().parents[3] / "frontend"
 STEP1_JS = FRONT / "static" / "js" / "step1_city.js"
 STEP1_HTML = FRONT / "templates" / "pages" / "step1_city.html"
+APP_CSS = FRONT / "static" / "css" / "app.css"
 
 
 def function_body(name: str) -> str:
@@ -64,3 +65,15 @@ def test_search_works_with_keyboard_and_screen_reader():
     assert 'aria-label="Nom de la ville"' in page
     assert page.index('aria-live="polite"') < page.index('id="citySearchStatus"') < page.index('id="cityNotFound"')
     assert '<button type="button" class="city-suggestion-item"' in function_body("showSearchResults")
+
+
+def test_search_field_fits_the_phone_screen():
+    """Sur un téléphone, le champ s'étire à la largeur de l'écran : « Rechercher » sortait à droite à 375 pixels de large."""
+    css = APP_CSS.read_text()
+    computer_rule = ".step-head > .search-wrap { align-self: flex-start; }"
+    phone_rule = "  .step-head > .search-wrap { align-self: stretch; }"
+    assert computer_rule in css and phone_rule in css
+    # À poids égal, la dernière règle écrite gagne : celle du téléphone vient après, dans un bloc réservé aux petits écrans.
+    before_phone_rule = css[css.index(computer_rule):css.index(phone_rule)]
+    phone_block = before_phone_rule[before_phone_rule.rindex("@media"):]
+    assert phone_block.startswith("@media (max-width: 768px) {") and "\n}" not in phone_block
