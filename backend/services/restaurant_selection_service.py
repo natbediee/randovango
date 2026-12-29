@@ -48,7 +48,8 @@ def maps_url(name: str, address: str | None, latitude: float | None = None, long
              generic: bool = False, several: bool = True) -> str:
     """
     Le lien de recherche que Google autorise (guide « geo-guidelines »). Nos agents n'ouvrent jamais cette page.
-    La position pour un lieu sans adresse ou au nom générique (« Laverie », « Point d'eau potable ») : chercher « Laverie »
+    address : l'adresse du lieu, ou sa seule commune s'il n'en a pas (step4.searched_place).
+    La position pour un lieu sans adresse ni commune, ou au nom générique (« Laverie », « Point d'eau potable ») : chercher « Laverie »
     ferait sortir n'importe quelle laverie. Sinon le nom, suivi :
         - de sa commune seule quand il est le seul à ce nom autour de la ville (several = False). Avec le numéro et la
           rue, Google cherche l'adresse et non le commerce : « Aber Wrac'h Huitres Bar 175 Route de Doenna, 29870 Landéda »

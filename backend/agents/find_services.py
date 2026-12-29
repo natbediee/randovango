@@ -138,7 +138,15 @@ def search_and_save(category, city: dict, trial: bool = False, stopped: dict | N
     before_saving()
     summary = service_store.save_commune(category, city, answer, category.prompt_version, model_of(category.find_agent))
     summary["places_par_la_page"] = place_by_page(city)
+    fill_communes(city)
     return summary
+
+
+def fill_communes(city: dict) -> None:
+    """Les services enregistrés sans adresse reçoivent leur commune, pour leur bouton Google Maps (service_commune.py)."""
+    # Ici et pas en tête, comme place_by_page : les services ne sont chargés qu'au moment de s'en servir.
+    from services import service_commune
+    service_commune.fill_communes(city)
 
 
 def place_by_page(city: dict) -> int:

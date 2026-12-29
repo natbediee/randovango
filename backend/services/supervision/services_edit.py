@@ -21,6 +21,7 @@ from services import service_store
 from services.supervision import services_review as review
 from services.supervision.decisions import record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS
+from services.service_commune import reset_commune
 from services.restaurant_selection_service import CONFIRMED_SEASON, PROBABLE_SEASON, TABLE_CATEGORY_LABELS, season_label
 from services.station_selection_service import STATION_VIEW_SQL, station_view
 from utils.db_utils import MySQLUtils
@@ -29,6 +30,7 @@ from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, shown_verifi
 from utils.geo_utils import (address_town, city_commune, communes_only, get_bounding_box, haversine_distance_km,
                              namesake_departments, namesakes, town_choices, town_key)
 from utils.paris_time import paris_today
+from utils.postcode_utils import city_choice
 
 EDIT_FILE = "modifier"
 ZONE_KM = 5          # le rayon par défaut de l'étape 4 (step4.py)
@@ -231,13 +233,12 @@ def search(city_id: int | None = None, service: str | None = None, kind: str | N
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
                        f" WHERE {communes_only()} ORDER BY name")
         all_cities = cursor.fetchall()
         city_codes, towns = address_towns(cursor, all_cities)
         departments = namesake_departments(all_cities)
-        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
-                   "codes": city_codes.get(row["id"], [])} for row in all_cities]
+        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
         city = _city(cursor, city_id)
         searched = bool(city or town or service or len(name) >= MIN_NAME_SEARCH)
         cards, service_counts, type_counts = [], {}, {}
@@ -268,8 +269,9 @@ def decide_one(cursor, poi_id: int, action: str, note: str, decided_by: str, mon
     # Hors de la file des fermetures, renommer ne remet pas un lieu masqué : on le remet à part (« Remettre le lieu »).
     fields = review.applied_fields(action, {"tab": EDIT_FILE}, months, url, name)
     if fields:
-        assignments = ", ".join(f"{column} = %s" for column in fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*fields.values(), poi_id))
+        written = reset_commune(fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     signal_ids = []
     if action == "retirer":
         # Comme dans la relecture : un lieu retiré sort de toutes les files, et y revient si on annule.
@@ -511,8 +513,9 @@ def apply_sheet(cursor, poi_id: int, changes: dict, tab: str | None = None) -> t
         if tab == "fermetures" and before.get("masque"):
             poi_fields["masque"] = 0
     if poi_fields:
-        assignments = ", ".join(f"{column} = %s" for column in poi_fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*poi_fields.values(), poi_id))
+        written = reset_commune(poi_fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     if sheet_fields:
         _write_sheet(cursor, poi_id, sheet, sheet_fields)
     if signal_ids:

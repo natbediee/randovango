@@ -16,6 +16,7 @@ from services.supervision.services_edit import address_town, in_city, nearer_tha
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import city_commune, communes_only, get_bounding_box, namesake_departments, namesakes
 from utils.paris_time import paris_date_text, paris_today
+from utils.postcode_utils import city_choice
 
 ZONE_KM = 5          # le rayon par défaut de l'étape 3 (step3.py)
 PAGE_SIZE = 50
@@ -125,12 +126,11 @@ def search(city_id: int | None = None, name: str | None = None, on_date: date | 
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
                        f" WHERE {communes_only()} ORDER BY name")
         all_cities = cursor.fetchall()
         departments = namesake_departments(all_cities)
-        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], "")}
-                  for row in all_cities]
+        cities = [city_choice(row, departments) for row in all_cities]
         city = None
         if city_id is not None:
             cursor.execute("SELECT id, name, commune, insee, latitude, longitude FROM cities WHERE id = %s", (city_id,))

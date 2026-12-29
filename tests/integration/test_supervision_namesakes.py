@@ -110,6 +110,15 @@ def test_modifier_shows_the_spots_of_the_right_namesake(namesakes, namesake_spot
         namesakes["Morbihan"]: "Morbihan", namesakes["Gironde"]: "Gironde", namesakes["Finistère"]: ""}
 
 
+@pytest.mark.parametrize("page", ["search/spots", "search/services", "reviews/services", "reviews/summary"])
+def test_every_page_gives_the_postcode_without_any_address(base, namesakes, admin_api, page):
+    """Modifier (spots et services), Services et le Bilan donnent le code postal de chaque ville, même sans adresse de service (cas de Pont-Aven)."""
+    base.cursor.execute("UPDATE poi SET address = NULL")
+    data = admin_api.get(f"/api/supervision/{page}").json()
+    assert {city["id"]: city["codes"] for city in data["cities"]} == {
+        namesakes["Morbihan"]: ["56480"], namesakes["Gironde"]: ["33126"], namesakes["Finistère"]: ["29000"]}
+
+
 def test_the_summary_offers_each_namesake(namesakes, namesake_spots, admin_api):
     """Le Bilan propose les deux Saint-Aignan avec leur département et leur code postal, et les compte sur deux lignes."""
     data = summary_of(admin_api)
