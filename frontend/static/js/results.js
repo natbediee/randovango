@@ -225,8 +225,7 @@ function editDay(dayNumber) {
 
     // Ré-amorcer le contexte du jour pour que les étapes affichent les choix actuels.
     if (day.city_id != null) {
-        localStorage.setItem('selectedCityId', day.city_id);
-        sessionStorage.setItem('step1_cityId', day.city_id); // restaure la sélection à l'étape 1
+        localStorage.setItem('selectedCityId', day.city_id); // l'étape 1 la sélectionne de nouveau
     }
     localStorage.setItem('selectedHiking', day.hike_id != null ? day.hike_id : 'no-hiking');
     if (day.spot_id != null) localStorage.setItem('selectedSpot', day.spot_id);
@@ -311,7 +310,12 @@ async function downloadPdfBooklet() {
 
 // Change de ville pour le jour suivant : redirige vers l'étape 1 en mode "changement
 // de ville mi-séjour" (durée déjà fixée, plan existant conservé).
+// L'étape 1 s'ouvre autour de la ville du dernier jour composé (selectedCityId). On la réécrit ici, car
+// « Modifier » un jour plus ancien y a laissé la ville de ce jour-là.
 function changeCityForNextDay() {
+    const { currentDay } = getTripContext();
+    const lastDay = planDaysByNumber[currentDay];
+    if (lastDay && lastDay.city_id != null) localStorage.setItem('selectedCityId', lastDay.city_id);
     localStorage.setItem('changingCityForNextDay', '1');
     window.location.href = window.APP_URLS.step1;
 }
