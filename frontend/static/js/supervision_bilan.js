@@ -93,6 +93,7 @@ function unprovenRows(title, parts) {
 // des villes de l'appli (issue #458).
 // approximate : les pépites à position approximative (issue #453), une information : rien à y trancher.
 function renderPlace(place, unproven, approximate) {
+    document.getElementById('placeBlock').style.display = '';
     document.getElementById('placeTitle').textContent =
         chosenPlace ? `Ce qu'il y a à ${place.lieu}` : `Ce qu'il y a dans ${place.lieu}`;
     const spots = place.spots;
@@ -134,6 +135,7 @@ function render(data) {
     allTowns = data.towns;
     // Le total des décisions et les notes restent ceux de toutes les villes : on le dit quand une ville est choisie.
     const everywhere = chosenPlace ? ' (toutes villes)' : '';
+    document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent =
         data.total === 0 ? 'Rien à trancher' : `${plural(data.total, 'décision')} en attente au total`;
 
@@ -178,12 +180,24 @@ function setView(view) {
     document.getElementById('viewGlobalButton').setAttribute('aria-pressed', !pending);
 }
 
+// Vide les deux vues du bilan. Sans cela, après une erreur, on lirait les nombres de la ville précédente en les croyant
+// de la ville qu'on vient de choisir. render() montre de nouveau chaque bloc au chargement suivant.
+function clearSummary() {
+    document.getElementById('reviewsCount').style.display = 'none';
+    document.getElementById('bilanTotals').innerHTML = '';
+    for (const id of ['placeBlock', 'spotsBlock', 'servicesBlock', 'untracedBlock', 'citiesBlock', 'typesBlock', 'ratingsBlock']) {
+        document.getElementById(id).style.display = 'none';
+    }
+}
+
 // Redessine le bilan avec la ville choisie.
 async function load() {
     try {
         showMessage('');
-        render(await supervisionCall(`/reviews/summary?${filterQuery()}`));
+        const data = await latestCall(`/reviews/summary?${filterQuery()}`);
+        if (data) render(data);
     } catch (error) {
+        clearSummary();
         showMessage(error.message);
     }
 }
