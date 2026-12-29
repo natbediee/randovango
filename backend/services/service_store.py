@@ -863,6 +863,8 @@ def flag_possible_duplicates(category, cursor, rows: list, saved: dict) -> int:
     """
     Les doublons que l'analyste voit et que le code refuse, faute de même adresse : un signal (doublon_commerce) sur le
     lieu, à trancher dans la file « Doublons » de /supervision (fusionner masque celui-ci, l'autre reste).
+    Deux noms réunis dans un seul service ne font pas un doublon : « U Express » et « U Express La Clusaz » étaient
+    comparés à eux-mêmes, et fusionner aurait masqué le service (28 décembre 2026).
     """
     flagged = 0
     for row in rows:
@@ -870,6 +872,8 @@ def flag_possible_duplicates(category, cursor, rows: list, saved: dict) -> int:
         if not other or row["nom"] not in saved or other["nom"] not in saved:
             continue
         here, there = saved[row["nom"]], saved[other["nom"]]
+        if here["id"] == there["id"]:   # l'enregistrement a déjà réuni les deux lignes : il n'y a rien à trancher
+            continue
         distance = (round(haversine_distance_km(here["latitude"], here["longitude"], there["latitude"], there["longitude"]) * 1000)
                     if None not in (here["latitude"], there["latitude"]) else None)
         save_signal(cursor, here["id"], category.source, category.duplicate_signal, {

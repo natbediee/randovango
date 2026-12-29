@@ -202,6 +202,30 @@ def test_a_possible_duplicate_goes_to_the_duplicates_queue(monkeypatch):
     assert card["actions"][:3] == ["garder_celui_ci", "fusionner", "deux_lieux"] and "Fumaisons d'Iroise" in card["preuves"][0]["texte"]
 
 
+def test_a_shop_found_twice_is_not_its_own_duplicate(monkeypatch):
+    """Un commerce trouvé sous deux noms, réuni en un seul service (U Express, La Clusaz), n'est pas son propre doublon."""
+    monkeypatch.setattr(service_store, "save_signal", lambda *args: pytest.fail("pas de signal"))
+    rows = [{"nom": "U Express"}, {"nom": "U Express La Clusaz", "doublon_possible": {"nom": "U Express"}}]
+    saved = {"U Express": {"id": 76562, "latitude": 45.906, "longitude": 6.42416},
+             "U Express La Clusaz": {"id": 76562, "latitude": None, "longitude": None}}
+    assert service_store.flag_possible_duplicates(COMMERCES, MagicMock(), rows, saved) == 0
+
+
+def test_a_real_doubt_is_kept_next_to_a_shop_found_twice(monkeypatch):
+    """Dans une même commune, le commerce trouvé deux fois est ignoré, et le doute entre deux services différents est gardé."""
+    signals = []
+    monkeypatch.setattr(service_store, "save_signal",
+                        lambda cursor, poi_id, source, kind, detail: signals.append((poi_id, detail["autre_id"])))
+    rows = [{"nom": "Les Magnans dépôt de pain"},
+            {"nom": "Les Magnans", "doublon_possible": {"nom": "Les Magnans dépôt de pain"}},
+            {"nom": "Proxi Magnans", "doublon_possible": {"nom": "Les Magnans dépôt de pain"}}]
+    place = {"latitude": 43.844, "longitude": 6.2214}
+    saved = {"Les Magnans dépôt de pain": {"id": 1, **place}, "Les Magnans": {"id": 1, **place},
+             "Proxi Magnans": {"id": 2, **place}}
+    assert service_store.flag_possible_duplicates(COMMERCES, MagicMock(), rows, saved) == 1
+    assert signals == [(2, 1)]
+
+
 def test_a_visible_twin_wins_over_a_masked_one():
     """Entre deux jumeaux, le service visible est choisi avant le service masqué."""
     masked = {"id": 1, "name": "Boulangerie Lemaire", "address": "1 rue", "latitude": 48.40, "longitude": -4.00, "masque": 1}
