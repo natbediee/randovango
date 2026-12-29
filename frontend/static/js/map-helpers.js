@@ -121,12 +121,31 @@ function saveDayChoice(step, payload, errorLabel) {
         .catch(err => console.error(`Erreur sauvegarde ${errorLabel}:`, err));
 }
 
+// Réglage d'une bulle qui s'ouvre à côté des boutons de zoom, et non dessous : en s'ouvrant, elle laisse
+// 50 px à gauche (la place des boutons + et −), et sa largeur est limitée pour tenir à côté d'eux.
+const POPUP_BESIDE_ZOOM = { maxWidth: 230, autoPanPaddingTopLeft: [50, 5] };
+
+// Vrai sur un petit écran (768 px, comme dans app.css) ou un écran qu'on touche du doigt (« pointer: coarse ») :
+// un téléphone tenu à l'horizontale est plus large que 768 px.
+function isPhoneScreen() {
+    return window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+}
+
+// Sur un téléphone, donne ce réglage à toutes les bulles de la page. Sans lui, les boutons de zoom cachaient
+// le début du nom, du type et de l'adresse (28 décembre 2026). mergeOptions change les valeurs par défaut de
+// Leaflet : aucune étape n'a donc à passer le réglage à ses bulles. Il ne vaut que pour les bulles créées
+// ensuite, d'où l'appel avant de créer la carte. Sur ordinateur, rien ne change.
+function keepPopupsBesideZoomOnPhone() {
+    if (isPhoneScreen()) L.Popup.mergeOptions(POPUP_BESIDE_ZOOM);
+}
+
 // Crée la carte Leaflet d'une étape dans l'élément #map : emprise limitée aux
 // villes disponibles, tuiles OpenStreetMap France, recalcul de taille au
 // chargement. Renvoie la carte, ou null si l'élément est absent ou déjà initialisé.
 async function createStepMap(centerLat, centerLon, zoom) {
     const mapElement = document.getElementById('map');
     if (!mapElement || !window.L || mapElement._leaflet_id) return null;
+    keepPopupsBesideZoomOnPhone();
     const boundsOptions = await getCityBoundsOptions();
     const map = L.map('map', { minZoom: 3, ...boundsOptions }).setView([centerLat, centerLon], zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {

@@ -268,10 +268,6 @@ function renderCount(addedCount, noPepite) {
 // Tooltip d'une idée sur la carte : au-dessus de la pastille de 34 px, comme aux autres étapes.
 const IDEA_TIP_OPTS = { direction: 'top', offset: [0, -18], className: 'map-tip', opacity: 1 };
 
-// Bulle d'une idée : en s'ouvrant, elle laisse 50 px à gauche pour ne pas passer sous les boutons
-// de zoom, qui cachaient « Détail » sur un téléphone. Sa largeur est limitée pour tenir à côté d'eux.
-const IDEA_POPUP_OPTS = { maxWidth: 230, autoPanPaddingTopLeft: [50, 5] };
-
 // L'id de l'idée dont la bulle est ouverte sur la carte, ou undefined si aucune ne l'est.
 function ideaIdWithOpenPopup() {
     return Object.keys(markersByIdea).find(ideaId => markersByIdea[ideaId].isPopupOpen());
@@ -319,7 +315,8 @@ function drawMap(state, ideas) {
         // la bulle est ouverte, le tooltip est retiré pour ne pas montrer deux fois le même nom.
         const tipHtml = `<span class="map-tip__name">${escapeHtml(idea.nom)}</span>`;
         const marker = L.marker(pos, { icon: buildPepiteIcon(i + 1), zIndexOffset: 800 })
-            .bindPopup(buildIdeaPopupContent(idea), IDEA_POPUP_OPTS)
+            // Le réglage est passé ici aussi : la bulle d'une idée garde cette largeur sur ordinateur.
+            .bindPopup(buildIdeaPopupContent(idea), POPUP_BESIDE_ZOOM)
             .bindTooltip(tipHtml, IDEA_TIP_OPTS)
             .on('popupopen', function () { this.closeTooltip(); this.unbindTooltip(); })
             .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(tipHtml, IDEA_TIP_OPTS); });
