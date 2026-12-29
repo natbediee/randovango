@@ -1,12 +1,13 @@
 // La recherche de ville de la supervision, commune aux onglets « Bilan » (supervision_bilan.js), « Spots »
 // (supervision.js), « Services » (supervision_services.js) et « Modifier » (supervision_modifier.js), comme à
 // l'étape 1 (step1_city.js) : un nom ou le début d'un code postal, deux lettres ou deux chiffres, puis au plus
-// 8 propositions dans l'ordre alphabétique.
+// 8 propositions dans l'ordre alphabétique. Un code postal complet montre toutes ses communes (15 pour 26400).
 // Les propositions : les villes de l'appli, et les communes des adresses des services qui n'en sont pas (Guilvinec).
-// Un service se range par la commune de son adresse (utils/geo_utils.town_choices) ; les codes postaux viennent aussi
-// des adresses.
+// Un service se range par la commune de son adresse (utils/geo_utils.town_choices). Les codes postaux d'une ville sont
+// ceux de la liste officielle (utils/postcode_utils) ; ceux d'une commune hors de l'appli viennent des adresses.
 
 const CITY_SEARCH_MAX = 8;
+const POSTCODES_SHOWN_MAX = 3;
 
 // Le nom d'une ville dans la supervision : son département le suit quand une autre ville porte le même nom
 // (« Saint-Aignan (Morbihan) »). L'API ne donne le département (city.departement) que dans ce cas.
@@ -14,8 +15,16 @@ function cityLabel(city) {
     return city.departement ? `${city.name} (${city.departement})` : city.name;
 }
 
+// Ce qui suit le nom dans une proposition : tous les codes postaux jusqu'à trois (« 35000, 35200, 35700 »), au-delà le
+// premier, le dernier et leur nombre (« 13001 … 13016 (16 codes) »). Une ville étrangère sans code montre son pays.
+function postcodesLabel(codes, country) {
+    if (!codes.length) return country || '';
+    if (codes.length <= POSTCODES_SHOWN_MAX) return codes.join(', ');
+    return `${codes[0]} … ${codes[codes.length - 1]} (${codes.length} codes)`;
+}
+
 // options : inputId (le champ texte), boxId (la liste des propositions), cityValue(ville) : ce que la page envoie à l'API
-// pour une ville (son identifiant), sources() : {cities: [{name, departement, codes}], towns: [{nom, codes}]},
+// pour une ville (son identifiant), sources() : {cities: [{name, departement, codes, pays}], towns: [{nom, codes}]},
 // onChoose({ville, commune}) : appelée au choix, et quand le champ est vidé.
 function citySearch(options) {
     const input = document.getElementById(options.inputId);
@@ -24,7 +33,7 @@ function citySearch(options) {
     // champ doit alors retirer le filtre.
     let chosen = Boolean(input.value.trim());
 
-    const codesText = codes => codes && codes.length ? ` <small class="muted">${escapeHtml(codes.join(', '))}</small>` : '';
+    const codesText = (codes, country) => ` <small class="muted">${escapeHtml(postcodesLabel(codes || [], country))}</small>`;
 
     function choose(ville, commune, label) {
         input.value = label;
@@ -45,15 +54,17 @@ function citySearch(options) {
         const byCode = /^\d+$/.test(typed);
         const fits = (name, codes) => byCode ? (codes || []).some(code => code.startsWith(typed))
             : name.toLowerCase().includes(typed);
+        // Un code complet ne peut pas se préciser davantage : couper la liste à 8 cacherait des villes pour de bon.
+        const shownMax = byCode && typed.length === 5 ? Infinity : CITY_SEARCH_MAX;
         const { cities, towns } = options.sources();
         const matches = [
             ...(cities || []).filter(city => fits(city.name, city.codes)).map(city => [cityLabel(city),
                 `<div class="city-suggestion-item" data-ville="${escapeHtml(String(options.cityValue(city)))}"
-                      data-label="${escapeHtml(cityLabel(city))}">${escapeHtml(cityLabel(city))}${codesText(city.codes)}</div>`]),
+                      data-label="${escapeHtml(cityLabel(city))}">${escapeHtml(cityLabel(city))}${codesText(city.codes, city.pays)}</div>`]),
             ...(towns || []).filter(town => fits(town.nom, town.codes)).map(town => [town.nom,
                 `<div class="city-suggestion-item" data-commune="${escapeHtml(town.nom)}"
                       data-label="${escapeHtml(town.nom)}">${escapeHtml(town.nom)}${codesText(town.codes)}</div>`]),
-        ].sort((a, b) => a[0].localeCompare(b[0])).slice(0, CITY_SEARCH_MAX).map(([, html]) => html);
+        ].sort((a, b) => a[0].localeCompare(b[0])).slice(0, shownMax).map(([, html]) => html);
         box.innerHTML = matches.length ? matches.join('')
             : '<div class="city-suggestion-item muted">Aucune ville ni commune ne correspond.</div>';
         box.style.display = 'block';

@@ -51,6 +51,7 @@ from utils.db_utils import MySQLUtils
 from utils.text_rules import check_link, check_name, check_source_link
 from utils.geo_utils import address_town, communes_only, namesake_departments, town_choices, town_key
 from utils.paris_time import paris_date_text
+from utils.postcode_utils import city_choice
 
 POI = "poi"
 PAGE_SIZE = 50
@@ -576,7 +577,7 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         cards.sort(key=lambda card: (card["nom"] or "").lower())
 
         cursor.execute(f"""
-            SELECT DISTINCT c.id, c.name, c.commune, c.insee
+            SELECT DISTINCT c.id, c.name, c.commune, c.insee, c.country
             FROM poi_signals sg JOIN histo_poi h ON h.poi_id = sg.poi_id
             JOIN cities c ON c.id = h.city_id WHERE sg.statut = 'a_relire' AND {communes_only("c")} ORDER BY c.name
         """)
@@ -592,8 +593,7 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
             WHERE sg.statut = 'a_relire' AND p.address IS NOT NULL
         """)
         city_codes, towns = town_choices([row["address"] for row in cursor.fetchall()], city_rows)
-        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
-                   "codes": city_codes.get(row["id"], [])} for row in city_rows]
+        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in city_rows]
         cursor.execute("""
             SELECT d.id, d.decision, d.note, d.decided_by, d.decided_at, p.name FROM decisions d
             JOIN poi p ON p.id = d.objet_id

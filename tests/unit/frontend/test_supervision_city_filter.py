@@ -91,3 +91,23 @@ def test_a_late_answer_is_ignored():
 def test_the_summary_keeps_the_department_of_the_chosen_city():
     """Les liens du Bilan ouvrent les autres pages avec « Saint-Aignan (Gironde) » dans le champ, pas « Saint-Aignan » seul."""
     assert "departement: city.departement" in function_body("supervision_bilan.js", "choosePlace")
+
+
+def test_a_long_list_of_postcodes_stays_readable():
+    """Rennes montre ses trois codes ; Marseille, qui en a seize, montre « 13001 … 13016 (16 codes) » ; Genève montre son pays."""
+    body = function_body("supervision_ville.js", "postcodesLabel")
+    assert "if (!codes.length) return country || '';" in body
+    assert "if (codes.length <= POSTCODES_SHOWN_MAX) return codes.join(', ');" in body
+    assert "${codes[0]} … ${codes[codes.length - 1]} (${codes.length} codes)" in body
+
+
+def test_every_postcode_finds_its_city():
+    """La recherche par code regarde tous les codes de la ville, même ceux que la liste ne montre pas (13008 pour Marseille)."""
+    assert "(codes || []).some(code => code.startsWith(typed))" in function_body("supervision_ville.js", "citySearch")
+
+
+def test_a_full_postcode_shows_all_its_cities():
+    """26400 est le code de 15 communes de la Drôme : toutes sont proposées, la liste ne s'arrête pas à 8."""
+    body = function_body("supervision_ville.js", "citySearch")
+    assert "const shownMax = byCode && typed.length === 5 ? Infinity : CITY_SEARCH_MAX;" in body
+    assert ".slice(0, shownMax)" in body
