@@ -202,7 +202,11 @@ function renderPepites(state) {
     const noPepite = state.state === 'rien' || Boolean(NO_PEPITE_TEXTS[state.state]);
     showMapOnly(noPepite);
     renderCount(ideas.filter(i => i.added).length, noPepite);
+    // Les marqueurs sont refaits, ce qui ferme la bulle ouverte : on la rouvre sur le nouveau
+    // marqueur, avec son bouton à jour (ajout depuis la carte, ou nouvelles idées de Vany).
+    const openIdeaId = ideaIdWithOpenPopup();
     drawMap(state, ideas);
+    if (markersByIdea[openIdeaId]) markersByIdea[openIdeaId].openPopup();
     linkIdeaCardsToMap();
 }
 
@@ -264,6 +268,29 @@ function renderCount(addedCount, noPepite) {
 // Tooltip d'une idée sur la carte : au-dessus de la pastille de 34 px, comme aux autres étapes.
 const IDEA_TIP_OPTS = { direction: 'top', offset: [0, -18], className: 'map-tip', opacity: 1 };
 
+// Bulle d'une idée : en s'ouvrant, elle laisse 50 px à gauche pour ne pas passer sous les boutons
+// de zoom, qui cachaient « Détail » sur un téléphone. Sa largeur est limitée pour tenir à côté d'eux.
+const IDEA_POPUP_OPTS = { maxWidth: 230, autoPanPaddingTopLeft: [50, 5] };
+
+// L'id de l'idée dont la bulle est ouverte sur la carte, ou undefined si aucune ne l'est.
+function ideaIdWithOpenPopup() {
+    return Object.keys(markersByIdea).find(ideaId => markersByIdea[ideaId].isPopupOpen());
+}
+
+// Contenu de la bulle d'une idée, comme celle d'un service à l'étape 4 : « Détail » mène à l'idée
+// dans la liste, « Ajouter » / « Retirer » fait la même chose que le bouton de la liste.
+// Les textes viennent du web : ils passent par escapeHtml. Les boutons ne reçoivent que l'id.
+function buildIdeaPopupContent(idea) {
+    return `<b>${escapeHtml(idea.nom)}</b><br>${escapeHtml(idea.meta_label)}
+        ${idea.position_approx ? '<br><i>Emplacement approximatif</i>' : ''}
+        <div class="map-popup-actions">
+            <button class="btn btn-outline btn-sm" onclick="showIdeaDetail(${idea.id})">Détail</button>
+            <button class="btn btn-sm ${idea.added ? 'btn-selected' : 'btn-primary'}" onclick="setAdded(${idea.id}, ${!idea.added})">
+                ${idea.added ? 'Retirer' : 'Ajouter'}
+            </button>
+        </div>`;
+}
+
 // Spot, idées numérotées et lieux en chemin ; cadrage sur la journée puis sur les idées.
 function drawMap(state, ideas) {
     if (!pepitesMap) return;
@@ -292,8 +319,7 @@ function drawMap(state, ideas) {
         // la bulle est ouverte, le tooltip est retiré pour ne pas montrer deux fois le même nom.
         const tipHtml = `<span class="map-tip__name">${escapeHtml(idea.nom)}</span>`;
         const marker = L.marker(pos, { icon: buildPepiteIcon(i + 1), zIndexOffset: 800 })
-            .bindPopup(`<b>${escapeHtml(idea.nom)}</b><br>${escapeHtml(idea.meta_label)}`
-                       + (idea.position_approx ? '<br><i>Emplacement approximatif</i>' : ''))
+            .bindPopup(buildIdeaPopupContent(idea), IDEA_POPUP_OPTS)
             .bindTooltip(tipHtml, IDEA_TIP_OPTS)
             .on('popupopen', function () { this.closeTooltip(); this.unbindTooltip(); })
             .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(tipHtml, IDEA_TIP_OPTS); });
@@ -350,15 +376,30 @@ function showIdeaOnMap(ideaId) {
     marker.openPopup();
 }
 
-// Ajoute une idée à la journée ou l'en retire ; l'API renvoie l'état à jour.
-// La carte se centre ensuite sur l'idée, comme après « Ajouter » à l'étape 4.
+// Bouton « Détail » de la bulle : amène à l'idée dans la liste et l'encadre, comme à l'étape 4.
+function showIdeaDetail(ideaId) {
+    const card = document.querySelector(`#pepitesList .spot-card[data-idea-id="${ideaId}"]`);
+    if (!card) return;
+    document.querySelectorAll('.spot-card.highlight-frame').forEach(c => c.classList.remove('highlight-frame'));
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('highlight-flash', 'highlight-frame');
+    setTimeout(() => card.classList.remove('highlight-flash'), 1400);
+}
+
+// Ajoute une idée à la journée ou l'en retire (bouton de la liste ou de la bulle) ; l'API renvoie
+// l'état à jour, et tout est redessiné à partir de lui : liste, bulle et compteur disent la même chose.
+// Si la bulle de l'idée est ouverte, l'idée est déjà sous les yeux : la carte ne bouge pas. Sinon,
+// elle se centre sur l'idée, comme après « Ajouter » à l'étape 4, et la bulle d'une autre idée se ferme.
 async function setAdded(ideaId, added) {
     try {
         const response = await apiPut(`/api/pepites/choose/${planId}`,
                                       { day_number: currentDay, pepite_id: ideaId, added });
         renderPepites(await response.json());
         const marker = markersByIdea[ideaId];
-        if (marker) centerMapOnMarker(pepitesMap, marker);
+        if (marker && !marker.isPopupOpen()) {
+            pepitesMap.closePopup();
+            centerMapOnMarker(pepitesMap, marker);
+        }
     } catch (err) {
         console.error('Erreur ajout pépite:', err);
     }
