@@ -10,7 +10,9 @@ QUATRE FILES, parce que les décisions ne se prennent pas pareil :
     morts      : retirer un lien qui ne répond plus ;
     confirmer  : un restaurant ou un commerce que son agent n'a pas pu trancher (service_store.py,
                  signal a_confirmer). Valider
-                 écrit la fiche qu'il avait préparée et l'affiche ; retirer le laisse masqué.
+                 écrit la fiche qu'il avait préparée et l'affiche ; retirer le laisse masqué. Si l'agent n'a rien préparé,
+                 la fiche est faite avec ce qui est déjà connu (known_sheet). Sans position, il ne peut pas être confirmé :
+                 il faut d'abord son lien Google Maps (require_position).
                  Aussi une station-service douteuse (etl/transform/transform_carburants.py), masquée en attendant :
                  « Garder tel quel » la réaffiche, retirer la laisse masquée ;
     doublons   : deux restaurants proches que la règle n'a pas su trancher (restaurant_duplicates_service.py), ou deux
@@ -42,7 +44,7 @@ from agents.find_restaurants import RESTAURANTS
 from services import service_store
 from services.supervision import rating
 from services.supervision.decisions import record_decision
-from services.commerce_selection_service import SHOP_CATEGORY_LABELS
+from services.commerce_selection_service import SHOP_CATEGORY_LABELS, SHOP_SERVICES
 from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
@@ -185,6 +187,11 @@ def tab_categories(service: str) -> tuple:
 # Valider un lieu à confirmer écrit la fiche que son agent avait préparée, dans la table de sa catégorie : celle de la
 # source du signal (« agent_restaurants », « agent_commerces »).
 CATEGORIES = {category.source: category for category in find_services.CATEGORIES}
+# La catégorie de fiche de chaque service d'un commerce : SHOP_SERVICES lu à l'envers (« farm » donne « producteur »).
+SHEET_BY_SERVICE = {service: sheet for sheet, service in SHOP_SERVICES.items()}
+# Ce qu'on demande quand un service à confirmer n'a pas de position : sur sa carte, et si on le confirme quand même.
+POSITION_NEEDED = ("Sans position, le voyageur ne le verrait pas : colle d'abord dans la fiche son lien Google Maps "
+                   "complet, celui de la barre d'adresse")
 # Les seules colonnes qu'une décision peut changer, et donc remettre. « verifie » : le badge posé par un lien qui
 # prouve le service (proves_the_place), retiré si la décision est annulée.
 APPLIED_COLUMNS = ("url", "name", "masque", "ferme_moment", "statut_saison", "mois_ouverture", "maps_url", "latitude", "longitude",
@@ -321,9 +328,13 @@ def _to_confirm_card(signals: list) -> dict:
                                           "réaffiche avec ses prix et leur date.", "actions": ["garder", "retirer"]}
     sheet = detail.get("fiche") or {}
     genre = f" ({sheet['genre']})" if sheet.get("genre") else ""
+    # Sans les informations de l'agent, la fiche est faite avec ce que la base sait déjà (known_sheet) : cas réel, La
+    # Ferme de Kerdalar (Saint-Pol-de-Léon), remise en relecture sans elles, n'avait pas de bouton pour la confirmer.
+    shown_with = "sa fiche" if sheet.get("genre") else "ce qui est déjà connu : son nom, son adresse et son type"
     # « valider_pepite » est un nom interne gardé pour les décisions déjà prises : ce sont des services, pas des pépites.
-    return {"link": detail.get("page"), "proposal": f"ce lieu{genre} existe-t-il ? Le confirmer l'affiche au voyageur, avec sa fiche.",
-            "actions": ["valider_pepite", "retirer"] if sheet.get("genre") else ["retirer"]}
+    return {"link": detail.get("page"),
+            "proposal": f"ce lieu{genre} existe-t-il ? Le confirmer l'affiche au voyageur, avec {shown_with}.",
+            "actions": ["valider_pepite", "retirer"]}
 
 
 CARD_BUILDERS = {"liens": _links_card, "fermetures": _closure_card, "saison": _season_card, "morts": _dead_link_card,
@@ -336,6 +347,8 @@ def build_card(tab: str, poi: dict, signals: list) -> dict:
     les mêmes cases « autre nom » et « autre lien » (7 novembre 2026) : seules les décisions propres au problème changent.
     """
     card = CARD_BUILDERS[tab](signals)
+    if "valider_pepite" in card["actions"] and poi.get("latitude") is None:
+        card["proposal"] += f" {POSITION_NEEDED}."
     # « Retirer le lieu » sur toutes les fiches : un lieu qui n'a rien à faire là (une bijouterie classée supérette)
     # se voit dans n'importe quelle file (7 novembre 2026).
     card["actions"] = card["actions"] + [action for action in ("retirer", *SIDE_ACTIONS) if action not in card["actions"]]
@@ -717,6 +730,36 @@ def split_mixed_place(cursor, poi_id: int, mixed: dict) -> None:
         cursor.execute("DELETE FROM poi_service WHERE poi_id = %s AND service_id = %s", (mixed["vers"], service_id))
 
 
+def known_sheet(cursor, poi_id: int, category) -> dict:
+    """
+    La fiche d'un service à confirmer dont l'agent n'a laissé aucune information : son type (« Vente à la ferme ») et,
+    pour un commerce, la catégorie qui va avec (« producteur »). Il faut une fiche, même courte : là où l'agent est
+    passé, l'étape 4 cache les services qui n'en ont pas (step4.keep_checked). Le nom, l'adresse et le texte restent
+    lus dans poi ; la fiche n'a ni version de consignes ni modèle, puisque aucun agent ne l'a écrite.
+    Refuse (ValueError) un service sans aucun type : aucun onglet ne pourrait le montrer.
+    """
+    cursor.execute("""SELECT s.name, s.category FROM poi_service ps JOIN services s ON s.id = ps.service_id
+                      WHERE ps.poi_id = %s ORDER BY s.name""", (poi_id,))
+    services = cursor.fetchall()
+    if not services:
+        raise ValueError("Ce service n'a pas de type : il ne peut pas être affiché")
+    if category.sheet_table != "commerces":
+        return {"genre": services[0]["name"]}
+    # Un lieu mixte a plusieurs types : on prend celui qui est un commerce.
+    service = next((service for service in services if service["category"] in SHEET_BY_SERVICE), services[0])
+    return {"genre": service["name"], "categorie": SHEET_BY_SERVICE.get(service["category"])}
+
+
+def require_position(before: dict, fields: dict) -> None:
+    """
+    Refuse (ValueError) de confirmer un service sans position : l'étape 4 ne sait pas le placer et le cache
+    (step4.is_hidden). Il sortirait de la file sans jamais s'afficher (Allo Fish, confirmé ainsi le 29 décembre 2026).
+    before : le service avant la décision ; fields : ce que la décision change, où la règle met la position de la page.
+    """
+    if before["latitude"] is None and "latitude" not in fields:
+        raise ValueError(f"{POSITION_NEEDED}.")
+
+
 def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by: str, months: list | None,
                url: str | None = None, name: str | None = None, pertinence: str | None = None,
                raison: str | None = None, position: tuple | None = None) -> None:
@@ -752,6 +795,8 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
         fields |= {"latitude": position[0], "longitude": position[1]}
     cursor.execute(f"SELECT {', '.join(APPLIED_COLUMNS)} FROM poi WHERE id = %s", (poi_id,))
     before = cursor.fetchone()
+    if action == "valider_pepite":
+        require_position(before, fields)
     if fields:
         assignments = ", ".join(f"{column} = %s" for column in fields)
         cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*fields.values(), poi_id))
@@ -759,7 +804,9 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
         # La fiche reste si la décision est annulée : le lieu redevient masqué, l'étape 4 ne le montre plus.
         # La fiche va dans la table de l'agent qui l'a préparée : restaurants ou commerces.
         category = CATEGORIES.get(signals[0].get("source"), RESTAURANTS)
-        service_store.save_validated_sheet(category, cursor, poi_id, _detail(signals[0]).get("fiche"))
+        prepared = _detail(signals[0]).get("fiche") or {}
+        sheet = prepared if prepared.get("genre") else known_sheet(cursor, poi_id, category)
+        service_store.save_validated_sheet(category, cursor, poi_id, sheet)
     mixed = None
     if mixed_table:
         added = join_mixed_place(cursor, poi_id, card["autre_id"], mixed_table)
