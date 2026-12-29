@@ -23,7 +23,7 @@ def test_map_is_framed_only_once():
     assert "cityMarkers[previousCityId || savedCityId]" in body
     assert "} else if (Object.keys(cityMarkers).length > 0) {" in body
     assert "{ animate: false }" in body
-    assert STEP1_JS.count("fitBounds(") == 1
+    assert body.count("fitBounds(") == 1
 
 
 def test_previous_city_is_read_in_a_new_tab():
@@ -43,7 +43,7 @@ def test_previous_city_stands_out():
     """La ville de la veille a son épingle, jamais cachée dans un groupe de villes, et sa mention dans la liste."""
     assert "if (cityId == previousCityId) {" in block(STEP1_JS, "function buildCityDivIcon(", "// Initialiser la carte")
     assert "(city.id == previousCityId ? cityMap : clusterGroup).addLayer(marker);" in STEP1_JS
-    assert "Ta ville du jour ${currentDay}</span>" in STEP1_JS
+    assert "if (isPrevious) notes.push(`Ta ville du jour ${currentDay}`);" in STEP1_JS
 
 
 def test_intro_follows_the_day():

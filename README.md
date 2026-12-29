@@ -115,6 +115,10 @@ La météo n'a rien à lancer : elle se charge avec la rando, puis le tour quoti
 au-delà le temps habituel à cette période, moyenne des cinq dernières années (archives d'Open-Meteo). Ces jours
 lointains ne sont pas rangés en base.
 
+À l'étape 1, une ville absente de l'application se cherche dans le géocodage de l'État (`GET /api/step1/commune`,
+service gratuit de la Géoplateforme) : la page propose alors les villes disponibles autour d'elle. Seul le nom tapé
+est transmis. Si le service ne répond pas en 3 secondes, la page affiche seulement « Ville introuvable ».
+
 ## Sécurité de l'API
 
 Le jeton de connexion (JWT) est posé par l'API dans un cookie httpOnly `access_token` : le JavaScript des

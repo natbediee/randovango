@@ -17,6 +17,7 @@ RATE_LIMITS = [
     ("PUT /api/step1/update_day_city/{plan_id}", parse(rate_limit.DAY_CITY_LIMIT), "voyageur"),
     ("PUT /api/step3/update_plan/{plan_id}", parse(rate_limit.DAY_SPOT_LIMIT), "voyageur"),
     ("GET /api/step1/trip-meteo/{city_id}", parse(rate_limit.METEO_REFRESH_LIMIT), "voyageur"),
+    ("GET /api/step1/commune", parse(rate_limit.COMMUNE_SEARCH_LIMIT), "voyageur"),
     ("POST /api/vany/redeem", parse(rate_limit.VANY_CODE_LIMIT), "compte"),
     ("POST /api/auth/guest", parse(rate_limit.GUEST_TOKEN_LIMIT), "adresse IP"),
     ("POST /api/auth/login", rate_limit.LOGIN_FAILURES_PER_ACCOUNT, "compte"),
