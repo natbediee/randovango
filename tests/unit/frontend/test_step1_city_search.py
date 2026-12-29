@@ -29,7 +29,7 @@ def test_only_a_single_exact_name_is_chosen():
     body = function_body("validateSearch")
     assert "if (exact.length === 1) {" in body
     assert body.count("chooseFoundCity(") == 1
-    assert "showSearchResults(cities);" in body
+    assert "showFoundCities(text, cities);" in body
 
 
 def test_exact_names_come_first_in_the_suggestions():
@@ -51,7 +51,8 @@ def test_button_waits_for_the_cities():
 
 def test_unknown_city_shows_the_not_found_message():
     """Sans aucune ville trouvée, le message « Ville introuvable » s'affiche."""
-    assert "cityNotFound.style.display = 'block';" in function_body("showSearchResults")
+    assert "else showProposals(citiesWithCloseName(text), null);" in function_body("showFoundCities")
+    assert "cityNotFound.style.display = 'block';" in function_body("showProposals")
     assert "Ville introuvable" in STEP1_HTML.read_text()
 
 

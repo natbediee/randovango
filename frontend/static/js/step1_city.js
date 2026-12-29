@@ -73,6 +73,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // suffit, sinon les deux se chevauchent) et à la marquer dans le panneau.
     let selectedCityId = null;
     let refreshNearby = null;
+    // Ville montrée sur la carte par un 1er clic (villes de la zone ou villes proposées), pas encore choisie.
+    let shownCityId = null;
     const TIP_OPTS = { direction: 'top', offset: [0, -30], className: 'city-tip', opacity: 1 };
     // Zoom d'une ville cliquée dans la liste : le même que pour la ville choisie, qui montre
     // la ville avec ses environs (le zoom 14 des autres étapes serait trop près).
@@ -256,6 +258,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
+    // Le contenu d'une ville à côté de la carte, le même pour les villes de la zone et les villes proposées : nom,
+    // département, les trois nombres, puis les mentions données dans `notes` (« ✓ Sélectionnée », « à 4 km de… »).
+    function cityCardContent(city, notes) {
+        const { hikesLabel, spotsLabel, poiLabel } = city.option.dataset;
+        return `<span class="nearby-item__name">${escapeHtml(city.name)}` +
+            (city.dept ? ` <span class="nearby-item__dept">${escapeHtml(city.dept)}</span>` : '') + '</span>' +
+            `<span class="nearby-item__stats">${hikesLabel} · ${spotsLabel} · ${poiLabel}</span>` +
+            notes.map(note => `<span class="nearby-item__check">${note}</span>`).join('');
+    }
+
     // --- 5b. Panneau « villes de la zone » (front unique) ---
     // Liste synchronisée avec la carte : on ne garde que les villes dans le cadre
     // visible (getBounds), triées par proximité au centre, plafonnées pour rester
@@ -271,8 +283,6 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         // Marqueur dont le tooltip est ouvert par le survol d'un item de la liste.
         let hoveredMarker = null;
-        // Ville montrée sur la carte par un 1er clic dans la liste, pas encore choisie.
-        let shownCityId = null;
 
         // Clic sur une ville de la liste. Le 1er clic la montre seulement (carte centrée sur elle,
         // bulle ouverte) : le voyageur veut d'abord voir où elle se trouve. Il la choisit ensuite
@@ -333,13 +343,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const item = document.createElement('button');
                 item.type = 'button';
                 item.className = 'nearby-item' + (isSelected ? ' is-selected' : '');
-                item.innerHTML =
-                    `<span class="nearby-item__name">${escapeHtml(c.name)}` +
-                    (c.dept ? ` <span class="nearby-item__dept">${escapeHtml(c.dept)}</span>` : '') + '</span>' +
-                    `<span class="nearby-item__stats">${c.option.dataset.hikesLabel} · ${c.option.dataset.spotsLabel} · ${c.option.dataset.poiLabel}</span>` +
-                    (isSelected ? '<span class="nearby-item__check">✓ Sélectionnée</span>' : '') +
-                    (isPrevious ? `<span class="nearby-item__check">Ta ville du jour ${currentDay}</span>` : '') +
-                    (isShown ? '<span class="nearby-item__check">Clique encore pour la choisir</span>' : '');
+                const notes = [];
+                if (isSelected) notes.push('✓ Sélectionnée');
+                if (isPrevious) notes.push(`Ta ville du jour ${currentDay}`);
+                if (isShown) notes.push('Clique encore pour la choisir');
+                item.innerHTML = cityCardContent(c, notes);
                 item.addEventListener('click', () => onNearbyItemClick(c));
                 // Survol d'un item ↔ carte : ouvre le tooltip de la ville (la carte se décale
                 // si elle est hors du cadre) et met son marqueur en avant, pour repérer d'un
@@ -488,16 +496,32 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     const citySearchBtn = document.getElementById('citySearchBtn');
     const citySearchStatus = document.getElementById('citySearchStatus');
+    const cityProposals = document.getElementById('cityProposals');
     const MAX_SUGGESTIONS = 8;
+    // Les villes proposées quand celle demandée manque : 5 au plus par liste, et 30 km au plus à vol d'oiseau.
+    const MAX_PROPOSALS = 5;
+    const MAX_NEIGHBOUR_KM = 30;
+    // Le voyageur a fini de taper après cette pause : on ne demande pas une commune à chaque lettre.
+    const TYPING_PAUSE_MS = 600;
+    let proposalTimer = null;
+    // Le repère gris de la commune absente de l'application, sur la carte, tant que ses voisines sont proposées.
+    let missingCommuneMarker = null;
+    // Où se range « Ville introuvable » : seul, sous le champ ; avec des villes proposées, à côté de la carte (sous la
+    // carte sur un téléphone), pour voir en même temps les noms et les points.
+    const messagePlace = cityNotFound.parentElement;
+    const besideMap = document.querySelector('.map-list-layout__main');
 
-    // Le texte tapé, sans espaces autour et en minuscules : « MANSAC » trouve Mansac.
+    // Le nom et le département de chaque ville sous leur forme simplifiée (cityKey), calculée une seule fois.
+    allCities.forEach(c => { c.key = cityKey(c.name); c.deptKey = cityKey(c.dept); });
+
+    // Le texte tapé, simplifié comme les noms des villes : « MANSAC » trouve Mansac, « saint aignan » Saint-Aignan.
     function typedText() {
-        return citySearch.value.trim().toLowerCase();
+        return cityKey(citySearch.value);
     }
 
     // Les villes qui portent exactement le nom tapé : plusieurs parfois (il y a deux Beaumont).
     function findExactCities(text) {
-        return allCities.filter(c => c.name.toLowerCase() === text);
+        return allCities.filter(c => c.key === text);
     }
 
     // Les villes dont le nom ou le département contient le texte tapé. Celles au nom exact passent
@@ -505,7 +529,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     function findCities(text) {
         const exact = findExactCities(text);
         const others = allCities.filter(c => !exact.includes(c) &&
-            (c.name.toLowerCase().includes(text) || c.dept.toLowerCase().includes(text)));
+            (c.key.includes(text) || c.deptKey.includes(text)));
         return [...exact, ...others];
     }
 
@@ -513,17 +537,19 @@ document.addEventListener('DOMContentLoaded', async function() {
     function clearSearchResults() {
         citySuggestions.style.display = 'none';
         cityNotFound.style.display = 'none';
+        cityProposals.innerHTML = '';
+        messagePlace.append(cityNotFound);
+        nearbyPanel.style.display = '';
         citySearchStatus.textContent = '';
+        shownCityId = null;
+        if (missingCommuneMarker) missingCommuneMarker.remove();
+        missingCommuneMarker = null;
     }
 
-    // Ouvre la liste des villes trouvées, ou affiche « Ville introuvable » s'il n'y en a aucune.
+    // Ouvre la liste des villes trouvées.
     // Chaque ville est un vrai bouton : on l'atteint avec Tab et on la choisit avec Entrée.
     function showSearchResults(cities) {
         clearSearchResults();
-        if (cities.length === 0) {
-            cityNotFound.style.display = 'block';
-            return;
-        }
         citySuggestions.innerHTML = cities.slice(0, MAX_SUGGESTIONS).map(c =>
             `<button type="button" class="city-suggestion-item" data-id="${c.id}">
                 <span style="font-size:0.95rem;"><b>${escapeHtml(c.name)}</b> <small style="color:#999;">${escapeHtml(c.dept)}</small></span>
@@ -531,6 +557,164 @@ document.addEventListener('DOMContentLoaded', async function() {
             </button>`
         ).join('');
         citySuggestions.style.display = 'block';
+    }
+
+    // --- 6b. Propositions quand la ville demandée n'est pas trouvée ---
+    // Deux listes, au-dessus de l'invitation à devenir contributeur :
+    //   - « Tu voulais dire… ? » : les villes au nom voisin (« quibron » : Quiberon), trouvées dans la page ;
+    //   - les villes proches d'une commune absente (Collioure : Argelès-sur-Mer, 4 km), que l'API situe.
+    // La carte se cadre sur ces villes. Rien n'est choisi à la place du voyageur : un clic montre la ville sur la
+    // carte, et il la choisit par le bouton de sa bulle, ou par un 2e clic.
+
+    // Les villes dont le nom ressemble au nom tapé, la plus ressemblante d'abord.
+    function citiesWithCloseName(text) {
+        return allCities.filter(c => isCloseName(text, c.key))
+            .sort((a, b) => lettersApart(text, a.key) - lettersApart(text, b.key));
+    }
+
+    // Les villes les plus proches d'une commune, avec leur distance : [{ city, km }], de la plus proche à la plus loin.
+    function neighboursOf(commune) {
+        const center = L.latLng(commune.latitude, commune.longitude);
+        return allCities.filter(c => !isNaN(c.lat) && !isNaN(c.lon))
+            .map(city => ({ city, km: center.distanceTo([city.lat, city.lon]) / 1000 }))
+            .filter(neighbour => neighbour.km <= MAX_NEIGHBOUR_KM)
+            .sort((a, b) => a.km - b.km);
+    }
+
+    // Une ville proposée : la même présentation que les villes de la zone, dans un vrai bouton.
+    function proposalButton(city, notes) {
+        return `<button type="button" class="nearby-item" data-id="${city.id}">${cityCardContent(city, notes)}</button>`;
+    }
+
+    // Une liste de propositions : sa phrase, puis ses villes (des boutons). Vide, elle ne prend pas de place.
+    function proposalList(title, buttons) {
+        if (buttons.length === 0) return '';
+        return `<div class="city-proposals"><p class="city-proposals__title">${title}</p>` +
+            `<div class="city-proposals__list">${buttons.slice(0, MAX_PROPOSALS).join('')}</div></div>`;
+    }
+
+    // Affiche les propositions au-dessus de « Ville introuvable ». `commune` : la commune absente de l'application,
+    // ou null si on ne la connaît pas (encore).
+    function showProposals(closeCities, commune) {
+        clearSearchResults();
+        let html = proposalList('Tu voulais dire… ?', closeCities.map(c => proposalButton(c, [])));
+        if (commune) {
+            const place = `${escapeHtml(commune.name)} (${escapeHtml(commune.department)})`;
+            html += proposalList(`Les villes les plus proches de ${place} :`,
+                neighboursOf(commune).map(n => proposalButton(n.city,
+                    [`à ${Math.max(1, Math.round(n.km))} km de ${escapeHtml(commune.name)}`])));
+        }
+        if (html) {
+            html += '<p class="city-proposals__retry">Ce n\'est pas ça ? Vérifie le nom, ou ' +
+                '<button type="button" class="btn btn--outline btn--sm" id="cityRetryBtn">Chercher une autre ville</button></p>';
+            besideMap.prepend(cityNotFound);
+            // Les villes de la zone seraient presque les mêmes : une seule liste à la fois.
+            nearbyPanel.style.display = 'none';
+            citySearchStatus.textContent = 'Ville introuvable : d\'autres villes sont proposées avec la carte.';
+        }
+        cityProposals.innerHTML = html;
+        cityNotFound.style.display = 'block';
+        cityProposals.querySelectorAll('.nearby-item').forEach(highlightOnHover);
+    }
+
+    // Survoler une ville proposée met son point en avant sur la carte, comme dans les villes de la zone.
+    function highlightOnHover(item) {
+        const marker = cityMarkers[item.dataset.id];
+        if (!marker) return;
+        item.addEventListener('mouseenter', () => {
+            showMarkerOnHover(cityMap, marker);
+            marker.setZIndexOffset(1000);
+        });
+        item.addEventListener('mouseleave', () => {
+            marker.closeTooltip();
+            marker.setZIndexOffset(0);
+        });
+    }
+
+    // Cadre la carte sur les villes proposées et, s'il y en a une, sur la commune absente, marquée d'un repère gris.
+    function frameProposals(commune) {
+        if (!cityMap) return;
+        const points = [...cityProposals.querySelectorAll('.nearby-item')]
+            .map(item => cityMarkers[item.dataset.id]).filter(Boolean).map(marker => marker.getLatLng());
+        if (points.length === 0) return;
+        if (commune) {
+            missingCommuneMarker = L.marker([commune.latitude, commune.longitude], { icon: missingCommuneIcon() })
+                .bindTooltip(escapeHtml(commune.name), { permanent: true, direction: 'top', offset: [0, -8] })
+                .addTo(cityMap);
+            points.push(missingCommuneMarker.getLatLng());
+        }
+        cityMap.fitBounds(points, { padding: [40, 40], maxZoom: 11 });
+    }
+
+    // Ouvre la bulle d'une ville proposée, sans zoomer : les autres villes proposées restent visibles pour comparer.
+    function showProposalOnMap(city) {
+        const marker = cityMarkers[city.id];
+        shownCityId = city.id;
+        // Le voyageur a pu déplacer la carte : on la ramène sur la ville si elle n'est plus dans le cadre.
+        if (!cityMap.getBounds().contains(marker.getLatLng())) {
+            cityMap.setView(marker.getLatLng(), PREVIOUS_CITY_ZOOM, { animate: false });
+        }
+        // Si la ville est cachée dans un groupe, la carte zoome juste assez pour l'en sortir.
+        clusterGroup.zoomToShowLayer(marker, () => marker.openPopup());
+    }
+
+    // « Chercher une autre ville » : aucune proposition ne convient. Le champ se vide, la carte revient à sa vue de
+    // départ et la liste des villes de la zone réapparaît. Une ville déjà choisie le reste.
+    function restartSearch() {
+        citySearch.value = '';
+        clearSearchResults();
+        if (cityMap) {
+            cityMap.closePopup();
+            frameOpeningView();
+        }
+        citySearch.focus();
+        // Sur un téléphone, le bouton est loin sous le champ : la page remonte jusqu'à lui.
+        citySearch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Un point gris : la commune n'est pas une ville de l'application, on ne peut pas la choisir.
+    function missingCommuneIcon() {
+        return L.divIcon({
+            className: 'custom-map-marker',
+            html: '<div style="background:#777;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 5px #0005;"></div>',
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
+    }
+
+    // Demande à l'API où se trouve la commune au nom tapé. null si elle ne la connaît pas, si le nom est trop
+    // différent (« rome » donne Romenay) ou si le service ne répond pas : la page garde alors son message.
+    async function askCommune(text) {
+        if (text.length < 3) return null;   // l'API refuse un nom de moins de 3 lettres
+        try {
+            const commune = await apiGet('/api/step1/commune?name=' + encodeURIComponent(citySearch.value.trim()));
+            return commune && isCloseName(text, cityKey(commune.name)) ? commune : null;
+        } catch (err) {
+            console.warn('Commune non située :', err);
+            return null;
+        }
+    }
+
+    // Propose des villes pour un nom qu'aucune ville ne porte. `listedCities` : les villes de la liste ouverte, quand
+    // le nom tapé fait partie du leur (« barcelonnette » dans Faucon-de-Barcelonnette).
+    async function proposeCities(text, listedCities) {
+        const commune = await askCommune(text);
+        // Pendant l'attente, le voyageur a tapé autre chose, choisi une ville ou en regarde une sur la carte :
+        // cette réponse ne sert plus.
+        if (typedText() !== text || shownCityId) return;
+        // Commune inconnue : il reste les villes au nom voisin, s'il y en a, à montrer sur la carte.
+        if (!commune) { frameProposals(null); return; }
+
+        // La commune trouvée est déjà dans l'application : le nom était seulement mal écrit.
+        const known = neighboursOf(commune).find(n => n.city.key === cityKey(commune.name));
+        // Une liste ouverte n'est remplacée que si le nom tapé est exactement celui de la commune absente.
+        if (listedCities.length > 0 && (known || cityKey(commune.name) !== text)) return;
+
+        const closeCities = listedCities.length > 0 ? listedCities : citiesWithCloseName(text);
+        if (known && !closeCities.includes(known.city)) closeCities.unshift(known.city);
+        const missingCommune = known ? null : commune;
+        showProposals(closeCities, missingCommune);
+        frameProposals(missingCommune);
     }
 
     // Choisit une ville trouvée par la recherche et l'écrit sous le champ, avec son département :
@@ -547,6 +731,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // dire laquelle est la sienne.
     function validateSearch() {
         const text = typedText();
+        clearTimeout(proposalTimer);
         if (!text) return;
 
         const exact = findExactCities(text);
@@ -556,17 +741,28 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
 
         const cities = findCities(text);
-        showSearchResults(cities);
+        showFoundCities(text, cities);
         if (cities.length > 0) {
             citySearchStatus.textContent = 'Choisis ta ville dans la liste, ou précise son nom.';
         }
+        // Plusieurs villes portent ce nom (les deux Beaumont) : il n'y a rien d'autre à proposer.
+        if (exact.length === 0) proposeCities(text, cities);
+    }
+
+    // Montre les villes trouvées ; s'il n'y en a aucune, celles au nom voisin et « Ville introuvable ».
+    function showFoundCities(text, cities) {
+        if (cities.length > 0) showSearchResults(cities);
+        else showProposals(citiesWithCloseName(text), null);
     }
 
     // La liste suit la saisie, à partir de 2 lettres.
     function suggestCities() {
         const text = typedText();
+        clearTimeout(proposalTimer);
         if (text.length < 2) { clearSearchResults(); return; }
-        showSearchResults(findCities(text));
+        const cities = findCities(text);
+        showFoundCities(text, cities);
+        if (cities.length === 0) proposalTimer = setTimeout(() => proposeCities(text, cities), TYPING_PAUSE_MS);
     }
 
     citySearch.addEventListener('input', suggestCities);
@@ -580,14 +776,41 @@ document.addEventListener('DOMContentLoaded', async function() {
     citySearchBtn.disabled = false;
     suggestCities();
 
+    // Choisit une ville cliquée dans une liste de la recherche. La liste va se fermer avec le bouton cliqué : sans ce
+    // retour sur « Rechercher », une personne au clavier repartirait du début de la page.
+    function chooseClickedCity(cityId) {
+        citySearchBtn.focus();
+        chooseFoundCity(cityId);
+    }
+
     citySuggestions.addEventListener('click', e => {
         const item = e.target.closest('.city-suggestion-item');
-        if (!item) return;
-        // La liste va se fermer avec le bouton cliqué : sans ce retour sur « Rechercher », une personne
-        // au clavier repartirait du début de la page.
-        citySearchBtn.focus();
-        chooseFoundCity(item.dataset.id);
+        if (item) chooseClickedCity(item.dataset.id);
     });
+
+    // Une ville proposée n'est pas celle que le voyageur a demandée : le 1er clic la montre sur la carte, et le 2e la
+    // choisit. Sans carte (elle n'a pas pu se charger), le 1er clic choisit.
+    cityProposals.addEventListener('click', e => {
+        if (e.target.closest('#cityRetryBtn')) { restartSearch(); return; }
+        const item = e.target.closest('.nearby-item');
+        if (!item) return;
+        const city = allCities.find(c => c.id == item.dataset.id);
+        if (city.id == shownCityId || !cityMarkers[city.id]) {
+            chooseClickedCity(city.id);
+            return;
+        }
+        showProposalOnMap(city);
+        markShownProposal(item);
+        // Sur un téléphone, la carte est au-dessus de la liste : la page y remonte si elle n'est plus visible.
+        document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // Écrit « Clique encore pour la choisir » sur la ville montrée, et l'efface de celle montrée juste avant.
+    function markShownProposal(item) {
+        cityProposals.querySelectorAll('[data-shown-note]').forEach(note => note.remove());
+        item.insertAdjacentHTML('beforeend',
+            '<span class="nearby-item__check" data-shown-note>Clique encore pour la choisir</span>');
+    }
 
     // Un clic ailleurs dans la page ferme la liste ; un clic sur « Rechercher », lui, la laisse ouverte.
     document.addEventListener('click', e => {

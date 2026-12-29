@@ -67,6 +67,7 @@ Au-delà de ces plafonds, la route répond **429** sans s'exécuter, avec un mes
 | `PUT /api/step1/update_day_city/{plan_id}` (ville du jour) | 15 par heure | voyageur |
 | `PUT /api/step3/update_plan/{plan_id}` (spot du jour) | 30 par heure | voyageur |
 | `GET /api/step1/trip-meteo/{city_id}` (météo d'une ville) | 30 par heure | voyageur |
+| `GET /api/step1/commune` (situer une commune) | 60 par heure | voyageur |
 | `POST /api/vany/redeem` (saisir un code Vany) | 10 par heure | compte |
 | `POST /api/auth/guest` (jeton invité) | 10 par heure | adresse IP |
 | `POST /api/auth/login` (connexions manquées) | 5 en 15 minutes | compte |

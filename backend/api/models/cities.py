@@ -47,6 +47,13 @@ class MeteoForecast(BaseModel):
     precipitation_label: Optional[str] = None
     wind_label: Optional[str] = None
 
+class Commune(BaseModel):
+    """Une commune de France, dans l'application ou non : son nom et la position de son centre"""
+    name: str
+    department: str
+    latitude: float
+    longitude: float
+
 class CityList(BaseModel):
     """Liste des villes disponibles"""
     id: int

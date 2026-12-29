@@ -969,6 +969,14 @@ button.city-suggestion-item {
   padding: 14px 18px;
   max-width: 560px;
 }
+/* Les villes proposées, au-dessus du message : les mêmes cartouches que les villes de la zone (.nearby-item). */
+.city-proposals { margin-bottom: 14px; }
+.city-proposals__title { margin: 0 0 6px; font-weight: 700; color: var(--ink); font-size: 14px; }
+.city-proposals__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+/* À côté de la carte, le bloc prend toute la largeur de la colonne, sur le même fond blanc que les villes de la zone. */
+.map-list-layout__main .city-notfound { max-width: none; margin-top: 0; background: var(--white); border-color: var(--card-border); border-radius: var(--r-card-sm); }
+/* La sortie quand aucune ville proposée ne convient : la phrase et son bouton, sur deux lignes si la place manque. */
+.city-proposals__retry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 13px; }
 .city-notfound__title { margin: 0 0 4px; font-weight: 700; color: var(--teal); font-size: 14px; }
 .city-notfound__text { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 
@@ -1153,6 +1161,8 @@ button.city-suggestion-item {
    des villes occupe la place libre et défile ; la météo, quand elle est affichée,
    garde sa hauteur et réduit d'autant la liste. */
 .map-list-layout--map-left .map-list-layout__main { height: 0; min-height: 100%; }
+/* Avec des villes proposées, la colonne grandit si elles dépassent la carte : rien n'est coupé ni recouvert. */
+.map-list-layout--map-left .map-list-layout__main:has(> .city-notfound) { height: auto; }
 .map-list-layout--map-left .nearby { flex: 0 1 auto; min-height: 0; }
 .map-list-layout--map-left .nearby__list { max-height: none; min-height: 0; }
 .map-list-layout--map-left .weather-section { flex: none; }
