@@ -32,7 +32,7 @@ from services import passage_store
 from services.pepite_service import is_generic, name_key
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, PROVED_LINK_SQL
-from utils.geo_utils import (address_with_commune, city_commune, geocode_address_ban, geocode_locality_ban,
+from utils.geo_utils import (address_town, address_with_commune, city_commune, geocode_address_ban, geocode_locality_ban,
                              geocode_sure_address_ban, geocode_way_ban, get_bounding_box, haversine_distance_km)
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
@@ -546,17 +546,38 @@ def keep_human_sheet(cursor, table: str, poi_id: int, row: dict, columns: tuple)
     return {**row, **(old if isinstance(old, dict) else dict(zip(kept, old)))}
 
 
+def _full_address_place(cursor, poi_id: int, new_address: str | None) -> dict | None:
+    """
+    Le lieu en base (address, latitude), si son adresse dit sa commune et que la nouvelle ne la dit pas : il faut alors
+    garder la sienne. None quand la nouvelle adresse peut être écrite.
+    Les Magnans (Moustiers-Sainte-Marie), trouvé sous trois noms : « 464 Avenue de Lérins, 04360 Moustiers-Sainte-Marie »
+    avait été remplacée par « Avenue de Lérins ». Sans commune, l'étape 4 le classait après tous les services de la
+    commune, et le voyageur ne le voyait plus (29 décembre 2026).
+    L'adresse est relue en base : elle a pu être écrite quelques lignes plus tôt dans ce passage, sous un autre nom.
+    """
+    if address_town(new_address):
+        return None
+    rows = _DictRows(cursor)
+    rows.execute("SELECT address, latitude FROM poi WHERE id = %s", (poi_id,))
+    place = rows.fetchone()
+    return place if place and address_town(place.get("address")) else None
+
+
 def _update_poi(cursor, poi: dict, row: dict, position: tuple | None) -> None:
     """
     L'adresse et la position de l'agent sont meilleures qu'OSM, et son lien est une page acceptée : l'ancien pouvait être
     Facebook. Un lien ou un nom tranché par un humain dans la supervision n'est plus touché (7 novembre 2026), ni rien
     de ce qu'il a corrigé dans l'onglet « Modifier » (8 novembre 2026) : un lien Google Maps saisi fixe aussi la position.
+    Une adresse complète n'est pas remplacée par une adresse sans commune (_full_address_place) : elle garde sa position.
     """
     human = human_fields(cursor, poi["id"])
-    fields = {} if "address" in human else {"address": stored_address(row, position)}
+    address = stored_address(row, position)
+    kept = _full_address_place(cursor, poi["id"], address)
+    fields = {} if kept or "address" in human else {"address": address}
     if row.get("lien") and "url" not in human and not _decided_by_human(cursor, poi["id"], HUMAN_LINK_DECISIONS):
         fields["url"] = row["lien"]
-    if position and "maps_url" not in human:
+    already_placed = kept and kept["latitude"] is not None
+    if position and not already_placed and "maps_url" not in human:
         fields |= {"latitude": position[0], "longitude": position[1]}
     if row.get("ancien_nom") and name_key(poi["name"]) == name_key(row["ancien_nom"]) \
             and "name" not in human and not _decided_by_human(cursor, poi["id"], HUMAN_NAME_DECISIONS):
