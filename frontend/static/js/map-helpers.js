@@ -11,7 +11,10 @@
 // chargement des tuiles en cours et laisse des carrés blancs). Mise en cache le temps
 // de la page pour ne faire l'appel qu'une seule fois même si plusieurs cartes existent.
 let _cityBoundsPromise = null;
-function getCityBoundsOptions(padDegrees = 1.5) {
+function getCityBoundsOptions() {
+    // Marge autour des villes, en degrés. Sur un téléphone, vue de loin, une bulle a besoin de plus de place : avec
+    // 1,5°, la carte revenait aussitôt en arrière et coupait la bulle d'une ville du bord (Ouessant, étape 1).
+    const padDegrees = isPhoneScreen() ? 8 : 1.5;
     if (!_cityBoundsPromise) {
         _cityBoundsPromise = window.RVG.apiFetch('/api/step1/cities/bounds')
             .then(r => r.ok ? r.json() : null)

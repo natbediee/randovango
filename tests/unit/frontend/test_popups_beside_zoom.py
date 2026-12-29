@@ -30,6 +30,11 @@ def test_setting_is_applied_on_phones_only():
     assert "if (isPhoneScreen()) L.Popup.mergeOptions(POPUP_BESIDE_ZOOM);" in body
 
 
+def test_map_can_move_further_on_phones():
+    """Sur un téléphone, la carte peut se décaler assez pour montrer la bulle d'une ville du bord, comme Ouessant."""
+    assert "isPhoneScreen() ? 8 : 1.5" in helper_body("getCityBoundsOptions")
+
+
 def test_setting_is_applied_before_the_map_is_created():
     """Le réglage est posé avant la carte : une bulle créée plus tôt garderait l'ancienne présentation."""
     body = helper_body("createStepMap")
