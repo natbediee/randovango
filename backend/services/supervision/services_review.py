@@ -45,6 +45,7 @@ from services import service_store
 from services.supervision import rating
 from services.supervision.decisions import record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS, SHOP_SERVICES
+from services.service_commune import reset_commune
 from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
@@ -798,8 +799,9 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
     if action == "valider_pepite":
         require_position(before, fields)
     if fields:
-        assignments = ", ".join(f"{column} = %s" for column in fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*fields.values(), poi_id))
+        written = reset_commune(fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     if action == "valider_pepite":
         # La fiche reste si la décision est annulée : le lieu redevient masqué, l'étape 4 ne le montre plus.
         # La fiche va dans la table de l'agent qui l'a préparée : restaurants ou commerces.
@@ -950,7 +952,7 @@ def undo_service_decision(cursor, poi_id: int, detail: dict) -> None:
     sa fiche aussi si elle a été corrigée, un lieu mixte est séparé, un lieu gardé reprend son état, et les signaux
     tranchés reviennent à la relecture.
     """
-    before = {column: value for column, value in detail["avant"].items() if column in APPLIED_COLUMNS}
+    before = reset_commune({column: value for column, value in detail["avant"].items() if column in APPLIED_COLUMNS})
     if before:
         assignments = ", ".join(f"{column} = %s" for column in before)
         cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*before.values(), poi_id))

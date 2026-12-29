@@ -192,3 +192,64 @@ def test_a_google_maps_link_typed_by_an_admin_wins(monkeypatch):
     rows = [{**_row(1, "Toilettes publiques", "toilets", None, None), "maps_saisi": "https://maps.app.goo.gl/AbCdEf123"}]
     result, _ = _get_poi(monkeypatch, rows)
     assert result["toilettes"][0]["maps_url"] == "https://maps.app.goo.gl/AbCdEf123"
+
+
+def test_a_laundry_with_a_common_name_is_searched_at_its_address(monkeypatch):
+    """Une laverie au nom courant ouvre une recherche avec son nom et son adresse entière, pas un simple point."""
+    rows = [_shop(1, "Laverie", "laundry", "laverie automatique", "6 Allée de Brno, 35700 Rennes", "laverie")]
+    result, _ = _get_poi(monkeypatch, rows)
+    assert result["laverie"][0]["maps_url"].endswith("query=Laverie+6+All%C3%A9e+de+Brno%2C+35700+Rennes")
+
+
+def test_a_laundry_without_a_town_in_its_address_opens_its_position(monkeypatch):
+    """« 88 rue Louis Pasteur » sans commune existe dans beaucoup de villes : la laverie ouvre sa position."""
+    rows = [_shop(1, "Laverie libre service", "laundry", "laverie automatique", "88 rue Louis Pasteur", "laverie")]
+    result, _ = _get_poi(monkeypatch, rows)
+    assert result["laverie"][0]["maps_url"].endswith("query=48.340000%2C-4.700000")
+
+
+def test_a_common_name_without_an_address_opens_its_position(monkeypatch):
+    """Une laverie au nom courant et sans adresse ouvre sa position : son nom ferait sortir n'importe quelle laverie."""
+    rows = [_shop(1, "Laverie Carnot", "laundry", "laverie automatique", None, "laverie")]
+    result, _ = _get_poi(monkeypatch, rows)
+    assert result["laverie"][0]["maps_url"].endswith("query=48.340000%2C-4.700000")
+
+
+def test_a_fountain_and_toilets_always_open_their_position(monkeypatch):
+    """Un point d'eau et des toilettes ouvrent leur position, même avec un nom et une adresse (« Lavoir », « Toilettes »)."""
+    rows = [_row(1, "Lavoir", "drinking_water", None, "Rue Édouard Athenor, 29217 Plougonvelin"),
+            _row(2, "Toilettes", "toilets", None, "Rue Général Leclerc, 29217 Le Conquet"),
+            _row(3, "Fontaine à eau", "drinking_water", None, None)]
+    result, _ = _get_poi(monkeypatch, rows)
+    links = [poi["maps_url"] for poi in result["eau"] + result["toilettes"]]
+    assert len(links) == 3 and all(link.endswith("%2C-4.700000") for link in links)
+
+
+def test_a_laundry_link_typed_by_an_admin_wins_over_its_address(monkeypatch):
+    """Le lien saisi dans la supervision passe avant la recherche par le nom et l'adresse d'une laverie."""
+    rows = [{**_shop(1, "Laverie", "laundry", "laverie automatique", "6 Allée de Brno, 35700 Rennes", "laverie"),
+             "maps_saisi": "https://maps.app.goo.gl/AbCdEf123"}]
+    result, _ = _get_poi(monkeypatch, rows)
+    assert result["laverie"][0]["maps_url"] == "https://maps.app.goo.gl/AbCdEf123"
+
+
+def test_a_named_place_without_an_address_is_searched_in_its_commune(monkeypatch):
+    """Un service sans adresse et au nom propre ouvre une recherche avec son nom et sa commune (L'Hermine, à Bodilis)."""
+    rows = [{**_row(1, "L'Hermine", "restaurant", None, None), "commune": "Bodilis"},
+            {**_row(2, "Iliz Coz", "museum", None, None), "commune": "Plouguerneau"}]
+    result, _ = _get_poi(monkeypatch, rows)
+    assert result["restauration"][0]["maps_url"].endswith("query=L%27Hermine+Bodilis")
+    assert result["culture"][0]["maps_url"].endswith("query=Iliz+Coz+Plouguerneau")
+
+
+def test_a_named_place_without_an_address_nor_a_commune_opens_its_position(monkeypatch):
+    """Sans adresse ni commune connue (un café de Genève), le service ouvre sa position : son nom seul irait n'importe où."""
+    result, _ = _get_poi(monkeypatch, [{**_row(1, "Café du Lys", "restaurant", None, None), "commune": None}])
+    assert result["restauration"][0]["maps_url"].endswith("query=48.340000%2C-4.700000")
+
+
+def test_the_address_wins_over_the_commune(monkeypatch):
+    """Un service qui a une adresse garde le lien de son adresse, même si une commune est écrite en base."""
+    rows = [{**_row(1, "Musée", "museum", None, "1 rue, 29217 Plougonvelin"), "commune": "Brest"}]
+    result, _ = _get_poi(monkeypatch, rows)
+    assert result["culture"][0]["maps_url"].endswith("query=Mus%C3%A9e+29217+Plougonvelin")

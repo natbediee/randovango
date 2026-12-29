@@ -23,6 +23,7 @@ CITY_SERVICES_QUERY = f"""
         p.image_url,
         p.url,
         p.address,
+        p.commune,
         p.maps_url AS maps_saisi,
         p.acces_osm,
         p.payant,

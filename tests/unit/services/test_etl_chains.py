@@ -14,6 +14,22 @@ from services.etl_chains import StepFailed
 GUIDEL = {"id": 12, "name": "Guidel"}
 
 
+@pytest.fixture(autouse=True)
+def filled(monkeypatch):
+    """Les villes dont la commune des services sans adresse a été demandée, notées sans base ni réseau."""
+    cities = []
+    monkeypatch.setattr(etl_chains.service_commune, "fill_communes", lambda city: cities.append(city["id"]))
+    return cities
+
+
+def test_the_communes_are_filled_once_osm_and_wikidata_are_loaded(monkeypatch, filled):
+    """Après OSM et Wikidata, les services sans adresse de la ville reçoivent leur commune, une seule fois."""
+    monkeypatch.setattr(etl_chains, "run_osm_etl", lambda city: 42)
+    monkeypatch.setattr(etl_chains, "run_wikidata_etl", lambda city: 5 if not filled else pytest.fail("trop tôt"))
+    etl_chains.run_osm("p1", "osm", GUIDEL, False, lambda: None)
+    assert filled == [12]
+
+
 @pytest.mark.parametrize("run_part,etl_name,summary", [
     (etl_chains.run_osm, "run_osm_etl", {"lieux": 42}),
     (etl_chains.run_finess, "run_pharmacy_etl", {"pharmacies": 42}),

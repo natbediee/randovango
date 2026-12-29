@@ -13,17 +13,18 @@ from api.trip_limits import DEFAULT_RADIUS_KM, check_day_in_trip, check_radius
 from services.fuel_choice_service import ALLOWED_FUELS, get_fuel_choice, save_fuel_choice
 from services.city_services_store import find_city, find_city_services
 from services.plan_service import insert_or_update_plan
+from services.service_commune import is_generic_name, searches_by_commune
 from services.station_selection_service import (closure_label, is_closed_for_good, is_motorway, price_badges,
                                                 prices_summary, station_maps_url)
 from services.restaurant_selection_service import (TABLE_CATEGORY_LABELS, TABLES_SHOWN, is_new, is_out_of_season, maps_url,
                                                    season_label)
 from etl.load.load_carburants import FUEL_SERVICE, SOURCE_NAME as FUEL_SOURCE
 from etl.load.load_pharmacies import PHARMACY_SERVICE, SOURCE_NAME as PHARMACY_SOURCE
-from etl.transform.transform_osm import DEFAULT_NAME_BY_TYPE, PUBLIC_FACILITY_TYPES
+from etl.transform.transform_osm import PUBLIC_FACILITY_TYPES
 from utils.db_utils import MySQLUtils
 from utils import display_utils
 from utils.display_utils import enrich_poi, poi_subtitle, proved_by_its_link
-from utils.geo_utils import city_commune, haversine_distance_km
+from utils.geo_utils import address_town, city_commune, haversine_distance_km
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
 
@@ -42,8 +43,9 @@ SHEETS_SHOWN = {RESTAURATION_CATEGORY: TABLES_SHOWN, COMMERCE_CATEGORY: SHOPS_SH
 # Toutes les cartes de services ont le bouton Google Maps (7 novembre 2026). Celui d'une station se construit à part,
 # avec la marque, pour tomber sur la station et non sur le supermarché voisin (services/station_selection_service.py).
 FUEL_CATEGORY = "gasoil"
-# Les noms de secours d'OSM (etl/transform/transform_osm.py) : le lien Google part alors de la position.
-GENERIC_NAMES = set(DEFAULT_NAME_BY_TYPE.values())
+# Les onglets des points d'eau et des toilettes : leur lien Google part toujours de la position, même quand OSM leur donne
+# un nom (« Lavoir », « Toilettes »). Chercher ce nom pourrait ouvrir le lavoir d'une autre commune.
+POSITION_TABS = {"eau", "toilettes"}
 # Toilettes et douches d'OSM (issue #193) : l'étiquette access dit à qui elles sont ouvertes.
 # Réservées aux clients (camping, médiathèque, restaurant), privées ou fermées : jamais montrées.
 CLOSED_ACCESS = {"customers", "private", "no"}
@@ -203,11 +205,6 @@ def sheet_of(poi: dict, tab: str | None = None) -> dict:
     return {field: poi.get(f"commerce_{field}") for field in SHEET_FIELDS}
 
 
-def is_generic_name(name: str | None) -> bool:
-    """« Laverie », « Laverie Util », « Toilettes publiques » : un nom de secours, pas celui d'un lieu."""
-    return any((name or "").startswith(generic) for generic in GENERIC_NAMES)
-
-
 def is_public_facility(poi: dict) -> bool:
     """Une toilette ou une douche : les services d'OSM dont l'étiquette access compte."""
     return (poi.get("service_category") or "").lower() in PUBLIC_FACILITY_TYPES
@@ -310,22 +307,52 @@ def is_hidden(poi: dict, tab: str, day: date) -> bool:
     return tab == FUEL_CATEGORY and is_closed_for_good(poi.get("station_fermeture_type"))
 
 
+def has_full_address(poi: dict) -> bool:
+    """L'adresse finit par un code postal et une commune : « 12 rue Hoche » seule se trouve dans des dizaines de villes."""
+    return address_town(poi["address"]) is not None
+
+
+def is_addressed_laundry(poi: dict, tab: str) -> bool:
+    """
+    Une laverie au nom courant (« Laverie », « Laverie du Port ») dont l'adresse est complète. Elle s'ouvre par son nom
+    et son adresse entière : la bonne laverie 10 fois sur 15 (essai du 29 décembre 2026), là où la position ne montrait
+    qu'un point.
+    """
+    return tab == LAUNDRY_CATEGORY and is_generic_name(poi["name"]) and has_full_address(poi)
+
+
+def searched_place(poi: dict) -> str | None:
+    """
+    Où Google doit chercher le nom du service : son adresse, sinon sa commune (« L'Hermine Bodilis »). None quand il n'a
+    ni l'une ni l'autre, ou que son nom ne s'y prête pas (searches_by_commune) : le lien ouvre alors sa position.
+    """
+    if poi["address"]:
+        return poi["address"]
+    return poi.get("commune") if searches_by_commune(poi["name"], poi.get("service_category")) else None
+
+
 def maps_link(poi: dict, tab: str, names: Counter) -> str:
     """
     Le lien Google Maps de la carte. Celui saisi par un admin dans /supervision passe avant celui que le code fabrique.
+    Un point d'eau ou des toilettes ouvrent leur position (POSITION_TABS).
     Une station a le sien, construit avec la marque (station_maps_url). Les autres services cherchent leur nom, avec
-    l'adresse entière si ce nom est porté par plusieurs lieux. Une pharmacie de FINESS garde toujours son adresse
+    l'adresse entière si ce nom est porté par plusieurs lieux, ou leur commune s'ils n'ont pas d'adresse
+    (searched_place). Une pharmacie de FINESS garde toujours son adresse
     entière : avec le nom seul, « Pharmacie Kerros 29200 Brest » donnait une liste, avec la rue la bonne pharmacie
-    (essai du 14 novembre 2026).
+    (essai du 14 novembre 2026). Une laverie au nom courant garde elle aussi son adresse entière (is_addressed_laundry).
     """
     if poi.get("maps_saisi"):
         return poi["maps_saisi"]
+    if tab in POSITION_TABS:
+        return maps_url(poi["name"], None, poi["latitude"], poi["longitude"])
     if tab == FUEL_CATEGORY:
         return station_maps_url(poi.get("station_marque"), poi["address"], poi.get("station_code_postal"),
                                 poi.get("station_ville"), poi["latitude"], poi["longitude"])
     name_key = " ".join((poi["name"] or "").lower().split())
-    return maps_url(poi["name"], poi["address"], poi["latitude"], poi["longitude"], generic=is_generic_name(poi["name"]),
-                    several=is_state_pharmacy(poi) or names[name_key] > 1)
+    addressed_laundry = is_addressed_laundry(poi, tab)
+    return maps_url(poi["name"], searched_place(poi), poi["latitude"], poi["longitude"],
+                    generic=is_generic_name(poi["name"]) and not addressed_laundry,
+                    several=is_state_pharmacy(poi) or addressed_laundry or names[name_key] > 1)
 
 
 def service_card(poi: dict, tab: str, reference: tuple, from_spot: bool, names: Counter) -> dict:

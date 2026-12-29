@@ -49,7 +49,7 @@ def database(monkeypatch):
 
 def _passage(monkeypatch):
     """La chaîne sans agent : note la catégorie cherchée, le passage en cours, et ce qui serait enregistré."""
-    calls = {"searched": [], "saved": [], "resumed": [], "placed": []}
+    calls = {"searched": [], "saved": [], "resumed": [], "placed": [], "communes": []}
 
     def search(category, city, resume=None, check_budget=None):
         calls["searched"].append((category.key, city["name"], passage_courant()))
@@ -61,7 +61,18 @@ def _passage(monkeypatch):
     monkeypatch.setattr(find_services, "model_of", lambda agent: "modele")
     # La règle de la position lue sur la page, après chaque enregistrement : notée ici, sans lire aucune page.
     monkeypatch.setattr(find_services, "place_by_page", lambda city: calls["placed"].append(city["name"]) or 0)
+    # La commune des services sans adresse, elle aussi après chaque enregistrement : notée ici, sans base ni réseau.
+    monkeypatch.setattr(find_services, "fill_communes", lambda city: calls["communes"].append(city["name"]))
     return calls
+
+
+def test_the_communes_are_filled_after_each_saving_but_not_on_trial(monkeypatch):
+    """Après chaque catégorie enregistrée, les services sans adresse reçoivent leur commune ; à l'essai, rien n'est écrit."""
+    calls = _passage(monkeypatch)
+    find_services.run_passage(CITY, (RESTAURANTS, COMMERCES))
+    assert calls["communes"] == ["Plougonvelin", "Plougonvelin"]
+    find_services.run_passage(CITY, (RESTAURANTS,), trial=True)
+    assert len(calls["communes"]) == 2
 
 
 def test_a_passage_runs_every_category_under_one_identifier(monkeypatch):
