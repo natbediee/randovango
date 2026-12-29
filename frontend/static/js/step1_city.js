@@ -49,6 +49,21 @@ document.addEventListener('DOMContentLoaded', async function() {
         : changingCityForNextDay ? currentDay + 1
         : currentDay;
     if (selectedDaysRaw) showDayBadge(displayDay, selectedDays);
+    // La phrase sous le titre parle du jour composé ; la page l'écrit déjà pour la première journée.
+    if (displayDay > 1) {
+        document.getElementById('cityIntro').textContent = `Choisis la ville de départ de ta ${displayDay}e journée.`;
+    }
+
+    // Les deux villes que la page peut connaître en s'ouvrant (jamais les deux à la fois) :
+    //   - la ville de la veille, après « Changer de ville » : montrée sur la carte, mais pas choisie ;
+    //   - la ville déjà choisie, qu'on sélectionne de nouveau : celle du jour en cours (retour de l'étape 2,
+    //     « Modifier »), ou, avant la création du voyage, celle choisie avant de recharger la page.
+    // selectedCityId est dans localStorage : contrairement à sessionStorage, un nouvel onglet le lit aussi.
+    const tripCityId = localStorage.getItem('selectedCityId');
+    const previousCityId = changingCityForNextDay ? tripCityId : null;
+    const savedCityId = changingCityForNextDay ? null
+        : (editingDay || resumingPlan) ? tripCityId
+        : sessionStorage.getItem('step1_cityId');
 
     // --- 3. Carte des villes disponibles ---
     let allCities = [];
@@ -62,9 +77,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Zoom d'une ville cliquée dans la liste : le même que pour la ville choisie, qui montre
     // la ville avec ses environs (le zoom 14 des autres étapes serait trop près).
     const CITY_CLICK_ZOOM = 12;
+    // Zoom autour de la ville de la veille : plus large, pour voir les villes voisines. Au zoom 12, beaucoup de
+    // villes apparaissent seules ; au zoom 10, on en voit une dizaine autour sur un téléphone, le double sur un ordinateur.
+    const PREVIOUS_CITY_ZOOM = 10;
 
-    // Marqueur violet d'une ville, ou vert avec une coche pour la ville choisie.
-    function buildCityDivIcon(selected) {
+    // Marqueur d'une ville : un point, une grande épingle avec une coche pour la ville choisie,
+    // ou une épingle blanche « J1 » (le numéro du jour) pour la ville de la veille.
+    function buildCityDivIcon(cityId, selected) {
         if (selected) {
             // Ville choisie : teal, plus grand, avec un ✓ (comme rando/spot).
             return L.divIcon({
@@ -77,6 +96,20 @@ document.addEventListener('DOMContentLoaded', async function() {
                 iconSize: [42, 42],
                 iconAnchor: [21, 42],
                 popupAnchor: [0, -40]
+            });
+        }
+        if (cityId == previousCityId) {
+            // Ville de la veille : épingle blanche cerclée de teal, pour ne pas la confondre avec la ville choisie.
+            return L.divIcon({
+                className: 'custom-map-marker',
+                html: `<div style="background:#fff;width:34px;height:34px;border-radius:50% 50% 50% 0;
+                            transform:rotate(-45deg);box-shadow:0 2px 8px #0007;
+                            display:flex;align-items:center;justify-content:center;border:3px solid #2E7D86;">
+                          <span style="color:#2E7D86;transform:rotate(45deg);font-size:12px;font-weight:800;">J${currentDay}</span>
+                       </div>`,
+                iconSize: [34, 34],
+                iconAnchor: [17, 34],
+                popupAnchor: [0, -32]
             });
         }
         // Marqueur ville simple : un point teal net avec liseré blanc.
@@ -195,7 +228,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             // clic sur le marqueur = popup d'info + bouton « Choisir cette ville »
             // (sélection délibérée, pas au premier clic). selectCityById est exposé
             // globalement pour l'onclick du bouton dans le popup.
-            const marker = L.marker([city.lat, city.lon], { icon: buildCityDivIcon(false) })
+            const marker = L.marker([city.lat, city.lon], { icon: buildCityDivIcon(city.id, false) })
                 .bindPopup(buildCityPopupContent(city, false))
                 .bindTooltip(tipHtml, TIP_OPTS)
                 // Popup ouvert ⇒ tooltip masqué (pas de doublon), rétabli à la fermeture.
@@ -203,11 +236,22 @@ document.addEventListener('DOMContentLoaded', async function() {
                 .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(tipHtml, TIP_OPTS); });
             marker._tipHtml = tipHtml; // conservé pour re-brancher le tooltip si dé-sélection
             cityMarkers[city.id] = marker;
-            clusterGroup.addLayer(marker);
+            // La ville de la veille se pose sur la carte elle-même : dans un groupe de villes, elle serait cachée.
+            (city.id == previousCityId ? cityMap : clusterGroup).addLayer(marker);
         });
+        frameOpeningView();
+    }
 
-        // Centrer sur le cluster de villes (maxZoom évite de trop dézoomer si villes éparpillées)
-        if (Object.keys(cityMarkers).length > 0) {
+    // Cadre la carte à l'ouverture, une seule fois : sur la ville connue (veille ou déjà choisie), sinon sur
+    // toute la France. Avant, la carte était cadrée sur la France puis centrée sur la ville 100 ms plus tard :
+    // l'animation du premier cadrage finissait après et ramenait la carte sur la France (28 décembre 2026).
+    function frameOpeningView() {
+        const openingMarker = cityMarkers[previousCityId || savedCityId];
+        if (openingMarker) {
+            const zoom = previousCityId ? PREVIOUS_CITY_ZOOM : CITY_CLICK_ZOOM;
+            cityMap.setView(openingMarker.getLatLng(), zoom, { animate: false });
+        } else if (Object.keys(cityMarkers).length > 0) {
+            // maxZoom évite de zoomer de trop près si les villes sont peu nombreuses et voisines.
             cityMap.fitBounds(clusterGroup.getBounds(), { padding: [40, 40], maxZoom: 10 });
         }
     }
@@ -285,6 +329,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             inView.slice(0, NEARBY_MAX).forEach(c => {
                 const isSelected = c.id == selectedCityId;
                 const isShown = c.id == shownCityId && !isSelected;
+                const isPrevious = c.id == previousCityId && !isSelected;
                 const item = document.createElement('button');
                 item.type = 'button';
                 item.className = 'nearby-item' + (isSelected ? ' is-selected' : '');
@@ -293,6 +338,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     (c.dept ? ` <span class="nearby-item__dept">${escapeHtml(c.dept)}</span>` : '') + '</span>' +
                     `<span class="nearby-item__stats">${c.option.dataset.hikesLabel} · ${c.option.dataset.spotsLabel} · ${c.option.dataset.poiLabel}</span>` +
                     (isSelected ? '<span class="nearby-item__check">✓ Sélectionnée</span>' : '') +
+                    (isPrevious ? `<span class="nearby-item__check">Ta ville du jour ${currentDay}</span>` : '') +
                     (isShown ? '<span class="nearby-item__check">Clique encore pour la choisir</span>' : '');
                 item.addEventListener('click', () => onNearbyItemClick(c));
                 // Survol d'un item ↔ carte : ouvre le tooltip de la ville (la carte se décale
@@ -324,8 +370,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             clearTimeout(nearbyTimer);
             nearbyTimer = setTimeout(renderNearbyCities, 150);
         });
-        // Amorce robuste : le moveend du fitBounds initial ne se déclenche pas
-        // toujours (si la vue ne change pas assez), d'où whenReady + un fallback.
+        // Amorce robuste : la carte a déjà été cadrée, avant que la liste
+        // n'écoute ses déplacements, d'où whenReady + un fallback.
         cityMap.whenReady(renderNearbyCities);
         setTimeout(renderNearbyCities, 400);
     }
@@ -353,7 +399,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             const m = cityMarkers[c.id];
             if (!m) return;
             const isSel = c.id == cityId;
-            m.setIcon(buildCityDivIcon(isSel));
+            m.setIcon(buildCityDivIcon(c.id, isSel));
             m.setPopupContent(buildCityPopupContent(c, isSel));
         });
 
@@ -366,7 +412,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Rafraîchir le panneau pour y marquer la ville choisie (✓ Sélectionnée)
         if (refreshNearby) refreshNearby();
 
-        // Mémoriser la ville dans sessionStorage (survit au retour arrière, pas aux nouvelles sessions)
+        // Mémoriser la ville dans sessionStorage : si la page est rechargée avant la création du voyage, on la retrouve.
         sessionStorage.setItem('step1_cityId', cityId);
 
         // Révéler la météo et le bouton au premier choix (la durée est déjà fixée).
@@ -550,14 +596,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     });
 
-    // Initialisation : restaurer la ville si retour arrière depuis step2 (sessionStorage)
-    (async () => {
-        await new Promise(r => setTimeout(r, 100));
-        const savedCityId = sessionStorage.getItem('step1_cityId');
-        if (savedCityId && allCities.find(c => c.id == savedCityId)) {
-            await selectCity(savedCityId);
-        }
-    })();
+    // Ville déjà choisie (retour de l'étape 2, « Modifier », page rechargée) : on la sélectionne de nouveau.
+    // La carte est déjà cadrée sur elle (frameOpeningView). La ville de la veille, elle, reste à choisir.
+    if (savedCityId) selectCity(savedCityId);
 
     // --- 5. Affichage : grille des cartes météo de la ville sélectionnée ---
     // Tous les textes (entête du jour, températures, pluie, vent, conseil) et la
