@@ -70,6 +70,8 @@ class ServiceDecision(BaseModel):
     file : la file de relecture d'où vient la décision (page Services) ; absente, elle vient de Modifier.
     mois, url, nom : ce que l'admin a choisi ou tapé (mois d'ouverture, lien trouvé, nouveau nom).
     pertinence et raison : la note facultative de la proposition de l'agent, pour un seul service.
+    fiche : les champs corrigés sur la carte, enregistrés du même geste ; seulement pour confirmer un service
+    (« valider_pepite », file « confirmer »).
     """
     objet: Literal["service"]
     objet_ids: list[int] = Field(min_length=1)
@@ -79,6 +81,7 @@ class ServiceDecision(BaseModel):
     mois: list[int] | None = None
     url: str | None = None
     nom: str | None = None
+    fiche: dict | None = None
     pertinence: str | None = None
     raison: str | None = None
 

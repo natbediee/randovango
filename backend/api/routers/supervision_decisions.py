@@ -41,6 +41,16 @@ def decide_opening(body: OpeningDecision, decided_by: str) -> None:
     spots_edit.decide_opening(body.objet_id, body.statut, body.debut, body.fin, body.note, decided_by, body.convention)
 
 
+def confirm_corrected_service(body: ServiceDecision, decided_by: str, pertinence: str | None, raison: str | None) -> list:
+    """
+    Confirme un service avec les corrections tapées sur sa carte, en une seule décision. Une fiche jointe à une autre
+    décision est refusée (ValueError) : l'ignorer perdrait la saisie sans le dire.
+    """
+    if (body.file, body.decision) != (services_edit.CONFIRM_TAB, services_edit.CONFIRM_ACTION) or len(body.objet_ids) > 1:
+        raise ValueError("Une fiche corrigée ne s'envoie qu'en confirmant un service")
+    return services_edit.confirm_sheet(body.objet_ids[0], body.fiche, body.note, decided_by, pertinence, raison)
+
+
 def decide_service(body: ServiceDecision, decided_by: str) -> list:
     """
     Décide sur un service. Depuis une file de relecture (body.file), la décision tranche aussi les signaux de la file
@@ -51,6 +61,8 @@ def decide_service(body: ServiceDecision, decided_by: str) -> list:
     if pertinence and (len(body.objet_ids) > 1 or not body.file):
         # La note juge une proposition de l'agent : un lot de liens, ou une correction dans Modifier, n'en a pas.
         raise HTTPException(status_code=400, detail="Seule une décision sur une proposition de l'agent se note")
+    if body.fiche:
+        return confirm_corrected_service(body, decided_by, pertinence, raison)
     if body.file:
         return services_review.decide(body.file, body.objet_ids, body.decision, body.note, decided_by, body.mois,
                                       body.url, body.nom, pertinence, raison)
@@ -71,6 +83,8 @@ def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depen
       "fin": "31/10", "convention": false}`
     - un service à relire : `{"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer",
       "pertinence": "a_corriger", "raison": "nom_adresse"}`
+    - un service à confirmer, avec les corrections de sa fiche : `{"objet": "service", "objet_ids": [32369],
+      "file": "confirmer", "decision": "valider_pepite", "fiche": {"maps_url": "https://www.google.com/maps/place/..."}}`
     - un service, depuis Modifier : `{"objet": "service", "objet_ids": [32498], "decision": "autre_nom",
       "nom": "Cave de Keruzas"}`
 
