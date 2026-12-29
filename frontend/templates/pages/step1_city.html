@@ -13,7 +13,8 @@
 
   {# Titre + recherche de ville (à droite du titre) + badge jour #}
   <div class="step-head">
-    <div class="stack-sm" style="gap:5px;">
+    {# Calé en haut, comme le champ : le titre ne descend pas quand des villes sont proposées dessous. #}
+    <div class="stack-sm" style="gap:5px; align-self:flex-start;">
       <h1 style="font-size:27px;">Où pars-tu ?</h1>
       {# Phrase de la première journée ; step1_city.js l'adapte pour les jours suivants. #}
       <p class="muted" id="cityIntro" style="font-size:14.5px;">Choisis la ville de départ de ta première journée.</p>
@@ -33,6 +34,8 @@
       <div aria-live="polite">
         <p id="citySearchStatus" class="city-search-status"></p>
         <div id="cityNotFound" class="city-notfound" style="display:none;">
+          {# Les villes proposées à la place de celle qui manque, remplies par step1_city.js. #}
+          <div id="cityProposals"></div>
           <p class="city-notfound__title"><i class="fas fa-map-marker-alt"></i> Ville introuvable : elle n'est pas encore disponible</p>
           <p class="city-notfound__text">Tu peux l'ajouter en devenant contributeur : connecte-toi puis dépose un fichier <strong>GPX</strong> d'une randonnée dans cette ville - elle sera créée automatiquement avec ses spots et services.</p>
         </div>
@@ -94,5 +97,6 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/MarkerCluster.Default.css') }}">
 <script src="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js') }}"></script>
 <script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
+<script src="{{ url_for('static', filename='js/city_names.js') }}"></script>
 <script src="{{ url_for('static', filename='js/step1_city.js') }}"></script>
 {% endblock %}

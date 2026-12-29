@@ -25,9 +25,11 @@ def test_city_name_and_department_are_always_escaped():
 
 
 def test_the_four_places_are_escaped():
-    """Les trois endroits de l'issue (infobulle et popup de la carte, villes proches, suggestions) échappent nom et département."""
-    # 4 gabarits (infobulle, popup, villes proches, suggestions) × 2 textes (nom, département).
-    assert len(city_text_insertions()) == 8
+    """Les trois endroits de l'issue (infobulle et popup de la carte, villes à côté de la carte, suggestions) échappent nom et département."""
+    # 4 gabarits (infobulle, popup, villes à côté de la carte, suggestions) × 2 textes (nom,
+    # département), plus le nom de la commune absente de l'application, dans la phrase des villes voisines et
+    # dans leur distance (« à 4 km de Collioure »).
+    assert len(city_text_insertions()) == 10
 
 
 def test_step1_page_loads_escape_html_before_its_script():
