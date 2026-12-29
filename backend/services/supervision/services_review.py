@@ -760,14 +760,25 @@ def require_position(before: dict, fields: dict) -> None:
         raise ValueError(f"{POSITION_NEEDED}.")
 
 
+def corrected_in_table(correction: dict | None) -> bool:
+    """
+    La fiche corrigée du même geste est-elle déjà dans sa table ? C'est le cas d'un service dont la confirmation a été
+    annulée : sa fiche y est restée. On garde alors celle que l'admin vient de corriger, au lieu de réécrire par-dessus
+    celle que l'agent avait préparée.
+    """
+    return ((correction or {}).get("avant_fiche") or {}).get("origine") == "table"
+
+
 def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by: str, months: list | None,
                url: str | None = None, name: str | None = None, pertinence: str | None = None,
-               raison: str | None = None, position: tuple | None = None) -> None:
+               raison: str | None = None, position: tuple | None = None, correction: dict | None = None) -> None:
     """
     Applique et enregistre la décision sur un lieu d'une file. pertinence et raison : la note facultative de l'humain
     sur la proposition de l'agent (rating, #201) ; None quand elle n'est pas notée, comme pour les règles.
     position : (latitude, longitude) donnée au lieu en le confirmant (valider_pepite), quand la règle l'a lue sur la page
     de l'agent (page_position_service.py). Elle passe par la décision pour que l'annulation remette le lieu sans position.
+    correction : ce que la fiche corrigée du même geste vient de changer (services_edit.confirm_sheet), ajouté à la
+    décision pour qu'une seule annulation remette tout.
     """
     cursor.execute("""
         SELECT sg.id, sg.poi_id, sg.source, sg.signal_type, sg.detail FROM poi_signals sg
@@ -803,10 +814,13 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
     if action == "valider_pepite":
         # La fiche reste si la décision est annulée : le lieu redevient masqué, l'étape 4 ne le montre plus.
         # La fiche va dans la table de l'agent qui l'a préparée : restaurants ou commerces.
-        category = CATEGORIES.get(signals[0].get("source"), RESTAURANTS)
-        prepared = _detail(signals[0]).get("fiche") or {}
-        sheet = prepared if prepared.get("genre") else known_sheet(cursor, poi_id, category)
-        service_store.save_validated_sheet(category, cursor, poi_id, sheet)
+        if corrected_in_table(correction):
+            service_store.set_verified(cursor, poi_id, True)
+        else:
+            category = CATEGORIES.get(signals[0].get("source"), RESTAURANTS)
+            prepared = _detail(signals[0]).get("fiche") or {}
+            sheet = prepared if prepared.get("genre") else known_sheet(cursor, poi_id, category)
+            service_store.save_validated_sheet(category, cursor, poi_id, sheet)
     mixed = None
     if mixed_table:
         added = join_mixed_place(cursor, poi_id, card["autre_id"], mixed_table)
@@ -825,6 +839,10 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
     detail = {"file": tab, "signal_ids": signal_ids, "avant": {column: before[column] for column in fields}}
     if mixed:
         detail["lieu_mixte"] = mixed
+    if correction:
+        # Les champs corrigés (« champs ») disent aux agents ce qu'un humain a tranché (services_edit.human_fields). La
+        # file et les signaux restent ceux de la décision ; les valeurs d'avant des deux s'additionnent.
+        detail = {**correction, **detail, "avant": {**detail["avant"], **correction["avant"]}}
     record_decision(cursor, POI, poi_id, action, note, decided_by, detail,
                     pertinence=pertinence, raison=raison)
     if action == "autre_maps":

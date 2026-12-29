@@ -44,10 +44,29 @@ def cards_to_confirm(admin_api) -> list:
     return response.json()["cards"]
 
 
-def decide(admin_api, poi: int, decision: str):
-    """Le clic sur un bouton de la carte."""
-    return admin_api.post("/api/supervision/decisions", json={"objet": "service", "objet_ids": [poi], "file": "confirmer",
-                                                              "decision": decision})
+def farm_without_position(base, city: int, farm_type: int) -> int:
+    """Une ferme que l'agent a décrite, mais que rien ne place : son seul doute est « position introuvable »."""
+    farm = waiting_farm(base, city, farm_type, latitude=None, longitude=None)
+    detail = {"raison": "position introuvable", "fiche": {"genre": "ferme laitière", "categorie": "producteur"}}
+    base.cursor.execute("UPDATE poi_signals SET detail = %s WHERE poi_id = %s", (json.dumps(detail), farm))
+    return farm
+
+
+def decide(admin_api, poi: int, decision: str, **sheet):
+    """Le clic sur un bouton de la carte ; sheet : les corrections tapées dans la fiche (maps_url=...), s'il y en a."""
+    body = {"objet": "service", "objet_ids": [poi], "file": "confirmer", "decision": decision}
+    return admin_api.post("/api/supervision/decisions", json={**body, "fiche": sheet} if sheet else body)
+
+
+def decisions_on(base, poi: int) -> list:
+    """Les décisions enregistrées sur un service."""
+    return base.read("SELECT id, decision FROM decisions WHERE objet_id = %s ORDER BY id", poi)
+
+
+def state_of(base, poi: int) -> dict:
+    """Ce que la confirmation d'un service change dans poi : son lien Google Maps, sa position, son affichage."""
+    [row] = base.read("SELECT maps_url, latitude, longitude, masque, address FROM poi WHERE id = %s", poi)
+    return row
 
 
 def shops_shown(api, city: int) -> dict:
@@ -103,6 +122,96 @@ def test_a_farm_without_position_needs_its_google_maps_link_first(admin_api, bas
     assert saved.status_code == 200
     assert decide(admin_api, farm, "valider_pepite").status_code == 200
     assert "La Ferme de Kerdalar" in shops_shown(admin_api, city)
+
+
+def test_a_google_maps_link_and_the_confirmation_go_together(admin_api, base, city, farm_type, treated_town):
+    """Coller le lien Google Maps puis « Confirmer » : aucun refus, la ferme quitte la file et s'affiche (29 décembre 2026)."""
+    farm = farm_without_position(base, city, farm_type)
+    assert decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK).status_code == 200
+    assert cards_to_confirm(admin_api) == []
+    assert "La Ferme de Kerdalar" in shops_shown(admin_api, city)
+
+
+def test_confirming_with_a_link_is_one_decision_cancelled_at_once(admin_api, base, city, farm_type, treated_town):
+    """Le lien, l'adresse corrigée et la confirmation font une seule décision : l'annuler remet tout, et la ferme dans la file."""
+    farm = farm_without_position(base, city, farm_type)
+    before = state_of(base, farm)
+    decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK, address="Kerdalar Vihan, 29217 Plougonvelin")
+    [decision] = decisions_on(base, farm)
+    assert decision["decision"] == "valider_pepite"
+
+    assert admin_api.delete(f"/api/supervision/decisions/{decision['id']}").status_code == 200
+
+    assert state_of(base, farm) == before
+    assert [card["poi_id"] for card in cards_to_confirm(admin_api)] == [farm]
+
+
+def test_a_text_corrected_while_confirming_is_shown(admin_api, base, city, farm_type, treated_town):
+    """Un genre et un texte corrigés avec la confirmation sont ceux que garde la fiche du service."""
+    farm = farm_without_position(base, city, farm_type)
+    assert decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK, genre="fromagerie",
+                  texte="Tomes au lait cru.").status_code == 200
+    assert base.read("SELECT genre FROM commerces WHERE poi_id = %s", farm) == [{"genre": "fromagerie"}]
+    assert shops_shown(admin_api, city)["La Ferme de Kerdalar"]["description"] == "Tomes au lait cru."
+
+
+def test_a_genre_corrected_after_a_cancelled_confirmation_is_kept(admin_api, base, city, farm_type, treated_town):
+    """Confirmée, annulée, puis confirmée avec un genre corrigé : la ferme garde ce genre, pas celui qu'avait préparé l'agent."""
+    farm = farm_without_position(base, city, farm_type)
+    decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK)
+    [decision] = decisions_on(base, farm)
+    admin_api.delete(f"/api/supervision/decisions/{decision['id']}")
+
+    assert decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK, genre="fromagerie").status_code == 200
+
+    assert base.read("SELECT genre FROM commerces WHERE poi_id = %s", farm) == [{"genre": "fromagerie"}]
+
+
+def test_a_service_already_settled_is_refused_and_keeps_its_values(admin_api, base, city, farm_type, treated_town):
+    """Une autre personne a déjà retiré la ferme : confirmer avec un lien est refusé avec le motif, et rien n'est enregistré."""
+    farm = farm_without_position(base, city, farm_type)
+    decide(admin_api, farm, "retirer")
+    before = state_of(base, farm)
+
+    refused = decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK)
+
+    assert refused.status_code == 422 and "plus rien à relire" in refused.json()["detail"]
+    assert state_of(base, farm) == before
+    assert [decision["decision"] for decision in decisions_on(base, farm)] == ["retirer"]
+
+
+def test_a_short_link_without_position_is_refused_and_not_saved(admin_api, base, city, farm_type, treated_town):
+    """Un lien Google Maps court ne porte pas de position : la confirmation est refusée en demandant le lien complet."""
+    farm = farm_without_position(base, city, farm_type)
+    before = state_of(base, farm)
+    refused = decide(admin_api, farm, "valider_pepite", maps_url="https://maps.app.goo.gl/abc123")
+    assert refused.status_code == 422 and "lien Google Maps complet" in refused.json()["detail"]
+    assert state_of(base, farm) == before and decisions_on(base, farm) == []
+
+
+def test_a_sheet_already_saved_does_not_stop_the_confirmation(admin_api, base, city, farm_type, treated_town):
+    """La fiche envoyée est déjà celle de la base (page ouverte dans deux onglets) : le service est confirmé quand même."""
+    farm = waiting_farm(base, city, farm_type)
+    assert decide(admin_api, farm, "valider_pepite", address="Kerdalar, 29217 Plougonvelin").status_code == 200
+    assert [decision["decision"] for decision in decisions_on(base, farm)] == ["valider_pepite"]
+
+
+def test_saving_the_link_alone_still_confirms_the_service(admin_api, base, city, farm_type, treated_town):
+    """« Enregistrer mes corrections » avec un lien qui donne la position confirme toujours la ferme, sans second clic."""
+    farm = farm_without_position(base, city, farm_type)
+    saved = admin_api.put(f"/api/supervision/services/{farm}", json={"changes": {"maps_url": MAPS_LINK}, "file": "confirmer"})
+    assert saved.status_code == 200
+    assert cards_to_confirm(admin_api) == []
+    assert "La Ferme de Kerdalar" in shops_shown(admin_api, city)
+
+
+def test_a_field_corrected_while_confirming_is_kept_from_the_agents(admin_api, base, city, farm_type, treated_town):
+    """Le lien Google Maps et l'adresse donnés en confirmant sont protégés : un nouveau passage d'agent ne les réécrit pas."""
+    from services.supervision.services_edit import human_fields
+
+    farm = farm_without_position(base, city, farm_type)
+    decide(admin_api, farm, "valider_pepite", maps_url=MAPS_LINK, address="Kerdalar Vihan, 29217 Plougonvelin")
+    assert human_fields(base.cursor, farm) == {"maps_url", "address"}
 
 
 def test_a_doubtful_station_keeps_its_own_buttons(admin_api, base, city):
