@@ -1,7 +1,7 @@
 """
 Deux villes du même nom dans la supervision : Saint-Aignan est dans le Morbihan et en Gironde. La ville était cherchée
 par son nom seul (28 décembre 2026) : une erreur 500 sur la page Services, des spots et des nombres mélangés dans les
-pages Spots, Modifier et Bilan.
+pages Spots, Services et Bilan.
 """
 from datetime import datetime
 
@@ -65,8 +65,8 @@ def test_a_city_that_cannot_be_told_is_refused(namesakes, admin_api, city, reaso
 
 
 @pytest.mark.parametrize("department, service", [("Morbihan", "Le Saint Aignan"), ("Gironde", "Le Fronsac")])
-def test_modifier_shows_the_services_of_the_right_namesake(namesakes, admin_api, department, service):
-    """Le lien « voir Modifier » ouvre la bonne ville : avant, chaque Saint-Aignan y montrait aussi les services de l'autre."""
+def test_the_full_list_shows_the_services_of_the_right_namesake(namesakes, admin_api, department, service):
+    """Le lien vers « Tous les services » ouvre la bonne ville : avant, chaque Saint-Aignan y montrait aussi les services de l'autre."""
     data = admin_api.get("/api/supervision/search/services", params={"ville": namesakes[department]}).json()
     assert [card["nom"] for card in data["cards"]] == [service]
 
@@ -102,8 +102,8 @@ def test_the_spots_page_shows_the_spots_of_the_right_namesake(namesakes, namesak
 
 
 @pytest.mark.parametrize("department", ["Morbihan", "Gironde"])
-def test_modifier_shows_the_spots_of_the_right_namesake(namesakes, namesake_spots, admin_api, department):
-    """Modifier montrait dans le Saint-Aignan de la Gironde les 4 spots du Morbihan : chacun a maintenant les siens."""
+def test_the_full_list_shows_the_spots_of_the_right_namesake(namesakes, namesake_spots, admin_api, department):
+    """La liste des spots montrait dans le Saint-Aignan de la Gironde les 4 spots du Morbihan : chacun a maintenant les siens."""
     data = admin_api.get("/api/supervision/search/spots", params={"ville": namesakes[department]}).json()
     assert [card["spot_id"] for card in data["cards"]] == [namesake_spots[department]]
     assert {city["id"]: city["departement"] for city in data["cities"]} == {
@@ -112,7 +112,7 @@ def test_modifier_shows_the_spots_of_the_right_namesake(namesakes, namesake_spot
 
 @pytest.mark.parametrize("page", ["search/spots", "search/services", "reviews/services", "reviews/summary"])
 def test_every_page_gives_the_postcode_without_any_address(base, namesakes, admin_api, page):
-    """Modifier (spots et services), Services et le Bilan donnent le code postal de chaque ville, même sans adresse de service (cas de Pont-Aven)."""
+    """Spots, Services, leurs listes complètes et le Bilan donnent le code postal de chaque ville, même sans adresse de service (cas de Pont-Aven)."""
     base.cursor.execute("UPDATE poi SET address = NULL")
     data = admin_api.get(f"/api/supervision/{page}").json()
     assert {city["id"]: city["codes"] for city in data["cities"]} == {

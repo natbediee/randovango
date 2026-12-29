@@ -1,5 +1,5 @@
 """
-Supervision, onglet « Modifier » : corriger n'importe quel service, même sans signal à relire (7 novembre 2026).
+Supervision, « Tous les services » : corriger n'importe quel service, même sans signal à relire (7 novembre 2026).
 
 La relecture (services_review.py) ne montre que les lieux qu'une vérification a signalés. Une erreur vue sur
 une carte de l'étape 4 (la Cave de Keruzas, sans aucun signal) ne pouvait pas y être corrigée. Ici, on retrouve
@@ -167,7 +167,7 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
         FROM poi p WHERE {' AND '.join(filters) or 'TRUE'}
     """, tuple(params))
     # Sans aucun filtre (TRUE), tous les services viennent : seul le bilan de toute la base le demande
-    # (summary.city_inventory) ; la recherche de Modifier exige une ville, une commune ou un nom.
+    # (summary.city_inventory) ; la recherche de « Tous les services » exige une ville, une commune ou un nom.
     rows = cursor.fetchall()
     for row in rows:
         # La commune affichée : celle de l'adresse, pas la première des villes dont la zone contient le lieu.
@@ -621,7 +621,7 @@ def _sheet_views(cursor, poi_ids: list) -> dict:
 
 
 def get_sheet(poi_id: int) -> dict:
-    """La fiche complète d'un lieu, pour l'ouvrir dans l'onglet « Modifier »."""
+    """La fiche complète d'un lieu, pour l'ouvrir dans « Tous les services »."""
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)

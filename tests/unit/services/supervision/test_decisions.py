@@ -82,7 +82,7 @@ def _cancel(monkeypatch, connection, decision_id: int = 55) -> list:
 
 def test_a_service_decision_cancelled_from_the_spots_page_puts_the_service_back(monkeypatch):
     """
-    Un numéro de décision de service reçu par l'annulation des spots (bascule de mode dans « Modifier ») : le service
+    Un numéro de décision de service reçu par l'annulation des spots (bascule de mode dans l'ancien onglet « Modifier ») : le service
     est remis comme avant et ses signaux rouverts, aucun spot n'est touché. Avant #186, la décision était seulement
     marquée annulée.
     """

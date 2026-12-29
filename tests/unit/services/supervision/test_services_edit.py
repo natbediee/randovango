@@ -400,7 +400,7 @@ def test_typing_plouguerneau_offers_the_commune_and_not_a_locality():
 
 
 def test_the_city_list_of_the_search_leaves_out_the_localities(monkeypatch):
-    """La liste des villes de « Modifier » ne garde que les communes : Lilia et Tremenac'h n'y sont plus."""
+    """La liste des villes de « Tous les services » ne garde que les communes : Lilia et Tremenac'h n'y sont plus."""
     cursor = MagicMock()
     cursor.fetchall.return_value = []
     connection = MagicMock()

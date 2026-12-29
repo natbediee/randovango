@@ -1,6 +1,6 @@
 """
 La fiche d'un service dans la supervision : tout ce que voit le voyageur à l'étape 4, à lire et à corriger d'un coup
-(carte #186, section « Services » de /docs). La page la montre dans l'onglet « Modifier » et sur les cartes de
+(carte #186, section « Services » de /docs). La page la montre dans « Tous les services » et sur les cartes de
 relecture (supervision_fiche.js).
 
 Réservée aux admins (require_admin).
@@ -32,7 +32,7 @@ def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
 @router.put("/services/{poi_id}", summary="Enregistre un service corrigé : seulement les champs qui ont changé.")
 def put_service_sheet(poi_id: int, body: SheetCorrection, admin=Depends(require_admin)):
     """
-    Corrige un service, depuis la page Modifier ou depuis une file de relecture (`file`). Corriger le champ que cette
+    Corrige un service, depuis « Tous les services » ou depuis une file de relecture (`file`). Corriger le champ que cette
     file met en doute (le lien, le nom, la saison) règle le doute. Répond par le service et les champs changés.
     Une correction refusée (lien invalide ou trop long, rien de changé, service inconnu) répond 422 avec le motif.
     """

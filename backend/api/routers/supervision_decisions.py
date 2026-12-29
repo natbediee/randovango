@@ -54,12 +54,12 @@ def confirm_corrected_service(body: ServiceDecision, decided_by: str, pertinence
 def decide_service(body: ServiceDecision, decided_by: str) -> list:
     """
     Décide sur un service. Depuis une file de relecture (body.file), la décision tranche aussi les signaux de la file
-    (services_review) ; depuis Modifier, elle corrige le service, même sans signal (services_edit).
-    Rend les services que la décision a confirmés et affichés (vide depuis Modifier).
+    (services_review) ; depuis « Tous les services », elle corrige le service, même sans signal (services_edit).
+    Rend les services que la décision a confirmés et affichés (vide depuis « Tous les services »).
     """
     pertinence, raison = checked_rating(body.pertinence, body.raison)
     if pertinence and (len(body.objet_ids) > 1 or not body.file):
-        # La note juge une proposition de l'agent : un lot de liens, ou une correction dans Modifier, n'en a pas.
+        # La note juge une proposition de l'agent : un lot de liens, ou une correction dans « Tous les services », n'en a pas.
         raise HTTPException(status_code=400, detail="Seule une décision sur une proposition de l'agent se note")
     if body.fiche:
         return confirm_corrected_service(body, decided_by, pertinence, raison)
@@ -67,7 +67,7 @@ def decide_service(body: ServiceDecision, decided_by: str) -> list:
         return services_review.decide(body.file, body.objet_ids, body.decision, body.note, decided_by, body.mois,
                                       body.url, body.nom, pertinence, raison)
     if len(body.objet_ids) > 1:
-        raise ValueError("Dans Modifier, on corrige un service à la fois")
+        raise ValueError("Dans « Tous les services », on corrige un service à la fois")
     services_edit.decide(body.objet_ids[0], body.decision, body.note, decided_by, body.mois, body.url, body.nom)
     return []
 
@@ -75,7 +75,7 @@ def decide_service(body: ServiceDecision, decided_by: str) -> list:
 @router.post("/decisions", summary="Enregistre une décision sur un spot, ses dates d'ouverture ou un service.")
 def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depends(require_admin)):
     """
-    Une seule route pour décider, depuis les pages Spots, Services ou Modifier : le champ `objet` dit sur quoi.
+    Une seule route pour décider, depuis les pages Spots et Services : le champ `objet` dit sur quoi.
 
     - un spot : `{"objet": "spot", "objet_id": 1368, "decision": "garder", "note": "Vu sur Street View",
       "pertinence": "fausse", "raison": "preuve_faible"}`
@@ -85,7 +85,7 @@ def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depen
       "pertinence": "a_corriger", "raison": "nom_adresse"}`
     - un service à confirmer, avec les corrections de sa fiche : `{"objet": "service", "objet_ids": [32369],
       "file": "confirmer", "decision": "valider_pepite", "fiche": {"maps_url": "https://www.google.com/maps/place/..."}}`
-    - un service, depuis Modifier : `{"objet": "service", "objet_ids": [32498], "decision": "autre_nom",
+    - un service, depuis « Tous les services » : `{"objet": "service", "objet_ids": [32498], "decision": "autre_nom",
       "nom": "Cave de Keruzas"}`
 
     Un spot ou un service inconnu, une action non permise, une date ou un lien mal tapé est refusé (422) avec le motif ;
