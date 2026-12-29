@@ -1,6 +1,6 @@
 """
-Le filtre « Ville » de la supervision : deux villes du même nom s'y distinguent, et une erreur ne laisse pas à l'écran les
-services de la ville précédente. Le navigateur n'est pas lancé ici (pas de Node dans la CI) : on lit les fichiers
+Le filtre « Ville » de la supervision : deux villes du même nom s'y distinguent, et une erreur ne laisse pas à l'écran
+la ville précédente. Le navigateur n'est pas lancé ici (pas de Node dans la CI) : on lit les fichiers
 JavaScript comme du texte, et le parcours est essayé à la main dans une vraie page.
 """
 import re
@@ -41,6 +41,51 @@ def test_an_error_clears_the_services_of_the_previous_city():
     for step in ("currentCards = [];", "getElementById('cardsList').innerHTML = ''", "renderAudit([]);",
                  "getElementById('reviewsCount').style.display = 'none'"):
         assert step in body
+
+
+def test_an_error_clears_the_spots_of_the_previous_city():
+    """Après une erreur, la page Spots n'a plus ni spot à trancher, ni nombre de la ville précédente."""
+    assert re.search(r"catch \(error\) \{\s*clearReviews\(\);\s*throw error;", function_body("supervision.js", "refresh"))
+    body = function_body("supervision.js", "clearReviews")
+    for step in ("getElementById('reviewsList').innerHTML = ''", "getElementById('reviewsCount').style.display = 'none'",
+                 "hideMenuNumbers('filterCategory')", "hideMenuNumbers('filterProblem')"):
+        assert step in body
+
+
+def test_an_error_clears_the_list_and_the_open_sheet_of_modifier():
+    """Après une erreur, Modifier n'a plus ni liste, ni service ou spot ouvert, ni pages, ni nombre de la ville précédente."""
+    assert re.search(r"catch \(error\) \{\s*clearResults\(\);\s*throw error;",
+                     function_body("supervision_modifier.js", "refresh"))
+    body = function_body("supervision_modifier.js", "clearResults")
+    for step in ("openId = null;", "lastData = null;", "list.innerHTML = ''", "getElementById('moreNote').style.display = 'none'",
+                 "getElementById('reviewsCount').style.display = 'none'", "hideMenuNumbers('filterService')"):
+        assert step in body
+
+
+def test_a_saved_correction_is_not_announced_as_lost():
+    """Une fiche enregistrée dont la liste ne se recharge pas : Modifier dit « C'est enregistré », pas « rien n'a été enregistré »."""
+    assert "await decisionGesture(`/services/${poiId}`" in function_body("supervision_modifier.js", "saveSheet")
+
+
+def test_an_error_hides_every_block_of_the_summary():
+    """Après une erreur, le Bilan cache tous ses blocs, dans ses deux vues : aucun nombre de la ville précédente n'y reste."""
+    assert re.search(r"catch \(error\) \{\s*clearSummary\(\);\s*showMessage\(error\.message\);",
+                     function_body("supervision_bilan.js", "load"))
+    body = function_body("supervision_bilan.js", "clearSummary")
+    page = (JS.parents[1] / "templates" / "pages" / "supervision_bilan.html").read_text()
+    blocks = re.findall(r'class="bilan-block" id="(\w+)"', page)
+    assert blocks
+    for block in blocks:
+        assert f"'{block}'" in body, block
+    assert "getElementById('bilanTotals').innerHTML = ''" in body
+    assert "getElementById('reviewsCount').style.display = 'none'" in body
+
+
+def test_a_late_answer_is_ignored():
+    """La réponse lente d'une ville ne s'affiche pas après celle, ou l'erreur, de la ville choisie ensuite."""
+    assert "loadNumber === lastLoadNumber ? data : null" in function_body("supervision_common.js", "latestCall")
+    for page, function in (("supervision.js", "refresh"), ("supervision_modifier.js", "refresh"), ("supervision_bilan.js", "load")):
+        assert "await latestCall(" in function_body(page, function), page
 
 
 def test_the_summary_keeps_the_department_of_the_chosen_city():

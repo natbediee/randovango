@@ -133,6 +133,7 @@ function render(data) {
     renderCategories(data.categories);
     renderProblems(data.problemes);
     const count = data.reviews.length;
+    document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent =
         count === 0 ? 'Rien à relire' : `${count} décision${count > 1 ? 's' : ''} en attente`;
     document.getElementById('reviewsList').innerHTML = data.reviews.map(reviewCard).join('');
@@ -172,8 +173,26 @@ function correctText(decisionId) {
 }
 
 // Redessine la page avec la liste à jour et ses filtres (au chargement, après une décision ou une annulation).
+// Une erreur vide d'abord la page, puis remonte à l'appelant, qui affiche son message.
 async function refresh() {
-    render(await supervisionCall(`/reviews/spots?${filterQuery()}`));
+    try {
+        const data = await latestCall(`/reviews/spots?${filterQuery()}`);
+        if (data) render(data);
+    } catch (error) {
+        clearReviews();
+        throw error;
+    }
+}
+
+// Vide la page de tout ce qui venait de la ville précédente : ses spots à relire et ses nombres. Sans cela, après une
+// erreur, on trancherait un spot en se croyant dans la ville qu'on vient de choisir. « Décidé récemment » et
+// « Ouvertures décidées » restent : ils valent pour toutes les villes.
+function clearReviews() {
+    document.getElementById('reviewsList').innerHTML = '';
+    document.getElementById('emptyNote').style.display = 'none';
+    document.getElementById('reviewsCount').style.display = 'none';
+    hideMenuNumbers('filterCategory');
+    hideMenuNumbers('filterProblem');
 }
 
 // Le problème venu d'un lien du Bilan (?probleme=non_verifie) : le menu n'a pas encore ses choix, on lui met celui-là

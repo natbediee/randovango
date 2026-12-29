@@ -72,14 +72,24 @@
     nameEl.textContent = localStorage.getItem('username') || 'contributeur';
   }
 
-  // ===== Garde du dashboard : redirige vers la connexion si non authentifié =====
-  function initDashboardGuard() {
-    var el = document.querySelector('[data-contrib-dashboard]');
-    if (!el) return;
-    if (!window.RVG.isLoggedIn()) {
+  // ===== Garde des deux pages : espace contributeur et ajout d'une randonnée =====
+  // Rend true si la page peut s'ouvrir. Trois cas :
+  //   - aucun compte noté dans ce navigateur : direction la page de connexion ;
+  //   - un compte dont on sait déjà que la connexion a pris fin : la page reste ouverte, avec le bandeau que
+  //     common.js affiche sur toutes les pages. Une redirection ne dirait pas pourquoi il faut se reconnecter ;
+  //   - un compte supposé connecté : on le vérifie auprès de l'API dès l'ouverture (issue #602). Le nom noté dans
+  //     le navigateur ne suffit pas : il y reste même quand la connexion a pris fin.
+  function guardContributorPage() {
+    if (!window.RVG.hasAccount()) {
       window.location.href = window.APP_URLS.contributorLogin;
-      return;
+      return false;
     }
+    if (window.RVG.isLoggedIn()) window.RVG.checkAccountSession();
+    return true;
+  }
+
+  function initDashboardGuard() {
+    if (document.querySelector('[data-contrib-dashboard]')) guardContributorPage();
   }
 
   // ===== Page ajout de randonnée : upload GPX réel (/api/etl/upload_gpx) =====
@@ -87,11 +97,8 @@
     var root = document.querySelector('[data-add-hike]');
     if (!root) return;
 
-    // Garde : réservé aux contributeurs connectés.
-    if (!window.RVG.isLoggedIn()) {
-      window.location.href = window.APP_URLS.contributorLogin;
-      return;
-    }
+    // Garde : réservé aux contributeurs connectés. Une connexion finie est dite ici, avant le choix du fichier.
+    if (!guardContributorPage()) return;
 
     var dropzone = document.getElementById('gpxDropzone');
     var input = document.getElementById('gpxFileInput');

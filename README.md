@@ -163,9 +163,10 @@ randovango/
 │   ├── etl/              # extraction, transformation, chargement (extract/, transform/, load/)
 │   ├── db_init/          # création des tables MySQL et SQLite
 │   ├── utils/            # connexion aux bases, journal, heure de Paris
+│   ├── assets/           # les images du carnet PDF : logo et Vany
 │   ├── passage_worker.py # le programme du conteneur passage_worker, qui fait tourner la file des passages
 │   └── main.py           # point d'entrée de l'API
-├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript), app.py
+├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript, images), app.py
 ├── nginx/                # le point d'entrée unique, port 80
 ├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction
 ├── tests/                # unit/, functional/, integration/ et evaluation/ (voir tests/README.md)
@@ -173,11 +174,14 @@ randovango/
 ├── .github/workflows/    # la CI : contrôle du code, tests, publication des images
 ├── data/                 # le dossier d'attente des tracés GPX, monté dans le backend (hors git)
 ├── storage/              # la base SQLite et les fichiers de travail, monté dans le backend (hors git)
-├── logs/                 # journaux des conteneurs
+├── logs/                 # journaux des conteneurs (hors git)
+├── Dockerfile.backend, .frontend, .nginx  # les trois images Docker
 ├── docker-compose.yml          # l'application principale
 ├── docker-compose.branche.yml  # un backend de branche, et son front au besoin, à côté du principal
 ├── docker-compose.langfuse.yml # Langfuse, pour relire les appels aux agents (facultatif, voir docs/langfuse.md)
 ├── docker-compose.preprod.yml  # la préproduction, avec les images publiées (voir docs/livraison.md)
+├── requirements*.txt           # les dépendances Python : backend, frontend, outils de test (dev), et l'ensemble
+├── pytest.ini, ruff.toml       # les réglages des tests et du contrôle du code
 ├── .env.example                # les réglages à recopier dans .env
 └── .env.preprod.example        # les réglages de la préproduction
 ```
