@@ -252,6 +252,43 @@ def get_commune_details(insee: str, timeout=10) -> dict | None:
             "department": row["departement"]["nom"], "region": row["region"]["nom"]}
 
 
+# LA COMMUNE D'UN NOM TAPÉ À L'ÉTAPE 1. geo.api.gouv.fr ne reconnaît pas un nom mal écrit (« coulioure » ne donne rien),
+# et il a mis 91 secondes à répondre une erreur le 29 décembre 2026. Le géocodage de l'État (Géoplateforme de l'IGN,
+# gratuit, sans clé) trouve Collioure pour « coulioure », en 0,3 seconde.
+GEOCODING_URL = "https://data.geopf.fr/geocodage/search"
+# Un voyageur attend devant la page : un seul essai, et 3 secondes au plus sans réponse.
+GEOCODING_TIMEOUT_SECONDS = 3
+# Le service note chaque réponse de 0 à 1. Essais du 29 décembre 2026 : « coulioure » donne Collioure à 0,52, mais
+# « bruxelles » donne Bouelles (Seine-Maritime) à 0,32. En dessous de 0,5, ce n'est pas la commune demandée.
+GEOCODING_MIN_SCORE = 0.5
+
+
+def find_commune_by_name(name: str) -> dict | None:
+    """
+    La commune de France qui ressemble le plus au nom tapé, au besoin mal écrit, avec la position de son centre :
+    {"name", "department", "latitude", "longitude"}. Seul ce nom part vers le service de l'État. None si aucune
+    commune ne lui ressemble assez, ou si le service ne répond pas : la page garde alors son message habituel.
+    """
+    params = {"q": name, "type": "municipality", "limit": 1}
+    try:
+        response = requests.get(GEOCODING_URL, params=params, timeout=GEOCODING_TIMEOUT_SECONDS,
+                                headers={"User-Agent": "randovango"})
+        response.raise_for_status()
+        communes = response.json()["features"]
+    except (requests.RequestException, ValueError) as e:
+        logger.warning(f"Géocodage de l'État sans réponse pour le nom {name!r} : {e}")
+        return None
+    if not communes or communes[0]["properties"]["score"] < GEOCODING_MIN_SCORE:
+        return None
+    commune = communes[0]["properties"]
+    # GeoJSON écrit la longitude d'abord : [3.0759, 42.5186].
+    longitude, latitude = communes[0]["geometry"]["coordinates"]
+    # « context » dit « 66, Pyrénées-Orientales, Occitanie » : le département est au milieu. Outre-mer, il n'y a que
+    # « 973, Guyane » : le nom qui suit le numéro convient aussi.
+    department = commune["context"].split(", ")[1]
+    return {"name": commune["name"], "department": department, "latitude": latitude, "longitude": longitude}
+
+
 # LA COMMUNE D'UNE ADRESSE (supervision, 8 et 12 novembre 2026) : ce qui suit le code postal, « 29730 Guilvinec ».
 # Un service se range par la commune de son adresse, même quand ce n'est pas une ville de l'appli (le Carrefour de
 # Guilvinec) : c'est aussi ce qu'un voyageur donnera en signalant un service.

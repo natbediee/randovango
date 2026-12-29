@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from api.dependencies import get_current_traveller, require_plan_owner
-from api.rate_limit import (CREATE_PLAN_LIMIT, CREATE_PLAN_MESSAGE, DAY_CHOICE_MESSAGE, DAY_CITY_LIMIT,
+from api.rate_limit import (COMMUNE_SEARCH_LIMIT, COMMUNE_SEARCH_MESSAGE, CREATE_PLAN_LIMIT, CREATE_PLAN_MESSAGE,
+                            DAY_CHOICE_MESSAGE, DAY_CITY_LIMIT,
                             METEO_REFRESH_LIMIT, METEO_REFRESH_MESSAGE, limiter)
 from api.trip_limits import (DEFAULT_RADIUS_KM, check_day_in_trip, check_meteo_window, check_radius,
                               check_trip_duration)
@@ -11,12 +12,12 @@ from etl.etl_carburants import refresh_prices
 from etl.load.load_carburants import prices_read_at
 from etl.etl_pharmacies import refresh_pharmacies
 from etl.load.load_pharmacies import pharmacies_read_at
-from api.models.cities import CityList
+from api.models.cities import CityList, Commune
 from api.models.trip_days import DayCity
 from utils.meteo_utils import meteo_code_to_picto
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.display_utils import enrich_meteo_forecasts, city_stats_labels
-from utils.geo_utils import communes_only
+from utils.geo_utils import communes_only, find_commune_by_name
 from services.pepite_service import start_zone_search
 from services.plan_service import owner_columns, set_day_city
 from services.trip_meteo_service import trip_meteo
@@ -328,6 +329,25 @@ def get_cities_bounds():
             FROM cities
         """)
         return cursor.fetchone()
+
+
+@router.get("/commune", response_model=Commune | None, summary="Où se trouve une commune, même absente de l'application.")
+# Chaque appel interroge un service de l'État : plafonné par voyageur (docs/plafonds.md).
+@limiter.limit(COMMUNE_SEARCH_LIMIT, error_message=COMMUNE_SEARCH_MESSAGE)
+def get_commune(
+    request: Request,
+    name: str = Query(..., min_length=3, max_length=100, description="Nom de la commune, même un peu mal écrit"),
+):
+    """
+    La commune de France qui porte ce nom, avec son département et la position de son centre. La page l'appelle quand
+    la ville tapée n'est pas dans sa liste, pour proposer les villes disponibles autour (Collioure : Argelès-sur-Mer).
+
+    `null` si aucune commune ne ressemble à ce nom, ou si le service de l'État ne répond pas en 3 secondes.
+    Au-delà de 60 demandes par heure pour un voyageur : 429.
+    """
+    # Une route « def », et non « async def » : elle attend le service de l'État sans bloquer les autres pages.
+    return find_commune_by_name(name)
+
 
 # LES COMMUNES SEULEMENT (issue #184, décision du 15 novembre 2026). Ranger les services et les spots sous le nom d'un
 # lieu-dit en perdait : la station Carrefour de Plouguerneau était introuvable, Plouguerneau n'existant que sous Lilia
