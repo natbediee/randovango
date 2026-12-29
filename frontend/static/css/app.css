@@ -1140,6 +1140,9 @@ button.city-suggestion-item {
 
 @media (max-width: 768px) {
   .step-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+  /* Étape 1 : l'en-tête est en colonne, le champ prend donc sa largeur. Calé à gauche comme sur ordinateur, il
+     gardait la largeur de son contenu, et le bouton « Rechercher » sortait de l'écran à droite (375 pixels). */
+  .step-head > .search-wrap { align-self: stretch; }
   .weather-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
