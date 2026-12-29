@@ -116,7 +116,6 @@ document_access(app)
 
 # Logger principal pour le backend
 logger = LoggerUtil.get_logger("startup")
-logger.info("[TEST] Logger 'startup' initialisé et opérationnel.")
 
 def init_sqlite_users():
     db_path = Path(__file__).resolve().parents[1] / "storage" / "rando_users.sqlite"
