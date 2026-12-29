@@ -2479,7 +2479,7 @@ a.home-tile:hover { border-color: var(--teal); }
 .services-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .services-filters .label { display: flex; flex-direction: column; gap: 2px; }
 .services-filters select { min-height: 44px; padding: 0 10px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; }
-/* La liste native du Mac garde sa petite hauteur à côté d'un champ texte (la recherche de ville de « Modifier ») :
+/* La liste native du Mac garde sa petite hauteur à côté d'un champ texte (la recherche de ville) :
    on la dessine comme les champs, avec sa propre flèche. */
 .services-filters select {
   -webkit-appearance: none; appearance: none; padding-right: 32px;
@@ -2515,7 +2515,7 @@ a.home-tile:hover { border-color: var(--teal); }
 .rating__reason { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
 .rating__reason select { font: inherit; font-size: 13px; font-weight: 400; }
 
-/* Supervision : la fiche complète d'un service (supervision_fiche.js), dans « Modifier » et dans la relecture.
+/* Supervision : la fiche complète d'un service (supervision_fiche.js), dans « Tous les services » et dans la relecture.
    À gauche ce que voit le voyageur, à droite tout ce qui se corrige ; un champ mis en doute par le signal est encadré. */
 .fiche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start; }
 .fiche__caption { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
@@ -2523,7 +2523,7 @@ a.home-tile:hover { border-color: var(--teal); }
 .fiche-preview h4 { margin: 8px 0 4px; font-size: 16px; }
 .fiche-preview__text { font-size: 14px; margin: 4px 0; }
 .fiche-preview__line { font-size: 13px; color: var(--muted); margin: 2px 0; }
-/* Les liens d'un spot (Modifier) : deux boutons côte à côte, l'un sous l'autre quand la place manque (téléphone). */
+/* Les liens d'un spot (« Tous les spots ») : deux boutons côte à côte, l'un sous l'autre quand la place manque (téléphone). */
 .fiche-preview__links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 /* Une station-service : ce que dit l'État, sous l'aperçu ; l'autre station d'un doublon, au-dessus de la fiche. */
 .fiche-station { margin-top: 12px; }

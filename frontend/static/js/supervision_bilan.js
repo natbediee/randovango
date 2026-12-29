@@ -88,7 +88,8 @@ function unprovenRows(title, parts) {
     return rows([{ label: title, n: parts.reduce((sum, part) => sum + part.n, 0) }, ...parts]);
 }
 
-// Ce qu'il y a : les spots et les services de toute la base, ou de la ville choisie, comptés comme dans « Modifier ».
+// Ce qu'il y a : les spots et les services de toute la base, ou de la ville choisie, comptés comme dans « Tous les spots »
+// et « Tous les services ».
 // unproven : les supermarchés et les laveries sans preuve, écartés par l'agent, en attente de son passage, ou hors
 // des villes de l'appli (issue #458).
 // approximate : les pépites à position approximative (issue #453), une information : rien à y trancher.
@@ -122,7 +123,7 @@ function renderPlace(place, unproven, approximate) {
 }
 
 // Le garde-fou (plan de #186, 5.2) : les services masqués sans décision ni signal, un par ligne, avec leur numéro
-// pour les retrouver dans Modifier. Aucun : le bloc reste caché.
+// pour les retrouver dans « Tous les services ». Aucun : le bloc reste caché.
 function renderUntraced(untraced) {
     const html = untraced.map(service =>
         `<p>${escapeHtml(service.nom)} <span class="muted">(n° ${service.id})</span></p>`).join('');

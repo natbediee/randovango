@@ -15,10 +15,10 @@ def agents_page() -> str:
 
 
 def test_every_supervision_page_links_to_the_agents_tab():
-    """Le menu de la supervision a un onglet « Agents », placé juste avant Modifier."""
+    """Le menu de la supervision a un onglet « Agents », placé en dernier, après Services."""
     page = load_front().test_client().get("/supervision/bilan").get_data(as_text=True)
     assert '<a href="/supervision/agents" >Agents</a>' in page
-    assert page.index(">Agents</a>") < page.index(">Modifier</a>")
+    assert page.index(">Services</a>") < page.index(">Agents</a>")
 
 
 def test_the_agents_tab_is_marked_as_the_current_page():

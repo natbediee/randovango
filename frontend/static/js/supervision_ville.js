@@ -1,5 +1,5 @@
 // La recherche de ville de la supervision, commune aux onglets « Bilan » (supervision_bilan.js), « Spots »
-// (supervision.js), « Services » (supervision_services.js) et « Modifier » (supervision_modifier.js), comme à
+// (supervision.js), « Services » (supervision_services.js) et à leurs listes complètes (supervision_all.js), comme à
 // l'étape 1 (step1_city.js) : un nom ou le début d'un code postal, deux lettres ou deux chiffres, puis au plus
 // 8 propositions dans l'ordre alphabétique. Un code postal complet montre toutes ses communes (15 pour 26400).
 // Les propositions : les villes de l'appli, et les communes des adresses des services qui n'en sont pas (Guilvinec).
@@ -80,6 +80,4 @@ function citySearch(options) {
             box.style.display = 'none';
         }
     });
-    // Oublier la ville choisie sans relancer de recherche (la page la relance elle-même).
-    return { clear: () => { input.value = ''; chosen = false; box.style.display = 'none'; } };
 }

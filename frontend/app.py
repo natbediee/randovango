@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, redirect, url_for
+from flask import Flask, redirect, render_template, request, url_for
 
 # Le .env du dossier du front (front principal) ou, s'il n'y est pas, d'un dossier au-dessus.
 load_dotenv()
@@ -22,9 +22,9 @@ app.config['TEMPLATES_FOLDER'] = 'templates'
 PUBLIC_API_BASE_URL = os.getenv('PUBLIC_API_BASE_URL', 'http://localhost:8000')
 
 # Front unique : identité Vany, templates sous templates/ et assets sous static/.
-def page(name):
-    """Rend le template d'une page du front ('pages/<name>.html')."""
-    return render_template(f'pages/{name}.html')
+def page(name, **values):
+    """Rend le template d'une page du front ('pages/<name>.html'), avec les valeurs qu'il attend s'il en a."""
+    return render_template(f'pages/{name}.html', **values)
 
 
 @app.context_processor
@@ -140,6 +140,11 @@ def supervision():
     """Supervision (admin) : file de relecture des propositions des agents"""
     return page('supervision')
 
+@app.route('/supervision/spots/tous')
+def supervision_all_spots():
+    """Supervision (admin) : chercher et corriger n'importe quel spot, même sans rien à trancher"""
+    return page('supervision_all', section='spots')
+
 @app.route('/supervision/services')
 def supervision_services():
     """Supervision (admin) : relecture des liens, fermetures et saisons des services"""
@@ -150,10 +155,18 @@ def supervision_bilan():
     """Supervision (admin) : combien il reste à trancher, file par file"""
     return page('supervision_bilan')
 
+@app.route('/supervision/services/tous')
+def supervision_all_services():
+    """Supervision (admin) : chercher et corriger n'importe quel service, même sans signal à relire"""
+    return page('supervision_all', section='services')
+
 @app.route('/supervision/modifier')
-def supervision_modifier():
-    """Supervision (admin) : corriger n'importe quel service ou spot, même sans signal à relire"""
-    return page('supervision_modifier')
+def supervision_old_edit_page():
+    """L'ancien onglet « Modifier », rangé dans Spots et dans Services : son adresse reste connue (favoris, anciens liens).
+
+    Il s'ouvrait sur les services : elle mène donc à « Tous les services », avec la ville demandée (?ville=…&lieu=…)."""
+    kept = {name: request.args[name] for name in ('ville', 'commune', 'lieu') if name in request.args}
+    return redirect(url_for('supervision_all_services', **kept))
 
 @app.route('/supervision/agents')
 def supervision_agents():

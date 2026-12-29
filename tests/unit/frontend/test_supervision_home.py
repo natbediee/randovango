@@ -12,8 +12,8 @@ from test_free_limit_page import load_front
 
 HOME_JS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js" / "supervision_accueil.js"
 BILAN_JS = HOME_JS.with_name("supervision_bilan.js")
-SUPERVISION_PAGES = ("/supervision/accueil", "/supervision", "/supervision/services", "/supervision/bilan",
-                     "/supervision/modifier", "/supervision/agents")
+SUPERVISION_PAGES = ("/supervision/accueil", "/supervision", "/supervision/spots/tous", "/supervision/services",
+                     "/supervision/services/tous", "/supervision/bilan", "/supervision/agents")
 
 
 def home_page() -> str:

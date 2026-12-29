@@ -7,9 +7,10 @@
 
   {% with active='spots' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
 
+  {% with section='spots', view='pending' %}{% include 'partials/supervision_views.html' %}{% endwith %}
+
   {# Les filtres, comme sur Services : la catégorie de l'étape 3 (gratuit, payant, autres), le problème (retrait
-     proposé, non vérifié) et la recherche de ville
-     (supervision_ville.js). filterCity garde l'identifiant de la ville, filterTown le nom de la commune. #}
+     proposé, non vérifié), la recherche de ville (supervision_ville.js) et le nom. filterCity garde l'identifiant de la ville, filterTown le nom de la commune. #}
   <div class="services-toolbar">
     <div class="services-filters">
       <label class="label">Catégorie
@@ -25,6 +26,7 @@
         <input type="hidden" id="filterTown" value="">
         <div id="filterCitySuggestions" class="city-suggestions" style="display:none;"></div>
       </label>
+      {% with example='Nom du spot…' %}{% include 'partials/supervision_name_field.html' %}{% endwith %}
     </div>
   </div>
 

@@ -1,4 +1,4 @@
-// Supervision (admin) : ce que les pages (Accueil, Spots, Services, Modifier, Bilan) font de la même façon.
+// Supervision (admin) : ce que les pages (Accueil, Spots, Services, Bilan) font de la même façon.
 // Chargé avant le script de chaque page. Avant ce fichier, chaque page avait sa copie de ces fonctions,
 // avec des messages d'erreur un peu différents d'une page à l'autre (carte #186).
 // La sécurité est côté API : ces pages ne font que renvoyer à la connexion quand l'API refuse.
@@ -67,7 +67,7 @@ function hideMenuNumbers(selectId) {
 }
 
 // Les onglets de l'étape 4 (CATEGORY_META de step4_services.js), dans le même ordre, puis les services sans onglet :
-// le voyageur ne les voit jamais. Le menu « Catégorie » de Services et de Modifier les propose tous.
+// le voyageur ne les voit jamais. Le menu « Catégorie » de Services les propose tous, « À trancher » comme « Tous les services ».
 const SERVICE_TABS = [['eau', 'Eau'], ['vidange', 'Vidange'], ['gasoil', 'Carburant'], ['supermarche', 'Supermarché'],
                       ['commerce', 'Commerce'], ['restauration', 'Restauration'], ['cafe', 'Café, bar'], ['toilettes', 'Toilettes'],
                       ['hygiene', 'Hygiène'], ['laverie', 'Laverie'], ['culture', 'Culture & Loisirs'], ['urgence', 'Urgences'],
@@ -89,21 +89,44 @@ function renderCategoryMenu(counts, known) {
 }
 
 // La ville choisie dans la recherche de ville (supervision_ville.js) : l'identifiant d'une ville de l'étape 1,
-// ou une commune d'adresse. Les pages Services et Modifier ont les mêmes deux champs cachés ; load() est celle
-// de la page.
+// ou une commune d'adresse. Les pages Spots, Services et Bilan ont les mêmes deux champs cachés ; load() est
+// celle de la page.
 function chooseCity({ ville, commune }) {
     document.getElementById('filterCity').value = ville;
     document.getElementById('filterTown').value = commune;
+    keepPlaceInLinks();
     load();
 }
 
-// La ville venue d'un lien du Bilan (?ville=…&lieu=…, ou ?commune=…&lieu=…) : elle remplit les champs de la recherche
+// Le champ « Nom » : la recherche part quand on arrête de taper, pas à chaque lettre. load() est celle de la page.
+const NAME_TYPING_DELAY_MS = 350;
+
+function searchOnNameInput() {
+    let timer = null;
+    document.getElementById('filterName').addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => load(), NAME_TYPING_DELAY_MS);
+    });
+}
+
+// La ville choisie suit vers « À trancher », « Tous » et les onglets Spots et Services : elle est mise dans l'adresse des
+// liens marqués data-keep-place, et la page qu'ils ouvrent la relit (placeFromUrl). Sans ville, l'adresse n'a plus rien.
+function keepPlaceInLinks() {
+    const params = new URLSearchParams();
+    const values = { ville: document.getElementById('filterCity').value, commune: document.getElementById('filterTown').value };
+    Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
+    if (values.ville || values.commune) params.set('lieu', document.getElementById('filterCitySearch').value);
+    document.querySelectorAll('a[data-keep-place]').forEach(link => { link.search = params.toString(); });
+}
+
+// La ville venue d'un lien, du Bilan ou d'une autre page (?ville=…&lieu=…, ou ?commune=…&lieu=…) : elle remplit les champs de la recherche
 // de ville avant le premier chargement, pour que la page s'ouvre déjà filtrée. lieu est le nom affiché dans le champ.
 function placeFromUrl() {
     const params = new URLSearchParams(window.location.search);
     document.getElementById('filterCity').value = params.get('ville') || '';
     document.getElementById('filterTown').value = params.get('commune') || '';
     document.getElementById('filterCitySearch').value = params.get('lieu') || '';
+    keepPlaceInLinks();
 }
 
 // La partie d'un lien qui garde la ville choisie (placeFromUrl la relit). place : {id, name, departement} pour une ville de

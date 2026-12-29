@@ -7,6 +7,8 @@
 
   {% with active='services' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
 
+  {% with section='services', view='pending' %}{% include 'partials/supervision_views.html' %}{% endwith %}
+
   <div class="services-toolbar">
     <div class="services-filters">
       <label class="label">Catégorie
@@ -19,7 +21,7 @@
       <label class="label">Type de problème
         <select id="filterProblem"><option value="tous">Tous</option></select>
       </label>
-      {# Le même champ que l'onglet « Modifier » (supervision_ville.js) : une ville qui a des lieux à relire, une commune
+      {# Le même champ que « Tous les services » (supervision_ville.js) : une ville qui a des lieux à relire, une commune
          de leurs adresses, ou un code postal. filterCity garde l'identifiant de la ville, filterTown le nom de la commune. #}
       <label class="label search-wrap">Ville
         <input type="search" id="filterCitySearch" maxlength="80" placeholder="Ville ou code postal…" autocomplete="off"
@@ -28,6 +30,7 @@
         <input type="hidden" id="filterTown" value="">
         <div id="filterCitySuggestions" class="city-suggestions" style="display:none;"></div>
       </label>
+      {% with example='Nom du service…' %}{% include 'partials/supervision_name_field.html' %}{% endwith %}
     </div>
   </div>
 

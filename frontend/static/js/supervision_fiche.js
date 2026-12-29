@@ -1,5 +1,5 @@
-// La fiche complète d'un service dans la supervision (8 novembre 2026), commune à l'onglet « Modifier »
-// (supervision_modifier.js) et à la relecture (supervision_services.js).
+// La fiche complète d'un service dans la supervision (8 novembre 2026), commune à « Tous les services »
+// (supervision_all.js) et à la relecture (supervision_services.js).
 // À gauche, ce que voit le voyageur à l'étape 4 ; à droite, tout ce qui se corrige. L'aperçu suit la saisie.
 // La page n'envoie que les champs changés (ficheChanges) : l'API les contrôle et les enregistre en une décision
 // annulable (services/supervision/services_edit.py, decide_sheet).
