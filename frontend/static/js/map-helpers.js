@@ -11,10 +11,9 @@
 // chargement des tuiles en cours et laisse des carrés blancs). Mise en cache le temps
 // de la page pour ne faire l'appel qu'une seule fois même si plusieurs cartes existent.
 let _cityBoundsPromise = null;
-function getCityBoundsOptions() {
-    // Marge autour des villes, en degrés. Sur un téléphone, vue de loin, une bulle a besoin de plus de place : avec
-    // 1,5°, la carte revenait aussitôt en arrière et coupait la bulle d'une ville du bord (Ouessant, étape 1).
-    const padDegrees = isPhoneScreen() ? 8 : 1.5;
+// Marge autour des villes : 8°. Vue de loin, une bulle a besoin de cette place : avec 1,5°, la carte revenait
+// aussitôt en arrière et coupait la bulle d'une ville du bord (Ouessant, étape 1).
+function getCityBoundsOptions(padDegrees = 8) {
     if (!_cityBoundsPromise) {
         _cityBoundsPromise = window.RVG.apiFetch('/api/step1/cities/bounds')
             .then(r => r.ok ? r.json() : null)
@@ -124,9 +123,12 @@ function saveDayChoice(step, payload, errorLabel) {
         .catch(err => console.error(`Erreur sauvegarde ${errorLabel}:`, err));
 }
 
-// Réglage d'une bulle qui s'ouvre à côté des boutons de zoom, et non dessous : en s'ouvrant, elle laisse
-// 50 px à gauche (la place des boutons + et −), et sa largeur est limitée pour tenir à côté d'eux.
-const POPUP_BESIDE_ZOOM = { maxWidth: 230, autoPanPaddingTopLeft: [50, 5] };
+// Place laissée à gauche d'une bulle qui s'ouvre : 50 px, celle des boutons de zoom (+ et −). Sans elle, ils
+// cachaient le début du nom, du type et de l'adresse (28 décembre 2026).
+const POPUP_ROOM_FOR_ZOOM = { autoPanPaddingTopLeft: [50, 5] };
+
+// Le même réglage avec une largeur limitée, pour une carte étroite : la bulle tient à côté des boutons.
+const NARROW_POPUP = { ...POPUP_ROOM_FOR_ZOOM, maxWidth: 230 };
 
 // Vrai sur un petit écran (768 px, comme dans app.css) ou un écran qu'on touche du doigt (« pointer: coarse ») :
 // un téléphone tenu à l'horizontale est plus large que 768 px.
@@ -134,12 +136,11 @@ function isPhoneScreen() {
     return window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
 }
 
-// Sur un téléphone, donne ce réglage à toutes les bulles de la page. Sans lui, les boutons de zoom cachaient
-// le début du nom, du type et de l'adresse (28 décembre 2026). mergeOptions change les valeurs par défaut de
-// Leaflet : aucune étape n'a donc à passer le réglage à ses bulles. Il ne vaut que pour les bulles créées
-// ensuite, d'où l'appel avant de créer la carte. Sur ordinateur, rien ne change.
-function keepPopupsBesideZoomOnPhone() {
-    if (isPhoneScreen()) L.Popup.mergeOptions(POPUP_BESIDE_ZOOM);
+// Donne ce réglage à toutes les bulles de la page ; sur ordinateur, elles gardent leur largeur. mergeOptions
+// change les valeurs par défaut de Leaflet : aucune étape n'a donc à passer le réglage à ses bulles. Il ne vaut
+// que pour les bulles créées ensuite, d'où l'appel avant de créer la carte.
+function keepPopupsBesideZoom() {
+    L.Popup.mergeOptions(isPhoneScreen() ? NARROW_POPUP : POPUP_ROOM_FOR_ZOOM);
 }
 
 // Crée la carte Leaflet d'une étape dans l'élément #map : emprise limitée aux
@@ -148,7 +149,7 @@ function keepPopupsBesideZoomOnPhone() {
 async function createStepMap(centerLat, centerLon, zoom) {
     const mapElement = document.getElementById('map');
     if (!mapElement || !window.L || mapElement._leaflet_id) return null;
-    keepPopupsBesideZoomOnPhone();
+    keepPopupsBesideZoom();
     const boundsOptions = await getCityBoundsOptions();
     const map = L.map('map', { minZoom: 3, ...boundsOptions }).setView([centerLat, centerLon], zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {

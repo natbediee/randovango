@@ -25,7 +25,7 @@ def test_popup_offers_detail_and_add_or_remove():
     assert 'onclick="showIdeaDetail(${idea.id})">Détail</button>' in popup
     assert 'onclick="setAdded(${idea.id}, ${!idea.added})"' in popup
     assert "${idea.added ? 'Retirer' : 'Ajouter'}" in popup
-    assert ".bindPopup(buildIdeaPopupContent(idea), POPUP_BESIDE_ZOOM)" in function_body("drawMap")
+    assert ".bindPopup(buildIdeaPopupContent(idea), NARROW_POPUP)" in function_body("drawMap")
 
 
 def test_popup_texts_are_escaped():

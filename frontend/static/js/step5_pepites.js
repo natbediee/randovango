@@ -316,7 +316,7 @@ function drawMap(state, ideas) {
         const tipHtml = `<span class="map-tip__name">${escapeHtml(idea.nom)}</span>`;
         const marker = L.marker(pos, { icon: buildPepiteIcon(i + 1), zIndexOffset: 800 })
             // Le réglage est passé ici aussi : la bulle d'une idée garde cette largeur sur ordinateur.
-            .bindPopup(buildIdeaPopupContent(idea), POPUP_BESIDE_ZOOM)
+            .bindPopup(buildIdeaPopupContent(idea), NARROW_POPUP)
             .bindTooltip(tipHtml, IDEA_TIP_OPTS)
             .on('popupopen', function () { this.closeTooltip(); this.unbindTooltip(); })
             .on('popupclose', function () { if (!this.getTooltip()) this.bindTooltip(tipHtml, IDEA_TIP_OPTS); });

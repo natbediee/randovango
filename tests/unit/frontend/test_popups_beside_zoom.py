@@ -1,7 +1,7 @@
 """
-Sur un téléphone, les bulles de la carte s'ouvrent à côté des boutons de zoom, aux étapes 1 à 5 et dans le carnet. Avant,
-les boutons + et − cachaient le début du nom, du type et de l'adresse. Le navigateur n'est pas lancé ici (pas de Node
-dans la CI) : on lit les fichiers JavaScript, et l'affichage est essayé à la main dans une vraie page.
+Les bulles de la carte s'ouvrent à côté des boutons de zoom, aux étapes 1 à 5 et dans le carnet. Avant, les boutons
++ et − cachaient le début du nom, du type et de l'adresse. Le navigateur n'est pas lancé ici (pas de Node dans la CI) :
+on lit les fichiers JavaScript, et l'affichage est essayé à la main dans une vraie page.
 """
 from pathlib import Path
 
@@ -19,26 +19,27 @@ def helper_body(name: str) -> str:
 
 
 def test_popup_leaves_room_for_the_zoom_buttons():
-    """Une bulle laisse 50 px à gauche pour les boutons de zoom, et reste assez étroite pour tenir à côté d'eux."""
-    assert "const POPUP_BESIDE_ZOOM = { maxWidth: 230, autoPanPaddingTopLeft: [50, 5] };" in MAP_HELPERS
+    """Une bulle laisse 50 px à gauche pour les boutons de zoom, sur téléphone comme sur ordinateur."""
+    assert "const POPUP_ROOM_FOR_ZOOM = { autoPanPaddingTopLeft: [50, 5] };" in MAP_HELPERS
+    assert "const NARROW_POPUP = { ...POPUP_ROOM_FOR_ZOOM, maxWidth: 230 };" in MAP_HELPERS
 
 
-def test_setting_is_applied_on_phones_only():
-    """Le réglage vaut pour un petit écran ou un écran tactile : sur ordinateur, les bulles ne changent pas."""
+def test_popup_is_narrower_on_phones_only():
+    """La largeur n'est limitée que sur un petit écran ou un écran tactile : sur ordinateur, elle ne change pas."""
     assert "matchMedia('(max-width: 768px), (pointer: coarse)')" in helper_body("isPhoneScreen")
-    body = helper_body("keepPopupsBesideZoomOnPhone")
-    assert "if (isPhoneScreen()) L.Popup.mergeOptions(POPUP_BESIDE_ZOOM);" in body
+    body = helper_body("keepPopupsBesideZoom")
+    assert "L.Popup.mergeOptions(isPhoneScreen() ? NARROW_POPUP : POPUP_ROOM_FOR_ZOOM);" in body
 
 
-def test_map_can_move_further_on_phones():
-    """Sur un téléphone, la carte peut se décaler assez pour montrer la bulle d'une ville du bord, comme Ouessant."""
-    assert "isPhoneScreen() ? 8 : 1.5" in helper_body("getCityBoundsOptions")
+def test_map_can_move_far_enough_to_show_a_popup():
+    """La carte peut se décaler assez pour montrer la bulle d'une ville du bord, comme Ouessant."""
+    assert "function getCityBoundsOptions(padDegrees = 8)" in MAP_HELPERS
 
 
 def test_setting_is_applied_before_the_map_is_created():
     """Le réglage est posé avant la carte : une bulle créée plus tôt garderait l'ancienne présentation."""
     body = helper_body("createStepMap")
-    assert body.index("keepPopupsBesideZoomOnPhone();") < body.index("L.map(")
+    assert body.index("keepPopupsBesideZoom();") < body.index("L.map(")
 
 
 @pytest.mark.parametrize("page", MAP_PAGES)
