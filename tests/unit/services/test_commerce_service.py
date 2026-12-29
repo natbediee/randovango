@@ -116,7 +116,8 @@ def test_validating_a_shop_to_confirm_writes_its_sheet_in_the_commerces_table(mo
               "detail": {"raison": "position introuvable", "fiche": {"genre": "boulangerie"}}}
     cursor = MagicMock()
     cursor.fetchall.return_value = [signal]
-    cursor.fetchone.return_value = {column: None for column in review.APPLIED_COLUMNS}
+    # Une position : sans elle, la confirmation est refusée (services_review.require_position).
+    cursor.fetchone.return_value = {column: None for column in review.APPLIED_COLUMNS} | {"latitude": 48.34, "longitude": -4.70}
     review.decide_one(cursor, "confirmer", 8, "valider_pepite", "", "admin", None)
     assert written == [("commerces", 8)]
 

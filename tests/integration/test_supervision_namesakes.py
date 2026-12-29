@@ -154,3 +154,17 @@ def test_the_summary_keeps_apart_the_masked_and_unproven_services(base, namesake
         unproven = sum(part["n"] for parts in data["sans_preuve"].values() for part in parts)
         counts[department] = ([service["nom"] for service in data["masques_sans_trace"]], unproven)
     assert counts == {"Morbihan": (["Bar masqué"], 1), "Gironde": ([], 0)}
+
+
+def test_a_service_found_by_two_cities_is_offered_in_both_and_counted_once(base, namesakes, admin_api):
+    """Akira, à Quimper, trouvé aussi par Plomelin : les deux villes sont proposées et le comptent, le Bilan complet ne le compte qu'une fois."""
+    plomelin = base.insert("cities", name="Plomelin", commune="Plomelin", insee="29170", department="Finistère",
+                           latitude=47.935, longitude=-4.151)
+    service = base.read("SELECT id FROM poi WHERE name = 'Akira'")[0]["id"]
+    base.insert("histo_poi", poi_id=service, city_id=plomelin)
+    everywhere = summary_of(admin_api)
+    assert {plomelin, namesakes["Finistère"]} <= {city["id"] for city in everywhere["cities"]}
+    assert everywhere["services"]["a_relire"] == sum(line["n"] for line in everywhere["par_ville"]) == 3
+    for city_id, name in ((plomelin, "Plomelin"), (namesakes["Finistère"], "Quimper")):
+        data = summary_of(admin_api, city_id)
+        assert (data["services"]["a_relire"], data["par_ville"]) == (1, [{"label": name, "n": 1}])
