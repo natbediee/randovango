@@ -113,9 +113,51 @@ def test_a_place_to_confirm_shows_why_and_can_be_confirmed():
     assert review.applied_fields("valider_pepite", card, None) == {"masque": 0}
 
 
-def test_a_place_without_a_prepared_sheet_can_only_be_removed():
-    card = review.build_card("confirmer", {"id": 1, "name": "Au Coin du Feu"}, [_to_confirm(None)])
-    assert card["actions"] == ["retirer", "autre_nom", "autre_lien", "autre_maps"]
+def test_a_place_without_a_prepared_sheet_can_be_confirmed_or_removed():
+    """Un service sans les informations de l'agent se confirme ou se retire, et la carte dit ce que verra le voyageur (La Ferme de Kerdalar)."""
+    place = {"id": 48147, "name": "La Ferme de Kerdalar", "latitude": 48.6695, "longitude": -3.9925}
+    card = review.build_card("confirmer", place, [_to_confirm(None)])
+    assert card["actions"] == ["valider_pepite", "retirer", "autre_nom", "autre_lien", "autre_maps"]
+    assert [button["label"] for button in card["boutons"]][:2] == ["Confirmer et afficher le lieu", "Retirer le lieu"]
+    assert "ce qui est déjà connu" in card["proposal"] and review.POSITION_NEEDED not in card["proposal"]
+
+
+def test_a_place_without_a_position_asks_for_its_google_maps_link():
+    """La carte d'un service sans position demande son lien Google Maps, avec ou sans les informations de l'agent."""
+    for sheet in (None, {"genre": "crêperie"}):
+        card = review.build_card("confirmer", {"id": 1, "name": "Au Coin du Feu", "latitude": None}, [_to_confirm(sheet)])
+        assert review.POSITION_NEEDED in card["proposal"]
+
+
+@pytest.mark.parametrize("source, services, sheet", [
+    ("agent_commerces", [("Vente à la ferme", "farm")], {"genre": "Vente à la ferme", "categorie": "producteur"}),
+    ("agent_commerces", [("Restaurant", "restaurant"), ("Vente à la ferme", "farm")],
+     {"genre": "Vente à la ferme", "categorie": "producteur"}),
+    ("agent_commerces", [("Brasserie", "brewery")], {"genre": "Brasserie", "categorie": None}),
+    ("agent_laveries", [("Laverie", "laundry")], {"genre": "Laverie", "categorie": "laverie"}),
+    ("agent_restaurants", [("Restaurant", "restaurant")], {"genre": "Restaurant"}),
+])
+def test_the_known_sheet_comes_from_the_type_of_the_service(source, services, sheet):
+    """Sans les informations de l'agent, la fiche prend le type du service ; un lieu mixte prend celui qui est un commerce."""
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{"name": name, "category": category} for name, category in services]
+    assert review.known_sheet(cursor, 48147, review.CATEGORIES[source]) == sheet
+
+
+def test_a_service_without_any_type_cannot_be_confirmed():
+    """Un service sans aucun type n'a pas d'onglet à l'étape 4 : le confirmer est refusé avec le motif."""
+    cursor = MagicMock()
+    cursor.fetchall.return_value = []
+    with pytest.raises(ValueError, match="pas de type"):
+        review.known_sheet(cursor, 1, review.CATEGORIES["agent_commerces"])
+
+
+def test_confirming_needs_a_position():
+    """Sans position, confirmer est refusé (Allo Fish sortait de la file sans s'afficher) ; celle que la règle a lue sur la page suffit."""
+    with pytest.raises(ValueError, match="lien Google Maps"):
+        review.require_position({"latitude": None}, {"masque": 0})
+    review.require_position({"latitude": None}, {"masque": 0, "latitude": 48.1, "longitude": -4.2})
+    review.require_position({"latitude": 48.1}, {"masque": 0})
 
 
 def test_a_rule_only_decision_cannot_come_from_the_page():

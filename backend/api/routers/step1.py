@@ -212,70 +212,107 @@ def start_pharmacies_refresh() -> bool:
     return True
 
 
+# COMPTER VITE AUTOUR DE CHAQUE VILLE (issue #598)
+# Le 29 décembre 2026, les trois comptages prenaient 3,8 secondes pour 1 310 villes. Trois causes, trois remèdes :
+#   - un OR empêchait MySQL de se servir de l'index des positions des randos : il comparait chaque ville à toutes les
+#     randos. Deux recherches séparées, réunies par UNION, ont chacune leur index ;
+#   - les bords du carré (un cosinus) étaient recalculés pour chaque service comparé, près de deux millions de fois.
+#     CITY_ZONES les calcule une fois par ville ;
+#   - MySQL lisait la ligne entière de chaque service pour savoir s'il est montré, avant de savoir s'il est près
+#     d'une ville. La requête cherche d'abord ce qui est près, puis garde ce qui est montré.
+# NO_MERGE est une consigne donnée à MySQL : « fais cette étape à part ». Sans elle, il fond les étapes en une seule
+# requête et refait les calculs à chaque ligne. Elle change la vitesse, jamais le résultat.
+
+# Le carré autour de chaque ville. Paramètre : 4 fois la distance, en degrés de latitude. Celle en longitude dépend de
+# la latitude de la ville (le cosinus) : plus on va vers le nord, plus les degrés de longitude sont serrés.
+CITY_ZONES = """
+    zones AS (
+        SELECT id AS city_id,
+               latitude - %s AS lat_min, latitude + %s AS lat_max,
+               longitude - (%s / COS(RADIANS(latitude))) AS lon_min,
+               longitude + (%s / COS(RADIANS(latitude))) AS lon_max
+        FROM cities
+    )
+"""
+
+# Les randos comptées sont celles que l'étape 2 proposera (step2.get_hikes) : près de la ville, ou rangées dans une
+# ville de la même commune (la rando de Locuon, à 6 km du centre de Ploërdut, issue #184).
+# Ne pas réunir les deux recherches par un OR, même si c'est plus court : la requête passerait de 0,02 à 1,75 seconde.
+# UNION, et non UNION ALL, retire les doublons : une rando à la fois proche et de la même commune compte une seule fois.
+HIKES_BY_CITY_QUERY = f"""
+    WITH {CITY_ZONES}
+    SELECT city_id, COUNT(*) AS cnt
+    FROM (
+        SELECT /*+ NO_MERGE(z) */ z.city_id, h.id
+        FROM zones z
+        JOIN hikes h ON h.start_latitude BETWEEN z.lat_min AND z.lat_max
+                    AND h.start_longitude BETWEEN z.lon_min AND z.lon_max
+        UNION
+        SELECT c.id, h.id
+        FROM cities c
+        JOIN cities same_commune ON same_commune.insee = c.insee
+        JOIN hikes h ON h.city_id = same_commune.id
+    ) AS city_hikes
+    GROUP BY city_id
+"""
+
+SPOTS_BY_CITY_QUERY = f"""
+    WITH {CITY_ZONES}
+    SELECT /*+ NO_MERGE(z) */ z.city_id, COUNT(*) AS cnt
+    FROM zones z
+    JOIN spots s ON s.latitude BETWEEN z.lat_min AND z.lat_max
+                AND s.longitude BETWEEN z.lon_min AND z.lon_max
+    GROUP BY z.city_id
+"""
+
+# Services : seulement ceux que l'étape 4 montre, c'est-à-dire non masqués et d'une catégorie affichée
+# (même règle que POI_FRONTEND_CATEGORY_MAP). DISTINCT : un service rangé dans deux catégories compte une seule fois.
+SHOWN_CATEGORIES = tuple(POI_FRONTEND_CATEGORY_MAP)
+POI_BY_CITY_QUERY = f"""
+    WITH {CITY_ZONES},
+    near_poi AS (
+        SELECT /*+ NO_MERGE(z) */ z.city_id, p.id AS poi_id
+        FROM zones z
+        JOIN poi p ON p.latitude BETWEEN z.lat_min AND z.lat_max
+                  AND p.longitude BETWEEN z.lon_min AND z.lon_max
+    ),
+    shown_poi AS (
+        SELECT DISTINCT p.id AS poi_id
+        FROM poi p
+        JOIN poi_service ps ON ps.poi_id = p.id
+        JOIN services s ON s.id = ps.service_id
+        WHERE p.masque = 0 AND s.category IN ({", ".join(["%s"] * len(SHOWN_CATEGORIES))})
+    )
+    SELECT /*+ NO_MERGE(near_poi) NO_MERGE(shown_poi) */ near_poi.city_id, COUNT(*) AS cnt
+    FROM near_poi
+    JOIN shown_poi ON shown_poi.poi_id = near_poi.poi_id
+    GROUP BY near_poi.city_id
+"""
+
+
 def get_all_city_stats(cursor, cities, distance_km=5):
     """
-    Calcule les stats (randonnées, spots, POI) pour TOUTES les villes en une poignée
-    de requêtes agrégées (une par table), au lieu d'une boucle de 6 requêtes par ville.
-    Scalable même si la base grossit avec de nouveaux départements : le nombre de
-    requêtes ne dépend plus du nombre de villes.
+    Compte les randos, les spots et les services autour de TOUTES les villes, en trois requêtes (une par sorte) :
+    leur nombre ne dépend pas du nombre de villes. Rien n'est gardé en mémoire, les chiffres sont ceux de la base.
     Retourne un dict {city_id: {"hikes", "spots", "poi"}}.
     """
-    city_ids = [c["id"] for c in cities]
-    stats = {cid: {"hikes": 0, "spots": 0, "poi": 0} for cid in city_ids}
-    if not city_ids:
+    stats = {city["id"]: {"hikes": 0, "spots": 0, "poi": 0} for city in cities}
+    if not stats:
         return stats
 
-    # Delta de latitude constant (même distance_km pour toutes les villes) ; le delta de
-    # longitude varie par ville car il dépend du cosinus de sa latitude (calculé en SQL).
-    lat_delta = distance_km / 111.32
-    def bbox_on(alias, lat_col, lon_col):
-        return f"""
-            ON {alias}.{lat_col} BETWEEN c.latitude - %s AND c.latitude + %s
-           AND {alias}.{lon_col} BETWEEN c.longitude - (%s / COS(RADIANS(c.latitude))) AND c.longitude + (%s / COS(RADIANS(c.latitude)))
-        """
-    bbox_params = (lat_delta, lat_delta, lat_delta, lat_delta)
-
-    # Les randos comptées sont celles que l'étape 2 proposera (step2.get_hikes) : près de la ville, ou rangées dans une
-    # ville de la même commune (la rando de Locuon, à 6 km du centre de Ploërdut, issue #184). Le OR suit tout le
-    # carré : en SQL, AND passe avant OR.
-    cursor.execute(f"""
-        SELECT c.id AS city_id, COUNT(*) AS cnt
-        FROM cities c
-        JOIN hikes h {bbox_on("h", "start_latitude", "start_longitude")}
-                  OR h.city_id IN (SELECT o.id FROM cities o WHERE o.insee = c.insee)
-        GROUP BY c.id
-    """, bbox_params)
-    for row in cursor.fetchall():
-        if row["city_id"] in stats:
-            stats[row["city_id"]]["hikes"] = row["cnt"]
-
-    cursor.execute(f"""
-        SELECT c.id AS city_id, COUNT(*) AS cnt
-        FROM cities c
-        JOIN spots sp {bbox_on("sp", "latitude", "longitude")}
-        GROUP BY c.id
-    """, bbox_params)
-    for row in cursor.fetchall():
-        if row["city_id"] in stats:
-            stats[row["city_id"]]["spots"] = row["cnt"]
-
-    # Services (POI) : uniquement les catégories affichées en step4 (même règle que POI_FRONTEND_CATEGORY_MAP)
-    valid_categories = list(POI_FRONTEND_CATEGORY_MAP.keys())
-    placeholders = ",".join(["%s"] * len(valid_categories))
-    cursor.execute(f"""
-        SELECT c.id AS city_id, COUNT(DISTINCT p.id) AS cnt
-        FROM cities c
-        JOIN poi p {bbox_on("p", "latitude", "longitude")}
-        JOIN poi_service ps ON p.id = ps.poi_id
-        JOIN services s ON ps.service_id = s.id
-        WHERE s.category IN ({placeholders}) AND p.masque = 0
-        GROUP BY c.id
-    """, bbox_params + tuple(valid_categories))
-    for row in cursor.fetchall():
-        if row["city_id"] in stats:
-            stats[row["city_id"]]["poi"] = row["cnt"]
-
+    # Un degré de latitude fait 111,32 km partout.
+    zone_params = (distance_km / 111.32,) * 4
+    counts = [("hikes", HIKES_BY_CITY_QUERY, zone_params),
+              ("spots", SPOTS_BY_CITY_QUERY, zone_params),
+              ("poi", POI_BY_CITY_QUERY, zone_params + SHOWN_CATEGORIES)]
+    for kind, query, params in counts:
+        cursor.execute(query, params)
+        for row in cursor.fetchall():
+            # Les requêtes comptent aussi autour des lieux-dits, que la liste ne propose pas.
+            if row["city_id"] in stats:
+                stats[row["city_id"]][kind] = row["cnt"]
     return stats
+
 
 @router.get("/cities/bounds", summary="Le rectangle qui englobe toutes les villes disponibles.")
 def get_cities_bounds():
