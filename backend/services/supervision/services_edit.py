@@ -30,6 +30,7 @@ from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, shown_verifi
 from utils.geo_utils import (address_town, city_commune, communes_only, get_bounding_box, haversine_distance_km,
                              namesake_departments, namesakes, town_choices, town_key)
 from utils.paris_time import paris_today
+from utils.postcode_utils import city_choice
 
 EDIT_FILE = "modifier"
 ZONE_KM = 5          # le rayon par défaut de l'étape 4 (step4.py)
@@ -232,13 +233,12 @@ def search(city_id: int | None = None, service: str | None = None, kind: str | N
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
                        f" WHERE {communes_only()} ORDER BY name")
         all_cities = cursor.fetchall()
         city_codes, towns = address_towns(cursor, all_cities)
         departments = namesake_departments(all_cities)
-        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
-                   "codes": city_codes.get(row["id"], [])} for row in all_cities]
+        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
         city = _city(cursor, city_id)
         searched = bool(city or town or service or len(name) >= MIN_NAME_SEARCH)
         cards, service_counts, type_counts = [], {}, {}

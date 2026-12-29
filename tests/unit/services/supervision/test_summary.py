@@ -122,23 +122,32 @@ def test_the_city_search_offers_places_with_spots_or_services_to_settle() -> Non
     """La recherche propose Le Conquet (un service à relire) et Guilvinec (un spot), pas Plougonvelin, sans rien à trancher."""
     places = {8: (None, "Guilvinec")}
     pois = {5: {"commune": "Le Conquet", "address": "Quai, 29217 Le Conquet"}}
-    cities, towns = summary.city_search_choices(places, [8], pois, CITIES, [{"poi_id": 5, "city_id": 1}])
-    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"]}]
-    assert towns == [{"nom": "Guilvinec", "codes": []}]
+    cities, towns = summary.city_search_choices(places, [8], pois, CITIES, [{"poi_id": 5, "city_id": 1}],
+                                                {8: "29730"})
+    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"], "pays": ""}]
+    assert towns == [{"nom": "Guilvinec", "codes": ["29730"]}]
+
+
+def test_a_city_without_service_address_still_gives_its_postcode() -> None:
+    """Pont-Aven, dont le service à relire n'a pas d'adresse, est proposée avec 29930 (cas du 29 décembre 2026)."""
+    pont_aven = {"id": 3, "name": "Pont-Aven", "commune": "Pont-Aven", "insee": "29217", "latitude": 47.85, "longitude": -3.74}
+    pois = {5: {"commune": "Pont-Aven", "address": None}}
+    cities, _ = summary.city_search_choices({}, [], pois, [pont_aven], [{"poi_id": 5, "city_id": 3}], {})
+    assert cities[0]["codes"] == ["29930"]
 
 
 def test_the_city_search_offers_every_city_that_found_the_service() -> None:
     """Un service trouvé par Le Conquet et Plougonvelin fait proposer les deux villes, même rangé sous la première (cas de Quimper et Plomelin)."""
     pois = {5: {"commune": "Le Conquet", "address": None}}
     found = [{"poi_id": 5, "city_id": 1}, {"poi_id": 5, "city_id": 2}]
-    cities, _ = summary.city_search_choices({}, [], pois, CITIES, found)
+    cities, _ = summary.city_search_choices({}, [], pois, CITIES, found, {})
     assert [city["name"] for city in cities] == ["Le Conquet", "Plougonvelin"]
 
 
 def test_the_city_search_ignores_a_locality_and_a_service_out_of_the_queues() -> None:
     """Un lieu-dit (l'Aber-Wrac'h, absent des villes de l'appli) et un service sans file de relecture ne font rien proposer."""
     found = [{"poi_id": 5, "city_id": 99}, {"poi_id": 6, "city_id": 2}]
-    cities, _ = summary.city_search_choices({}, [], {5: {"commune": "Aber-Wrac'h", "address": None}}, CITIES, found)
+    cities, _ = summary.city_search_choices({}, [], {5: {"commune": "Aber-Wrac'h", "address": None}}, CITIES, found, {})
     assert cities == []
 
 

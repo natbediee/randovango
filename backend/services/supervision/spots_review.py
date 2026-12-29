@@ -38,6 +38,7 @@ from utils.text_rules import check_text
 from utils.display_utils import HIDDEN_SPOT_TYPES, a_savoir_on, spot_category, spot_name_label
 from utils.geo_utils import address_town, communes_only, namesake_departments, namesakes, town_key
 from utils.paris_time import paris_date_text
+from utils.postcode_utils import city_choice
 
 DECISIONS = ("retirer", "garder")
 SPOT = "spot"
@@ -299,8 +300,8 @@ def filter_reviews(reviews: list, city_id: int | None, town: str | None, categor
 def city_choices(reviews: list, cities: list) -> tuple:
     """
     Ce que la recherche de ville propose (supervision_ville.js) : les villes qui ont des spots à relire, puis les
-    communes qui n'en sont pas, chacune avec les codes postaux de ses spots. Une ville qui partage son nom avec une autre
-    donne aussi son département.
+    communes qui n'en sont pas, avec les codes postaux de leurs spots. Une ville donne ses codes officiels
+    (postcode_utils), et son département quand une autre porte le même nom.
     """
     departments = namesake_departments(cities)
     city_codes, towns = {}, {}
@@ -310,9 +311,7 @@ def city_choices(reviews: list, cities: list) -> tuple:
             city_codes.setdefault(review["ville_id"], set()).update(codes)
         elif review["commune"]:
             towns.setdefault(town_key(review["commune"]), {"nom": review["commune"], "codes": set()})["codes"].update(codes)
-    offered = [{"id": city["id"], "name": city["name"], "departement": departments.get(city["id"], ""),
-                "codes": sorted(city_codes[city["id"]])}
-               for city in cities if city["id"] in city_codes]
+    offered = [city_choice(city, departments, city_codes[city["id"]]) for city in cities if city["id"] in city_codes]
     return offered, [{"nom": town["nom"], "codes": sorted(town["codes"])} for _, town in sorted(towns.items())]
 
 
@@ -361,7 +360,7 @@ def get_reviews(city_id: int | None = None, town: str | None = None, category: s
                     if spot_status(verification, decision) == "propose"]
         unverified = _unverified_ids(cursor, states)
         spots = _spot_labels(cursor, removals + unverified)
-        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
                        f" WHERE {communes_only()} ORDER BY name")
         cities = cursor.fetchall()
         reviews = [_review_card(cursor, spot_id, states.get(spot_id, (None, None))[0], spots.get(spot_id) or {},

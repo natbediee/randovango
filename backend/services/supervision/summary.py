@@ -20,6 +20,7 @@ from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, spot_category
 from utils.geo_utils import address_town, city_label, communes_only, namesake_departments, town_choices, town_key
 from utils.paris_time import paris_today
+from utils.postcode_utils import city_choice
 
 # Les files des services (services_review.TAB_SIGNALS), avec le libellé et l'ordre du filtre
 # « Problème » de la page Services (TABS dans supervision_services.js).
@@ -409,27 +410,34 @@ def label_chosen_city(pois: dict, city: dict, cities: list) -> dict:
     return {poi_id: {**poi, "commune": name} for poi_id, poi in pois.items()}
 
 
-def city_search_choices(places: dict, pending_spots: list, pois: dict, cities: list, found: list) -> tuple:
+def city_search_choices(places: dict, pending_spots: list, pois: dict, cities: list, found: list,
+                        spot_codes: dict) -> tuple:
     """
     Ce que la recherche de ville propose : les villes de l'appli et les communes qui ont quelque chose à trancher,
     spots et services réunis, avec leurs codes postaux (supervision_ville.js). found (finding_cities) : une ville est
     proposée dès qu'elle a trouvé un service à relire, même si le bilan complet le range sous une autre.
+    spot_codes : {numéro de spot : son code postal}, pour une commune connue par ses seuls spots.
     """
     departments = namesake_departments(cities)
     # Les villes se comparent par leur identifiant : deux villes peuvent porter le même nom.
     city_ids = {places[spot_id][0] for spot_id in pending_spots if spot_id in places}
     city_ids |= {row["city_id"] for row in found if row["poi_id"] in pois}
-    town_names = {places[spot_id][1] for spot_id in pending_spots
-                  if spot_id in places and places[spot_id][0] is None and places[spot_id][1]}
+    # Les communes des spots qui ne sont pas des villes de l'appli, avec les codes postaux de ces spots.
+    spot_towns = {}
+    for spot_id in pending_spots:
+        city_id, town = places.get(spot_id, (None, None))
+        if city_id is None and town:
+            codes = spot_towns.setdefault(town, set())
+            if spot_codes.get(spot_id):
+                codes.add(spot_codes[spot_id])
     city_codes, address_towns = town_choices([poi["address"] for poi in pois.values() if poi.get("address")],
                                              cities)
     pending_cities = sorted((city for city in cities if city["id"] in city_ids),
                             key=lambda city: city_label(city, departments))
-    offered = [{"id": city["id"], "name": city["name"], "departement": departments.get(city["id"], ""),
-                "codes": city_codes.get(city["id"], [])} for city in pending_cities]
+    offered = [city_choice(city, departments, city_codes.get(city["id"], [])) for city in pending_cities]
     towns = {town_key(town["nom"]): town for town in address_towns}
-    for name in town_names:
-        towns.setdefault(town_key(name), {"nom": name, "codes": []})
+    for name, codes in spot_towns.items():
+        towns.setdefault(town_key(name), {"nom": name, "codes": sorted(codes)})
     return offered, [town for _, town in sorted(towns.items())]
 
 
@@ -543,7 +551,7 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
                        f" WHERE {communes_only()} ORDER BY name")
         cities = cursor.fetchall()
         city = next((row for row in cities if row["id"] == city_id), None)
@@ -551,12 +559,14 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
             raise ValueError(f"Ville inconnue : {city_id}")
         all_states = spots_review._spot_states(cursor)
         all_unverified = spots_review._unverified_ids(cursor, all_states)
-        places = spot_places(spots_review._spot_labels(cursor, list({*all_states, *all_unverified})), cities)
+        spot_labels = spots_review._spot_labels(cursor, list({*all_states, *all_unverified}))
+        places = spot_places(spot_labels, cities)
+        spot_codes = {spot_id: spot.get("postal_code") for spot_id, spot in spot_labels.items()}
         found = finding_cities(cursor)
         _, all_pois = services_review._pending(cursor, None, None)
         pending_spots = [spot_id for spot_id, (verification, decision) in all_states.items()
                          if spots_review.spot_status(verification, decision) == "propose"] + all_unverified
-        choices = city_search_choices(places, pending_spots, all_pois, cities, found)
+        choices = city_search_choices(places, pending_spots, all_pois, cities, found, spot_codes)
 
         states = {spot_id: state for spot_id, state in all_states.items()
                   if spot_in_place(places.get(spot_id, (None, None)), city, town)}
