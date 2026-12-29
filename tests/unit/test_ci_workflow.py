@@ -1,7 +1,8 @@
 """
 La chaîne de livraison (.github/workflows/ci.yml) : une image n'est livrée qu'après l'évaluation de l'agent des services
-validée, et la chaîne ne tient aucun secret, donc ne peut faire aucun appel payant. On lit le fichier comme du texte
-(pas de bibliothèque YAML dans les dépendances), comme test_compose_ports.py.
+validée, la chaîne ne tient aucun secret, donc ne peut faire aucun appel payant, et les tests d'intégration tournent
+aussi la nuit. On lit le fichier comme du texte (pas de bibliothèque YAML dans les dépendances), comme
+test_compose_ports.py.
 """
 import re
 from pathlib import Path
@@ -46,3 +47,16 @@ def test_the_backend_image_carries_the_prompt_versions():
     images = job_block("images")
     assert "value=agent-${{ needs.agent.outputs.prompt_versions }},enable=${{ matrix.image == 'backend' }}" in images
     assert "org.randovango.agent.prompt-versions=" in images
+
+
+def test_the_integration_tests_also_run_every_night():
+    """Chaque nuit, la chaîne lance les tests d'intégration : le déclencheur est là, et rien n'écarte leur tâche."""
+    assert "\n  schedule:\n    - cron:" in WORKFLOW.read_text(encoding="utf-8")
+    tests = job_block("lint-and-unit-tests")
+    assert "run: pytest tests/integration" in tests
+    assert "\n    if:" not in tests   # une condition sur la tâche pourrait la sauter la nuit
+
+
+def test_no_job_only_prints_text():
+    """L'onglet Actions ne montre plus la tâche de nuit provisoire, qui affichait du texte sans rien vérifier."""
+    assert "placeholder" not in WORKFLOW.read_text(encoding="utf-8").lower()

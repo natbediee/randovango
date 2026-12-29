@@ -8,7 +8,8 @@ name: CI
 # - une étiquette de version d'essai (v1.0.0-rc.1), même posée sur une branche : les tests et les images publiées
 #   sous ce numéro seulement, pour essayer une livraison avant de fusionner ;
 # - un lancement à la main (onglet Actions) : comme une fusion sur main, pour republier sans rien changer ;
-# - chaque nuit : les tests et l'évaluation de l'agent des services, sans image.
+# - chaque nuit : les tests (unitaires, fonctionnels, d'intégration) et l'évaluation de l'agent des services, sans image.
+#   Une panne qui vient d'ailleurs que du code (une bibliothèque mise à jour, une date) se voit ainsi sans attendre une PR.
 on:
   pull_request:
   push:
@@ -66,8 +67,8 @@ jobs:
       - name: Tests fonctionnels
         run: pytest tests/functional --cov=backend --cov-append --cov-report=term-missing
 
-      # Les routes appelées par le site, avec la vraie base : route, droits, SQL, réponse. Aucun agent n'est appelé,
-      # donc aucun appel payant.
+      # Les routes appelées par le site, avec la vraie base : route, droits, SQL, réponse. Le voyage d'un voyageur y est
+      # rejoué en entier, de la ville au carnet (test_trip_routes.py). Aucun agent n'est appelé, donc aucun appel payant.
       #
       # Cette dernière étape fait aussi le total de la couverture des trois séries (--cov-append les additionne). Sous
       # 79 % (la valeur mesurée le 13 décembre 2026, arrondie vers le bas), la CI échoue : du code nouveau sans tests
@@ -230,17 +231,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --title "Randovango $GITHUB_REF_NAME" --generate-notes
-
-  nightly-integration-placeholder:
-    name: Nightly Integration Placeholder
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Explain next step
-        run: |
-          echo "Add heavy integration tests here (DB, scraping, E2E)."
-          echo "This job is only executed on nightly schedule."
