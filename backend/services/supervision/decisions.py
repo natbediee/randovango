@@ -2,7 +2,7 @@
 Les décisions de la supervision, écrites à un seul endroit (carte #186).
 
 Chaque geste de l'admin dans la supervision (garder ou retirer un spot, fixer son ouverture, trancher un service,
-corriger un service dans « Modifier ») laisse une ligne dans la table `decisions`. Cette ligne sert à trois choses :
+corriger un service dans « Tous les services ») laisse une ligne dans la table `decisions`. Cette ligne sert à trois choses :
 - tracer qui a décidé quoi et quand ;
 - garder dans `detail.avant` l'état d'avant, pour que l'annulation remette tout comme avant ;
 - faire primer l'humain : les agents, les règles et l'affichage relisent ces décisions et ne défont jamais ce qu'un

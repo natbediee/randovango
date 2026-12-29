@@ -89,6 +89,17 @@ def test_the_spots_of_a_hamlet_are_asked_by_its_name_and_its_commune():
     assert len(rows) == 1
 
 
+def test_the_spots_of_a_commune_outside_the_app_are_those_of_that_commune_only():
+    """« Guilvinec », gardée en passant à « Tous les spots » : un spot de Treffiagat-Guilvinec, que MySQL rend aussi, est écarté."""
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{**SPOT, "id": 1, "address": "Rue du Port, 29730 Guilvinec"},
+                                    {**SPOT, "id": 2, "address": "Quai Nord, 29730 Treffiagat-Guilvinec"},
+                                    {**SPOT, "id": 3, "address": None, "city_label": "Guilvinec"}]
+    rows = edit._search_rows(cursor, None, "", [], "Guilvinec")
+    assert cursor.execute.call_args[0][1] == ("%Guilvinec", "Guilvinec")
+    assert [row["id"] for row in rows] == [1, 3]
+
+
 def test_correcting_the_text_of_a_service_decision_is_refused():
     """Corriger le « À savoir » d'un numéro qui n'est pas une décision de spot valable : refusé, rien n'est écrit."""
     cursor = MagicMock()
@@ -108,7 +119,7 @@ def test_a_corrected_text_with_a_tag_is_refused_before_the_database():
 
 
 def test_a_spot_removed_by_the_rule_says_so_to_cancel_it():
-    """Dans Modifier, un spot retiré par la règle (l'agent était sûr) l'affiche, avec sa décision à annuler."""
+    """Dans « Tous les spots », un spot retiré par la règle (l'agent était sûr) l'affiche, avec sa décision à annuler."""
     verification = {"id": 10, "statut": "toujours_valable", "utilisable": "non"}
     decision = {"id": 56, "decision": "retirer", "verification_id": 10, "decided_by": supervision.RULE_AUTHOR}
     card = edit.spot_card(SPOT, verification, decision, [], None)

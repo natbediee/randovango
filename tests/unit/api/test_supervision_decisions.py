@@ -90,7 +90,7 @@ def test_a_spot_decision_reaches_the_spot_with_its_text(api):
 
 
 def test_opening_dates_reach_the_spot(api):
-    """Les dates d'ouverture tapées dans Modifier (1er avril au 31 octobre) arrivent au spot par la même route."""
+    """Les dates d'ouverture tapées dans « Tous les spots » (1er avril au 31 octobre) arrivent au spot par la même route."""
     body = {"objet": "ouverture", "objet_id": 1368, "statut": "periode", "debut": "01/04", "fin": "31/10"}
     response = api.client.post("/api/supervision/decisions", json=body)
     assert response.status_code == 200
@@ -119,7 +119,7 @@ def test_a_refused_spot_decision_answers_422(api):
 
 @pytest.mark.parametrize("path", ["/edit/spots/decisions", "/edit/spots/openings"])
 def test_the_old_spot_routes_are_gone(api, path):
-    """Les deux anciennes routes de Modifier pour les spots n'existent plus : on décide par POST /decisions."""
+    """Les deux anciennes routes de correction pour les spots n'existent plus : on décide par POST /decisions."""
     assert api.client.post(f"/api/supervision{path}", json={}).status_code in (404, 405)
 
 
@@ -133,23 +133,23 @@ def test_a_service_decision_from_a_review_file_settles_the_file(api):
                           "a_corriger", "nom_adresse")]
 
 
-def test_a_service_decision_from_modifier_corrects_the_service(api):
-    """« Retirer le lieu » dans Modifier, sans file : la décision corrige le service, même sans signal."""
+def test_a_service_decision_from_the_full_list_corrects_the_service(api):
+    """« Retirer le lieu » dans « Tous les services », sans file : la décision corrige le service, même sans signal."""
     response = api.client.post("/api/supervision/decisions",
                                json={"objet": "service", "objet_ids": [32498], "decision": "retirer"})
     assert response.status_code == 200
     assert api.calls == [("modifier", 32498, "retirer", "", "camille", None, None, None)]
 
 
-def test_modifier_corrects_one_service_at_a_time(api):
-    """Dans Modifier, un lot de services est refusé (422) : seuls les liens d'une file se valident par lot."""
+def test_the_full_list_corrects_one_service_at_a_time(api):
+    """Dans « Tous les services », un lot de services est refusé (422) : seuls les liens d'une file se valident par lot."""
     body = {"objet": "service", "objet_ids": [12, 13], "decision": "retirer"}
     assert api.client.post("/api/supervision/decisions", json=body).status_code == 422
     assert api.calls == []
 
 
-def test_a_correction_in_modifier_is_not_rated(api):
-    """Une note de pertinence sans file est refusée (400) : dans Modifier, il n'y a pas de proposition de l'agent."""
+def test_a_correction_in_the_full_list_is_not_rated(api):
+    """Une note de pertinence sans file est refusée (400) : dans « Tous les services », il n'y a pas de proposition de l'agent."""
     body = {"objet": "service", "objet_ids": [32498], "decision": "retirer", "pertinence": "juste"}
     assert api.client.post("/api/supervision/decisions", json=body).status_code == 400
     assert api.calls == []
@@ -177,7 +177,7 @@ def test_a_confirmed_service_runs_the_duplicates_rule_after_the_answer(api):
 
 
 def test_a_decision_that_shows_nothing_runs_no_duplicates_rule(api):
-    """Une décision qui n'affiche aucun service (retirer, Modifier) ne fait pas repasser la règle des doublons."""
+    """Une décision qui n'affiche aucun service (retirer, « Tous les services ») ne fait pas repasser la règle des doublons."""
     api.client.post("/api/supervision/decisions",
                     json={"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer"})
     api.client.post("/api/supervision/decisions", json={"objet": "service", "objet_ids": [32498], "decision": "retirer"})

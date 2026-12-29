@@ -497,16 +497,20 @@ def find_city(cursor, city: str) -> dict:
 
 
 def _pending(cursor, service: str | None, city_id: int | None, statut: str = "a_relire", kind: str | None = None,
-             town: str | None = None) -> tuple:
+             town: str | None = None, name: str | None = None) -> tuple:
     """
     {(file, poi_id): signaux dans cet état} et les lieux concernés, à travers les filtres. service est un onglet de
     l'étape 4 (« commerce »), city_id une ville de l'appli, kind le type précis dans cet onglet (« Boulangerie »), town
-    une commune d'adresse qui n'est pas une ville de l'appli (« Guilvinec », comme dans l'onglet « Modifier »).
+    une commune d'adresse qui n'est pas une ville de l'appli (« Guilvinec », comme dans « Tous les services »), name
+    un bout du nom du service (MySQL ignore les majuscules et les accents).
     """
     filters, params = ["sg.statut = %s"], [statut]
     if city_id:
         filters.append("EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s)")
         params.append(city_id)
+    if name:
+        filters.append("p.name LIKE %s")
+        params.append(f"%{name}%")
     cursor.execute(f"""
         SELECT sg.id, sg.poi_id, sg.source, sg.signal_type, sg.detail, p.id AS p_id, p.name, p.address, p.url,
                p.latitude, p.longitude, p.maps_url,
@@ -541,12 +545,13 @@ def _pending(cursor, service: str | None, city_id: int | None, statut: str = "a_
 
 
 def get_reviews(tab: str = "liens", service: str | None = None, city: str | None = None, kind: str | None = None,
-                town: str | None = None) -> dict:
+                town: str | None = None, name: str | None = None) -> dict:
     """
     Une file de relecture, ou toutes (ALL_TABS), ses compteurs, les filtres et les dernières décisions. service est un
     onglet de l'étape 4, city une ville de l'appli (son identifiant, ou son nom : find_city), kind un type précis dans
-    cet onglet (le sous-filtre, quand l'onglet en a plusieurs).
+    cet onglet (le sous-filtre, quand l'onglet en a plusieurs), name un bout du nom du service.
     """
+    name = " ".join((name or "").split())
     if tab not in TAB_SIGNALS and tab != ALL_TABS:
         raise ValueError(f"File inconnue : {tab}")
     connection = MySQLUtils.connect()
@@ -554,13 +559,14 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         cursor = connection.cursor(dictionary=True)
         chosen_city = find_city(cursor, city) if city else None
         city_id = chosen_city["id"] if chosen_city else None
-        groups, pois = _pending(cursor, service, city_id, kind=kind, town=town)
+        groups, pois = _pending(cursor, service, city_id, kind=kind, town=town, name=name)
         counts = {name: 0 for name in TAB_SIGNALS}
         for name, _ in groups:
             counts[name] += 1
         counts[ALL_TABS] = sum(counts.values())
         # Le nombre de lieux par onglet, puis par type dans l'onglet choisi, dans la file et la ville choisies.
-        all_groups, all_pois = _pending(cursor, None, city_id, town=town) if service or kind else (groups, pois)
+        all_groups, all_pois = (_pending(cursor, None, city_id, town=town, name=name) if service or kind
+                                else (groups, pois))
         in_tab = [poi_id for name, poi_id in all_groups if tab in (name, ALL_TABS)]
         service_counts = Counter(all_pois[poi_id]["onglet"] for poi_id in in_tab)
         type_counts = Counter(all_pois[poi_id]["service"] or "" for poi_id in in_tab
@@ -587,7 +593,7 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         # relire, Saint-Aignan dit de quel département elle est.
         cursor.execute(f"SELECT id, name, department FROM cities WHERE {communes_only()}")
         departments = namesake_departments(cursor.fetchall())
-        # La recherche de ville, comme dans « Modifier » : les villes qui ont des lieux à relire, et les communes des
+        # La recherche de ville, comme dans « Tous les services » : les villes qui ont des lieux à relire, et les communes des
         # adresses de ces lieux, avec leurs codes postaux.
         cursor.execute("""
             SELECT DISTINCT p.address FROM poi_signals sg JOIN poi p ON p.id = sg.poi_id
@@ -603,8 +609,8 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         recent = [{"id": row["id"], "nom": row["name"], "action": ACTION_LABELS.get(row["decision"], row["decision"]),
                    "note": row["note"] or "", "par": row["decided_by"], "le": paris_date_text(row["decided_at"])}
                   for row in cursor.fetchall()]
-        audit = _audit_sample(cursor, tab, service, city_id)
-        # La ville choisie, pour le lien « voir Modifier » quand elle n'a plus rien à relire : elle n'est alors plus
+        audit = _audit_sample(cursor, tab, service, city_id, name)
+        # La ville choisie, pour le lien vers « Tous les services » quand elle n'a plus rien à relire : elle n'est alors plus
         # dans la liste des villes proposées.
         place = ({"id": city_id, "name": chosen_city["name"], "departement": departments.get(city_id, "")}
                  if chosen_city else None)
@@ -630,7 +636,8 @@ def _masked_ids(cursor, poi_ids: list) -> set:
     return {row["id"] for row in cursor.fetchall()}
 
 
-def _audit_sample(cursor, tab: str, service: str | None = None, city_id: int | None = None) -> list:
+def _audit_sample(cursor, tab: str, service: str | None = None, city_id: int | None = None,
+                  name: str | None = None) -> list:
     """
     Quelques décisions de la règle, tirées au sort dans la file et les filtres affichés : si elles sont fausses, on
     resserre la règle. Chacune dit ce que la règle a lu (le signal) : le lien du lieu seul faisait croire qu'elle
@@ -646,6 +653,9 @@ def _audit_sample(cursor, tab: str, service: str | None = None, city_id: int | N
     if city_id:
         filters.append("EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s)")
         params.append(city_id)
+    if name:
+        filters.append("p.name LIKE %s")
+        params.append(f"%{name}%")
     if service and service != NO_TAB:
         categories = tab_categories(service) or ("",)
         filters.append("EXISTS (SELECT 1 FROM poi_service ps JOIN services s ON s.id = ps.service_id"

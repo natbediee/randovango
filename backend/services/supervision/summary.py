@@ -89,7 +89,7 @@ NAME_DOUBT_SIGNALS = ("renommage_osm",)
 # bilan les compte à part, « hors des villes de l'appli ». Les rattacher à la ville la plus proche coûterait environ
 # 233 recherches de commune de plus (25 $), puis encore à chaque relance de ces villes.
 # La commune d'un lieu est celle de son adresse, sinon celle de la ville de l'appli la plus proche (la règle de la page
-# Modifier, services_edit.in_city) : 2 471 de ces lieux d'OSM n'ont pas de commune dans leur adresse.
+# « Tous les services », services_edit.in_city) : 2 471 de ces lieux d'OSM n'ont pas de commune dans leur adresse.
 
 # Les onglets de l'étape 4 qui ne montrent que les lieux prouvés : leur libellé, et la recherche de la chaîne des
 # services (passage_service.SERVICE_LABELS) dont l'agent les prouve.
@@ -442,8 +442,9 @@ def city_search_choices(places: dict, pending_spots: list, pois: dict, cities: l
 
 
 # LE BILAN DE CE QU'IL Y A (14 novembre 2026) : le bilan dit aussi ce que la base a, pas seulement ce qui reste à
-# trancher ; dans toute la base, ou dans la ville ou la commune choisie. Les spots et les services sont ceux que l'onglet « Modifier » trouve pour cette
-# ville (spots_edit._search_rows, services_edit._search_rows) : la commune de l'adresse, sinon la ville la plus proche.
+# trancher ; dans toute la base, ou dans la ville ou la commune choisie. Les spots et les services sont ceux que
+# « Tous les spots » et « Tous les services » trouvent pour cette ville (spots_edit._search_rows,
+# services_edit._search_rows) : la commune de l'adresse, sinon la ville la plus proche.
 # Les catégories des spots proposés au voyageur. « Autres » n'y figure pas : depuis que les aires de pique-nique sont
 # masquées (14 novembre 2026), tous les spots de cette catégorie sont des lieux où l'on ne dort pas, donc masqués.
 SPOT_CATEGORY_LABELS = {"gratuit": "Gratuit", "payant": "Payant"}

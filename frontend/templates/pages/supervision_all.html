@@ -1,18 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Supervision, modifier - RandoVanGo{% endblock %}
+{% block title %}Supervision, tous les {{ section }} - RandoVanGo{% endblock %}
 
 {% block page_content %}
-{# Réservé aux admins : supervision_modifier.js renvoie à la connexion, et l'API refuse les autres comptes.
-   Corriger n'importe quel service ou spot vu dans l'appli, même sans signal à relire. #}
-<div class="container stack" style="gap:18px;">
+{# « Tous les spots » et « Tous les services » : corriger n'importe quel lieu vu dans l'appli, même sans rien à trancher.
+   Une seule page pour les deux ; section ('spots' | 'services') vient de la route (app.py), et le script la lit dans data-section.
+   Réservé aux admins : supervision_all.js renvoie à la connexion, et l'API refuse les autres comptes. #}
+<div class="container stack" id="allPlaces" data-section="{{ section }}" style="gap:18px;">
 
-  {% with active='modifier' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
+  {% with active=section %}{% include 'partials/supervision_nav.html' %}{% endwith %}
+
+  {% with view='all' %}{% include 'partials/supervision_views.html' %}{% endwith %}
 
   <div class="services-toolbar">
-    <div class="services-filters" role="group" aria-label="Que corriger ?">
-      <button type="button" class="btn btn--primary" id="modeServices" aria-pressed="true">Services</button>
-      <button type="button" class="btn btn--outline" id="modeSpots" aria-pressed="false">Spots</button>
-    </div>
     <div class="services-filters">
       {# Une ville, une commune ou un code postal, cherchés comme à l'étape 1 (supervision_ville.js) : la liste des villes
          devenait trop longue. filterCity garde l'identifiant de la ville choisie, que la page envoie à l'API. Un service
@@ -25,17 +24,16 @@
         <input type="hidden" id="filterTown" value="">
         <div id="filterCitySuggestions" class="city-suggestions" style="display:none;"></div>
       </label>
+      {% if section == 'services' %}
       {# Les onglets de l'étape 4, puis le type précis : seulement pour les services. #}
-      <label class="label" id="filterServiceLabel">Catégorie
+      <label class="label">Catégorie
         <select id="filterService"><option value="">Tous</option></select>
       </label>
       <label class="label" id="filterTypeLabel" style="display:none;">Sous-catégorie
         <select id="filterType"><option value="">Tous</option></select>
       </label>
-      <label class="label">Nom
-        <input type="search" id="filterName" maxlength="80" placeholder="Keruzas"
-               style="min-height:44px; padding:0 10px; border:1px solid var(--card-border); border-radius:10px; background:var(--white); color:var(--ink); font:inherit; font-size:14px;">
-      </label>
+      {% endif %}
+      {% with example='Keruzas' if section == 'services' else 'Kermorvan' %}{% include 'partials/supervision_name_field.html' %}{% endwith %}
     </div>
   </div>
 
@@ -57,5 +55,5 @@
 <script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_fiche.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_ville.js') }}"></script>
-<script src="{{ url_for('static', filename='js/supervision_modifier.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_all.js') }}"></script>
 {% endblock %}

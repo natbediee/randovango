@@ -1,0 +1,13 @@
+{# Les deux boutons de Spots et de Services : ce qui est à trancher, ou la liste complète, où tout se cherche et se corrige.
+   Paramètres : section ('spots' | 'services') et view ('pending' : à trancher | 'all' : tous).
+   Ce sont des liens vers deux pages ; data-keep-place : la ville choisie les suit (keepPlaceInLinks, supervision_common.js).
+   Même taille que les boutons d'Agents : btn--sm, et l'interligne d'un bouton (line-height), plus petit que celui d'un lien. #}
+{% if section == 'spots' %}
+  {% set pending_url, all_url, all_label = url_for('supervision'), url_for('supervision_all_spots'), 'Tous les spots' %}
+{% else %}
+  {% set pending_url, all_url, all_label = url_for('supervision_services'), url_for('supervision_all_services'), 'Tous les services' %}
+{% endif %}
+<div class="services-filters" role="group" aria-label="Que montrer ?" style="line-height:normal;">
+  <a href="{{ pending_url }}" data-keep-place class="btn btn--sm {{ 'btn--primary' if view == 'pending' else 'btn--outline' }}" {% if view == 'pending' %}aria-current="page"{% endif %}>À trancher</a>
+  <a href="{{ all_url }}" data-keep-place class="btn btn--sm {{ 'btn--primary' if view == 'all' else 'btn--outline' }}" {% if view == 'all' %}aria-current="page"{% endif %}>{{ all_label }}</a>
+</div>

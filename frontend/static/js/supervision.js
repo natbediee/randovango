@@ -92,7 +92,7 @@ function openingLine(opening) {
            · <a href="#" onclick="cancelDecision(${opening.id}); return false;">annuler</a>${changed}</p>`;
 }
 
-// --- Les filtres : catégorie (gratuit, payant, autres, comme à l'étape 3) et ville ou commune ---
+// --- Les filtres : catégorie (gratuit, payant, autres, comme à l'étape 3), ville ou commune, et nom ---
 
 const CATEGORY_LABELS = { gratuit: 'Gratuit', payant: 'Payant', autres: 'Autres' };
 let allCities = [];   // les villes de l'appli qui ont des spots à relire, pour la recherche de ville
@@ -103,7 +103,8 @@ function filterQuery() {
     const params = new URLSearchParams();
     const values = { ville: document.getElementById('filterCity').value, commune: document.getElementById('filterTown').value,
                      categorie: document.getElementById('filterCategory').value,
-                     probleme: document.getElementById('filterProblem').value };
+                     probleme: document.getElementById('filterProblem').value,
+                     nom: document.getElementById('filterName').value.trim() };
     Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
     return params.toString();
 }
@@ -218,6 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
     document.getElementById('filterCategory').addEventListener('change', load);
     document.getElementById('filterProblem').addEventListener('change', load);
+    searchOnNameInput();
     placeFromUrl();
     problemFromUrl();
     citySearch({ inputId: 'filterCitySearch', boxId: 'filterCitySuggestions', cityValue: city => city.id,

@@ -1,5 +1,5 @@
-// Supervision, onglet « Modifier » (admin) : retrouver un service ou un spot vu dans l'appli et le corriger,
-// même sans signal à relire (services/supervision/services_edit.py, services/supervision/spots_edit.py).
+// Supervision, « Tous les spots » et « Tous les services » (admin) : retrouver un spot ou un service vu dans l'appli et le
+// corriger, même sans signal à relire (services/supervision/services_edit.py, services/supervision/spots_edit.py).
 // Une liste compacte, une ligne par lieu ; un clic ouvre sa fiche complète (supervision_fiche.js pour les services).
 // Chaque correction est une décision tracée : « Corrigé récemment » permet de l'annuler.
 // La sécurité est côté API : tout ce qui est tapé y est contrôlé.
@@ -7,19 +7,18 @@
 const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une période'], ['saison', 'Saisonnier, dates inconnues'],
                   ['inconnue', 'Inconnue']];
 
-let mode = 'services';
-let nameTimer = null;
+// Ce que montre la page : 'services' ou 'spots', écrit par la route dans la page (supervision_all.html).
+const mode = document.getElementById('allPlaces').dataset.section;
 let currentPage = 1;       // la page de la liste des services (une catégorie seule en donne beaucoup)
 let openId = null;        // le lieu ou le spot dont la fiche est ouverte
 let lastData = null;
 let allCities = [];       // les villes de l'étape 1, pour la recherche de ville (supervision_ville.js)
 let allTowns = [];        // les communes des adresses qui ne sont pas des villes de l'étape 1 : {nom, codes}
-let cityField = null;
 
 function filters() {
-    const values = { ville: document.getElementById('filterCity').value, nom: document.getElementById('filterName').value.trim() };
+    const values = { ville: document.getElementById('filterCity').value, commune: document.getElementById('filterTown').value,
+                     nom: document.getElementById('filterName').value.trim() };
     if (mode === 'services') {
-        values.commune = document.getElementById('filterTown').value;
         values.service = document.getElementById('filterService').value;
         values.type = document.getElementById('filterType').value;
     }
@@ -110,7 +109,7 @@ async function saveSheet(poiId) {
     await decisionGesture(`/services/${poiId}`, { method: 'PUT', body: JSON.stringify({ changes, note: ficheNote(key) }) });
 }
 
-// « Retirer le lieu » ou « Remettre le lieu » : une décision sur le service, sans file (elle vient de Modifier).
+// « Retirer le lieu » ou « Remettre le lieu » : une décision sur le service, sans file (elle vient de « Tous les services »).
 // La liste et la fiche ouverte se rechargent ensuite (refresh).
 function decidePlace(poiId, action) {
     const key = `edit-${poiId}`;
@@ -322,8 +321,10 @@ function clearResults() {
     document.getElementById('emptyNote').style.display = 'none';
     document.getElementById('moreNote').style.display = 'none';
     document.getElementById('reviewsCount').style.display = 'none';
-    hideMenuNumbers('filterService');
-    hideMenuNumbers('filterType');
+    if (mode === 'services') {
+        hideMenuNumbers('filterService');
+        hideMenuNumbers('filterType');
+    }
 }
 
 // Une nouvelle recherche : la fiche ouverte se ferme, et la liste repart de sa première page (sauf quand on change
@@ -339,44 +340,22 @@ async function load(newSearch = true) {
     }
 }
 
-function setMode(next) {
-    mode = next;
-    document.getElementById('modeServices').className = `btn ${mode === 'services' ? 'btn--primary' : 'btn--outline'}`;
-    document.getElementById('modeSpots').className = `btn ${mode === 'spots' ? 'btn--primary' : 'btn--outline'}`;
-    document.getElementById('modeServices').setAttribute('aria-pressed', mode === 'services');
-    document.getElementById('modeSpots').setAttribute('aria-pressed', mode === 'spots');
-    document.getElementById('filterServiceLabel').style.display = mode === 'services' ? '' : 'none';
-    document.getElementById('filterTypeLabel').style.display = 'none';
-    document.getElementById('filterService').innerHTML = '<option value="">Tous</option>';
-    document.getElementById('filterType').innerHTML = '<option value="">Tous</option>';
-    // Les spots n'ont pas de commune d'adresse : une commune choisie pour les services est oubliée.
-    if (mode === 'spots' && document.getElementById('filterTown').value) {
-        cityField.clear();
-        chooseCity({ ville: '', commune: '' });
-        return;
-    }
-    load();
-}
-
 document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
-    document.getElementById('modeServices').addEventListener('click', () => setMode('services'));
-    document.getElementById('modeSpots').addEventListener('click', () => setMode('spots'));
-    // Une ville venue d'un lien (« voir Modifier » de la page Services) : la recherche part déjà filtrée.
+    // Une ville venue d'un lien (le bouton « À trancher », le Bilan, Agents) : la recherche part déjà filtrée.
     placeFromUrl();
-    cityField = citySearch({
+    // Les communes hors de l'appli ne sont proposées que pour les services : l'API n'en donne pas la liste pour les spots.
+    citySearch({
         inputId: 'filterCitySearch', boxId: 'filterCitySuggestions', cityValue: city => city.id,
-        sources: () => ({ cities: allCities, towns: mode === 'services' ? allTowns : [] }), onChoose: chooseCity,
+        sources: () => ({ cities: allCities, towns: allTowns }), onChoose: chooseCity,
     });
-    document.getElementById('filterService').addEventListener('change', () => {
-        document.getElementById('filterType').innerHTML = '<option value="">Tous</option>';
-        load();
-    });
-    document.getElementById('filterType').addEventListener('change', load);
-    // La recherche part quand on arrête de taper.
-    document.getElementById('filterName').addEventListener('input', () => {
-        clearTimeout(nameTimer);
-        nameTimer = setTimeout(load, 350);
-    });
+    if (mode === 'services') {
+        document.getElementById('filterService').addEventListener('change', () => {
+            document.getElementById('filterType').innerHTML = '<option value="">Tous</option>';
+            load();
+        });
+        document.getElementById('filterType').addEventListener('change', load);
+    }
+    searchOnNameInput();
     load();
 });

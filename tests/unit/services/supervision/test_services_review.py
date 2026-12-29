@@ -341,6 +341,19 @@ def test_the_review_keeps_the_places_of_the_chosen_address_town():
     assert list(pois) == [48710] and list(groups) == [("confirmer", 48710)]
 
 
+def test_the_review_and_its_control_search_by_name():
+    """« Keruzas » filtre la file à trancher et le contrôle des décisions automatiques ; sans nom, rien n'est ajouté."""
+    cursor = MagicMock()
+    cursor.fetchall.return_value = []
+    for search in (lambda name: review._pending(cursor, None, None, name=name),
+                   lambda name: review._audit_sample(cursor, review.ALL_TABS, name=name)):
+        search("Keruzas")
+        query, params = cursor.execute.call_args[0]
+        assert "p.name LIKE %s" in query and "%Keruzas%" in params
+        search("")
+        assert "p.name LIKE %s" not in cursor.execute.call_args[0][0]
+
+
 # --- Un lieu mixte : une fiche restaurant d'un côté, une fiche commerce de l'autre ---
 
 PHARE_DOUBT = {"id": 31, "poi_id": 32496, "source": "doublons", "signal_type": "doublon_service",

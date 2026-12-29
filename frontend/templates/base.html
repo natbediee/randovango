@@ -54,7 +54,8 @@
             supervision: "{{ url_for('supervision_home') }}",  // l'entrée de la supervision : l'Accueil
             supervisionSpots: "{{ url_for('supervision') }}",  // la page des spots à trancher
             supervisionServices: "{{ url_for('supervision_services') }}",
-            supervisionModifier: "{{ url_for('supervision_modifier') }}",
+            supervisionAllSpots: "{{ url_for('supervision_all_spots') }}",  // la liste complète des spots, pour les corriger
+            supervisionAllServices: "{{ url_for('supervision_all_services') }}",
             supervisionAgents: "{{ url_for('supervision_agents') }}",  // l'onglet Agents, où se relancent les passages
             contributorAddHike: "{{ url_for('contributor_add_hike') }}",
             freeLimit: "{{ url_for('free_limit') }}"

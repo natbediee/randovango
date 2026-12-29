@@ -527,7 +527,7 @@ class _DictRows:
 
 def human_fields(cursor, poi_id: int) -> set:
     """
-    Les champs qu'un humain a corrigés dans la supervision (onglet « Modifier », services_edit.human_fields) : un
+    Les champs qu'un humain a corrigés dans la supervision (« Tous les services », services_edit.human_fields) : un
     passage d'agent les laisse tels quels (8 novembre 2026). Noms : name, address, url, maps_url (position comprise),
     description, saison (statut et mois), et genre, pourquoi, categorie, jours, distinction pour la fiche.
     """
@@ -568,7 +568,7 @@ def _update_poi(cursor, poi: dict, row: dict, position: tuple | None) -> None:
     """
     L'adresse et la position de l'agent sont meilleures qu'OSM, et son lien est une page acceptée : l'ancien pouvait être
     Facebook. Un lien ou un nom tranché par un humain dans la supervision n'est plus touché (7 novembre 2026), ni rien
-    de ce qu'il a corrigé dans l'onglet « Modifier » (8 novembre 2026) : un lien Google Maps saisi fixe aussi la position.
+    de ce qu'il a corrigé dans « Tous les services » (8 novembre 2026) : un lien Google Maps saisi fixe aussi la position.
     Une adresse complète n'est pas remplacée par une adresse sans commune (_full_address_place) : elle garde sa position.
     """
     human = human_fields(cursor, poi["id"])

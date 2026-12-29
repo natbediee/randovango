@@ -25,7 +25,7 @@ class SheetCorrection(BaseModel):
     contrôlée par le serveur (services_edit.decide_sheet), qui refuse une correction sans changement.
 
     note : facultative, gardée avec la décision. file : la file de relecture d'où vient la correction (« liens »,
-    « fermetures »…) ; corriger le champ que cette file met en doute la tranche. Absente, la correction vient de Modifier.
+    « fermetures »…) ; corriger le champ que cette file met en doute la tranche. Absente, la correction vient de « Tous les services ».
     """
     changes: dict
     note: str = ""
@@ -49,7 +49,7 @@ class SpotDecision(BaseModel):
 
 class OpeningDecision(BaseModel):
     """
-    Les dates d'ouverture d'un spot (POST /decisions, "objet": "ouverture"), tapées dans Modifier.
+    Les dates d'ouverture d'un spot (POST /decisions, "objet": "ouverture"), tapées dans « Tous les spots ».
     statut : toute l'année, une période, la saison, ou inconnue ; debut et fin (« JJ/MM ») ne servent qu'à une période.
     convention : l'admin a choisi ces dates, la source du spot ne les donne pas.
     """
@@ -67,7 +67,7 @@ class ServiceDecision(BaseModel):
     Décider sur un service (POST /decisions, "objet": "service") : decision est l'action choisie (« retirer »,
     « autre_nom », « valider_lien »…), contrôlée par le service.
     objet_ids : un service, ou un lot de liens contrôlés (« valider_lien » dans la file « liens »).
-    file : la file de relecture d'où vient la décision (page Services) ; absente, elle vient de Modifier.
+    file : la file de relecture d'où vient la décision (page Services) ; absente, elle vient de « Tous les services ».
     mois, url, nom : ce que l'admin a choisi ou tapé (mois d'ouverture, lien trouvé, nouveau nom).
     pertinence et raison : la note facultative de la proposition de l'agent, pour un seul service.
     fiche : les champs corrigés sur la carte, enregistrés du même geste ; seulement pour confirmer un service

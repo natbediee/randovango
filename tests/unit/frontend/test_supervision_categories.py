@@ -1,5 +1,5 @@
 """
-Le menu « Catégorie » de Services et de Modifier propose toujours toutes les catégories (carte #186) : celles de la
+Le menu « Catégorie » de Services (« À trancher » et « Tous les services ») propose toujours toutes les catégories (carte #186) : celles de la
 liste commune des pages (SERVICE_TABS de supervision_common.js), qui doit suivre les onglets de l'étape 4 que connaît
 le serveur (POI_FRONTEND_CATEGORY_MAP), plus « Hors étape 4 ».
 """
@@ -24,7 +24,7 @@ def test_the_category_menu_offers_every_tab_of_step_4():
 
 
 def test_the_category_list_is_written_once():
-    """La liste n'est plus recopiée dans Services et Modifier : une seule liste, dans le module commun."""
+    """La liste n'est plus recopiée dans « À trancher » et « Tous les services » : une seule liste, dans le module commun."""
     pages = COMMON_JS.parent
-    for name in ("supervision_services.js", "supervision_modifier.js"):
+    for name in ("supervision_services.js", "supervision_all.js"):
         assert "const SERVICE_TABS" not in (pages / name).read_text()

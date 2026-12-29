@@ -14,42 +14,43 @@ router = APIRouter()
 
 @router.get("/reviews/spots", summary="Les spots qui attendent une décision humaine (retrait proposé, ou non vérifiés).")
 def get_spot_reviews(ville: int | None = None, commune: str | None = None, categorie: str | None = None,
-                     probleme: str | None = None, _admin=Depends(require_admin)):
+                     probleme: str | None = None, nom: str | None = None, _admin=Depends(require_admin)):
     """
     Les spots à trancher (retrait proposé par l'agent, ou non vérifié), avec les preuves de l'agent, les dernières
     décisions et les ouvertures décidées. Filtres : `ville` (l'identifiant d'une ville de l'application), `commune`
     (celle d'une adresse, quand ce n'est pas une ville de l'application), `categorie` (gratuit, payant, autres),
-    `probleme` (retrait, non_verifie). Une catégorie ou un problème inconnu est refusé (422).
+    `probleme` (retrait, non_verifie), `nom` (un bout du nom du spot). Une catégorie ou un problème inconnu est refusé (422).
     """
     try:
-        return spots_review.get_reviews(ville, commune or None, categorie or None, probleme or None)
+        return spots_review.get_reviews(ville, commune or None, categorie or None, probleme or None, nom or None)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
 
 
 @router.get("/reviews/services", summary="Les vérifications de services qui attendent une décision humaine, une file à la fois.")
 def get_service_reviews(file: str = "liens", service: str | None = None, ville: str | None = None,
-                        type: str | None = None, commune: str | None = None, _admin=Depends(require_admin)):
+                        type: str | None = None, commune: str | None = None, nom: str | None = None,
+                        _admin=Depends(require_admin)):
     """
     Une file des services à relire (`file` : liens, fermetures, saison, doublons, confirmer, ou tous). Filtres :
     `service` (la catégorie), `type` (la sous-catégorie), `ville` (une ville de l'application) ou `commune` (celle
-    d'une adresse, quand ce n'est pas une ville de l'application). `ville` est l'identifiant de la ville ; son nom est
+    d'une adresse, quand ce n'est pas une ville de l'application), `nom` (un bout du nom du service). `ville` est l'identifiant de la ville ; son nom est
     encore accepté quand une seule ville le porte. Une file ou une ville inconnue, ou un nom porté par plusieurs
     villes, est refusé (422).
     """
     try:
-        return service_reviews(file, service or None, ville or None, type or None, commune or None)
+        return service_reviews(file, service or None, ville or None, type or None, commune or None, nom or None)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
 
 
 def service_reviews(file: str, service: str | None = None, city: str | None = None, kind: str | None = None,
-                    town: str | None = None) -> dict:
+                    town: str | None = None, name: str | None = None) -> dict:
     """
     Une file de relecture des services, chaque lieu avec sa fiche complète (services_edit.attach_sheets) : ce que
     montre la page Services, et la réponse des routes de décision sur un service tant qu'elles la renvoient.
     """
-    return services_edit.attach_sheets(services_review.get_reviews(file, service, city, kind, town))
+    return services_edit.attach_sheets(services_review.get_reviews(file, service, city, kind, town, name))
 
 
 @router.get("/reviews/summary", summary="Combien de décisions restent à prendre, file par file.")

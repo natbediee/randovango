@@ -14,7 +14,8 @@ let currentCards = [];
 
 function filters() {
     return { service: document.getElementById('filterService').value, type: document.getElementById('filterType').value,
-             ville: document.getElementById('filterCity').value, commune: document.getElementById('filterTown').value };
+             ville: document.getElementById('filterCity').value, commune: document.getElementById('filterTown').value,
+             nom: document.getElementById('filterName').value.trim() };
 }
 
 // La recherche de ville (supervision_ville.js) : les villes qui ont des lieux à relire, et les communes de leurs adresses.
@@ -183,7 +184,7 @@ function sheetKey(card) {
     return `rev-${cardKey(card)}`;
 }
 
-// En haut, ce qu'il faut vérifier et ce que disent les sources ; dessous, la même fiche que l'onglet « Modifier »,
+// En haut, ce qu'il faut vérifier et ce que disent les sources ; dessous, la même fiche que « Tous les services »,
 // les champs mis en doute encadrés ; en bas, la note de la proposition de l'agent, puis les décisions de la file
 // (dans une paire de doublons, la note est au-dessus de « Valider », dans duplicateDecision).
 function reviewCard(card) {
@@ -291,25 +292,33 @@ function render(data) {
 }
 
 // Rien à relire avec ces filtres. Une ville ou une commune choisie a pourtant des services : on le dit, avec un lien
-// qui ouvre Modifier sur elle, pour ne pas croire qu'elle n'en a aucun (carte #186).
+// qui ouvre « Tous les services » sur elle, pour ne pas croire qu'elle n'en a aucun (carte #186).
 function renderEmptyNote(data) {
     const note = document.getElementById('emptyNote');
     note.style.display = data.cards.length ? 'none' : '';
     const town = document.getElementById('filterTown').value;
+    const name = document.getElementById('filterName').value.trim();
     // data.ville : la ville choisie, {id, name, departement}, ou null.
     const place = town ? { commune: town } : data.ville;
+    if (name) {
+        note.innerHTML = `Aucun service à relire ne correspond à « ${escapeHtml(name)} ». Pour le retrouver et le corriger :
+            <a href="${window.APP_URLS.supervisionAllServices}?${placeParams(place)}">Tous les services</a>.`;
+        return;
+    }
     if (!place) {
         note.textContent = 'Rien à relire ici pour l\'instant.';
         return;
     }
-    const link = `${window.APP_URLS.supervisionModifier}?${placeParams(place)}`;
+    const link = `${window.APP_URLS.supervisionAllServices}?${placeParams(place)}`;
     note.innerHTML = `Rien à relire à ${escapeHtml(town || cityLabel(place))}. Ses services sont dans
-        <a href="${link}">Modifier</a>, pour les retrouver et les corriger.`;
+        <a href="${link}">Tous les services</a>, pour les retrouver et les corriger.`;
 }
 
 // Redessine la page avec la file à jour et ses filtres (au chargement, et après une annulation : cancelDecision).
 async function refresh() {
-    render(await supervisionCall(`/reviews/services?${reviewsQuery()}`));
+    // Le nom se tape lettre après lettre : une réponse en retard est ignorée (latestCall).
+    const data = await latestCall(`/reviews/services?${reviewsQuery()}`);
+    if (data) render(data);
 }
 
 // Vide la page de tout ce qui venait de la ville précédente : ses services, ses décisions à contrôler et ses nombres.
@@ -484,6 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
         load();
     });
     document.getElementById('filterType').addEventListener('change', load);
+    searchOnNameInput();
     placeFromUrl();
     citySearch({ inputId: 'filterCitySearch', boxId: 'filterCitySuggestions', cityValue: city => city.id,
                  sources: () => ({ cities: allCities, towns: allTowns }), onChoose: chooseCity });

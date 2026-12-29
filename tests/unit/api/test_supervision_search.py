@@ -42,7 +42,13 @@ def test_the_spot_search_passes_the_city_and_the_name(client):
     """Les spots du Conquet dont le nom contient « port » : la ville et le nom arrivent au service."""
     response = client.get("/api/supervision/search/spots?ville=12&nom=port")
     assert response.status_code == 200
-    assert response.json() == {"spots": [12, "port"]}
+    assert response.json() == {"spots": [12, "port", None]}
+
+
+def test_the_spot_search_passes_a_commune_outside_the_app(client):
+    """Une commune choisie dans « À trancher », sans ville de l'appli, arrive à la recherche de « Tous les spots »."""
+    response = client.get("/api/supervision/search/spots?commune=Guilvinec")
+    assert response.json() == {"spots": [None, None, "Guilvinec"]}
 
 
 def test_a_refused_search_answers_422(monkeypatch, client):

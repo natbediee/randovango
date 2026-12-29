@@ -1,5 +1,5 @@
 """
-La fiche corrigée d'un service s'enregistre par PUT /services/{poi_id} (carte #186), depuis Modifier comme depuis une
+La fiche corrigée d'un service s'enregistre par PUT /services/{poi_id} (carte #186), depuis « Tous les services » comme depuis une
 carte de relecture.
 
 Le routeur est le vrai ; l'admin connecté et le service sont remplacés : on regarde ce que la route transmet, ce
@@ -34,8 +34,8 @@ def api(monkeypatch):
     return state
 
 
-def test_a_corrected_sheet_from_modifier_reaches_the_service(api):
-    """Le lien Google Maps corrigé dans Modifier arrive au service, sans file ; la route répond par les champs changés."""
+def test_a_corrected_sheet_from_the_full_list_reaches_the_service(api):
+    """Le lien Google Maps corrigé dans « Tous les services » arrive au service, sans file ; la route répond par les champs changés."""
     body = {"changes": {"maps_url": "https://maps.app.goo.gl/abc"}, "note": "Vu sur place"}
     response = api.client.put("/api/supervision/services/48016", json=body)
     assert response.status_code == 200

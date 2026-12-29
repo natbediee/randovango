@@ -223,12 +223,13 @@ function renderPassages(passages) {
     toggle.textContent = cost.allPassages ? `Revenir aux ${SHOWN_PASSAGES} derniers` : `Voir les ${fmtInt(passages.length)} passages`;
 }
 
-// L'objet d'un appel : un spot ou une ville mène à l'onglet Modifier, ouvert sur sa ville.
+// L'objet d'un appel : un spot mène à « Tous les spots », une ville à « Tous les services », ouverts sur sa ville.
 function callObject(call) {
     const label = call.objet_type === 'spot' ? `spot ${call.objet_id}` : call.objet_type === 'plan' ? `voyage ${call.objet_id}` : (call.ville || '—');
     if (!call.city_id || call.objet_type === 'plan') return escapeHtml(label);
     const query = new URLSearchParams({ ville: call.city_id, lieu: call.ville || '' }).toString();
-    return `<a href="/supervision/modifier?${query}">${escapeHtml(label)}</a>${call.objet_type === 'spot' && call.ville ? ` <span class="muted">(${escapeHtml(call.ville)})</span>` : ''}`;
+    const page = call.objet_type === 'spot' ? window.APP_URLS.supervisionAllSpots : window.APP_URLS.supervisionAllServices;
+    return `<a href="${page}?${query}">${escapeHtml(label)}</a>${call.objet_type === 'spot' && call.ville ? ` <span class="muted">(${escapeHtml(call.ville)})</span>` : ''}`;
 }
 
 // Le détail des appels, le plus récent d'abord : 10 au départ, 10 de plus à chaque clic (jusqu'à 50). Six colonnes
