@@ -291,6 +291,8 @@ def test_a_full_address_is_never_replaced_by_a_shorter_one(monkeypatch, saved, f
     """Une adresse avec sa commune n'est jamais remplacée par une adresse sans commune (Les Magnans, absent de l'étape 4)."""
     monkeypatch.setattr(service_store, "human_fields", lambda cursor, poi_id: set())
     monkeypatch.setattr(service_store, "address_with_commune", lambda address, latitude, longitude: address)
+    moved = []
+    monkeypatch.setattr(service_store, "clear_moved_commune", lambda cursor, poi_id, *position: moved.append(position))
     cursor = MagicMock()
     cursor.fetchone.return_value = saved
     service_store._update_poi(cursor, {"id": 7, "name": "Les Magnans"}, {"nom": "Les Magnans", "adresse": found}, (43.8, 6.2))
@@ -300,6 +302,8 @@ def test_a_full_address_is_never_replaced_by_a_shorter_one(monkeypatch, saved, f
     else:
         assignments = ", ".join(f"{column} = %s" for column in written)
         assert updates == [(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), 7))]
+    # La commune n'est revue que si une position est écrite : une adresse gardée avec sa position n'y touche pas.
+    assert moved == ([(43.8, 6.2)] if "latitude" in written else [])
 
 
 def test_an_alert_contradicted_by_an_active_line_at_the_same_name_and_address_is_cleared():

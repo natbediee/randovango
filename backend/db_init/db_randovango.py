@@ -347,6 +347,11 @@ def init_database():
             # acces_osm : l'étiquette access d'OSM des toilettes et douches (yes, customers, permissive...), NULL sans
             #   étiquette ; l'étape 4 cache celles réservées aux clients (issue #193).
             # payant : l'étiquette fee d'OSM (1 payant, 0 gratuit, NULL inconnu).
+            # commune : la commune officielle qui contient la position, d'après geo.api.gouv.fr, comme cities.commune.
+            #   Remplie seulement si l'adresse ne la donne pas (services/service_commune.py). NULL : pas connue ici
+            #   (l'adresse la donne, le point est hors de France, ou elle n'a pas encore été cherchée) ; le bouton
+            #   Google Maps ouvre alors la position s'il n'y a pas d'adresse. Un nom seul n'identifie pas une commune
+            #   (deux Beaumont) : ne pas s'en servir pour rattacher un service à une ville.
             """
             CREATE TABLE IF NOT EXISTS poi (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -367,6 +372,7 @@ def init_database():
                 maps_url VARCHAR(512),
                 acces_osm VARCHAR(20),
                 payant TINYINT(1),
+                commune VARCHAR(255),
                 unique (original_id, source_id),
                 INDEX idx_poi_latlon (latitude, longitude),
                 FOREIGN KEY (source_id) REFERENCES sources(id)
