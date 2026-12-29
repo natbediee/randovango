@@ -70,25 +70,25 @@ def test_the_spot_reviews_answer_an_admin(reviews):
     """La page Spots sans filtre reçoit tous les spots que l'agent propose de retirer."""
     response = reviews.get("/api/supervision/reviews/spots")
     assert response.status_code == 200
-    assert response.json() == {"demande": [None, None, None, None]}
+    assert response.json() == {"demande": [None, None, None, None, None]}
 
 
 def test_the_spot_reviews_pass_the_city_and_the_category(reviews):
     """Les spots gratuits de la ville n° 12 : la ville et la catégorie arrivent telles quelles au service."""
     response = reviews.get("/api/supervision/reviews/spots?ville=12&categorie=gratuit")
-    assert response.json() == {"demande": [12, None, "gratuit", None]}
+    assert response.json() == {"demande": [12, None, "gratuit", None, None]}
 
 
 def test_the_spot_reviews_pass_a_town(reviews):
     """Une commune qui n'est pas une ville de l'appli (Guilvinec) arrive au service par « commune »."""
     response = reviews.get("/api/supervision/reviews/spots?commune=Guilvinec")
-    assert response.json() == {"demande": [None, "Guilvinec", None, None]}
+    assert response.json() == {"demande": [None, "Guilvinec", None, None, None]}
 
 
 def test_the_spot_reviews_pass_the_problem(reviews):
     """Les spots non vérifiés seulement : le problème arrive tel quel au service."""
     response = reviews.get("/api/supervision/reviews/spots?probleme=non_verifie")
-    assert response.json() == {"demande": [None, None, None, "non_verifie"]}
+    assert response.json() == {"demande": [None, None, None, "non_verifie", None]}
 
 
 def test_an_unknown_spot_category_is_refused(monkeypatch, reviews):
@@ -105,7 +105,15 @@ def test_the_service_reviews_pass_the_queue_and_the_filters(reviews):
     """La file « doublons » des restaurants du Conquet : la file et les filtres arrivent tels quels au service."""
     response = reviews.get("/api/supervision/reviews/services?file=doublons&service=restauration&ville=12&type=Crêperie")
     assert response.status_code == 200
-    assert response.json() == {"demande": ["doublons", "restauration", "12", "Crêperie", None]}
+    assert response.json() == {"demande": ["doublons", "restauration", "12", "Crêperie", None, None]}
+
+
+def test_the_reviews_pass_the_name(reviews):
+    """« À trancher » cherche par nom, pour les spots comme pour les services : le nom arrive tel quel au service."""
+    spots = reviews.get("/api/supervision/reviews/spots?ville=12&nom=Kermorvan")
+    assert spots.json() == {"demande": [12, None, None, None, "Kermorvan"]}
+    services = reviews.get("/api/supervision/reviews/services?file=tous&nom=Keruzas")
+    assert services.json() == {"demande": ["tous", None, None, None, None, "Keruzas"]}
 
 
 def test_an_unknown_queue_is_refused(monkeypatch, reviews):

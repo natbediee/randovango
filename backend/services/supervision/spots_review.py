@@ -19,7 +19,7 @@ LE RETRAIT PAR LA RÈGLE QUAND L'AGENT EST SÛR (issue #455, 6 décembre 2026)
 236 spots attendaient la relecture alors que l'agent était sûr (« toujours_valable ») qu'on ne peut pas y dormir :
 panneau, barrière, police, camping fermé. Sur les 12 décisions humaines prises dans ce cas, 10 étaient des retraits.
 Ces spots sont désormais retirés par la règle (decided_by = RULE_AUTHOR), une décision comme une autre, annulable
-dans la page Modifier. Un doute de l'agent (« incertain ») reste à la relecture. Une décision humaine prime toujours :
+dans « Tous les spots ». Un doute de l'agent (« incertain ») reste à la relecture. Une décision humaine prime toujours :
 la règle ne touche pas un spot qu'un humain a tranché, ni un spot dont on a annulé une décision.
 
 LES DATES D'OUVERTURE TRANCHÉES PAR UN HUMAIN (objet_type = 'ouverture')
@@ -222,10 +222,11 @@ def _a_savoir_text(stored: str | None) -> str:
     return "\n".join(item["texte"] for item in json.loads(stored or "[]"))
 
 
-# LES FILTRES DE LA PAGE SPOTS (carte #186, 14 novembre 2026), comme ceux de Services et de Modifier :
-# - ville : une ville de l'étape 1, par son identifiant. Un spot s'y range comme dans la recherche de Modifier
+# LES FILTRES DE LA PAGE SPOTS (carte #186, 14 novembre 2026), comme ceux de Services :
+# - ville : une ville de l'étape 1, par son identifiant. Un spot s'y range comme dans « Tous les spots »
 #   (services_edit.in_city) : par la commune de son adresse, sinon par la ville de l'appli la plus proche ;
 # - commune : la commune de l'adresse d'un spot quand ce n'est pas une ville de l'appli ;
+# - nom : un bout du nom, cherché comme dans « Tous les spots » (_named_ids) ;
 # - catégorie : gratuit, payant ou autres, le même classement que le filtre de l'étape 3 (display_utils.spot_category) ;
 # - problème : les deux raisons pour lesquelles un spot attend l'administratrice (SPOT_PROBLEMS).
 SPOT_CATEGORIES = ("gratuit", "payant", "autres")
@@ -315,6 +316,19 @@ def city_choices(reviews: list, cities: list) -> tuple:
     return offered, [{"nom": town["nom"], "codes": sorted(town["codes"])} for _, town in sorted(towns.items())]
 
 
+def _named_ids(cursor, spot_ids: list, name: str) -> set:
+    """
+    Ceux de ces spots dont le nom contient `name`, cherché comme dans « Tous les spots » (spots_edit._search_rows) :
+    MySQL ignore les majuscules et les accents.
+    """
+    if not spot_ids:
+        return set()
+    marks = ",".join(["%s"] * len(spot_ids))
+    cursor.execute(f"SELECT id FROM spots WHERE id IN ({marks}) AND (name LIKE %s OR place_label LIKE %s)",
+                   (*spot_ids, f"%{name}%", f"%{name}%"))
+    return {row["id"] for row in cursor.fetchall()}
+
+
 def _review_card(cursor, spot_id: int, verification: dict | None, spot: dict, cities: list, problem: str) -> dict:
     """
     La carte d'un spot à trancher : ce que l'agent a trouvé (sa dernière vérification, s'il y en a une), les derniers
@@ -343,11 +357,12 @@ def _review_card(cursor, spot_id: int, verification: dict | None, spot: dict, ci
 
 
 def get_reviews(city_id: int | None = None, town: str | None = None, category: str | None = None,
-                problem: str | None = None) -> dict:
+                problem: str | None = None, name: str | None = None) -> dict:
     """
     Les spots à trancher, avec les filtres de la page (une catégorie ou un problème inconnu est refusé), et les
     dernières décisions.
     """
+    name = " ".join((name or "").split())
     if category and category not in SPOT_CATEGORIES:
         raise ValueError(f"Catégorie inconnue : {category}")
     if problem and problem not in SPOT_PROBLEMS:
@@ -367,15 +382,19 @@ def get_reviews(city_id: int | None = None, town: str | None = None, category: s
                                 cities, file)
                    for file, spot_ids in (("retrait", removals), ("non_verifie", unverified)) for spot_id in spot_ids]
         reviews.sort(key=lambda review: review["objet_id"])
-        # Les choix des filtres viennent de toute la file ; les nombres d'un menu suivent la ville et l'autre menu.
+        # Les choix des filtres viennent de toute la file ; les nombres d'un menu suivent la ville, le nom et
+        # l'autre menu.
         offered_cities, towns = city_choices(reviews, cities)
         in_place = filter_reviews(reviews, city_id, town, None)
+        if name:
+            named = _named_ids(cursor, removals + unverified, name)
+            in_place = [review for review in in_place if review["objet_id"] in named]
         category_counts = Counter(review["categorie"] for review in filter_reviews(in_place, None, None, None, problem))
         problem_counts = Counter(review["probleme"] for review in filter_reviews(in_place, None, None, category))
         reviews = filter_reviews(in_place, None, None, category, problem)
 
         # Les dernières décisions humaines seulement : les retraits par la règle (236 d'un coup au rattrapage)
-        # cacheraient un clic à annuler ; ils s'annulent dans la page Modifier.
+        # cacheraient un clic à annuler ; ils s'annulent dans « Tous les spots ».
         cursor.execute("""
             SELECT d.*, (SELECT v.a_savoir FROM spot_verifications v WHERE v.id = d.verification_id) AS a_savoir_agent
             FROM decisions d WHERE d.objet_type = %s AND d.annulee_at IS NULL AND d.decided_by <> %s

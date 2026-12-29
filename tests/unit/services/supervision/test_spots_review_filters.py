@@ -83,7 +83,7 @@ class FakeCursor:
         self.ids, self.params = ids, None
 
     def execute(self, query, params=()):
-        self.params = params
+        self.query, self.params = query, params
 
     def fetchall(self):
         return [{"id": spot_id} for spot_id in self.ids]
@@ -96,6 +96,21 @@ def test_an_unverified_spot_already_waiting_for_removal_is_not_counted_twice():
     cursor = FakeCursor([1, 2])
     assert spots_review._unverified_ids(cursor, states) == [1]
     assert "SERVICES D'APPOINT" in cursor.params
+
+
+def test_the_name_is_searched_like_in_all_the_spots():
+    """« Kermorvan » se cherche dans le nom et le libellé du lieu, comme dans « Tous les spots », parmi la file seulement."""
+    cursor = FakeCursor([7])
+    assert spots_review._named_ids(cursor, [7, 9], "Kermorvan") == {7}
+    assert "name LIKE %s OR place_label LIKE %s" in cursor.query
+    assert cursor.params == (7, 9, "%Kermorvan%", "%Kermorvan%")
+
+
+def test_a_name_in_an_empty_queue_finds_nothing():
+    """Sans aucun spot à trancher, la recherche par nom ne lit pas la base et ne trouve rien."""
+    cursor = FakeCursor([7])
+    assert spots_review._named_ids(cursor, [], "Kermorvan") == set()
+    assert cursor.params is None
 
 
 # Deux villes du même nom, à 400 km l'une de l'autre.
