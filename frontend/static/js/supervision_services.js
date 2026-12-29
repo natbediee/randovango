@@ -343,15 +343,16 @@ function selectTab(tab) {
 
 // Envoie la décision d'une carte (POST /decisions), avec la note de la proposition de l'agent si elle a été donnée,
 // puis recharge la file. file : la file de la carte ; la décision tranche ses signaux.
+// fiche : les corrections de la carte, enregistrées avec la confirmation (undefined sinon : le champ n'est pas envoyé).
 // Un refus s'affiche sous les boutons de la carte, là où on regarde.
-async function send(tab, poiId, action, note, months) {
+async function send(tab, poiId, action, note, months, fiche) {
     const key = `${tab}-${poiId}`;
     const card = document.querySelector(`[data-key="${key}"]`);
     try {
         cardMessage(card, '');
         await supervisionCall('/decisions', {
             method: 'POST',
-            body: JSON.stringify({ objet: 'service', objet_ids: [poiId], file: tab, decision: action, note, mois: months,
+            body: JSON.stringify({ objet: 'service', objet_ids: [poiId], file: tab, decision: action, note, mois: months, fiche,
                                    ...ratingOf(key) }),
         });
     } catch (error) {
@@ -436,16 +437,23 @@ async function saveReviewSheet(key) {
     }
 }
 
-// Les décisions qui gardent ou affichent le lieu des fiches ouvertes : leurs corrections sont enregistrées avec elles.
-const SAVE_FIRST_ACTIONS = ['valider_pepite', ...KEEP_ACTIONS, 'deux_lieux'];
+// « Confirmer et afficher le lieu » : les corrections partent avec la confirmation, en une seule demande. En deux, le lien
+// Google Maps enregistré confirmait déjà le service, et la confirmation qui suivait était refusée.
+const CONFIRM_ACTION = 'valider_pepite';
+// Les décisions d'un doublon qui gardent un lieu : les corrections de sa fiche sont enregistrées juste avant.
+const SAVE_FIRST_ACTIONS = [...KEEP_ACTIONS, 'deux_lieux'];
 
 async function decide(key, action) {
     const card = document.querySelector(`[data-key="${key}"]`);
     const months = [...card.querySelectorAll('.services-chip.is-on')].map(chip => Number(chip.dataset.month));
     const sheets = changedSheets(card, action);
+    let confirmedSheet;
     if (sheets.length) {
-        if (SAVE_FIRST_ACTIONS.includes(action)) {
-            // Le lieu est affiché (ou gardé) avec la fiche corrigée : on l'enregistre d'abord.
+        if (action === CONFIRM_ACTION) {
+            // Un service à confirmer n'a qu'une fiche sur sa carte.
+            confirmedSheet = sheets[0].changes;
+        } else if (SAVE_FIRST_ACTIONS.includes(action)) {
+            // Le lieu est gardé avec la fiche corrigée : on l'enregistre d'abord.
             // « Rien n'a changé » : la fiche en base est déjà celle de la saisie, on confirme quand même.
             try {
                 await saveSheets(card, sheets);
@@ -460,7 +468,7 @@ async function decide(key, action) {
             return;
         }
     }
-    send(card.dataset.tab, Number(card.dataset.poi), action, cardNote(card), months);
+    send(card.dataset.tab, Number(card.dataset.poi), action, cardNote(card), months, confirmedSheet);
 }
 
 // « C'est juste » sur une décision de la règle tirée au sort : elle ne le sera plus (decisionGesture, page commune).

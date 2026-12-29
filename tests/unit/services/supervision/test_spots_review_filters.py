@@ -55,7 +55,7 @@ def test_the_city_search_offers_only_places_with_spots_to_review():
     """La recherche de ville propose Le Conquet (qui a un spot à relire) et Guilvinec, pas Plougonvelin, avec leurs codes."""
     reviews = [card("gratuit", 1, None, "29217"), card("gratuit", None, "Guilvinec", "29730")]
     cities, towns = spots_review.city_choices(reviews, CITIES)
-    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"]}]
+    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"], "pays": ""}]
     assert towns == [{"nom": "Guilvinec", "codes": ["29730"]}]
 
 
@@ -119,4 +119,4 @@ def test_a_spot_goes_to_the_nearest_of_two_namesakes(latitude, longitude, city_i
 def test_the_city_search_gives_the_department_of_a_namesake():
     """La page Spots propose « Saint-Aignan » avec son département, même quand l'autre n'a rien à relire."""
     cities, _ = spots_review.city_choices([card("gratuit", 233, None, "56480")], NAMESAKES)
-    assert cities == [{"id": 233, "name": "Saint-Aignan", "departement": "Morbihan", "codes": ["56480"]}]
+    assert cities == [{"id": 233, "name": "Saint-Aignan", "departement": "Morbihan", "codes": ["56480"], "pays": ""}]

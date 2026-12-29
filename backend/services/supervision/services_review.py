@@ -45,12 +45,14 @@ from services import service_store
 from services.supervision import rating
 from services.supervision.decisions import record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS, SHOP_SERVICES
+from services.service_commune import reset_commune
 from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
 from utils.text_rules import check_link, check_name, check_source_link
 from utils.geo_utils import address_town, communes_only, namesake_departments, town_choices, town_key
 from utils.paris_time import paris_date_text
+from utils.postcode_utils import city_choice
 
 POI = "poi"
 PAGE_SIZE = 50
@@ -576,7 +578,7 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         cards.sort(key=lambda card: (card["nom"] or "").lower())
 
         cursor.execute(f"""
-            SELECT DISTINCT c.id, c.name, c.commune, c.insee
+            SELECT DISTINCT c.id, c.name, c.commune, c.insee, c.country
             FROM poi_signals sg JOIN histo_poi h ON h.poi_id = sg.poi_id
             JOIN cities c ON c.id = h.city_id WHERE sg.statut = 'a_relire' AND {communes_only("c")} ORDER BY c.name
         """)
@@ -592,8 +594,7 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
             WHERE sg.statut = 'a_relire' AND p.address IS NOT NULL
         """)
         city_codes, towns = town_choices([row["address"] for row in cursor.fetchall()], city_rows)
-        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
-                   "codes": city_codes.get(row["id"], [])} for row in city_rows]
+        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in city_rows]
         cursor.execute("""
             SELECT d.id, d.decision, d.note, d.decided_by, d.decided_at, p.name FROM decisions d
             JOIN poi p ON p.id = d.objet_id
@@ -760,14 +761,25 @@ def require_position(before: dict, fields: dict) -> None:
         raise ValueError(f"{POSITION_NEEDED}.")
 
 
+def corrected_in_table(correction: dict | None) -> bool:
+    """
+    La fiche corrigée du même geste est-elle déjà dans sa table ? C'est le cas d'un service dont la confirmation a été
+    annulée : sa fiche y est restée. On garde alors celle que l'admin vient de corriger, au lieu de réécrire par-dessus
+    celle que l'agent avait préparée.
+    """
+    return ((correction or {}).get("avant_fiche") or {}).get("origine") == "table"
+
+
 def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by: str, months: list | None,
                url: str | None = None, name: str | None = None, pertinence: str | None = None,
-               raison: str | None = None, position: tuple | None = None) -> None:
+               raison: str | None = None, position: tuple | None = None, correction: dict | None = None) -> None:
     """
     Applique et enregistre la décision sur un lieu d'une file. pertinence et raison : la note facultative de l'humain
     sur la proposition de l'agent (rating, #201) ; None quand elle n'est pas notée, comme pour les règles.
     position : (latitude, longitude) donnée au lieu en le confirmant (valider_pepite), quand la règle l'a lue sur la page
     de l'agent (page_position_service.py). Elle passe par la décision pour que l'annulation remette le lieu sans position.
+    correction : ce que la fiche corrigée du même geste vient de changer (services_edit.confirm_sheet), ajouté à la
+    décision pour qu'une seule annulation remette tout.
     """
     cursor.execute("""
         SELECT sg.id, sg.poi_id, sg.source, sg.signal_type, sg.detail FROM poi_signals sg
@@ -798,15 +810,19 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
     if action == "valider_pepite":
         require_position(before, fields)
     if fields:
-        assignments = ", ".join(f"{column} = %s" for column in fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*fields.values(), poi_id))
+        written = reset_commune(fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     if action == "valider_pepite":
         # La fiche reste si la décision est annulée : le lieu redevient masqué, l'étape 4 ne le montre plus.
         # La fiche va dans la table de l'agent qui l'a préparée : restaurants ou commerces.
-        category = CATEGORIES.get(signals[0].get("source"), RESTAURANTS)
-        prepared = _detail(signals[0]).get("fiche") or {}
-        sheet = prepared if prepared.get("genre") else known_sheet(cursor, poi_id, category)
-        service_store.save_validated_sheet(category, cursor, poi_id, sheet)
+        if corrected_in_table(correction):
+            service_store.set_verified(cursor, poi_id, True)
+        else:
+            category = CATEGORIES.get(signals[0].get("source"), RESTAURANTS)
+            prepared = _detail(signals[0]).get("fiche") or {}
+            sheet = prepared if prepared.get("genre") else known_sheet(cursor, poi_id, category)
+            service_store.save_validated_sheet(category, cursor, poi_id, sheet)
     mixed = None
     if mixed_table:
         added = join_mixed_place(cursor, poi_id, card["autre_id"], mixed_table)
@@ -825,6 +841,10 @@ def decide_one(cursor, tab: str, poi_id: int, action: str, note: str, decided_by
     detail = {"file": tab, "signal_ids": signal_ids, "avant": {column: before[column] for column in fields}}
     if mixed:
         detail["lieu_mixte"] = mixed
+    if correction:
+        # Les champs corrigés (« champs ») disent aux agents ce qu'un humain a tranché (services_edit.human_fields). La
+        # file et les signaux restent ceux de la décision ; les valeurs d'avant des deux s'additionnent.
+        detail = {**correction, **detail, "avant": {**detail["avant"], **correction["avant"]}}
     record_decision(cursor, POI, poi_id, action, note, decided_by, detail,
                     pertinence=pertinence, raison=raison)
     if action == "autre_maps":
@@ -950,7 +970,7 @@ def undo_service_decision(cursor, poi_id: int, detail: dict) -> None:
     sa fiche aussi si elle a été corrigée, un lieu mixte est séparé, un lieu gardé reprend son état, et les signaux
     tranchés reviennent à la relecture.
     """
-    before = {column: value for column, value in detail["avant"].items() if column in APPLIED_COLUMNS}
+    before = reset_commune({column: value for column, value in detail["avant"].items() if column in APPLIED_COLUMNS})
     if before:
         assignments = ", ".join(f"{column} = %s" for column in before)
         cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*before.values(), poi_id))

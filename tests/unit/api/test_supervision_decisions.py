@@ -32,6 +32,8 @@ def api(monkeypatch):
                         lambda *args: record("relecture", *args) or state.shown)
     monkeypatch.setattr(supervision_decisions.poi_duplicates_service, "after_shown", lambda poi_ids: state.after_shown.append(poi_ids))
     monkeypatch.setattr(supervision_decisions.services_edit, "decide", lambda *args: record("modifier", *args))
+    monkeypatch.setattr(supervision_decisions.services_edit, "confirm_sheet",
+                        lambda *args: record("fiche confirmée", *args) or state.shown)
     monkeypatch.setattr(supervision_decisions.services_review, "confirm_audit", record)
     app = FastAPI()
     app.include_router(supervision_decisions.router, prefix="/api/supervision")
@@ -180,3 +182,23 @@ def test_a_decision_that_shows_nothing_runs_no_duplicates_rule(api):
                     json={"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer"})
     api.client.post("/api/supervision/decisions", json={"objet": "service", "objet_ids": [32498], "decision": "retirer"})
     assert api.after_shown == []
+
+
+def test_a_service_confirmed_with_its_corrected_sheet_is_one_request(api):
+    """Le lien Google Maps collé part avec la confirmation et sa note ; la règle des doublons repasse ensuite."""
+    api.shown = [32369]
+    sheet = {"maps_url": "https://www.google.com/maps/place/x/@48.07,-4.19,17z"}
+    response = api.client.post("/api/supervision/decisions", json={
+        "objet": "service", "objet_ids": [32369], "file": "confirmer", "decision": "valider_pepite", "note": "vu sur place",
+        "fiche": sheet, "pertinence": "a_corriger", "raison": "nom_adresse"})
+    assert response.status_code == 200
+    assert api.calls == [("fiche confirmée", 32369, sheet, "vu sur place", "camille", "a_corriger", "nom_adresse")]
+    assert api.after_shown == [[32369]]
+
+
+@pytest.mark.parametrize("change", [{"decision": "retirer"}, {"file": "liens"}, {"file": None}, {"objet_ids": [12, 13]}])
+def test_a_corrected_sheet_goes_only_with_a_confirmation(api, change):
+    """Une fiche corrigée jointe à une autre décision est refusée (422) : l'ignorer perdrait la saisie sans le dire."""
+    body = {"objet": "service", "objet_ids": [12], "file": "confirmer", "decision": "valider_pepite", "fiche": {"name": "X Y"}}
+    assert api.client.post("/api/supervision/decisions", json={**body, **change}).status_code == 422
+    assert api.calls == []

@@ -223,6 +223,16 @@ def get_commune_at(latitude, longitude, timeout=10) -> dict | None:
             "department": (row.get("departement") or {}).get("nom"), "region": (row.get("region") or {}).get("nom")}
 
 
+def commune_name_at(latitude, longitude, timeout=10) -> str | None:
+    """
+    Le nom de la commune qui contient ce point, ou None s'il n'est dans aucune commune française (Suisse, en mer).
+    Au contraire de get_commune_at, une panne de l'API remonte à l'appelant : il sait ainsi que la réponse manque,
+    et peut s'arrêter au lieu d'attendre une API muette pour chaque service d'une ville.
+    """
+    rows = get_geo_api(COMMUNE_URL, {"lat": latitude, "lon": longitude, "fields": "nom"}, timeout)
+    return rows[0]["nom"] if rows else None
+
+
 def get_commune_from_coordinates(latitude, longitude, timeout=10):
     """
     La commune officielle qui contient ce point (get_commune_at), en (nom, code INSEE). Nominatim donne le lieu le plus

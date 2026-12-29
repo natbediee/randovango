@@ -167,12 +167,12 @@ randovango/
 │   ├── etl/              # extraction, transformation, chargement (extract/, transform/, load/)
 │   ├── db_init/          # création des tables MySQL et SQLite
 │   ├── utils/            # connexion aux bases, journal, heure de Paris
-│   ├── assets/           # les images du carnet PDF : logo et Vany
+│   ├── assets/           # les images du carnet PDF (logo et Vany), la liste officielle des codes postaux
 │   ├── passage_worker.py # le programme du conteneur passage_worker, qui fait tourner la file des passages
 │   └── main.py           # point d'entrée de l'API
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript, images), app.py
 ├── nginx/                # le point d'entrée unique, port 80
-├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction
+├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction, mise à jour des codes postaux
 ├── tests/                # unit/, functional/, integration/ et evaluation/ (voir tests/README.md)
 ├── docs/                 # la documentation (voir la section Documentation)
 ├── .github/workflows/    # la CI : contrôle du code, tests, publication des images

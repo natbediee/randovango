@@ -21,6 +21,7 @@ from services import service_store
 from services.supervision import services_review as review
 from services.supervision.decisions import record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS
+from services.service_commune import reset_commune
 from services.restaurant_selection_service import CONFIRMED_SEASON, PROBABLE_SEASON, TABLE_CATEGORY_LABELS, season_label
 from services.station_selection_service import STATION_VIEW_SQL, station_view
 from utils.db_utils import MySQLUtils
@@ -29,6 +30,7 @@ from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, shown_verifi
 from utils.geo_utils import (address_town, city_commune, communes_only, get_bounding_box, haversine_distance_km,
                              namesake_departments, namesakes, town_choices, town_key)
 from utils.paris_time import paris_today
+from utils.postcode_utils import city_choice
 
 EDIT_FILE = "modifier"
 ZONE_KM = 5          # le rayon par défaut de l'étape 4 (step4.py)
@@ -231,13 +233,12 @@ def search(city_id: int | None = None, service: str | None = None, kind: str | N
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, latitude, longitude FROM cities"
+        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
                        f" WHERE {communes_only()} ORDER BY name")
         all_cities = cursor.fetchall()
         city_codes, towns = address_towns(cursor, all_cities)
         departments = namesake_departments(all_cities)
-        cities = [{"id": row["id"], "name": row["name"], "departement": departments.get(row["id"], ""),
-                   "codes": city_codes.get(row["id"], [])} for row in all_cities]
+        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
         city = _city(cursor, city_id)
         searched = bool(city or town or service or len(name) >= MIN_NAME_SEARCH)
         cards, service_counts, type_counts = [], {}, {}
@@ -268,8 +269,9 @@ def decide_one(cursor, poi_id: int, action: str, note: str, decided_by: str, mon
     # Hors de la file des fermetures, renommer ne remet pas un lieu masqué : on le remet à part (« Remettre le lieu »).
     fields = review.applied_fields(action, {"tab": EDIT_FILE}, months, url, name)
     if fields:
-        assignments = ", ".join(f"{column} = %s" for column in fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*fields.values(), poi_id))
+        written = reset_commune(fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     signal_ids = []
     if action == "retirer":
         # Comme dans la relecture : un lieu retiré sort de toutes les files, et y revient si on annule.
@@ -312,6 +314,8 @@ def decide(poi_id: int, action: str, note: str, decided_by: str, months: list | 
 # On la corrige là, et « Confirmer et afficher le lieu » écrit la fiche corrigée.
 
 SHEET_DECISION = "modifier_fiche"
+# La file « À confirmer » et son bouton « Confirmer et afficher le lieu » (confirm_sheet).
+CONFIRM_TAB, CONFIRM_ACTION = "confirmer", "valider_pepite"
 SOURCE_TABLES = {source: category.sheet_table for source, category in review.CATEGORIES.items()}
 TABLE_LABELS = {"restaurants": TABLE_CATEGORY_LABELS, "commerces": SHOP_CATEGORY_LABELS}
 TEXT_LIMITS = {"address": 255, "texte": 1000, "genre": 100, "distinction": 100, "jours": 150}
@@ -459,10 +463,16 @@ def _same(old, new) -> bool:
     return (old if old not in ("", None) else None) == (new if new not in ("", None) else None)
 
 
-def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> list:
+class NothingChanged(ValueError):
+    """La fiche envoyée est déjà celle de la base : il n'y a rien à enregistrer."""
+
+
+def apply_sheet(cursor, poi_id: int, changes: dict, tab: str | None = None) -> tuple:
     """
-    Applique une fiche corrigée et la trace. `tab` : la file de relecture d'où elle vient ; corriger le champ qu'elle met
-    en doute la tranche (CLOSING_FIELDS). Renvoie les champs changés.
+    Écrit une fiche corrigée, sans enregistrer de décision : c'est l'appelant qui la trace. `tab` : la file de relecture
+    d'où elle vient ; corriger le champ qu'elle met en doute la tranche (CLOSING_FIELDS).
+    Rend (detail, poi_fields) : le détail à garder dans la décision (champs changés, valeurs d'avant), et les colonnes
+    de poi écrites. Refuse (NothingChanged) une fiche où rien n'a changé.
     """
     if tab is not None and tab not in review.TAB_SIGNALS:
         raise ValueError(f"File inconnue : {tab}")
@@ -490,7 +500,7 @@ def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: 
     old_sheet = (sheet or {}).get("values") or {}
     sheet_fields = {column: value for column, value in sheet_fields.items() if not _same(old_sheet.get(column), value)}
     if not poi_fields and not sheet_fields:
-        raise ValueError("Rien n'a changé")
+        raise NothingChanged("Rien n'a changé")
     changed = sorted({"saison" if column in ("statut_saison", "mois_ouverture") else
                       "maps_url" if column in ("latitude", "longitude") else column
                       for column in [*poi_fields, *sheet_fields]})
@@ -503,8 +513,9 @@ def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: 
         if tab == "fermetures" and before.get("masque"):
             poi_fields["masque"] = 0
     if poi_fields:
-        assignments = ", ".join(f"{column} = %s" for column in poi_fields)
-        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*poi_fields.values(), poi_id))
+        written = reset_commune(poi_fields)
+        assignments = ", ".join(f"{column} = %s" for column in written)
+        cursor.execute(f"UPDATE poi SET {assignments} WHERE id = %s", (*written.values(), poi_id))
     if sheet_fields:
         _write_sheet(cursor, poi_id, sheet, sheet_fields)
     if signal_ids:
@@ -516,9 +527,31 @@ def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: 
     if sheet_fields:
         detail["avant_fiche"] = {"origine": sheet["origine"], "table": sheet["table"], "signal_id": sheet.get("signal_id"),
                                  "values": {column: old_sheet.get(column) for column in sheet_fields}}
+    return detail, poi_fields
+
+
+def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> list:
+    """Applique une fiche corrigée (apply_sheet) et la trace. Renvoie les champs changés."""
+    detail, poi_fields = apply_sheet(cursor, poi_id, changes, tab)
     record_decision(cursor, review.POI, poi_id, SHEET_DECISION, note, decided_by, detail)
     review.confirm_located(cursor, poi_id, poi_fields, decided_by)
-    return changed
+    return detail["champs"]
+
+
+def confirm_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: str,
+                      pertinence: str | None = None, raison: str | None = None) -> None:
+    """
+    « Confirmer et afficher le lieu » avec une fiche corrigée : la correction puis la confirmation, en UNE décision.
+    Avant, la page envoyait deux demandes. Enregistrer un lien Google Maps confirmait déjà le service (confirm_located),
+    et la confirmation qui suivait était refusée : « Ce lieu n'a plus rien à relire dans cette file » (29 décembre 2026).
+    """
+    try:
+        correction, _ = apply_sheet(cursor, poi_id, changes, CONFIRM_TAB)
+    except NothingChanged:
+        # La fiche en base est déjà celle de la saisie : il reste à confirmer.
+        correction = None
+    review.decide_one(cursor, CONFIRM_TAB, poi_id, CONFIRM_ACTION, note, decided_by, None,
+                      pertinence=pertinence, raison=raison, correction=correction)
 
 
 def decide_sheet(poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> list:
@@ -531,6 +564,28 @@ def decide_sheet(poi_id: int, changes: dict, note: str, decided_by: str, tab: st
         connection.commit()
         cursor.close()
         return changed
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        MySQLUtils.disconnect(connection)
+
+
+def confirm_sheet(poi_id: int, changes: dict, note: str, decided_by: str,
+                  pertinence: str | None = None, raison: str | None = None) -> list:
+    """
+    Confirme un service avec sa fiche corrigée (confirm_sheet_one), en une transaction : si la confirmation est refusée
+    (déjà tranché, sans position), la correction n'est pas enregistrée non plus.
+    Rend les services affichés par ce geste, comme services_review.decide : la règle des doublons repasse sur leurs villes.
+    """
+    connection = MySQLUtils.connect()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        hidden_before = review._masked_ids(cursor, [poi_id])
+        confirm_sheet_one(cursor, poi_id, changes, note, decided_by, pertinence, raison)
+        connection.commit()
+        cursor.close()
+        return sorted(hidden_before)
     except Exception:
         connection.rollback()
         raise
@@ -626,7 +681,8 @@ def attach_sheets(reviews: dict) -> dict:
 def human_fields(cursor, poi_id: int) -> set:
     """
     Les champs d'un lieu qu'un humain a tranchés dans la supervision et qu'un agent ne doit plus réécrire : ceux d'une
-    fiche corrigée (detail.champs), et ceux des décisions de la relecture (LEGACY_FIELDS). La règle automatique ne compte pas.
+    fiche corrigée, seule ou en confirmant le lieu (detail.champs), et ceux des décisions de la relecture (LEGACY_FIELDS).
+    La règle automatique ne compte pas.
     """
     cursor.execute("""
         SELECT decision, detail FROM decisions WHERE objet_type = %s AND objet_id = %s AND annulee_at IS NULL
@@ -634,8 +690,7 @@ def human_fields(cursor, poi_id: int) -> set:
     """, (review.POI, poi_id, review.RULE_AUTHOR))
     fields = set()
     for row in cursor.fetchall():
-        if row["decision"] == SHEET_DECISION:
-            fields.update(review.signal_detail(row).get("champs", []))
-        elif row["decision"] in LEGACY_FIELDS:
+        fields.update(review.signal_detail(row).get("champs", []))
+        if row["decision"] in LEGACY_FIELDS:
             fields.add(LEGACY_FIELDS[row["decision"]])
     return fields
