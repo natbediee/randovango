@@ -26,33 +26,25 @@ const servicePassages = { data: null, timer: null, loaded: false, actions: [], c
 
 // ---- Bandeau du budget du jour ----
 
-// Le budget du jour, en haut de l'onglet : ce que la journée a coûté, chaînes et Vany ensemble, sur le plafond, et le
-// seuil sous lequel une chaîne part (issue #198 : Vany va jusqu'au plafond, les chaînes se contentent de ce qui reste).
-// Puis le mois en deux parts, comme les jauges de l'onglet Réglages (#438) : les chaînes sur ce qui leur est permis,
-// et Vany sur sa part ; quand Vany dépasse sa part, le dépassement est pris sur les chaînes, et le bandeau le dit.
-// Un budget atteint se dit en rouge : un passage payant sera refusé, ou Vany ne cherche plus. Le plafond du jour qui
-// approche se dit aussi, comme un budget coupé (AGENT_BUDGET_ENABLED=0). Cet état va sur une ligne à lui, sous les chiffres : le saut de ligne (\n) s'affiche grâce à
-// « white-space: pre-line » sur .agents-budget (app.css).
+// Le message du budget, en haut de l'onglet, sur toutes les vues : ce qui est à payer aujourd'hui et ce mois-ci, chaînes
+// et Vany ensemble. Ce qui est compris dans l'abonnement n'y est pas (issue #673) : les cartes de Réglages le montrent.
+// Quand quelque chose attend, une seconde ligne dit qui reprend, et quand (reprise, budget_service.py), en rouge ; un
+// plafond du jour qui approche s'y dit aussi. Un budget coupé (AGENT_BUDGET_ENABLED=0) ne retient rien : il n'a pas de
+// montant à ne pas dépasser. Le saut de ligne (\n) s'affiche grâce à « white-space: pre-line » (.agents-budget, app.css).
 function renderBudgetBanner(settings) {
     const banner = document.getElementById('budgetBanner');
-    const day = `Aujourd'hui, chaînes et Vany : ${fmtEur(settings.depense_du_jour_eur)} dépensés`
-        + ` sur ${fmtSetAmount(settings.plafond_du_jour_eur)} ; une chaîne ne part que sous`
-        + ` ${fmtSetAmount(settings.seuil_chaines_du_jour_eur)}.`;
-    const chains = `Ce mois : chaînes d'agents ${fmtEur(settings.depense_chaines_du_mois_eur)}`
-        + ` sur ${fmtSetAmount(settings.permis_aux_chaines_du_mois_eur)},`;
-    let vany = ` part de Vany ${fmtEur(settings.depense_vany_du_mois_eur)} sur ${fmtSetAmount(settings.reserve_vany_eur)}.`;
-    if (settings.depense_vany_du_mois_eur > settings.reserve_vany_eur) {
-        vany = vany.slice(0, -1) + ' : dépassement pris sur les chaînes.';
+    const today = fmtEur(settings.depense_du_jour_facturee_eur);
+    const month = fmtEur(settings.depense_du_mois_facturee_eur);
+    if (settings.budget_actif) {
+        const warning = settings.alerte_plafond_du_jour ? `Attention, ${settings.alerte_plafond_du_jour}.` : '';
+        const more = settings.reprise || warning;
+        banner.textContent = `À payer : ${today} sur ${fmtSetAmount(settings.plafond_du_jour_eur)} aujourd'hui,`
+            + ` ${month} sur ${fmtSetAmount(settings.enveloppe_du_mois_eur)} ce mois-ci.${more ? `\n${more}` : ''}`;
+    } else {
+        banner.textContent = 'Budget coupé : rien ne retient les passages ni Vany.'
+            + ` À payer : ${today} aujourd'hui, ${month} ce mois-ci.`;
     }
-    let state = '';
-    if (!settings.budget_actif) state = '\nBudget coupé : rien ne retient les passages ni Vany.';
-    else {
-        if (settings.vany_atteint) state += `\nVany ne cherche plus : ${settings.vany_atteint}.`;
-        if (settings.budget_atteint) state += `\nBudget atteint : ${settings.budget_atteint}. Un passage payant sera refusé.`;
-        if (!state && settings.alerte_plafond_du_jour) state = `\nAttention, ${settings.alerte_plafond_du_jour}.`;
-    }
-    banner.textContent = `${day} ${chains}${vany}${state}`;
-    banner.className = `agents-budget${settings.budget_atteint || settings.vany_atteint ? ' is-reached' : ''}`;
+    banner.className = `agents-budget${settings.reprise ? ' is-reached' : ''}`;
     banner.hidden = false;
 }
 

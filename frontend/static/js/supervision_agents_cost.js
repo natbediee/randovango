@@ -111,12 +111,26 @@ function renderFilters(choices) {
     fillSelect('costCity', [[null, [['', 'Toutes les villes'], ...choices.villes.map(v => [String(v.id), cityLabel(v)])]]]);
 }
 
-// Les chiffres du haut : les tokens d'abord (la mesure qui ne dépend pas du tarif), puis appels, échecs, durée, euros.
+// Ce qui est vraiment à payer, en gros, et en petit ce qui est compris dans l'abonnement, s'il y en a (issue #673) :
+// les deux ne s'additionnent jamais, l'un est une dépense, l'autre non.
+function costFigure(totals) {
+    const included = totals.compris_eur > 0 ? `+ ${fmtEur(totals.compris_eur)} compris dans l'abonnement` : 'en euros TTC';
+    return figure(`${fmtEur(totals.a_payer_eur)} à payer`, included);
+}
+
+// Le coût d'un appel dans le détail : « 0,03 € à payer », ou « 0,03 € compris » quand il passe par l'abonnement.
+function callCost(call) {
+    return `${fmtEur(call.cout_eur)} ${call.a_payer ? 'à payer' : 'compris'}`;
+}
+
+// Les chiffres du haut : ce qui est à payer d'abord, puis les tokens, les appels, les échecs, la durée et les moyennes.
+// Les deux moyennes comptent tous les appels, à payer ou compris : elles disent ce que consomme un agent.
 function renderFacts(totals) {
     document.getElementById('costNote').textContent = totals.appels
-        ? `Coût en ${totals.nature_du_cout || 'équivalent API'}, en euros TTC estimés ; ${totals.taux}.`
+        ? `En euros TTC estimés ; ${totals.taux}.`
         : 'Aucun appel d\'agent pour ces filtres.';
     document.getElementById('costFacts').innerHTML = [
+        costFigure(totals),
         figure(fmtTokens(totals.tokens_entree), 'tokens en entrée'),
         figure(fmtTokens(totals.tokens_sortie), 'tokens en sortie'),
         figure(fmtTokens(totals.tokens_cache), 'tokens de cache, lus et écrits'),
@@ -124,9 +138,8 @@ function renderFacts(totals) {
         figure(fmtTokens(totals.appels), 'appels d\'agents'),
         figure(fmtInt(totals.echecs), 'échecs (refus, coupures, délais)'),
         figure(fmtDuration(totals.duree_ms), 'durée cumulée des appels'),
-        figure(`≈ ${fmtEur(totals.cout_eur)}`, 'coût total en euros TTC'),
-        figure(`≈ ${fmtEur(totals.cout_moyen_eur)}`, 'coût moyen d\'un appel'),
-        figure(`≈ ${fmtEur(totals.cout_par_objet_eur)}`, 'coût moyen par spot, commune ou voyage traité'),
+        figure(`≈ ${fmtEur(totals.cout_moyen_eur)}`, 'coût moyen d\'un appel, à payer ou compris'),
+        figure(`≈ ${fmtEur(totals.cout_par_objet_eur)}`, 'coût moyen par spot, commune ou voyage traité, à payer ou compris'),
     ].join('');
 }
 
@@ -244,7 +257,7 @@ function renderCalls(calls) {
     const columns = [['Heure', c => fmtMoment(c.heure)], ['Agent', c => escapeHtml(c.libelle)],
         ['Étape', c => escapeHtml(c.etape || '—')], ['Objet', callObject], ['Durée', c => fmtDuration(c.duree_ms)],
         ['Fournisseur', c => escapeHtml(c.fournisseur || '—')], ['Recherches web', webSearches],
-        ['≈ Coût', c => fmtEur(c.cout_eur)]];
+        ['≈ Coût', callCost]];
     if (cost.allColumns) {
         columns.push(['Statut', c => escapeHtml(c.statut + (c.erreur ? ` : ${c.erreur}` : ''))], ['Tours', c => fmtInt(c.tours)],
             ['Tokens', c => fmtTokens(c.tokens)],

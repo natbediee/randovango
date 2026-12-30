@@ -113,13 +113,16 @@ def get_settings(_admin=Depends(require_admin)):
     (activée ou coupée), l'enveloppe du mois, le plafond du jour, la part gardée pour Vany, ce qui est dépensé et ce
     qui reste le jour et le mois, et, si le budget est atteint, la raison (budget_atteint), sinon null.
     La dépense est donnée à part pour les chaînes d'agents (depense_chaines_…) et pour les voyages de Vany
-    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Sur le mois, les chaînes ont droit à
+    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Chacune a deux parts : ce qui est à
+    payer (…_facturee_eur), le seul que comptent les restes et les raisons, et ce qui est compris dans l'abonnement
+    (…_equivalent_eur). Sur le mois, les chaînes ont droit à
     permis_aux_chaines_du_mois_eur : l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle a dépassé
     sa part ; reste_du_mois_eur est leur reste, reste_vany_du_mois_eur celui de la part de Vany.
     Sur le jour, chaînes et Vany se comptent ensemble, et Vany passe en priorité : une chaîne ne part que sous
     seuil_chaines_du_jour_eur (reste_du_jour_eur), Vany cherche jusqu'au plafond (reste_vany_du_jour_eur).
-    vany_atteint dit pourquoi Vany ne cherche plus, alerte_plafond_du_jour prévient quand le plafond approche (null
-    sinon).
+    vany_atteint dit pourquoi Vany ne cherche plus, alerte_plafond_du_jour prévient quand le plafond approche, et
+    reprise dit en une ligne qui reprend et quand (null sinon). chaines_payantes vaut false quand les chaînes passent
+    par l'abonnement : le budget ne les retient pas.
     Les montants sont en euros TTC estimés ; la dépense est aussi donnée en dollars, la monnaie du fournisseur, avec le
     taux de la BCE utilisé (taux). Sans aucun taux connu, les dépenses et les restes sont null et budget_atteint dit
     pourquoi.
