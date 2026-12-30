@@ -21,7 +21,7 @@ def test_the_menu_offers_the_cities_after_the_home():
     """Le menu propose « Villes » avant Spots et Services, et le marque comme la page en cours."""
     nav = cities_page().split('class="supervision-nav"')[1].split("</nav>")[0]
     names = re.findall(r">([^<>]+)</a>", nav)
-    assert names == ["Accueil", "Bilan", "Villes", "Spots", "Services", "Pépites", "Agents"]
+    assert names == ["Accueil", "Villes", "Spots", "Services", "Pépites", "Agents"]
     assert re.findall(r'aria-current="page">([^<]+)</a>', nav) == ["Villes"]
 
 

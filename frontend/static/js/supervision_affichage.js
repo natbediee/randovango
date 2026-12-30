@@ -1,5 +1,6 @@
-// Supervision (admin) : écrire un nombre, une heure, une barre, l'état ou le coût d'un passage. Commun aux onglets Agents
-// (supervision_agents*.js) et Villes (supervision_villes.js). À charger après map-helpers.js, qui donne escapeHtml.
+// Supervision (admin) : écrire un nombre, une heure, une barre, l'état ou le coût d'un passage. Commun à l'accueil
+// (supervision_accueil.js) et aux onglets Agents (supervision_agents*.js) et Villes (supervision_villes.js).
+// À charger après map-helpers.js, qui donne escapeHtml.
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -16,7 +17,7 @@ function fmtMoment(iso) {
     return `${date} ${MONTHS[month - 1]} ${year}, ${time.slice(0, 2)} h ${time.slice(3, 5)}`;
 }
 
-// Une ligne de barre, comme celles du Bilan : libellé, barre proportionnelle au plus gros chiffre, nombre.
+// Une ligne de barre : libellé, barre proportionnelle au plus gros chiffre, nombre.
 // href(item), facultatif : la liste qu'ouvre la ligne. Toute la ligne est alors un lien, avec un chevron au bout (app.css).
 function barRows(items, href) {
     const openTag = item => href ? `<a class="bilan-row bilan-row--link" href="${escapeHtml(href(item))}">`

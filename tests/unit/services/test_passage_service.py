@@ -57,6 +57,11 @@ class _Store:
     def passage_ids(self, status, limit):
         return [key for key, row in self.passages.items() if row["status"] == status][:limit]
 
+    def failures_left(self):
+        # Comme la requête, sans les essais plus récents (testés avec une vraie base, test_supervision_cities.py).
+        return [key for key, row in self.passages.items()
+                if row["status"] == passage_store.FAILED and self.resumed_by(key) is None]
+
     def resumed_by(self, passage_id):
         return next((key for key, row in self.passages.items() if row["resumed_from"] == passage_id), None)
 
@@ -180,7 +185,7 @@ def store(monkeypatch):
     for name in ("insert_passage", "set_passage_status", "set_part", "load_passage", "load_parts", "load_calls",
                  "passage_ids", "recent_ids", "resumed_by", "close_resumed_parts", "queued_next_parts", "pending_part", "running_ids", "active_ids", "open_parts", "unfinished_open_parts",
                  "finished_parts",
-                 "failures_to_resume", "interrupted_to_resume",
+                 "failures_left", "failures_to_resume", "interrupted_to_resume",
                  "load_items", "count_items", "passages_of_item"):
         monkeypatch.setattr(passage_store, name, getattr(fake, name))
     monkeypatch.setattr(passage_service.service_store, "load_cities", lambda: [CITY, OTHER])

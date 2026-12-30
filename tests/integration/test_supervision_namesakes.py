@@ -110,73 +110,47 @@ def test_the_full_list_shows_the_spots_of_the_right_namesake(namesakes, namesake
         namesakes["Morbihan"]: "Morbihan", namesakes["Gironde"]: "Gironde", namesakes["Finistère"]: ""}
 
 
-@pytest.mark.parametrize("page", ["search/spots", "search/services", "reviews/services", "reviews/summary"])
+@pytest.mark.parametrize("page", ["search/spots", "search/services", "reviews/services"])
 def test_every_page_gives_the_postcode_without_any_address(base, namesakes, admin_api, page):
-    """Spots, Services, leurs listes complètes et le Bilan donnent le code postal de chaque ville, même sans adresse de service (cas de Pont-Aven)."""
+    """Spots, Services et leurs listes complètes donnent le code postal de chaque ville, même sans adresse de service (cas de Pont-Aven)."""
     base.cursor.execute("UPDATE poi SET address = NULL")
     data = admin_api.get(f"/api/supervision/{page}").json()
     assert {city["id"]: city["codes"] for city in data["cities"]} == {
         namesakes["Morbihan"]: ["56480"], namesakes["Gironde"]: ["33126"], namesakes["Finistère"]: ["29000"]}
 
 
-def test_the_summary_offers_each_namesake(namesakes, namesake_spots, admin_api):
-    """Le Bilan propose les deux Saint-Aignan avec leur département et leur code postal, et les compte sur deux lignes."""
-    data = summary_of(admin_api)
-    assert {city["id"]: (city["departement"], city["codes"]) for city in data["cities"]} == {
-        namesakes["Morbihan"]: ("Morbihan", ["56480"]), namesakes["Gironde"]: ("Gironde", ["33126"]),
-        namesakes["Finistère"]: ("", ["29000"])}
-    assert {line["label"]: line["n"] for line in data["par_ville"]} == {
-        "Saint-Aignan (Morbihan)": 2, "Saint-Aignan (Gironde)": 2, "Quimper": 1}
-
-
-def test_the_summary_offers_a_namesake_for_a_service_of_another_commune(base, namesakes, admin_api):
-    """Saint-Aignan (Gironde) est proposée pour Chez Carles, qu'elle a trouvé, même si La Rivière l'a trouvé aussi."""
-    base.cursor.execute("UPDATE poi SET address = '33240 Saint-Germain-de-la-Rivière' WHERE name = 'Le Fronsac'")
-    river = base.insert("cities", name="La Rivière", commune="La Rivière", insee="33356", department="Gironde",
-                        latitude=44.95, longitude=-0.31)
-    service = base.read("SELECT id FROM poi WHERE name = 'Le Fronsac'")[0]["id"]
-    base.insert("histo_poi", poi_id=service, city_id=river)
-    assert namesakes["Gironde"] in [city["id"] for city in summary_of(admin_api)["cities"]]
-
-
 @pytest.mark.parametrize("department", ["Morbihan", "Gironde"])
 def test_the_summary_counts_only_what_the_namesake_has(namesakes, namesake_spots, admin_api, department):
-    """Le Bilan d'un Saint-Aignan dit de quel département il est, et ne compte que son spot et son service."""
+    """Le bilan d'un Saint-Aignan dit de quel département il est, et ne compte que son spot et son service."""
     data = summary_of(admin_api, namesakes[department])
     assert data["ville"]["lieu"] == f"Saint-Aignan ({department})"
     assert (data["spots"]["non_verifies"], data["services"]["a_relire"], data["ville"]["spots"]["total"]) == (1, 1, 1)
 
 
-def test_the_summary_keeps_apart_the_masked_and_unproven_services(base, namesakes, admin_api):
-    """Un service masqué sans trace et un supermarché sans preuve du Morbihan ne comptent pas dans le Bilan de la Gironde."""
+def test_the_summary_keeps_apart_the_unproven_services(base, namesakes, admin_api):
+    """Un supermarché sans preuve du Morbihan ne compte pas dans le bilan de la Gironde."""
     kind = base.insert("services", name="Supermarché", category="supermarket")
     source = base.read("SELECT id FROM sources")[0]["id"]
-    for name, masked in (("Bar masqué", 1), ("Supermarché sans preuve", 0)):
-        poi = base.insert("poi", name=name, address="56480 Saint-Aignan", latitude=48.18, longitude=-3.01,
-                          source_id=source, masque=masked)
-        base.insert("histo_poi", poi_id=poi, city_id=namesakes["Morbihan"])
-        if not masked:
-            base.insert("poi_service", poi_id=poi, service_id=kind)
+    poi = base.insert("poi", name="Supermarché sans preuve", address="56480 Saint-Aignan", latitude=48.18,
+                      longitude=-3.01, source_id=source, masque=0)
+    base.insert("histo_poi", poi_id=poi, city_id=namesakes["Morbihan"])
+    base.insert("poi_service", poi_id=poi, service_id=kind)
     counts = {}
     for department in ("Morbihan", "Gironde"):
-        data = summary_of(admin_api, namesakes[department])
-        unproven = sum(part["n"] for parts in data["sans_preuve"].values() for part in parts)
-        counts[department] = ([service["nom"] for service in data["masques_sans_trace"]], unproven)
-    assert counts == {"Morbihan": (["Bar masqué"], 1), "Gironde": ([], 0)}
+        groups = summary_of(admin_api, namesakes[department])["sans_preuve"].values()
+        counts[department] = sum(part["n"] for parts in groups for part in parts)
+    assert counts == {"Morbihan": 1, "Gironde": 0}
 
 
-def test_a_service_found_by_two_cities_is_offered_in_both_and_counted_once(base, namesakes, admin_api):
-    """Akira, à Quimper, trouvé aussi par Plomelin : les deux villes sont proposées et le comptent, le Bilan complet ne le compte qu'une fois."""
+def test_a_service_found_by_two_cities_counts_in_both_and_once_overall(base, namesakes, admin_api):
+    """Akira, à Quimper, trouvé aussi par Plomelin : chaque ville le compte, le bilan de toute la base ne le compte qu'une fois."""
     plomelin = base.insert("cities", name="Plomelin", commune="Plomelin", insee="29170", department="Finistère",
                            latitude=47.935, longitude=-4.151)
     service = base.read("SELECT id FROM poi WHERE name = 'Akira'")[0]["id"]
     base.insert("histo_poi", poi_id=service, city_id=plomelin)
-    everywhere = summary_of(admin_api)
-    assert {plomelin, namesakes["Finistère"]} <= {city["id"] for city in everywhere["cities"]}
-    assert everywhere["services"]["a_relire"] == sum(line["n"] for line in everywhere["par_ville"]) == 3
-    for city_id, name in ((plomelin, "Plomelin"), (namesakes["Finistère"], "Quimper")):
-        data = summary_of(admin_api, city_id)
-        assert (data["services"]["a_relire"], data["par_ville"]) == (1, [{"label": name, "n": 1}])
+    assert summary_of(admin_api)["services"]["a_relire"] == 3
+    for city_id in (plomelin, namesakes["Finistère"]):
+        assert summary_of(admin_api, city_id)["services"]["a_relire"] == 1
 
 
 @pytest.fixture
