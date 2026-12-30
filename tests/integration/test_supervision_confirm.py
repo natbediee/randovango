@@ -196,13 +196,66 @@ def test_a_sheet_already_saved_does_not_stop_the_confirmation(admin_api, base, c
     assert [decision["decision"] for decision in decisions_on(base, farm)] == ["valider_pepite"]
 
 
-def test_saving_the_link_alone_still_confirms_the_service(admin_api, base, city, farm_type, treated_town):
-    """« Enregistrer mes corrections » avec un lien qui donne la position confirme toujours la ferme, sans second clic."""
+def save_sheet(admin_api, poi: int, file: str | None, **changes):
+    """Une fiche enregistrée : depuis une carte de relecture (« Enregistrer mes corrections ») ou, sans file, « Tous les services »."""
+    return admin_api.put(f"/api/supervision/services/{poi}", json={"changes": changes, "file": file})
+
+
+def cancel(admin_api, decision: dict) -> None:
+    """Le clic sur « annuler », dans « Décidé récemment »."""
+    assert admin_api.delete(f"/api/supervision/decisions/{decision['id']}").status_code == 200
+
+
+@pytest.mark.parametrize("file", ["confirmer", "doublons"])
+def test_saving_the_link_from_a_card_keeps_the_service_hidden(admin_api, base, city, farm_type, treated_town, file):
+    """« Enregistrer mes corrections » garde le lien Google Maps, mais la ferme reste cachée et à confirmer (issue #647)."""
     farm = farm_without_position(base, city, farm_type)
-    saved = admin_api.put(f"/api/supervision/services/{farm}", json={"changes": {"maps_url": MAPS_LINK}, "file": "confirmer"})
-    assert saved.status_code == 200
-    assert cards_to_confirm(admin_api) == []
+    assert save_sheet(admin_api, farm, file, maps_url=MAPS_LINK).status_code == 200
+    assert state_of(base, farm)["maps_url"] == MAPS_LINK
+    assert [card["poi_id"] for card in cards_to_confirm(admin_api)] == [farm]
+    assert "La Ferme de Kerdalar" not in shops_shown(admin_api, city)
+
+
+def test_a_saved_link_is_one_decision_cancelled_at_once(admin_api, base, city, farm_type, treated_town):
+    """Le lien enregistré fait une seule décision : l'annuler remet la ferme sans lien ni position."""
+    farm = farm_without_position(base, city, farm_type)
+    before = state_of(base, farm)
+    save_sheet(admin_api, farm, "confirmer", maps_url=MAPS_LINK)
+    [decision] = decisions_on(base, farm)
+    assert decision["decision"] == "modifier_fiche"
+    cancel(admin_api, decision)
+    assert state_of(base, farm) == before
+
+
+def test_a_service_saved_with_its_link_is_then_confirmed(admin_api, base, city, farm_type, treated_town):
+    """Le lien enregistré d'abord, « Confirmer et afficher le lieu » ensuite : la ferme s'affiche sans redonner le lien."""
+    farm = farm_without_position(base, city, farm_type)
+    save_sheet(admin_api, farm, "confirmer", maps_url=MAPS_LINK)
+    assert decide(admin_api, farm, "valider_pepite").status_code == 200
     assert "La Ferme de Kerdalar" in shops_shown(admin_api, city)
+
+
+def test_a_link_saved_in_the_full_list_is_one_decision_cancelled_at_once(admin_api, base, city, farm_type, treated_town):
+    """Dans « Tous les services », le lien affiche la ferme en une seule décision : l'annuler remet tout, et la ferme dans la file."""
+    farm = farm_without_position(base, city, farm_type)
+    before = state_of(base, farm)
+    save_sheet(admin_api, farm, None, maps_url=MAPS_LINK, genre="fromagerie")
+    assert "La Ferme de Kerdalar" in shops_shown(admin_api, city)
+    [decision] = decisions_on(base, farm)
+    cancel(admin_api, decision)
+    assert state_of(base, farm) == before
+    assert [card["poi_id"] for card in cards_to_confirm(admin_api)] == [farm]
+
+
+def test_a_service_shown_from_the_full_list_is_compared_to_its_twin(admin_api, base, city, farm_type, treated_town):
+    """La ferme affichée par son lien passe par la règle des doublons : à côté de sa jumelle, une seule reste affichée."""
+    farm = farm_without_position(base, city, farm_type)
+    twin = base.insert("poi", name="La Ferme de Kerdalar", latitude=48.341, longitude=-4.701, masque=0,
+                       address="Kerdalar, 29217 Plougonvelin")
+    base.insert("poi_service", poi_id=twin, service_id=farm_type)
+    base.insert("histo_poi", poi_id=twin, city_id=city, inserted_at=datetime.now())
+    save_sheet(admin_api, farm, None, maps_url=MAPS_LINK)
+    assert len(base.read("SELECT id FROM poi WHERE name = 'La Ferme de Kerdalar' AND masque = 0")) == 1
 
 
 def test_a_field_corrected_while_confirming_is_kept_from_the_agents(admin_api, base, city, farm_type, treated_town):
