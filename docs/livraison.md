@@ -4,7 +4,7 @@
 | --- | --- |
 | **Objet** | Installer une version de Randovango sur une machine qui n'est pas le poste de développement, puis la mettre à jour |
 | **Quand l'utiliser** | Pour la préproduction, sur le serveur de l'hébergeur ; pour répéter la livraison sur un autre ordinateur |
-| **Ce qui est livré** | Trois images publiées par la chaîne, un fichier compose, un `.env` propre à la machine |
+| **Ce qui est livré** | Trois images publiées par la chaîne, un fichier compose, un `.env` et la liste des personnes invitées, propres à la machine |
 
 La livraison ne dépend d'aucun hébergeur : sur un serveur loué comme sur un ordinateur prêté, ce sont les mêmes
 commandes. Le jour où l'hébergeur est choisi, seule l'adresse du site change dans le `.env` (`ALLOWED_ORIGINS`), et
@@ -19,8 +19,9 @@ le certificat HTTPS se pose devant nginx.
 | `ghcr.io/natbediee/randovango-nginx:VERSION` | construite et publiée par la chaîne | le point d'entrée, avec la configuration du site |
 | `docker-compose.preprod.yml` | le dépôt, à la même version | les services, leurs liens et leurs volumes |
 | `.env` | écrit sur la machine, à partir de `.env.preprod.example` | les mots de passe, le secret des jetons, l'adresse du site |
+| `access/invites` | écrit sur la machine (étape 3.3) | les identifiants des personnes invitées, avec leurs mots de passe hachés |
 
-Aucun secret n'est dans les images ni dans git : ils sont tous dans le `.env` de la machine.
+Aucun secret n'est dans les images ni dans git : ils sont tous dans ces deux fichiers de la machine.
 
 Ce que le compose de préproduction change par rapport au poste de développement :
 
@@ -29,7 +30,8 @@ Ce que le compose de préproduction change par rapport au poste de développemen
 | Images | construites sur le poste | téléchargées, publiées par la chaîne |
 | Code | dossier `backend/` branché, `--reload` | dans l'image, aucun rechargement automatique |
 | Front | serveur de développement de Flask | gunicorn |
-| Ports publiés | nginx (80) ; API (8000), MySQL, Mongo et Adminer sur `127.0.0.1` seulement, joignables depuis la machine elle-même | nginx seulement |
+| Entrée sur le site | libre | sur invitation : nginx demande un identifiant (partie 11) |
+| Ports publiés | nginx (80) ; API (8000), MySQL, Mongo et Adminer sur `127.0.0.1` seulement, joignables depuis la machine elle-même | nginx seulement, sur `127.0.0.1` tant que le HTTPS n'est pas posé |
 | Création des bases au démarrage | oui (`ENV=dev`) | non (`ENV=preprod`) : elles viennent d'un dump |
 | Cookie de connexion | HTTP accepté (`COOKIE_SECURE=0`) | HTTPS seulement (`COOKIE_SECURE=1`) |
 | Passages des agents | conteneur `passage_worker` | conteneur `passage_worker`, de la même façon |
@@ -38,14 +40,17 @@ Ce que le compose de préproduction change par rapport au poste de développemen
 
 Sur la machine :
 - Docker et son extension compose (`docker compose version` répond) ;
-- environ 10 Go libres (images et bases).
+- environ 10 Go libres (images et bases) ;
+- la commande `htpasswd`, qui écrit la liste des personnes invitées : `sudo apt install apache2-utils` sur Ubuntu ou
+  Debian ; elle est déjà sur un Mac ;
 - un processeur Intel ou AMD (`uname -m` répond `x86_64`) : les images sont construites pour lui seulement.
   C'est le cas de la plupart des serveurs loués ; à vérifier au choix de l'offre, car certaines sont en ARM.
   Sur un Mac à puce Apple (`arm64`), Docker Desktop les fait tourner en émulation, plus lentement : avant
   l'étape 4, `export DOCKER_DEFAULT_PLATFORM=linux/amd64`.
 
 Depuis le poste de développement :
-- le fichier `docker-compose.preprod.yml` et le modèle `.env.preprod.example`, pris à la version livrée ;
+- le fichier `docker-compose.preprod.yml`, le modèle `.env.preprod.example` et le script `scripts/invite.py`, pris à la
+  version livrée ;
 - les deux dumps de la préproduction, faits par ce script, conteneurs de développement démarrés :
   ```bash
   python3 scripts/dump_preprod.py --dossier ~/randovango-preprod-dump
@@ -59,7 +64,7 @@ Dans les commandes, `VERSION` est la version livrée (par exemple `1.0.0`), cell
 ## 3. Préparer le dossier et le `.env`
 
 **3.1 Ranger les fichiers dans un dossier** de la machine, par exemple `~/randovango-preprod` :
-`docker-compose.preprod.yml`, `.env.preprod.example`, `mysql.sql` et `mongo.archive.gz`.
+`docker-compose.preprod.yml`, `.env.preprod.example`, `invite.py`, `mysql.sql` et `mongo.archive.gz`.
 ```bash
 cd ~/randovango-preprod
 ```
@@ -73,7 +78,13 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 ```
 Pour une répétition sur un ordinateur, `ALLOWED_ORIGINS=http://localhost`. Sur le serveur, l'adresse du site.
 
-**3.3 Donner la version aux commandes de ce terminal**, pour ne pas la répéter :
+**3.3 Inviter la première personne.** Sans cette étape, le site refuse tout le monde. Le script affiche le mot de passe
+à garder ; la suite (envoyer, retirer) est en partie 11.
+```bash
+python3 invite.py testeur1
+```
+
+**3.4 Donner la version aux commandes de ce terminal**, pour ne pas la répéter :
 ```bash
 export VERSION=1.0.0
 ```
@@ -145,17 +156,21 @@ rm mysql.sql mongo.archive.gz
 docker compose up -d
 ```
 
-**6.2 Seul nginx a un port publié.** Dans la colonne `PORTS`, seul nginx montre `0.0.0.0:80->80/tcp` ; l'API, MySQL
-et Mongo ne montrent que leur port interne.
+**6.2 Seul nginx a un port publié**, et seulement sur la machine elle-même tant que le HTTPS n'est pas posé. Dans la
+colonne `PORTS`, seul nginx montre `127.0.0.1:80->80/tcp` ; l'API, MySQL et Mongo ne montrent que leur port interne.
 ```bash
 docker compose ps
 ```
-Depuis un autre ordinateur du réseau, l'API ne répond pas en direct (« connection refused »), le site répond :
+Depuis un autre ordinateur du réseau, ni l'API ni le site ne répondent en direct (« connection refused ») :
 ```bash
 curl -m 5 http://ADRESSE_DE_LA_MACHINE:8000/docs
 ```
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://ADRESSE_DE_LA_MACHINE/duration
+curl -m 5 http://ADRESSE_DE_LA_MACHINE/duration
+```
+Sur la machine, le site refuse une demande sans identifiant (`401`) :
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost/duration
 ```
 
 **6.3 Rien n'a été créé au démarrage**, et les passages tournent dans leur conteneur :
@@ -167,7 +182,8 @@ docker compose logs backend | grep -E "INIT|file des passages"
 docker compose logs passage_worker | grep "travailleur"
 ```
 
-**6.4 Le parcours complet**, dans Firefox ou Chrome, sur la machine elle-même : http://localhost. Le cookie de
+**6.4 Le parcours complet**, dans Firefox ou Chrome, sur la machine elle-même : http://localhost. Le navigateur demande
+d'abord l'identifiant d'une personne invitée (étape 3.3), puis le garde jusqu'à sa fermeture. Le cookie de
 connexion exige le HTTPS ; ces deux navigateurs font une exception pour `localhost`, Safari non. Depuis un autre
 ordinateur, passer par un tunnel SSH (`ssh -L 8080:localhost:80 MACHINE`, puis http://localhost:8080) tant que le
 HTTPS n'est pas posé.
@@ -210,12 +226,16 @@ docker compose up -d --no-deps passage_worker
 
 | Ce qu'on voit | Cause probable | Que faire |
 | --- | --- | --- |
-| `indiquer la version à livrer` | `VERSION` n'est pas donnée | étape 3.3 |
+| `indiquer la version à livrer` | `VERSION` n'est pas donnée | étape 3.4 |
 | `manifest unknown` au téléchargement | cette version n'a pas été publiée | vérifier les versions dans les « Packages » du dépôt GitHub |
 | `no matching manifest for linux/arm64` au téléchargement | processeur ARM (Mac à puce Apple, serveur ARM) | section 2 : `export DOCKER_DEFAULT_PLATFORM=linux/amd64`, puis reprendre l'étape 4.1 |
 | L'API redémarre en boucle, `JWT_SECRET` dans son journal | secret vide ou trop court | étape 3.2, puis `docker compose up -d` |
 | `Access denied` en 5.1 ou 5.2 | `.env` changé après le premier démarrage des bases | sur une machine neuve seulement, `docker compose down -v` efface les bases, puis reprendre à 4.2 (**jamais sur une machine qui a de vraies données**) |
 | La connexion ne tient pas (retour à la page de connexion) | site ouvert en HTTP ailleurs que sur `localhost`, ou dans Safari | étape 6.4 |
+| Le navigateur redemande sans fin l'identifiant | mauvais mot de passe, ou personne absente de la liste | relancer `invite.py` avec le même nom : la personne reçoit un nouveau mot de passe (partie 11) |
+| `403 Forbidden` avec un bon identifiant | `access/invites` n'existe pas | étape 3.3 |
+| `500 Internal Server Error` sur tout le site | nginx n'a pas le droit de lire `access/invites`, ou c'est un dossier | `chmod 755 access` puis `chmod 644 access/invites` |
+| `Permission denied` en écrivant dans `access` | dossier créé par Docker, car absent au démarrage | `sudo chown "$USER" access`, puis étape 3.3 |
 | `Table ... doesn't exist` dans le journal du travailleur | dump pas encore rechargé | étapes 5.1 à 5.3, puis `docker compose restart passage_worker` |
 
 ## 9. La chaîne qui construit et publie les images
@@ -434,3 +454,77 @@ est validé, `1` sinon. Le dossier `evaluation/` qu'elle crée n'est pas à comm
 Pour voir la chaîne refuser une livraison : sur une branche d'essai, monter `MIN_AGREEMENT` à `0.9`, ouvrir une PR.
 L'étape `Évaluation et validation` finit en rouge, les tâches `Image …` ne démarrent pas. Fermer ensuite la PR sans
 la fusionner.
+
+## 11. Les personnes invitées
+
+La préproduction n'est ouverte qu'au jury et aux testeurs. nginx demande un identifiant avant toute page, tout fichier et
+tout appel à l'API ; sans lui, il répond `401`. Cet identifiant ouvre la porte du site, c'est tout : il est distinct du
+compte Randovango (contributeur, administratrice), qu'on utilise ensuite dans les pages.
+
+| Pièce | Où elle est |
+| --- | --- |
+| la demande d'identifiant | `nginx/preprod/`, copié dans l'image nginx de préproduction ; le poste de développement ne le lit pas |
+| la liste des personnes invitées | `access/invites`, sur la machine, hors image et hors git |
+
+nginx relit la liste à chaque demande : un ajout ou un retrait compte tout de suite, sans reconstruire une image ni
+relancer un conteneur. Si la liste manque ou ne peut pas être lue, le site refuse tout le monde.
+
+Une fois la personne entrée, nginx garde son identifiant dans un cookie, effacé à la fermeture du navigateur. Sans lui,
+Chrome oublierait l'identifiant chaque fois que l'application répond « pas connecté » (401), par exemple quand une
+connexion de contributeur se renouvelle. Ce cookie est vérifié dans la liste à chaque demande, comme l'identifiant.
+
+### 11.1 Ajouter, retirer, voir la liste
+
+Les commandes se lancent dans le dossier de la préproduction (`~/randovango-preprod`). Un identifiant par personne, sans
+son vrai nom (`jury1`, `testeur2`) : il est écrit dans le journal de nginx, avec l'adresse IP, à chaque page vue.
+
+**Ajouter une personne.** Le script tire un mot de passe au hasard et affiche deux messages prêts à copier. Le mot de
+passe n'est montré qu'une fois ; s'il est perdu, la même commande en donne un nouveau.
+```bash
+python3 invite.py jury1
+```
+
+**Retirer une personne** : sa prochaine demande est refusée, même si son navigateur avait gardé l'identifiant.
+```bash
+python3 invite.py --retirer jury1
+```
+
+**Voir qui est invité**, sans les mots de passe :
+```bash
+python3 invite.py --liste
+```
+
+### 11.2 Envoyer une invitation
+
+- L'adresse et le nom d'utilisateur par mail, le mot de passe par un autre moyen (messagerie, téléphone) : un seul
+  message lu par un autre ne suffit pas pour entrer.
+- À chacun en privé, jamais dans un groupe.
+- Le mot de passe d'invité n'ouvre que la porte du site. Celui du compte administratrice ne s'envoie jamais ; celui d'un
+  compte contributeur de démonstration, seulement à la personne qui l'essaie.
+- Retirer les testeurs à la fin des essais, et le jury après son passage.
+
+La personne invitée n'a rien à installer : son navigateur demande le nom et le mot de passe à l'ouverture du site, et
+propose de les enregistrer.
+
+### 11.3 Quand le HTTPS est posé
+
+Un identifiant envoyé en HTTP circule en clair. Le compose ne publie donc nginx que sur `127.0.0.1` : personne n'est
+invité avant le HTTPS. En le posant, veiller à quatre choses :
+
+- **Le port 80 redirige sans demander d'identifiant** : la réponse doit être `301`, jamais `401`. Sinon le navigateur
+  enverrait le mot de passe en clair avant d'arriver en HTTPS.
+- **Le certificat se renouvelle** : si nginx répond lui-même à l'autorité de certification, l'adresse
+  `/.well-known/acme-challenge/` doit rester ouverte (`auth_request off`), et elle seule.
+- **L'adresse du visiteur reste juste.** Avec un relais HTTPS devant nginx, tous les visiteurs auraient l'adresse du
+  relais, donc un seul plafond pour tous ([plafonds](plafonds.md#ladresse-ip)). Le relais doit transmettre l'adresse du
+  visiteur, et nginx ne la croire que de lui (`set_real_ip_from` avec l'adresse du relais, et `real_ip_header`).
+- **Le port 80 du conteneur ne s'ouvre pas à Internet** tant qu'il sert le site en HTTP : le relais, sur la même machine,
+  le joint par `127.0.0.1`.
+
+À vérifier ensuite depuis un autre ordinateur : la première commande répond `301`, la seconde `401`.
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://ADRESSE_DU_SITE/duration
+```
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://ADRESSE_DU_SITE/duration
+```

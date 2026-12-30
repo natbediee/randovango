@@ -172,7 +172,7 @@ randovango/
 │   └── main.py           # point d'entrée de l'API
 ├── frontend/             # Flask : templates/ (pages Jinja2), static/ (CSS, JavaScript, images), app.py
 ├── nginx/                # le point d'entrée unique, port 80
-├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction, mise à jour des codes postaux
+├── scripts/              # sauvegarde et restauration des bases, dump de la préproduction, invitations, mise à jour des codes postaux
 ├── tests/                # unit/, functional/, integration/ et evaluation/ (voir tests/README.md)
 ├── docs/                 # la documentation (voir la section Documentation)
 ├── .github/workflows/    # la CI : contrôle du code, tests, publication des images
