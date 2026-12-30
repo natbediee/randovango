@@ -4,8 +4,8 @@
 //   montants à régler et qui les a changés.
 // - La case « Retenir les services payants d'une nouvelle ville » : cochée, leur recherche attend que l'admin la
 //   lance ; par défaut elle part seule, et les services gratuits partent toujours. Elle vaut dès le clic.
-// - Les modèles des agents et leur tarif, en lecture seule : par usage (la base, les pépites d'un voyage), le
-//   fournisseur, le modèle et son tarif. Ils se changent dans le .env et dans le code, après un essai.
+// - Les tarifs des modèles, en lecture seule : par usage (la base, les pépites d'un voyage), le fournisseur, le modèle,
+//   son tarif, le prix des recherches web et la date du relevé. Ils se changent dans le .env et dans le code, après un essai.
 // Se sert de fmtEur, fmtSetAmount, fmtTokens, fmtMoment (supervision_agents.js), d'escapeHtml (map-helpers.js) et de
 // renderBudgetBanner (supervision_agents_passages.js), pour remettre à jour le bandeau du haut après un changement.
 // Routes : GET et PUT /passages/settings, GET /passages/models, GET /passages/costs/averages, GET /agents/cost.
@@ -241,48 +241,65 @@ async function saveHoldPaidServices(event) {
     }
 }
 
-// ---- Modèles des agents ----
+// ---- Tarifs des modèles ----
 
-// Une case de prix par million de tokens : en dollars, et sa conversion en euros TTC dessous.
-function priceCell(price) {
-    if (!price) return '<td class="muted">—</td>';
-    return `<td>${fmtDollars(price.usd)}<br><small class="muted">${fmtEur(price.eur)}</small></td>`;
+// Une case du tableau. label est le titre de sa colonne : sur un téléphone, où la ligne des titres est cachée, il
+// s'écrit devant la valeur (data-label, app.css).
+function modelCell(label, content) {
+    return `<td data-label="${label}">${content}</td>`;
 }
 
-// Une ligne par usage : ses agents (la liste s'ouvre au clic), son fournisseur, son modèle et son tarif. Ce qui manque
-// dans le .env est en rouge ; la phrase au-dessus du tableau dit quoi corriger.
-function modelRow(usage) {
-    const missing = text => `<span class="tag services-tag--red">${text}</span>`;
+// Un prix en dollars, et sa conversion en euros TTC en petit dessous (rien dessous sans taux de change). unit : ce que
+// le prix achète quand ce n'est pas un million de tokens (« les 1 000 » pour les recherches web).
+function priceText(price, unit = '') {
+    if (!price) return '—';
+    const euros = price.eur === null ? '' : `<br><small class="muted">${fmtEur(price.eur)}</small>`;
+    return `${fmtDollars(price.usd)}${unit}${euros}`;
+}
+
+// Les quatre cases du tarif, ou une seule quand il n'y en a pas : « pas de tarif » pour un modèle inconnu du code, un
+// simple tiret quand c'est le modèle lui-même qui manque (sa case le dit déjà en rouge).
+function tariffCells(usage) {
     const tarif = usage.tarif_par_million;
-    const prices = tarif
-        ? [tarif.input, tarif.output, tarif.cache_read, tarif.cache_write].map(priceCell).join('')
-        : `<td colspan="4">${missing('pas de tarif')}</td>`;
+    if (!tarif) return `<td colspan="4" data-label="Tarif">${usage.modele ? missingTag('pas de tarif') : '—'}</td>`;
+    return modelCell('Entrée', priceText(tarif.input)) + modelCell('Sortie', priceText(tarif.output))
+        + modelCell('Cache lu', priceText(tarif.cache_read)) + modelCell('Cache écrit', priceText(tarif.cache_write));
+}
+
+// Ce qui manque, en rouge dans sa case ; le message au-dessus du tableau dit quoi faire.
+function missingTag(text) {
+    return `<span class="tag services-tag--red">${text}</span>`;
+}
+
+// Une date de l'API (« 2026-12-29 ») à la française : « 29/12/2026 » ; un tiret sans date.
+function fmtPriceDate(isoDate) {
+    return isoDate ? isoDate.split('-').reverse().join('/') : '—';
+}
+
+// Une ligne par usage : ses agents (la liste s'ouvre au clic), son fournisseur, son modèle, tous ses prix, et le jour
+// où ils ont été lus chez le fournisseur.
+function modelRow(usage) {
     return `<tr>
         <td class="agents-wrap"><strong>${escapeHtml(usage.usage)}</strong><br><span class="muted">${escapeHtml(usage.role)}</span>
             <details><summary>${usage.agents.length} agents</summary>${usage.agents.map(escapeHtml).join('<br>')}</details></td>
-        <td>${usage.fournisseur ? escapeHtml(usage.fournisseur) : missing('à corriger')}</td>
-        <td>${usage.modele ? escapeHtml(usage.modele) : missing('absent du réglage')}</td>
-        ${prices}
+        ${modelCell('Fournisseur', usage.fournisseur ? escapeHtml(usage.fournisseur) : missingTag('à corriger'))}
+        ${modelCell('Modèle', usage.modele ? escapeHtml(usage.modele) : missingTag('à corriger'))}
+        ${tariffCells(usage)}
+        ${modelCell('Recherches web', priceText(usage.recherches_web_par_mille, ' les 1 000'))}
+        ${modelCell('Relevé le', fmtPriceDate(usage.releve_le))}
     </tr>`;
 }
 
-// Une phrase par fournisseur en service : qui fait les recherches web, leur prix, et le jour où ses tarifs ont été lus.
-function providerNote(provider) {
-    const web = provider.recherches_web_par_mille;
-    const [year, month, day] = provider.releve_le.split('-');
-    return `${provider.nom} fait lui-même ses recherches web : ${fmtDollars(web.usd)} (${fmtEur(web.eur)}) les 1 000. `
-        + `Tarifs relevés le ${day}/${month}/${year}.`;
-}
-
-// Le tableau des modèles, les alertes au-dessus (réglage à corriger, tarif manquant), et les fournisseurs en dessous.
+// Le tableau des tarifs, le message au-dessus (caché s'il n'y a rien à corriger), et la ligne du dessous (monnaie, unité, taux de change).
+// Sans aucun taux connu, le tableau reste en dollars ; l'API relit la BCE le lendemain (exchange_rate_service.py).
 function renderModels(models) {
     const note = document.getElementById('modelWarnings');
     note.innerHTML = models.alertes.map(escapeHtml).join('<br>');
     note.hidden = !models.alertes.length;
     document.getElementById('modelRows').innerHTML = models.usages.map(modelRow).join('');
-    const lines = models.fournisseurs.map(providerNote);
-    if (models.taux) lines.push(`Conversion en euros TTC : ${models.taux}.`);
-    document.getElementById('modelsNote').innerHTML = lines.map(escapeHtml).join('<br>');
+    document.getElementById('modelsRate').textContent = models.taux
+        ? `Prix en dollars par million de tokens, convertis en euros TTC au ${models.taux}.`
+        : 'Prix en dollars par million de tokens. Taux de change indisponible : pas de conversion en euros, nouvel essai demain.';
 }
 
 // ---- Chargement ----

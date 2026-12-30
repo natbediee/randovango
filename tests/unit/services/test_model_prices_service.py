@@ -43,14 +43,22 @@ def test_every_agent_is_in_one_usage() -> None:
     assert sorted(shown) == sorted(llm_config.AGENTS)
 
 
-def test_each_provider_has_its_web_searches_and_its_date(env):
-    """Chaque fournisseur en service donne le prix de ses recherches web et la date de son relevé ; un fournisseur inutilisé n'est pas montré."""
-    claude, perplexity = model_prices_service.models_state()["fournisseurs"]
-    assert (claude["nom"], claude["recherches_web_par_mille"]["usd"], claude["releve_le"]) == ("Claude", 10.00, llm_prices.PRICES_DATE)
-    assert (perplexity["nom"], perplexity["recherches_web_par_mille"]["usd"], perplexity["releve_le"]) == (
-        "Perplexity", 2.50, llm_prices.PERPLEXITY_PRICES_DATE)
-    env.delenv("LLM_ENGINE_PEPITES")
-    assert [provider["nom"] for provider in model_prices_service.models_state()["fournisseurs"]] == ["Claude"]
+def test_each_usage_has_its_web_searches_and_its_date(env):
+    """Chaque usage donne le prix de 1 000 recherches web et la date du relevé de son fournisseur : Claude pour la base, Perplexity pour les pépites."""
+    qualite, rapide, pepites = model_prices_service.models_state()["usages"]
+    for claude in (qualite, rapide):
+        assert claude["recherches_web_par_mille"] == {"usd": 10.00, "eur": 10.00}
+        assert claude["releve_le"] == llm_prices.PRICES_DATE
+    assert pepites["recherches_web_par_mille"] == {"usd": 2.50, "eur": 2.50}
+    assert pepites["releve_le"] == llm_prices.PERPLEXITY_PRICES_DATE
+
+
+def test_the_four_prices_of_claude_and_perplexity(env):
+    """Entrée, sortie, cache lu et cache écrit : les quatre prix d'un modèle de Claude et de celui de Perplexity, en dollars."""
+    qualite, _rapide, pepites = model_prices_service.models_state()["usages"]
+    kinds = ("input", "output", "cache_read", "cache_write")
+    assert [qualite["tarif_par_million"][kind]["usd"] for kind in kinds] == pytest.approx([4.00, 20.00, 0.20, 5.00])
+    assert [pepites["tarif_par_million"][kind]["usd"] for kind in kinds] == pytest.approx([0.10, 0.50, 0.01, 0.125])
 
 
 def test_a_perplexity_model_without_a_price_holds_nothing(env):
@@ -59,7 +67,7 @@ def test_a_perplexity_model_without_a_price_holds_nothing(env):
     state = model_prices_service.models_state()
     assert state["usages"][2]["tarif_par_million"] is None
     assert "openai/gpt-7" in state["alertes"][0] and "Perplexity donne lui-même le prix" in state["alertes"][0]
-    assert "abonnement" not in state["alertes"][0]
+    assert "à ajouter dans agents/llm_prices.py" in state["alertes"][0] and "abonnement" not in state["alertes"][0]
     assert model_prices_service.missing_price_reason() is None
 
 
@@ -67,6 +75,8 @@ def test_a_claude_model_without_a_price_is_named(env):
     """Par l'API de Claude, un modèle sans tarif est nommé et retient les dépenses ; par l'abonnement, il est seulement signalé."""
     env.setenv("LLM_MODEL_RAPIDE", "claude-sonnet-6-0")
     assert "claude-sonnet-6-0 (Base, niveau rapide)" in model_prices_service.missing_price_reason()
+    alert = model_prices_service.models_state()["alertes"][0]
+    assert "à ajouter dans agents/llm_prices.py" in alert and "les passages payants et Vany sont retenus" in alert
     env.setenv("LLM_ENGINE", "claude-code")
     assert model_prices_service.missing_price_reason() is None
     assert "abonnement" in model_prices_service.models_state()["alertes"][0]
@@ -86,9 +96,13 @@ def test_a_wrong_setting_is_said_on_the_page(env):
     """Un moteur inconnu ou un modèle absent du .env se lit dans Réglages, au lieu d'une page en erreur."""
     env.setenv("LLM_ENGINE_PEPITES", "claude")
     env.delenv("LLM_MODEL_QUALITE")
-    alerts = model_prices_service.models_state()["alertes"]
+    state = model_prices_service.models_state()
+    alerts, qualite, pepites = state["alertes"], state["usages"][0], state["usages"][2]
     assert "LLM_MODEL_QUALITE manque" in alerts[0] and "LLM_ENGINE_PEPITES inconnu : claude" in alerts[1]
     assert "LLM_MODEL_QUALITE" in model_prices_service.missing_price_reason()
+    # Le fournisseur de la base reste connu, donc ses recherches web aussi ; celui des pépites ne l'est pas.
+    assert qualite["modele"] is None and qualite["recherches_web_par_mille"]["usd"] == 10.00
+    assert (pepites["fournisseur"], pepites["recherches_web_par_mille"], pepites["releve_le"]) == (None, None, None)
 
 
 def test_without_any_rate_the_prices_stay_in_dollars(env):
@@ -98,4 +112,5 @@ def test_without_any_rate_the_prices_stay_in_dollars(env):
     env.setattr(model_prices_service.exchange_rate_service, "rate_for", rate_for)
     state = model_prices_service.models_state()
     assert state["usages"][0]["tarif_par_million"]["input"] == {"usd": 4.00, "eur": None}
+    assert state["usages"][0]["recherches_web_par_mille"] == {"usd": 10.00, "eur": None}
     assert state["taux"] is None
