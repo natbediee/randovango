@@ -63,10 +63,11 @@ function renderCities() {
 
 // ---- La ville ouverte : ce qu'il y a, ce qui est à trancher, ses services ----
 
-// Une carte du haut de la ville : un nombre, son nom, un détail. Avec un lien, elle ouvre la liste filtrée sur la ville.
+// Une carte du haut de la ville : un nombre, son nom, un détail. Avec un lien, toute la carte ouvre la liste filtrée sur la
+// ville, et « Voir la liste » le dit.
 function hereCard(count, label, detail, href) {
     const inner = `<strong>${fmtInt(count)}</strong><span>${escapeHtml(label)}</span><small class="muted">${escapeHtml(detail)}</small>`;
-    return href ? `<a class="bilan-total" href="${escapeHtml(href)}">${inner}</a>` : `<div class="bilan-total">${inner}</div>`;
+    return href ? `<a class="bilan-total" href="${escapeHtml(href)}">${inner}<small class="bilan-total__link">Voir la liste →</small></a>` : `<div class="bilan-total">${inner}</div>`;
 }
 
 function renderHere(summary, place) {
@@ -78,7 +79,7 @@ function renderHere(summary, place) {
             `${urls.supervisionAllSpots}?${place}`),
         hereCard(services.affiches, 'Services affichés', plural(services.masques, 'masqué'),
             `${urls.supervisionAllServices}?${place}`),
-        hereCard(summary.pepites, 'Pépites', 'les trouvailles de Vany'),
+        hereCard(summary.pepites, 'Pépites', 'les trouvailles de Vany', `${urls.supervisionPepites}?${place}`),
     ].join('');
 }
 

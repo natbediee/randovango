@@ -43,10 +43,10 @@ def test_spots_and_services_have_their_two_buttons(address, tab, button):
 
 @pytest.mark.parametrize("address", [view[0] for view in VIEWS])
 def test_the_chosen_city_follows_from_one_page_to_the_other(address):
-    """Les deux boutons et les onglets Villes, Spots et Services emportent la ville choisie : le script complète leurs liens."""
+    """Les deux boutons et les onglets Villes, Spots, Services et Pépites emportent la ville choisie : le script complète leurs liens."""
     links = re.findall(r'<a href="([^"]+)" data-keep-place', html(address))
-    assert links[:3] == ["/supervision/villes", "/supervision", "/supervision/services"]   # le menu
-    assert len(links) == 5                                         # puis les deux boutons
+    assert links[:4] == ["/supervision/villes", "/supervision", "/supervision/services", "/supervision/pepites"]   # le menu
+    assert len(links) == 6                                         # puis les deux boutons
     common = (JS / "supervision_common.js").read_text()
     assert common.count("    keepPlaceInLinks();") == 2             # à l'ouverture de la page, et au choix d'une ville
 
