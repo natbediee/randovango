@@ -20,7 +20,7 @@ def _signal(reason="position introuvable", sheet=True):
 def _confirmed(monkeypatch, signals, fields):
     """Rend ce que confirm_located répond, et les décisions qu'il a prises."""
     decisions = []
-    monkeypatch.setattr(review, "decide_one", lambda cursor, tab, poi_id, action, note, by, months: decisions.append((tab, poi_id, action, by)))
+    monkeypatch.setattr(review, "decide_one", lambda cursor, tab, poi_id, action, note, by, months, correction: decisions.append((tab, poi_id, action, by)))
     return review.confirm_located(_Cursor(signals), 32369, fields, "admin"), decisions
 
 
