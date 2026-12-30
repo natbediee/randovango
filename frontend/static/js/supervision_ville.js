@@ -23,6 +23,13 @@ function postcodesLabel(codes, country) {
     return `${codes[0]} … ${codes[codes.length - 1]} (${codes.length} codes)`;
 }
 
+// Une ville répond-elle à ce qui est tapé (en minuscules) ? Des chiffres : le début d'un de ses codes postaux ; sinon un
+// bout de son nom. Sert aussi à la liste de l'onglet Villes (supervision_villes.js).
+function fitsCitySearch(name, codes, typed) {
+    if (/^\d+$/.test(typed)) return (codes || []).some(code => code.startsWith(typed));
+    return name.toLowerCase().includes(typed);
+}
+
 // options : inputId (le champ texte), boxId (la liste des propositions), cityValue(ville) : ce que la page envoie à l'API
 // pour une ville (son identifiant), sources() : {cities: [{name, departement, codes, pays}], towns: [{nom, codes}]},
 // onChoose({ville, commune}) : appelée au choix, et quand le champ est vidé.
@@ -52,16 +59,14 @@ function citySearch(options) {
         }
         if (typed.length < 2) { box.style.display = 'none'; return; }
         const byCode = /^\d+$/.test(typed);
-        const fits = (name, codes) => byCode ? (codes || []).some(code => code.startsWith(typed))
-            : name.toLowerCase().includes(typed);
         // Un code complet ne peut pas se préciser davantage : couper la liste à 8 cacherait des villes pour de bon.
         const shownMax = byCode && typed.length === 5 ? Infinity : CITY_SEARCH_MAX;
         const { cities, towns } = options.sources();
         const matches = [
-            ...(cities || []).filter(city => fits(city.name, city.codes)).map(city => [cityLabel(city),
+            ...(cities || []).filter(city => fitsCitySearch(city.name, city.codes, typed)).map(city => [cityLabel(city),
                 `<div class="city-suggestion-item" data-ville="${escapeHtml(String(options.cityValue(city)))}"
                       data-label="${escapeHtml(cityLabel(city))}">${escapeHtml(cityLabel(city))}${codesText(city.codes, city.pays)}</div>`]),
-            ...(towns || []).filter(town => fits(town.nom, town.codes)).map(town => [town.nom,
+            ...(towns || []).filter(town => fitsCitySearch(town.nom, town.codes, typed)).map(town => [town.nom,
                 `<div class="city-suggestion-item" data-commune="${escapeHtml(town.nom)}"
                       data-label="${escapeHtml(town.nom)}">${escapeHtml(town.nom)}${codesText(town.codes)}</div>`]),
         ].sort((a, b) => a[0].localeCompare(b[0])).slice(0, shownMax).map(([, html]) => html);

@@ -5,25 +5,6 @@
 
 const RECENT_SHOWN = 5;   // les derniers passages montrés dans « Ce qui a tourné »
 
-// Où mène chaque tuile « À décider » : la file qui montre ce type de problème, déjà filtrée. Une tuile sans file
-// reste une tuile sans lien.
-// « Doute sur le nom » et « Fermeture ou absence » sont deux tuiles, mais une seule file de la page Services.
-const TILE_LINKS = {
-    retrait: urls => `${urls.supervisionSpots}?probleme=retrait`,
-    non_verifie: urls => `${urls.supervisionSpots}?probleme=non_verifie`,
-    confirmer: urls => `${urls.supervisionServices}?tab=confirmer`,
-    doublons: urls => `${urls.supervisionServices}?tab=doublons`,
-    nom: urls => `${urls.supervisionServices}?tab=fermetures`,
-    fermeture: urls => `${urls.supervisionServices}?tab=fermetures`,
-    liens: urls => `${urls.supervisionServices}?tab=liens`,
-    saison: urls => `${urls.supervisionServices}?tab=saison`,
-};
-
-// Les groupes de tuiles, dans l'ordre de la maquette. Les tuiles des spots sont nommées ; toutes les autres tuiles du
-// bilan sont des services. Le groupe Randos attend que le bilan compte les randos : sans tuile, il ne s'affiche pas.
-const SPOT_TILES = ['retrait', 'non_verifie'];
-const RANDO_TILES = ['randos', 'proches'];
-
 // Les états d'un passage, en mots.
 const STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'À venir', en_attente: 'En attente' };
 
@@ -92,36 +73,11 @@ function renderWaitingAgent(unproven) {
 
 // ---- À décider ----
 
-// Une tuile : son libellé, son nombre, le détail du nombre s'il y en a un, et le
-// lien vers la file du type de problème. Une tuile à zéro reste grise.
-function tileHtml(tile) {
-    const link = TILE_LINKS[tile.key] && TILE_LINKS[tile.key](window.APP_URLS);
-    const parts = tile.parts.map(part => `${escapeHtml(part.label)} ${part.n}`).join(' · ');
-    const inner = `<span class="home-tile__label">${escapeHtml(tile.label)}</span>
-        <strong>${tile.n}</strong>${parts ? `<small>${parts}</small>` : ''}`;
-    const empty = tile.n === 0 ? ' is-zero' : '';
-    if (link) return `<a class="home-tile${empty}" href="${link}">${inner}</a>`;
-    return `<div class="home-tile${empty}" title="Pas encore de file pour les trancher">${inner}</div>`;
-}
-
-// Un groupe : son titre, puis ses tuiles. kind donne la couleur du groupe, celle de sa pastille dans les files :
-// spots en ocre, services en vert d'eau, randos en vert.
-function tileGroup(label, kind, tiles) {
-    return `<div class="stack-sm" style="gap:6px;">
-        <h3 class="home-group">${label}</h3>
-        <div class="home-tiles home-tiles--${kind}">${tiles.map(tileHtml).join('')}</div>
-    </div>`;
-}
-
-// Spots, puis Services, puis Randos dessous, seulement s'il y a des randos à décider.
+// Les tuiles de toute la base (supervision_tuiles.js). Les randos n'y viennent que s'il y en a à décider.
 function renderDecide(summary) {
-    const tiles = summary.a_decider;
-    const spots = tiles.filter(tile => SPOT_TILES.includes(tile.key));
-    const randos = tiles.filter(tile => RANDO_TILES.includes(tile.key));
-    const services = tiles.filter(tile => !SPOT_TILES.includes(tile.key) && !RANDO_TILES.includes(tile.key));
-    const hasRandos = randos.some(tile => tile.n > 0);
-    document.getElementById('decideGroups').innerHTML = tileGroup('Spots', 'spot', spots) + tileGroup('Services', 'service', services)
-        + (hasRandos ? tileGroup('Randos', 'rando', randos) : '');
+    const hasRandos = summary.a_decider.some(tile => RANDO_TILES.includes(tile.key) && tile.n > 0);
+    const tiles = hasRandos ? summary.a_decider : summary.a_decider.filter(tile => !RANDO_TILES.includes(tile.key));
+    document.getElementById('decideGroups').innerHTML = decideGroups(tiles);
     document.getElementById('reviewsCount').textContent =
         summary.total === 0 ? 'Rien à trancher' : `${summary.total} décision${summary.total > 1 ? 's' : ''} en attente au total`;
 }

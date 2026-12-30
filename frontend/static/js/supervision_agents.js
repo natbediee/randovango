@@ -3,13 +3,6 @@
 // La vue « Ce qu'ils ont coûté » est dans supervision_agents_cost.js, celle des passages dans
 // supervision_agents_passages.js ; showView passe de l'une à l'autre.
 
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-
-// Un nombre entier à la française : 1 347 (espace fine entre les milliers).
-function fmtInt(n) {
-    return Math.round(n || 0).toLocaleString('fr-FR');
-}
-
 // Un grand nombre (tokens, appels, recherches), lisible d'un coup d'œil : 1,1 M, 75 K, 360.
 function fmtTokens(n) {
     if (n >= 1e6) return `${(n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M`;
@@ -41,14 +34,6 @@ function fmtDuration(ms) {
     return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 }
 
-// Une heure de l'API, déjà à l'heure de Paris (« 2026-11-25T10:42:22+01:00 »), en « 25 nov. 2026, 10 h 42 ».
-// On lit le texte tel quel : le navigateur ne la reconvertit pas dans son propre fuseau.
-function fmtMoment(iso) {
-    const [day, time] = String(iso).split('T');
-    const [year, month, date] = day.split('-').map(Number);
-    return `${date} ${MONTHS[month - 1]} ${year}, ${time.slice(0, 2)} h ${time.slice(3, 5)}`;
-}
-
 // Copie un tableau en texte (une colonne par tabulation, à coller dans un tableur). Pas de message : le bouton passe
 // au vert deux secondes, et le lecteur d'écran entend « Copié » (aria-label). Une copie refusée par le navigateur se dit.
 async function copyTable(button, text) {
@@ -65,17 +50,6 @@ async function copyTable(button, text) {
 // Une case de chiffre : la valeur en gros, ce qu'elle mesure dessous.
 function figure(value, label) {
     return `<div class="bilan-total"><strong>${value}</strong><span>${escapeHtml(label)}</span></div>`;
-}
-
-// Une ligne de barre, comme celles du Bilan : libellé, barre proportionnelle au plus gros chiffre, nombre.
-function barRows(items) {
-    const max = Math.max(1, ...items.map(item => item.n));
-    return items.map(item => `
-        <div class="bilan-row ${item.n === 0 ? 'is-empty' : ''}">
-            <span class="bilan-row__label">${escapeHtml(item.label)}</span>
-            <span class="bilan-row__bar"><span style="width:${(item.n / max) * 100}%"></span></span>
-            <span class="bilan-row__n">${fmtInt(item.n)}</span>
-        </div>`).join('');
 }
 
 // Le menu des fichiers exécutés : ville et date, le plus récent en premier, celui montré choisi.

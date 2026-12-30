@@ -135,6 +135,11 @@ def supervision_home():
     """Supervision (admin) : l'accueil, ce qui est à relancer, à décider, et ce qui a tourné"""
     return page('supervision_accueil')
 
+@app.route('/supervision/villes')
+def supervision_cities():
+    """Supervision (admin) : où en est une ville, ce qu'elle a, ce qui y est à trancher et ce qui y a tourné"""
+    return page('supervision_villes')
+
 @app.route('/supervision')
 def supervision():
     """Supervision (admin) : file de relecture des propositions des agents"""

@@ -167,22 +167,9 @@
     </section>
   </div>
 
-  {# « Passages » : lancer la chaîne des services sur une ville, suivre ce qui tourne et la file (toutes chaînes), relancer
+  {# « Passages » : suivre ce qui tourne et la file (toutes chaînes), relancer
      ce qui attend (toutes chaînes), voir les derniers passages (toutes chaînes, ou une seule). Tant qu'un passage tourne ou attend, la vue se relit seule. #}
   <div id="viewPassages" class="stack" style="gap:18px;" hidden>
-    <section class="bilan-block" aria-labelledby="launchTitle">
-      <h2 class="services-title" id="launchTitle">Lancer un passage des services</h2>
-      <p class="agents-note">Un passage fait chercher par des agents les services d'une ville, une catégorie après
-        l'autre. Il est payant : chaque recherche appelle l'IA. Il entre dans la file et part à son tour.</p>
-      <form id="launchForm" class="agents-launch">
-        <label class="label">Ville <select id="launchCity" class="agents-select" required></select></label>
-        <fieldset id="launchParts"><legend>Catégories</legend></fieldset>
-        <button type="submit" class="btn btn--primary">Lancer</button>
-      </form>
-      {# Un refus du lancement (budget atteint, catégorie déjà demandée sur la ville) s'affiche ici, sous le bouton. #}
-      <p class="settings-error" id="launchError" role="alert" hidden></p>
-    </section>
-
     <section class="bilan-block" aria-labelledby="runningTitle">
       <div class="agents-head">
         <h2 class="services-title" id="runningTitle">En cours</h2>
@@ -197,7 +184,8 @@
     <section class="bilan-block" aria-labelledby="relaunchTitle">
       <h2 class="services-title" id="relaunchTitle">À relancer</h2>
       <p class="muted agents-note">Les passages en échec, à venir ou en attente, et les mises à jour jamais lancées
-        dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.</p>
+        dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.
+        Pour relancer une ville précise : <a href="{{ url_for('supervision_cities') }}">onglet Villes</a>.</p>
       {# La liste peut être longue (toutes les villes d'un ajout à venir) : elle défile dans son cadre. #}
       <div class="bilan-table-wrap home-scroll">
         <table class="bilan-table agents-table">
@@ -297,6 +285,7 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_affichage.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_agents.js') }}"></script>
 {# Après supervision_agents.js : la vue du coût se sert de ses mises en forme dès son chargement. #}
 <script src="{{ url_for('static', filename='js/supervision_agents_cost.js') }}"></script>
