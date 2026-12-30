@@ -56,6 +56,7 @@ Fonctionnalité: La supervision est réservée aux admins
       | contributor | GET     | /api/supervision/services/1              |
       | contributor | PUT     | /api/supervision/services/1              |
       | contributor | GET     | /api/supervision/search/spots            |
+      | contributor | GET     | /api/supervision/search/pepites          |
       | contributor | GET     | /api/supervision/agents/found            |
       | user        | GET     | /api/supervision/agents/found            |
       | contributor | GET     | /api/supervision/agents/cost             |

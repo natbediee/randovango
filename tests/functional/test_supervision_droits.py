@@ -56,6 +56,7 @@ def world(monkeypatch):
     monkeypatch.setattr(supervision_sheets.services_edit, "get_sheet", review_calls)
     monkeypatch.setattr(supervision_reviews.services_edit, "attach_sheets", lambda reviews: reviews)
     monkeypatch.setattr(supervision_search.spots_edit, "search", review_calls)
+    monkeypatch.setattr(supervision_search.pepites_search, "search", review_calls)
     monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", record)
     monkeypatch.setattr(supervision_agents.agents_found, "get_found", review_calls)
     monkeypatch.setattr(supervision_agents.agents_cost, "get_cost", review_calls)
