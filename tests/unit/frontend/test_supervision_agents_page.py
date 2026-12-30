@@ -80,6 +80,32 @@ def test_the_budget_of_the_day_is_shown_above_every_view():
     assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
 
 
+def test_the_budget_message_only_speaks_of_what_is_to_pay():
+    """Le message du budget dit ce qui est à payer aujourd'hui et ce mois-ci, une seule fois sur la page, et une ligne dit qui reprend et quand."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    banner = script.split("function renderBudgetBanner(")[1].split("\n}")[0]
+    assert "depense_du_jour_facturee_eur" in banner and "depense_du_mois_facturee_eur" in banner
+    assert "depense_du_jour_eur" not in banner and "depense_du_mois_eur" not in banner
+    assert "'Budget coupé : rien ne retient les passages ni Vany.'" in banner and "settings.reprise" in banner
+    assert 'id="budgetState"' not in agents_page()
+
+
+def test_the_cards_show_what_is_to_pay_and_what_the_subscription_covers():
+    """Les cartes de Réglages disent « à payer sur » et, seulement s'il y en a, « compris dans l'abonnement » ; plus aucune ne parle d'équivalent API."""
+    script = (SCRIPTS / "supervision_agents_settings.js").read_text()
+    assert "`${fmtEur(toPay)} à payer sur ${fmtSetAmount(max)}`" in script
+    assert "return included > 0 ? `+ ${fmtEur(included)} compris dans l'abonnement` : '';" in script
+    assert "équivalent API" not in script and "facturés" not in script
+
+
+def test_the_cost_view_says_what_is_to_pay():
+    """La vue « Coûts » commence par ce qui est à payer, avec en petit ce qui est compris dans l'abonnement, et chaque appel dit l'un ou l'autre."""
+    script = (SCRIPTS / "supervision_agents_cost.js").read_text()
+    facts = script.split("getElementById('costFacts').innerHTML = [")[1]
+    assert facts.strip().startswith("costFigure(totals)")
+    assert "${call.a_payer ? 'à payer' : 'compris'}" in script and "['≈ Coût', callCost]" in script
+
+
 def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
     """La vue demandée par une tuile de l'accueil s'ouvre en dernier, une fois son bouton écouté : avant, elle restait sans données."""
     first_script = (SCRIPTS / "supervision_agents.js").read_text()

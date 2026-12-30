@@ -19,7 +19,7 @@
     </div>
   </div>
 
-  {# Le budget du jour, sur toutes les vues (supervision_agents_passages.js) : ce qui est dépensé, ce qui reste. #}
+  {# Le budget du jour, sur toutes les vues (supervision_agents_passages.js) : ce qui est à payer, et qui reprend quand s'il est atteint. #}
   <p class="agents-budget" id="budgetBanner" role="status" hidden></p>
 
   <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
@@ -167,7 +167,6 @@
     {# Les données d'abord : ce que les agents ont dépensé, ce qui reste, ce que coûtent une ville et un voyage. #}
     <section class="bilan-block" aria-labelledby="spentTitle">
       <h2 class="services-title" id="spentTitle">Dépenses des agents</h2>
-      <p class="supervision-msg" id="budgetState" role="status" hidden></p>
       <div class="settings-gauges" id="budgetGauges"></div>
       <div class="bilan-totals" id="unitCosts"></div>
     </section>

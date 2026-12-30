@@ -1,6 +1,6 @@
 // Supervision (admin), onglet Agents, vue « Réglages » (issue #364, maquette #391) : trois blocs.
 // - Le budget des agents : ce qui reste aux chaînes d'agents ce mois-ci et aujourd'hui, et à Vany sur sa part, avec
-//   les tokens consommés, ce qui a vraiment été facturé, le coût moyen d'une ville et d'un voyage, puis les trois
+//   ce qui est à payer, ce qui est compris dans l'abonnement, les tokens consommés, le coût moyen d'une ville et d'un voyage, puis les trois
 //   montants à régler et qui les a changés.
 // - La case « Retenir les services payants d'une nouvelle ville » : cochée, leur recherche attend que l'admin la
 //   lance ; par défaut elle part seule, et les services gratuits partent toujours. Elle vaut dès le clic.
@@ -37,27 +37,28 @@ function tokensOf(totals) {
     return totals.tokens_entree + totals.tokens_sortie + totals.tokens_cache;
 }
 
-// Ce que vaut une dépense, entre parenthèses après la somme : avec l'abonnement, rien n'est facturé, ce n'est qu'un
-// équivalent API.
-function billedText(billed) {
-    return billed > 0 ? `(dont ${fmtEur(billed)} facturés)` : '(équivalent API, non facturé)';
+// Ce que l'abonnement Claude comprend, donc jamais facturé : « + 26,55 € compris dans l'abonnement », en petit à côté de
+// ce qui est à payer. Vide quand il n'y en a pas (en production, tous les agents sont payés à l'usage).
+function includedText(included) {
+    return included > 0 ? `+ ${fmtEur(included)} compris dans l'abonnement` : '';
 }
 
 // ---- Budget : jauges ----
 
-// Une jauge : ce qui reste en grand, la barre de ce qui est dépensé sur le maximum, ce qui est facturé, et une ligne de
-// tokens si on en donne une (tokensLine, sinon rien). La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
-function gauge(title, spent, max, billed, tokensLine) {
-    const rest = Math.max(0, max - spent);
-    const percent = max > 0 ? Math.min(100, Math.round((spent / max) * 100)) : 100;
+// Une jauge : ce qui reste en grand, la barre de ce qui est à payer sur le maximum, puis, en petit, ce qui est à payer,
+// ce qui est compris dans l'abonnement s'il y en a (la barre ne le compte pas), et une note si on en donne une.
+// La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
+function gauge(title, toPay, max, included, note) {
+    const rest = Math.max(0, max - toPay);
+    const percent = max > 0 ? Math.min(100, Math.round((toPay / max) * 100)) : 100;
     const tone = rest <= 0 ? ' is-bad' : percent >= 80 ? ' is-warn' : '';
+    const lines = [`${fmtEur(toPay)} à payer sur ${fmtSetAmount(max)}`, includedText(included), note];
     return `<div class="settings-gauge">
         <span class="muted">${escapeHtml(title)}</span>
         <strong>${fmtEur(rest)} restants</strong>
-        <div class="settings-track" role="img" aria-label="${percent} % dépensés">
+        <div class="settings-track" role="img" aria-label="${percent} % du budget à payer">
             <div class="settings-fill${tone}" style="width:${percent}%"></div></div>
-        <small>${fmtEur(spent)} dépensés ${billedText(billed)} sur ${fmtSetAmount(max)}</small>
-        ${tokensLine ? `<small>${escapeHtml(tokensLine)}</small>` : ''}
+        ${lines.filter(Boolean).map(line => `<small>${escapeHtml(line)}</small>`).join('')}
     </div>`;
 }
 
@@ -67,67 +68,47 @@ function gauge(title, spent, max, billed, tokensLine) {
 // ne partent que sous leur seuil, que la jauge rappelle. Elle passe en ocre quand le plafond approche.
 // Les tokens viennent de la vue « Coûts », qui ne sépare pas les voyages de Vany : la ligne le dit.
 function renderGauges(budget, month, today) {
+    // Le seuil des chaînes ne vaut que si le budget peut les retenir : jamais quand elles passent par l'abonnement.
+    const limit = budget.budget_actif && budget.chaines_payantes
+        ? `Une chaîne ne part que sous ${fmtSetAmount(budget.seuil_chaines_du_jour_eur)}, Vany va jusqu'au plafond. ` : '';
     document.getElementById('budgetGauges').innerHTML =
-        gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_eur, budget.permis_aux_chaines_du_mois_eur,
-              budget.depense_chaines_du_mois_facturee_eur, `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
-        + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_eur, budget.reserve_vany_eur,
-                budget.depense_vany_du_mois_facturee_eur, '')
-        + gauge('Aujourd\'hui, chaînes et Vany', budget.depense_du_jour_eur, budget.plafond_du_jour_eur,
-                budget.depense_du_jour_facturee_eur,
-                `Une chaîne ne part que sous ${fmtSetAmount(budget.seuil_chaines_du_jour_eur)}, Vany va jusqu'au`
-                + ` plafond. ${fmtTokens(tokensOf(today))} tokens consommés.`);
+        gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_facturee_eur,
+              budget.permis_aux_chaines_du_mois_eur, budget.depense_chaines_du_mois_equivalent_eur,
+              `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
+        + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_facturee_eur, budget.reserve_vany_eur,
+                budget.depense_vany_du_mois_equivalent_eur, '')
+        + gauge('Aujourd\'hui, chaînes et Vany', budget.depense_du_jour_facturee_eur, budget.plafond_du_jour_eur,
+                budget.depense_du_jour_equivalent_eur, `${limit}${fmtTokens(tokensOf(today))} tokens consommés.`);
 }
 
-// ---- Budget : facturé et coûts moyens ----
+// ---- Budget : à payer ce mois-ci et coûts moyens ----
 
-// Une tuile : un titre court, un chiffre, une phrase qui dit d'où il vient.
-function unitTile(caption, value, meta) {
+// Une tuile : un titre court, ce qui est à payer en grand, puis en petit ce qui est compris dans l'abonnement, s'il y en
+// a, et une phrase qui dit d'où vient le chiffre.
+function unitTile(caption, value, included, meta) {
+    const lines = [includedText(included), meta].filter(Boolean);
     return `<div class="bilan-total"><span>${escapeHtml(caption)}</span><strong>${value}</strong>
-        <small class="muted">${escapeHtml(meta)}</small></div>`;
+        ${lines.map(line => `<small class="muted">${escapeHtml(line)}</small>`).join('')}</div>`;
 }
 
-// Le coût moyen d'une ville ou d'un voyage : le facturé s'il y en a, sinon l'équivalent API ; les deux ne
-// s'additionnent jamais. none : « aucune ville encore », « aucun voyage encore ».
+// Le coût moyen d'une ville ou d'un voyage. none : « aucune ville encore », « aucun voyage encore ».
 function averageTile(caption, none, average) {
-    if (average.nombre === 0) return unitTile(caption, '—', none);
-    const billed = average.cout_facture_eur > 0;
-    const value = billed ? average.cout_facture_eur : average.cout_equivalent_eur;
-    const what = billed ? `(facturé, plus ${fmtEur(average.cout_equivalent_eur)} en équivalent API)`
-        : '(équivalent API, non facturé)';
-    return unitTile(caption, `≈ ${fmtEur(value)} <small class="muted settings-nature">${what}</small>`,
+    if (average.nombre === 0) return unitTile(caption, '—', 0, none);
+    return unitTile(caption, `≈ ${fmtEur(average.cout_facture_eur)} à payer`, average.cout_equivalent_eur,
                     `moyenne sur ${average.nombre}`);
 }
 
-// Sous les jauges : ce qui a vraiment été facturé ce mois-ci, puis le coût moyen d'une ville et d'un voyage. Ce sont
-// ces deux coûts qui disent combien de villes et de voyages l'enveloppe permet.
+// Sous les jauges : ce qui est à payer ce mois-ci, puis le coût moyen d'une ville et d'un voyage. Ce sont ces deux
+// coûts qui disent combien de villes et de voyages l'enveloppe permet.
 function renderUnitCosts(budget, averages) {
-    const billedMeta = budget.depense_du_mois_facturee_eur > 0 ? 'appels passés par l\'API, payée à l\'appel'
-        : 'les appels passent par l\'abonnement : les jauges disent ce qu\'ils auraient coûté par l\'API';
     document.getElementById('unitCosts').innerHTML =
-        unitTile('Facturé ce mois-ci', fmtEur(budget.depense_du_mois_facturee_eur), billedMeta)
+        unitTile('À payer ce mois-ci', fmtEur(budget.depense_du_mois_facturee_eur), budget.depense_du_mois_equivalent_eur,
+                 'chaînes d\'agents et Vany')
         + averageTile('Une ville ajoutée', 'aucune ville encore', averages.ville)
         + averageTile('Un voyage', 'aucun voyage encore', averages.voyage);
 }
 
-// ---- Budget : état, formulaire, trace ----
-
-// Le bandeau du budget : rouge quand Vany ne cherche plus ou que les chaînes attendent (la phrase de l'API dit pourquoi
-// et quand ça repart), ocre quand le plafond du jour approche (issue #198) ou que le budget est coupé sur ce poste
-// (AGENT_BUDGET_ENABLED=0), rien sinon. Vany passe d'abord : c'est la fonction que voient les voyageurs.
-function renderBudgetState(budget) {
-    const note = document.getElementById('budgetState');
-    const lines = [];
-    if (budget.vany_atteint) lines.push(`Vany ne cherche plus : ${budget.vany_atteint}.`);
-    if (budget.budget_atteint) lines.push(`Chaînes d'agents en attente : ${budget.budget_atteint}.`);
-    if (!lines.length && budget.alerte_plafond_du_jour) lines.push(`Attention, ${budget.alerte_plafond_du_jour}.`);
-    if (!budget.budget_actif) {
-        lines.push('Budget coupé sur ce poste : les dépenses sont comptées, mais rien n\'est retenu, ni les passages ni Vany.');
-    }
-    const blocked = Boolean(budget.vany_atteint || budget.budget_atteint);
-    note.className = `supervision-msg${blocked ? ' is-error' : ''}`;
-    note.textContent = lines.join(' ');
-    note.hidden = !lines.length;
-}
+// ---- Budget : formulaire, trace ----
 
 // Qui a changé le réglage en dernier, quand, et pourquoi ; rien tant que personne n'a rien réglé.
 function renderBudgetTrace(budget) {
@@ -147,7 +128,6 @@ function fillBudgetForm(budget) {
 // Tout le bloc du budget, à partir de ce que rendent les routes.
 function renderBudget(budget, month, today, averages) {
     settingsView.budget = budget;
-    renderBudgetState(budget);
     renderGauges(budget, month, today);
     renderUnitCosts(budget, averages);
     renderBudgetTrace(budget);

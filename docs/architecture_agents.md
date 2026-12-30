@@ -324,6 +324,10 @@ dépendent pas de ce réglage.
 - **Ce qui s'affiche.** Le coût d'un passage et de chaque catégorie (`GET /api/supervision/passages/ID`) et les
   lignes du journal des agents donnent les dollars, les euros TTC, le taux avec sa date, et ce que vaut le coût :
   « dépense réelle » ou « équivalent API, abonnement ».
+- **Seulement ce qui est à payer.** Les jauges, le message et le blocage du budget ne comptent que les appels payés à
+  l'usage. Ce qui passe par l'abonnement n'est jamais facturé : la supervision le montre à part, en petit (« compris
+  dans l'abonnement »), et le budget ne retient jamais un agent qui passe par lui. La vue Coûts sépare de même ce qui
+  est à payer et ce qui est compris, dans le total et pour chaque appel.
 - **Le budget.** L'administratrice règle en euros TTC l'enveloppe du mois, le plafond du jour et la part gardée pour
   Vany (`GET` et `PUT /api/supervision/passages/settings`). La dépense du jour et du mois est convertie jour par jour,
   chacun à son taux : le plafond ne bouge pas quand le dollar varie. Un passage payant ne part pas quand le budget
@@ -338,8 +342,8 @@ dépendent pas de ce réglage.
 - **Une enveloppe du mois à zéro demande une raison.** Elle bloque tous les passages payants : un changement qui la
   met à 0 sans raison écrite (champ `raison`, des espaces seuls ne comptent pas) est refusé (422). Les montants qui ne
   vont pas ensemble le sont aussi : un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois.
-- **Le budget coupé, sur le poste de développement.** Par l'abonnement, la dépense n'est qu'un équivalent :
-  `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois : plus aucun passage n'attend à
+- **Le budget coupé, sur le poste de développement.** `AGENT_BUDGET_ENABLED=0`
+  coupe le plafond du jour et l'enveloppe du mois : plus aucun passage n'attend à
   cause du budget, et Vany n'est plus arrêtée. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
   `GET /api/supervision/passages/settings`. Sans ce réglage, le budget est actif (préprod, prod). Le réglage se lit
   au démarrage du conteneur de l'API : on le change avant un gros envoi, pas pendant un passage.
