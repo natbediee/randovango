@@ -232,15 +232,22 @@ function callObject(call) {
     return `<a href="${page}?${query}">${escapeHtml(label)}</a>${call.objet_type === 'spot' && call.ville ? ` <span class="muted">(${escapeHtml(call.ville)})</span>` : ''}`;
 }
 
-// Le détail des appels, le plus récent d'abord : 10 au départ, 10 de plus à chaque clic (jusqu'à 50). Six colonnes
-// par défaut (heure, agent, étape, objet, durée, coût) ; le second bouton montre les autres.
+// Les recherches web d'un appel, et qui les a faites : « 6, par Perplexity ». Un appel ancien peut ne pas le savoir.
+function webSearches(call) {
+    if (call.recherches_web === null) return '—';
+    return call.recherches_web ? `${fmtInt(call.recherches_web)}, par ${escapeHtml(call.recherches_par)}` : 'aucune';
+}
+
+// Le détail des appels, le plus récent d'abord : 10 au départ, 10 de plus à chaque clic (jusqu'à 50). Huit colonnes
+// par défaut (heure, agent, étape, objet, durée, fournisseur, recherches web, coût) ; le second bouton montre les autres.
 function renderCalls(calls) {
     const columns = [['Heure', c => fmtMoment(c.heure)], ['Agent', c => escapeHtml(c.libelle)],
         ['Étape', c => escapeHtml(c.etape || '—')], ['Objet', callObject], ['Durée', c => fmtDuration(c.duree_ms)],
+        ['Fournisseur', c => escapeHtml(c.fournisseur || '—')], ['Recherches web', webSearches],
         ['≈ Coût', c => fmtEur(c.cout_eur)]];
     if (cost.allColumns) {
         columns.push(['Statut', c => escapeHtml(c.statut + (c.erreur ? ` : ${c.erreur}` : ''))], ['Tours', c => fmtInt(c.tours)],
-            ['Tokens', c => fmtTokens(c.tokens)], ['Recherches web', c => fmtInt(c.recherches_web)],
+            ['Tokens', c => fmtTokens(c.tokens)],
             ['Pages lues', c => fmtInt(c.pages_lues)], ['Modèle', c => escapeHtml(c.modele || '—')],
             ['Nom de code', c => `<code>${escapeHtml(c.agent)}</code>`]);
     }

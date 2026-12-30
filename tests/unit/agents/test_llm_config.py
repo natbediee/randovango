@@ -135,11 +135,10 @@ def test_without_its_own_setting_the_pepites_follow_the_general_engine(settings,
     assert llm_config.engine("find_pepites") == "claude-code"
 
 
-@pytest.mark.parametrize("written, engine", [("claude-abonnement", "claude-code"), ("claude-api", "api"),
-                                             ("claude-code", "claude-code"), ("api", "api"),
+@pytest.mark.parametrize("written, engine", [("claude-code", "claude-code"), ("claude-api", "api"), ("api", "api"),
                                              ("perplexity", "perplexity")])
 def test_the_names_of_the_env_give_the_engine(settings, monkeypatch, written, engine) -> None:
-    """Le .env nomme le fournisseur (claude-abonnement, claude-api, perplexity) ; les anciens noms, lus par les autres branches, marchent encore."""
+    """Le .env nomme le fournisseur (claude-code, claude-api, perplexity) ; « api », lu par les autres branches, marche encore."""
     monkeypatch.setenv("LLM_ENGINE", written)
     assert llm_config.engine() == engine
 

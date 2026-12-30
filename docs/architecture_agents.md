@@ -269,9 +269,9 @@ dépendent pas de ce réglage.
 ## Les trois moteurs et la recherche web
 
 - **Trois moteurs, choisis dans le `.env`.** `claude-api` : Claude, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
-  `claude-abonnement` : Claude, par le programme du fournisseur et l'abonnement ; `perplexity` : un second
+  `claude-code` : Claude, par le programme du fournisseur et l'abonnement ; `perplexity` : un second
   fournisseur, payé à l'usage avec la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API. Dans le
-  code et dans `llm_calls`, les deux premiers s'appellent `api` et `claude-code`.
+  code et dans `llm_calls`, `claude-api` s'appelle `api`.
 - **Deux réglages.** `LLM_ENGINE` vaut pour tous les agents. `LLM_ENGINE_PEPITES`, facultatif, vaut pour les pépites
   d'un voyage (`find_pepites` et `choose_pepites`) : en production, elles passent par Perplexity, moins cher, pendant
   que Claude prépare la base. `discover_places`, dont les lieux servent à tous les voyageurs, reste avec `LLM_ENGINE`.
@@ -311,8 +311,9 @@ dépendent pas de ce réglage.
   budget compterait pour zéro : les passages payants attendent donc qu'un tarif lui soit ajouté, et la raison du
   blocage le nomme. Avec l'abonnement, le programme du fournisseur donne lui-même le prix de chaque appel, comme le
   fait Perplexity : le tarif manquant est seulement signalé (`services/model_prices_service.py`). Un modèle et son
-  tarif changent ensemble, dans le code ; la vue Réglages de l'onglet Agents les montre en lecture seule, niveau par
-  niveau, avec le prix des recherches web (`GET /api/supervision/passages/models`).
+  tarif changent ensemble ; la vue Réglages de l'onglet Agents les montre en lecture seule, usage par usage (la base,
+  les pépites d'un voyage), avec le fournisseur, la date du relevé de ses tarifs et le prix de ses recherches web
+  (`GET /api/supervision/passages/models`). Dans la vue Coûts, chaque appel montre son fournisseur et ses recherches.
 - **En euros à l'écran.** La conversion se fait à la lecture, jamais dans `llm_calls` : dollars ÷ taux × 1,20 (TVA),
   au taux de référence de la Banque centrale européenne du jour de l'appel. C'est une estimation : la banque applique
   son propre taux et ses frais. Le taux est lu une fois par jour sur le fichier public de la BCE (90 derniers jours) et

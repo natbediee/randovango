@@ -51,8 +51,6 @@ Sans ce réglage, le budget est actif (préprod, prod), comme les plafonds de RA
 import os
 from datetime import date, datetime, timedelta
 
-from agents import llm_config
-from agents.llm_config import LLMConfigError
 from services import agent_settings_store, exchange_rate_service, model_prices_service
 from services.exchange_rate_service import RateUnavailable
 from utils import paris_time
@@ -303,13 +301,7 @@ def missing_price_block() -> str | None:
     `claude` donne le prix de chaque appel, et le tarif manquant n'est que signalé dans la supervision. Perplexity
     donne aussi le prix des siens. Il suffit que la base ou les pépites d'un voyage passent par l'API de Claude.
     """
-    try:
-        engines = llm_config.engines_in_use()
-    except LLMConfigError:
-        return None
-    if llm_config.ENGINE_API not in engines:
-        return None
-    reason = model_prices_service.missing_price_reason(llm_config.ENGINE_API)
+    reason = model_prices_service.missing_price_reason()
     return f"modèle sans tarif, les dépenses ne peuvent pas être comptées : {reason}" if reason else None
 
 
