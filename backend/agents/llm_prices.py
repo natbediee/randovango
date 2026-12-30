@@ -1,5 +1,5 @@
 """
-Le prix d'un appel fait par l'API d'Anthropic, en dollars (issue #275).
+Le prix d'un appel fait par l'API d'Anthropic (issue #275), en dollars, et le tarif du modèle de Perplexity.
 
 POURQUOI CE FICHIER
 Le programme `claude` (moteur claude-code, abonnement) donne lui-même ce qu'aurait coûté l'appel (total_cost_usd).
@@ -8,13 +8,15 @@ publié par Anthropic. Sans lui, llm_calls.cost_usd restait vide pour le moteur 
 ces appels pour rien.
 
 LE TARIF
-En dollars pour un million de tokens, par modèle. Relevé le 20 novembre 2026 sur la page des prix d'Anthropic : à
-mettre à jour quand Anthropic change ses prix ou quand un agent passe à un nouveau modèle.
+En dollars pour un million de tokens, par modèle. Relevé le 29 décembre 2026 sur la page des prix d'Anthropic (le
+30 décembre pour Perplexity) : à mettre à jour quand un fournisseur change ses prix ou quand un agent passe à un
+nouveau modèle.
     - input : les tokens envoyés, hors cache ;
-    - output : les tokens écrits par Claude, réflexion comprise ;
+    - output : les tokens écrits par le modèle, réflexion comprise ;
     - cache_read : les tokens relus dans le cache (les consignes, mises en cache par llm_service.py).
-L'écriture dans le cache coûte 1,25 fois le prix d'entrée (cache de 5 minutes, celui que demande llm_service.py), une
-recherche web 10 $ les 1 000, et les tokens d'un appel groupé (Batch API, moteur api-batch) la moitié du prix.
+Chez Anthropic, l'écriture dans le cache coûte 1,25 fois le prix d'entrée (cache de 5 minutes, celui que demande
+llm_service.py), une recherche web 10 $ les 1 000, et les tokens d'un appel groupé (Batch API, moteur api-batch) la
+moitié du prix.
 """
 from datetime import date
 
@@ -28,13 +30,17 @@ PRICES_PER_MILLION = {
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10},
     # Haiku 5.5 coûte plus cher au-delà de 100 000 tokens envoyés ; nos consignes sont bien plus courtes.
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01},
+    # Le modèle appelé par Perplexity, montré dans la supervision. Perplexity donne lui-même le coût de chaque appel :
+    # il n'est pas recalculé ici. Au-delà de 272 000 tokens envoyés, ce modèle coûte plus cher.
+    "openai/gpt-6-luna": {"input": 0.10, "output": 0.50, "cache_read": 0.01},
 }
-# Le jour où ces prix ont été lus sur la page d'Anthropic : la supervision le montre à côté du tarif (issue #364).
+# Le jour où ces prix ont été lus sur les pages des fournisseurs : la supervision le montre à côté du tarif (issue #364).
 # Un modèle et son tarif changent ensemble, dans ce fichier et dans le .env, après un pilote : changer l'un sans
 # l'autre fait retenir les passages payants (services/model_prices_service.py).
-PRICES_DATE = date(2026, 11, 20)
+PRICES_DATE = date(2026, 12, 29)
 CACHE_WRITE_FACTOR = 1.25
-WEB_SEARCH_PRICE_PER_THOUSAND = 10.00   # en dollars, pour 1 000 recherches web, quel que soit le modèle
+WEB_SEARCH_PRICE_PER_THOUSAND = 10.00   # en dollars, pour 1 000 recherches web chez Anthropic, quel que soit le modèle
+PERPLEXITY_SEARCH_PRICE_PER_THOUSAND = 2.50   # la même chose chez Perplexity, pour l'affichage
 WEB_SEARCH_PRICE = WEB_SEARCH_PRICE_PER_THOUSAND / 1000
 BATCH_FACTOR = 0.5
 

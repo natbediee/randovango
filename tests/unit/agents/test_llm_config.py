@@ -1,7 +1,8 @@
 import pytest
 
 from agents import llm_config
-from agents.llm_service import ClaudeCodeLLMService, LLMService
+from agents.llm_prices import has_price
+from agents.llm_service import ClaudeCodeLLMService, LLMService, PerplexityLLMService
 
 
 @pytest.fixture
@@ -77,6 +78,40 @@ def test_every_web_agent_has_a_cap() -> None:
 def test_an_option_forces_the_engine_and_the_model(settings) -> None:
     service = llm_config.make_llm_service("harmonize_spots", chosen_engine="api", model="autre")
     assert isinstance(service, LLMService) and service.model == "autre"
+
+
+def test_the_perplexity_engine_serves_an_agent_without_web(settings, monkeypatch) -> None:
+    """LLM_ENGINE=perplexity suffit pour que choose_pepites change de fournisseur : autre modèle, réglages de l'agent, pas de web."""
+    monkeypatch.setenv("LLM_ENGINE", "perplexity")
+    service = llm_config.make_llm_service("choose_pepites")
+    assert isinstance(service, PerplexityLLMService)
+    assert (service.model, service.effort, service.timeout) == (llm_config.PERPLEXITY_MODEL, "low", 120)
+    assert service.web_max_steps == 0
+
+
+def test_the_perplexity_engine_searches_the_web_without_the_excluded_sites(settings, monkeypatch) -> None:
+    """find_pepites, qui cherche sur le web, tourne aussi avec Perplexity : tours plafonnés, sites exclus transmis."""
+    monkeypatch.setenv("LLM_ENGINE", "perplexity")
+    service = llm_config.make_llm_service("find_pepites")
+    assert service.web_max_steps == llm_config.AGENTS["find_pepites"].max_uses
+    assert "tripadvisor.fr" in service.blocked_domains
+
+
+def test_the_perplexity_engine_refuses_an_agent_with_our_tools(settings, monkeypatch) -> None:
+    """Un agent qui se sert de nos propres outils est refusé avec Perplexity : il répondrait sans avoir tout lu."""
+    monkeypatch.setenv("LLM_ENGINE", "perplexity")
+    with pytest.raises(llm_config.LLMConfigError, match="find_restaurants"):
+        llm_config.make_llm_service("find_restaurants", mcp_tools=["mcp__randovango__temoignages_commune"])
+
+
+def test_a_forced_engine_brings_its_own_model(settings) -> None:
+    """Forcer Perplexity à la main, avec Claude dans le .env, ne lui envoie pas le nom du modèle réglé pour Claude."""
+    assert llm_config.make_llm_service("choose_pepites", chosen_engine="perplexity").model == llm_config.PERPLEXITY_MODEL
+
+
+def test_the_perplexity_model_has_a_price() -> None:
+    """Le modèle de Perplexity écrit dans le code a son tarif : la supervision le montre, sans annoncer de tarif manquant."""
+    assert has_price(llm_config.PERPLEXITY_MODEL)
 
 
 def test_every_agent_has_a_known_level() -> None:
