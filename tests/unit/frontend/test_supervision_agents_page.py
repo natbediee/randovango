@@ -95,11 +95,12 @@ def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
 
 
 def test_the_settings_view_shows_the_budget_the_new_cities_switch_and_the_models():
-    """La vue « Réglages » montre le budget (jauges, coûts moyens, trois montants et une raison), la case qui retient les services payants d'une nouvelle ville, et les modèles des agents avec leur tarif."""
+    """La vue « Réglages » montre le budget (jauges, coûts moyens, trois montants et une raison), la case qui retient les services payants d'une nouvelle ville, et les modèles des agents avec leur fournisseur et leur tarif."""
     page = agents_page()
     assert 'data-view="settings"' in page and 'id="viewSettings"' in page
     assert all(f'id="{name}"' in page for name in ("budgetGauges", "unitCosts", "budgetForm", "budgetMonth", "budgetDay",
-                                                    "budgetVany", "budgetReason", "holdPaidServices", "modelRows", "missingPriceNote"))
+                                                    "budgetVany", "budgetReason", "holdPaidServices", "modelRows", "modelWarnings"))
+    assert "tarifs des fournisseurs pour un million de tokens, pas des dépenses" in page
     assert "Enregistrer le budget" in page and "Retenir les services payants d'une nouvelle ville" in page
 
 

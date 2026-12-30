@@ -11,6 +11,8 @@ def settings(monkeypatch):
     monkeypatch.setenv("LLM_ENGINE", "claude-code")
     monkeypatch.setenv("LLM_MODEL_QUALITE", "opus-x")
     monkeypatch.setenv("LLM_MODEL_RAPIDE", "sonnet-x")
+    monkeypatch.setenv("LLM_MODEL_PERPLEXITY", "luna-x")
+    monkeypatch.delenv("LLM_ENGINE_PEPITES", raising=False)
 
 
 def test_an_agent_gets_the_model_of_its_level(settings, monkeypatch) -> None:
@@ -85,7 +87,7 @@ def test_the_perplexity_engine_serves_an_agent_without_web(settings, monkeypatch
     monkeypatch.setenv("LLM_ENGINE", "perplexity")
     service = llm_config.make_llm_service("choose_pepites")
     assert isinstance(service, PerplexityLLMService)
-    assert (service.model, service.effort, service.timeout) == (llm_config.PERPLEXITY_MODEL, "low", 120)
+    assert (service.model, service.effort, service.timeout) == ("luna-x", "low", 120)
     assert service.web_max_steps == 0
 
 
@@ -106,12 +108,62 @@ def test_the_perplexity_engine_refuses_an_agent_with_our_tools(settings, monkeyp
 
 def test_a_forced_engine_brings_its_own_model(settings) -> None:
     """Forcer Perplexity à la main, avec Claude dans le .env, ne lui envoie pas le nom du modèle réglé pour Claude."""
-    assert llm_config.make_llm_service("choose_pepites", chosen_engine="perplexity").model == llm_config.PERPLEXITY_MODEL
+    assert llm_config.make_llm_service("choose_pepites", chosen_engine="perplexity").model == "luna-x"
 
 
 def test_the_perplexity_model_has_a_price() -> None:
-    """Le modèle de Perplexity écrit dans le code a son tarif : la supervision le montre, sans annoncer de tarif manquant."""
-    assert has_price(llm_config.PERPLEXITY_MODEL)
+    """Le modèle de Perplexity donné dans .env.example a son tarif : la supervision le montre, sans annoncer de tarif manquant."""
+    assert has_price("openai/gpt-6-luna")
+
+
+def test_the_pepites_of_a_trip_change_engine_alone(settings, monkeypatch) -> None:
+    """LLM_ENGINE_PEPITES=perplexity : chercher et choisir les pépites passent par Perplexity, la base reste sur Claude (décision du 30 décembre 2026)."""
+    monkeypatch.setenv("LLM_ENGINE_PEPITES", "perplexity")
+    for agent in ("find_pepites", "choose_pepites"):
+        service = llm_config.make_llm_service(agent)
+        assert isinstance(service, PerplexityLLMService) and service.model == "luna-x"
+    for agent in llm_config.AGENTS.keys() - {"find_pepites", "choose_pepites"}:
+        assert isinstance(llm_config.make_llm_service(agent), ClaudeCodeLLMService)
+    assert (llm_config.model_of("find_pepites"), llm_config.model_of("discover_places")) == ("luna-x", "opus-x")
+
+
+@pytest.mark.parametrize("value", ["", "  "])
+def test_without_its_own_setting_the_pepites_follow_the_general_engine(settings, monkeypatch, value) -> None:
+    """LLM_ENGINE_PEPITES absent ou laissé vide : les pépites gardent le moteur de tous les agents."""
+    assert llm_config.engine("find_pepites") == "claude-code"
+    monkeypatch.setenv("LLM_ENGINE_PEPITES", value)
+    assert llm_config.engine("find_pepites") == "claude-code"
+
+
+@pytest.mark.parametrize("written, engine", [("claude-code", "claude-code"), ("claude-api", "api"), ("api", "api"),
+                                             ("perplexity", "perplexity")])
+def test_the_names_of_the_env_give_the_engine(settings, monkeypatch, written, engine) -> None:
+    """Le .env nomme le fournisseur (claude-code, claude-api, perplexity) ; « api », lu par les autres branches, marche encore."""
+    monkeypatch.setenv("LLM_ENGINE", written)
+    assert llm_config.engine() == engine
+
+
+def test_an_unknown_engine_for_the_pepites_names_its_setting(settings, monkeypatch) -> None:
+    """Un moteur inconnu pour les pépites : le message nomme LLM_ENGINE_PEPITES et les valeurs possibles, et la base n'est pas gênée."""
+    monkeypatch.setenv("LLM_ENGINE_PEPITES", "claude")
+    with pytest.raises(llm_config.LLMConfigError, match="LLM_ENGINE_PEPITES inconnu : claude .*claude-api"):
+        llm_config.make_llm_service("find_pepites")
+    assert llm_config.engine("find_restaurants") == "claude-code"
+
+
+def test_a_missing_perplexity_model_is_said_clearly(settings, monkeypatch) -> None:
+    """Sans modèle pour Perplexity dans le .env, le message nomme la variable à remplir ; Claude, lui, ne la demande pas."""
+    monkeypatch.delenv("LLM_MODEL_PERPLEXITY")
+    assert llm_config.make_llm_service("find_pepites").model == "opus-x"
+    monkeypatch.setenv("LLM_ENGINE_PEPITES", "perplexity")
+    with pytest.raises(llm_config.LLMConfigError, match="LLM_MODEL_PERPLEXITY manque"):
+        llm_config.make_llm_service("find_pepites")
+
+
+def test_the_model_of_a_service_is_known_without_an_engine(settings, monkeypatch) -> None:
+    """Sans LLM_ENGINE, le modèle d'un agent des services reste connu : l'évaluation, dans la CI, ne règle que les modèles."""
+    monkeypatch.delenv("LLM_ENGINE")
+    assert llm_config.model_of("find_restaurants") == "sonnet-x"
 
 
 def test_every_agent_has_a_known_level() -> None:

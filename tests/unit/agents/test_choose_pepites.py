@@ -1,6 +1,7 @@
 from datetime import date, time
 
 from agents import choose_pepites
+from agents.llm_config import LLMConfigError
 
 # Samedi 31/10/2026 à Plougonvelin : rando de 2 h, beau temps, coucher du soleil à 18 h 03.
 DAY = {"day_date": date(2026, 10, 31), "city_name": "Plougonvelin", "hike_name": "Fort de Bertheaume",
@@ -90,4 +91,12 @@ def test_when_vany_does_not_answer_nothing_is_raised(monkeypatch) -> None:
         def complete_json(self, *args):
             raise RuntimeError("quota dépassé")
     monkeypatch.setattr(choose_pepites, "make_llm_service", Down)
+    assert choose_pepites.choose_pepites(DAY, [DUNES], 1) is None
+
+
+def test_an_incomplete_setting_lets_the_code_rank_alone(monkeypatch) -> None:
+    """Un réglage du .env incomplet (modèle de Perplexity absent) n'arrête pas la préparation du jour : le code classe seul."""
+    def missing():
+        raise LLMConfigError("LLM_MODEL_PERPLEXITY manque dans le .env")
+    monkeypatch.setattr(choose_pepites, "make_llm_service", missing)
     assert choose_pepites.choose_pepites(DAY, [DUNES], 1) is None

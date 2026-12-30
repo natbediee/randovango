@@ -185,8 +185,8 @@ def choose_pepites(day: dict, candidates: list, count: int, already: list = (), 
     l'appelant classe alors seul. Ne lève jamais d'exception.
     """
     candidate_ids = [c["id"] for c in candidates]
-    service = make_llm_service()
     try:
+        service = make_llm_service()   # dans le « try » : un réglage du .env incomplet ne doit rien bloquer non plus
         message = build_user_message(day, candidates, count, list(already), list(program))
         with mesure_objet("plan", day.get("plan_id")):
             answer = service.complete_json(SYSTEM_PROMPT, message, choose_schema(candidate_ids, count))

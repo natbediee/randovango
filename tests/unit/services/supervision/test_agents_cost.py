@@ -153,6 +153,14 @@ def test_the_most_recent_calls_come_first_with_their_city():
         ("verify_spots", "spot", 7), ("find_restaurants", "commune", 7)]
 
 
+def test_a_call_names_its_provider_and_who_searched_the_web():
+    """Chaque appel dit qui a répondu et qui a cherché sur le web : Perplexity, ou Claude avec la façon de le payer."""
+    calls = [call(engine=engine) for engine in ("claude-code", "api", "perplexity")]
+    rows = agents_cost.last_calls(calls, None)
+    assert [(row["fournisseur"], row["recherches_par"]) for row in rows] == [
+        ("Perplexity", "Perplexity"), ("Claude (API)", "Claude"), ("Claude (abonnement)", "Claude")]
+
+
 def test_steps_of_a_service_agent_are_said_plainly():
     """Les étapes d'un agent de services se lisent en clair : lieux ouverts toute l'année ou l'été seulement, zone d'une grande ville, preuves."""
     assert [agents_cost.step_label(step) for step in
