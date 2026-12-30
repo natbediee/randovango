@@ -49,6 +49,7 @@ def world(monkeypatch):
     monkeypatch.setattr(supervision_decisions.services_review, "decide", record)
     monkeypatch.setattr(supervision_decisions.services_review, "confirm_audit", record)
     monkeypatch.setattr(supervision_reviews.summary, "get_summary", review_calls)
+    monkeypatch.setattr(supervision_reviews.cities_overview, "list_flags", review_calls)
     monkeypatch.setattr(supervision_search.services_edit, "search", review_calls)
     monkeypatch.setattr(supervision_decisions.services_edit, "decide", record)
     monkeypatch.setattr(supervision_sheets.services_edit, "decide_sheet", record)
@@ -58,7 +59,6 @@ def world(monkeypatch):
     monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", record)
     monkeypatch.setattr(supervision_agents.agents_found, "get_found", review_calls)
     monkeypatch.setattr(supervision_agents.agents_cost, "get_cost", review_calls)
-    monkeypatch.setattr(supervision_agents.agents_passages, "list_cities", review_calls)
     monkeypatch.setattr(supervision_agents.agents_passages, "list_service_passages", review_calls)
 
     app = FastAPI()

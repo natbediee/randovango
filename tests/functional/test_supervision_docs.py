@@ -6,7 +6,7 @@ import pytest
 
 SECTIONS = {
     "Supervision · Relectures": {"/api/supervision/reviews/spots", "/api/supervision/reviews/services",
-                                 "/api/supervision/reviews/summary"},
+                                 "/api/supervision/reviews/summary", "/api/supervision/reviews/cities"},
     "Supervision · Décisions": {"/api/supervision/decisions", "/api/supervision/decisions/{decision_id}",
                                 "/api/supervision/decisions/{decision_id}/audit"},
     "Supervision · Recherche": {"/api/supervision/search/services", "/api/supervision/search/spots"},
@@ -25,7 +25,6 @@ SECTIONS = {
                                           "/api/supervision/passages/costs/averages"},
     # Issue #260 : l'onglet Agents, ce que les agents ont trouvé et ce qu'ils ont coûté.
     "Supervision · Agents": {"/api/supervision/agents/found", "/api/supervision/agents/cost",
-                             "/api/supervision/agents/cities",
                              "/api/supervision/agents/passages"},
 }
 

@@ -401,3 +401,43 @@ def test_the_season_queue_is_called_seasonality_like_on_the_mockup() -> None:
     assert summary.SERVICE_TABS["saison"] == "Saisonnalité"
     tiles = {item["key"]: item for item in summary.home_tiles(build(), {})}
     assert tiles["saison"]["label"] == "Saisonnalité"
+
+
+# Les deux Saillans (Drôme et Gironde), et Crozon.
+SAILLANS_DROME = {"id": 622, "name": "Saillans", "commune": "Saillans", "insee": "26289", "latitude": 44.69, "longitude": 5.19}
+SAILLANS_GIRONDE = {"id": 1198, "name": "Saillans", "commune": "Saillans", "insee": "33364", "latitude": 44.97, "longitude": -0.28}
+CROZON = {"id": 11, "name": "Crozon", "commune": "Crozon", "insee": "29042", "latitude": 48.24, "longitude": -4.49}
+PEPITE_CITIES = [SAILLANS_DROME, SAILLANS_GIRONDE, CROZON]
+
+
+def pepite(commune, latitude, longitude, end=None) -> dict:
+    """Une pépite telle que la base la donne : sa commune, sa position et sa date de fin s'il s'agit d'un évènement."""
+    return {"commune": commune, "latitude": latitude, "longitude": longitude, "date_fin": end}
+
+
+def test_each_namesake_counts_its_own_pepites() -> None:
+    """Chaque Saillans compte ses pépites, pas celles de l'autre : la plus proche les prend."""
+    rows = [pepite("Saillans", 44.70, 5.20), pepite("Saillans", 44.96, -0.27), pepite("Saillans", 44.68, 5.18)]
+    assert summary.count_pepites(RowsCursor(rows), SAILLANS_DROME, None, PEPITE_CITIES, TODAY) == 2
+    assert summary.count_pepites(RowsCursor(rows), SAILLANS_GIRONDE, None, PEPITE_CITIES, TODAY) == 1
+
+
+def test_a_pepite_without_commune_goes_to_the_nearest_city() -> None:
+    """Une pépite dont la commune est inconnue compte dans la ville la plus proche."""
+    rows = [pepite(None, 48.25, -4.50)]
+    assert summary.count_pepites(RowsCursor(rows), CROZON, None, PEPITE_CITIES, TODAY) == 1
+    assert summary.count_pepites(RowsCursor(rows), SAILLANS_DROME, None, PEPITE_CITIES, TODAY) == 0
+
+
+def test_finished_events_are_not_counted_among_the_pepites() -> None:
+    """Un évènement fini n'est plus une pépite à montrer : il ne compte ni dans la ville, ni dans la commune, ni dans toute la base."""
+    rows = [pepite("Crozon", 48.24, -4.49, end=date(2020, 1, 1)), pepite("Crozon", 48.24, -4.49)]
+    assert summary.count_pepites(RowsCursor(rows), CROZON, None, PEPITE_CITIES, TODAY) == 1
+    assert summary.count_pepites(RowsCursor(rows), None, "crozon", PEPITE_CITIES, TODAY) == 1
+    assert summary.count_pepites(RowsCursor(rows), None, None, PEPITE_CITIES, TODAY) == 1
+
+
+def test_each_type_of_a_place_carries_its_category_code():
+    """Chaque type de service d'une ville porte le code de sa catégorie : l'onglet Villes ouvre « Tous les services » sur elle."""
+    by_type = summary.inventory([], [{"service_category": None, "masque": 0}], "Le Conquet", set())["services"]["par_type"]
+    assert by_type == [{"onglet": "hors_etape4", "label": "Hors étape 4", "n": 1}]
