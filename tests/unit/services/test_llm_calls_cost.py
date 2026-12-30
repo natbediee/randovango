@@ -17,8 +17,8 @@ def call(cost_usd, engine="claude-code", day=19):
 
 
 def test_the_cost_says_whether_it_is_a_real_expense_or_an_api_equivalent():
-    """Un coût par l'API est une dépense réelle, un coût par l'abonnement un équivalent API, et un mélange le dit."""
-    assert llm_calls_service.cost_nature({"api", "api-batch"}) == "dépense réelle"
+    """Un coût par une API (Claude ou Perplexity) est une dépense réelle, un coût par l'abonnement un équivalent API, et un mélange le dit."""
+    assert llm_calls_service.cost_nature({"api", "api-batch", "perplexity"}) == "dépense réelle"
     assert llm_calls_service.cost_nature({"claude-code"}) == "équivalent API, abonnement"
     assert llm_calls_service.cost_nature({"api", "claude-code"}) == "en partie réelle, en partie équivalent API"
 

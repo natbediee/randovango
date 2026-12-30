@@ -92,11 +92,13 @@ def models_state() -> dict:
     le taux de la BCE de la conversion, le moteur en service, et le modèle sans tarif s'il y en a un.
     """
     rate = today_rate()
-    web = llm_prices.WEB_SEARCH_PRICE_PER_THOUSAND
     try:
         engine = llm_config.engine()
     except LLMConfigError:
         engine = None
+    # Le prix d'une recherche web dépend du fournisseur, pas du modèle.
+    web = (llm_prices.PERPLEXITY_SEARCH_PRICE_PER_THOUSAND if engine == llm_config.ENGINE_PERPLEXITY
+           else llm_prices.WEB_SEARCH_PRICE_PER_THOUSAND)
     return {"niveaux": [level_prices(level, rate) for level in llm_config.MODEL_VARS],
             "recherches_web_par_mille": {"usd": web, "eur": euros(web, rate)},
             "releve_le": llm_prices.PRICES_DATE,
