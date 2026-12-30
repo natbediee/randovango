@@ -1,10 +1,11 @@
 // Supervision (admin) : l'onglet Agents (issue #260), vue « Passages » et bandeau du budget du jour.
 // La chaîne des services fait chercher par des agents les restaurants, commerces, supermarchés et laveries d'une ville.
-// Ici on lance un passage, on suit ce qui tourne et ce qui est à venir (toutes chaînes), on voit les villes en attente et les
+// Ici on suit ce qui tourne et ce qui est à venir (toutes chaînes), on voit les villes en attente et les
 // derniers passages de toutes les chaînes, avec leurs appels d'agents (issue #546).
-// « À relancer » vient de l'accueil, qui n'en garde que le compte : c'est ici qu'on reprend un échec.
+// « À relancer » vient de l'accueil, qui n'en garde que le compte : c'est ici qu'on reprend un échec, toutes villes confondues.
+// Une ville précise se relance depuis l'onglet Villes (supervision_villes.js).
 // La page ne fait que lire et lancer : les règles (budget, file, reprise) sont côté API.
-// Routes : GET /agents/passages, GET /agents/cities, GET /passages/chains, GET /passages/settings,
+// Routes : GET /agents/passages, GET /passages/chains, GET /passages/settings,
 // GET /passages et GET /passages/never-run (pour « À relancer »), POST /passages et POST /passages/{passage_id}/resume,
 // GET /agents/cost?passage_id=… (les appels d'un passage déplié).
 // Les noms de ce fichier commencent souvent par « service » : les deux autres scripts de la page ont déjà leurs
@@ -12,12 +13,6 @@
 
 const SERVICE_PASSAGES_SHOWN = 20;      // les derniers passages lus, finis ou en échec
 const SERVICE_REFRESH_MS = 15000;       // tant qu'un passage tourne ou attend son tour, la vue se relit toutes les 15 s
-
-// Les états d'un passage, en mots, et la couleur de leur pastille (fini en vert, échec en rouge).
-// « À venir » (en_file en base) : le passage attend son tour de partir. À ne pas confondre avec « En attente »
-// (en_attente) : un passage retenu, qui ne partira que si l'admin le lance (issue #547).
-const PASSAGE_STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'À venir', en_attente: 'En attente' };
-const PASSAGE_STATE_COLORS = { fini: ' tag--ok', echec: ' services-tag--red', en_cours: ' tag--warn' };
 
 // D'où vient un passage : lancé depuis cette page, demandé par l'intégration d'une ville (ETL), ou par une rando
 // ajoutée par un admin.
@@ -72,19 +67,7 @@ async function loadBudgetBanner() {
     }
 }
 
-// ---- Lancer un passage ----
-
-// Le formulaire : les villes (la dernière intégrée d'abord) et une case par catégorie de la chaîne des services.
-function renderLaunchForm(cities, chains) {
-    const cityLabel = city => city.integree_le ? `${city.nom} · intégrée le ${fmtMoment(city.integree_le).split(',')[0]}` : city.nom;
-    document.getElementById('launchCity').innerHTML = '<option value="">Choisir une ville</option>'
-        + cities.map(city => `<option value="${city.id}">${escapeHtml(cityLabel(city))}</option>`).join('');
-    const services = chains.find(chain => chain.chaine === 'services');
-    servicePassages.parts = services.categories;
-    document.getElementById('launchParts').innerHTML = services.categories.map(part => `
-        <label class="agents-check"><input type="checkbox" name="launchPart" value="${escapeHtml(part.cle)}" checked>
-            ${escapeHtml(part.libelle)}</label>`).join('');
-}
+// ---- Demander un passage ----
 
 // Envoie un lancement ou une reprise : l'API répond tout de suite, le passage entre dans la file. Un refus (budget
 // atteint, partie déjà demandée sur la ville) est rendu à l'appelant, qui l'affiche à côté du bouton cliqué : en haut
@@ -102,34 +85,7 @@ async function sendServicePassage(path, body) {
     return refusal;
 }
 
-// Le message sous le formulaire de lancement : un refus ou une saisie incomplète ; vide, il se cache.
-function showLaunchError(text) {
-    const box = document.getElementById('launchError');
-    box.textContent = text;
-    box.hidden = !text;
-}
-
-// Le bouton « Lancer » du formulaire : une ville et au moins une catégorie, sinon rien ne part. Un refus s'affiche
-// juste sous le formulaire.
-async function launchServicePassage(event) {
-    event.preventDefault();
-    const cityId = Number(document.getElementById('launchCity').value);
-    const parts = [...document.querySelectorAll('input[name="launchPart"]:checked')].map(box => box.value);
-    if (!cityId || !parts.length) {
-        showLaunchError('Choisissez une ville et au moins une catégorie.');
-        return;
-    }
-    showLaunchError('');
-    showLaunchError(await sendServicePassage('/passages', { chaine: 'services', ville_id: cityId, categories: parts }) || '');
-    await loadServicePassages();
-}
-
 // ---- Les passages ----
-
-// La pastille de l'état d'un passage ou d'une catégorie.
-function stateTag(state) {
-    return `<span class="tag${PASSAGE_STATE_COLORS[state] || ''}">${escapeHtml(PASSAGE_STATES[state] || state || '—')}</span>`;
-}
 
 // La durée d'un passage, du début à la fin (ou à maintenant, s'il tourne encore).
 function passageDuration(passage) {
@@ -197,11 +153,6 @@ function unfinishedParts(passage) {
     const parts = passage.categories.filter(part => part.etat !== 'fini').map(part => part.libelle);
     if (!parts.length || isWholeChain(passage.chaine, parts.length)) return passage.libelle_chaine;
     return parts.join(', ');
-}
-
-// La pastille du coût : rien ne se paie sans qu'on le voie avant de cliquer.
-function costTag(paid) {
-    return paid ? '<span class="tag tag--warn">payant</span>' : '<span class="tag tag--ok">gratuit</span>';
 }
 
 // Ce qui désigne un bouton d'une relecture à l'autre : l'adresse et le corps de son appel. Le numéro du bouton change
@@ -427,14 +378,14 @@ async function loadServicePassages() {
     }
 }
 
-// La première ouverture de la vue : le formulaire (villes et catégories), puis les passages.
+// La première ouverture de la vue : les chaînes et leurs parties, puis les passages.
 async function openServicePassages() {
     if (servicePassages.loaded) return loadServicePassages();
     servicePassages.loaded = true;
     try {
-        const [cities, chains] = await Promise.all([supervisionCall('/agents/cities'), supervisionCall('/passages/chains')]);
+        const chains = await supervisionCall('/passages/chains');
         chains.forEach(chain => { servicePassages.chainParts[chain.chaine] = chain.categories.length; });
-        renderLaunchForm(cities, chains);
+        servicePassages.parts = chains.find(chain => chain.chaine === 'services').categories;
         renderChainFilter(chains);
     } catch (error) {
         showMessage(error.message);
@@ -480,7 +431,6 @@ function onServicePassageClick(event) {
 document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
     loadBudgetBanner();
-    document.getElementById('launchForm').addEventListener('submit', launchServicePassage);
     document.getElementById('lastChain').addEventListener('change', onChainFilter);
     ['relaunchRows', 'lastPassages'].forEach(id => document.getElementById(id).addEventListener('click', onServicePassageClick));
     document.getElementById('copyPassages').addEventListener('click', event => copyTable(event.currentTarget, lastPassagesText()));

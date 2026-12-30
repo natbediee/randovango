@@ -104,7 +104,7 @@ def test_a_long_list_of_postcodes_stays_readable():
 
 def test_every_postcode_finds_its_city():
     """La recherche par code regarde tous les codes de la ville, même ceux que la liste ne montre pas (13008 pour Marseille)."""
-    assert "(codes || []).some(code => code.startsWith(typed))" in function_body("supervision_ville.js", "citySearch")
+    assert "(codes || []).some(code => code.startsWith(typed))" in function_body("supervision_ville.js", "fitsCitySearch")
 
 
 def test_a_full_postcode_shows_all_its_cities():

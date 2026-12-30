@@ -1,7 +1,12 @@
-// Supervision (admin) : ce que les pages (Accueil, Spots, Services, Bilan) font de la même façon.
+// Supervision (admin) : ce que les pages (Accueil, Spots, Services, Pépites, Bilan) font de la même façon.
 // Chargé avant le script de chaque page. Avant ce fichier, chaque page avait sa copie de ces fonctions,
 // avec des messages d'erreur un peu différents d'une page à l'autre (carte #186).
 // La sécurité est côté API : ces pages ne font que renvoyer à la connexion quand l'API refuse.
+
+// « 1 décision », « 3 décisions » : un nombre et son mot, au pluriel à partir de deux.
+function plural(count, word) {
+    return `${count} ${word}${count > 1 ? 's' : ''}`;
+}
 
 // Le bandeau de message en haut de la page : une erreur, ou rien (texte vide = bandeau caché).
 function showMessage(text) {
@@ -89,7 +94,7 @@ function renderCategoryMenu(counts, known) {
 }
 
 // La ville choisie dans la recherche de ville (supervision_ville.js) : l'identifiant d'une ville de l'étape 1,
-// ou une commune d'adresse. Les pages Spots, Services et Bilan ont les mêmes deux champs cachés ; load() est
+// ou une commune d'adresse. Les pages Spots, Services, Pépites et Bilan ont les mêmes deux champs cachés ; load() est
 // celle de la page.
 function chooseCity({ ville, commune }) {
     document.getElementById('filterCity').value = ville;
@@ -109,7 +114,7 @@ function searchOnNameInput() {
     });
 }
 
-// La ville choisie suit vers « À trancher », « Tous » et les onglets Spots et Services : elle est mise dans l'adresse des
+// La ville choisie suit vers « À trancher », « Tous » et les onglets Villes, Spots, Services et Pépites : elle est mise dans l'adresse des
 // liens marqués data-keep-place, et la page qu'ils ouvrent la relit (placeFromUrl). Sans ville, l'adresse n'a plus rien.
 function keepPlaceInLinks() {
     const params = new URLSearchParams();

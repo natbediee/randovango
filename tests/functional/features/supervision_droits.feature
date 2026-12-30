@@ -20,7 +20,6 @@ Fonctionnalité: La supervision est réservée aux admins
       | absent   | PUT     | /api/supervision/services/1    |
       | absent   | GET     | /api/supervision/agents/found  |
       | absent   | GET     | /api/supervision/agents/cost   |
-      | absent   | GET     | /api/supervision/agents/cities |
       | absent   | GET     | /api/supervision/agents/passages |
 
   Scénario: Le jeton n'est lu que dans le cookie de connexion
@@ -50,15 +49,18 @@ Fonctionnalité: La supervision est réservée aux admins
       | contributor | GET     | /api/supervision/reviews/services       |
       | contributor | POST    | /api/supervision/decisions/1/audit      |
       | contributor | GET     | /api/supervision/reviews/summary        |
+      | contributor | GET     | /api/supervision/reviews/cities         |
+      | user        | GET     | /api/supervision/reviews/cities         |
+      | contributor | GET     | /api/supervision/agents/passages?ville=622 |
       | contributor | GET     | /api/supervision/search/services         |
       | contributor | GET     | /api/supervision/services/1              |
       | contributor | PUT     | /api/supervision/services/1              |
       | contributor | GET     | /api/supervision/search/spots            |
+      | contributor | GET     | /api/supervision/search/pepites          |
       | contributor | GET     | /api/supervision/agents/found            |
       | user        | GET     | /api/supervision/agents/found            |
       | contributor | GET     | /api/supervision/agents/cost             |
       | user        | GET     | /api/supervision/agents/cost             |
-      | contributor | GET     | /api/supervision/agents/cities           |
       | user        | GET     | /api/supervision/agents/passages         |
 
   Scénario: Un admin enregistre une décision à son nom

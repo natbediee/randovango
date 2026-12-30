@@ -1,44 +1,36 @@
 """
 L'onglet Agents, vue « Passages » (issues #260, #504 et #546) : ce qui tourne et la file, toutes chaînes confondues, les
-derniers passages de toutes les chaînes ou d'une seule, et la liste des villes où lancer un passage.
+derniers passages de toutes les chaînes ou d'une seule, dans toutes les villes ou dans une seule.
 """
-from datetime import datetime
 
 import pytest
 
 from services.supervision import agents_passages
 
 
-def test_cities_carry_their_integration_date_in_paris_time():
-    """Chaque ville proposée au lancement porte sa date d'intégration, à l'heure de Paris ; une ville d'avant les passages n'en a pas."""
-    rows = [{"id": 160, "name": "Quiberon", "integree_le": datetime(2026, 12, 6, 21, 52)},
-            {"id": 7, "name": "Brest", "integree_le": None}]
-
-    cities = agents_passages.city_rows(rows)
-
-    assert [(city["id"], city["nom"]) for city in cities] == [(160, "Quiberon"), (7, "Brest")]
-    assert cities[0]["integree_le"].hour == 22
-    assert cities[1]["integree_le"] is None
-
-
-def passage(passage_id, chain="services"):
+def passage(passage_id, chain="services", city_id=1, state="en_cours"):
     """Un passage minimal, tel que le lit passage_service."""
-    return {"passage_id": passage_id, "chaine": chain}
+    return {"passage_id": passage_id, "chaine": chain, "ville": {"id": city_id}, "etat": state}
 
 
 def fake_store(monkeypatch, running, queued_ids, last_ids):
-    """Remplace la base : les passages qui tournent, la file dans son ordre de départ, et les derniers des services."""
-    monkeypatch.setattr(agents_passages.passage_service, "list_passages", lambda limit: {
-        "en_cours": running, "en_file": [], "villes_en_attente": [], "derniers": []})
-    monkeypatch.setattr(agents_passages.passage_store, "queued_next_parts",
-                        lambda: [{"passage_id": passage_id} for passage_id in queued_ids])
+    """
+    Remplace la base : les passages qui tournent, la file dans son ordre de départ, et les derniers. Dans la file,
+    « spots-1@7 » est un passage de la ville 7 ; sans « @ », il est de la ville 1.
+    """
+    known = {row["passage_id"]: row for row in running}
+    monkeypatch.setattr(agents_passages.passage_store, "passage_ids", lambda status, limit: list(known))
+    monkeypatch.setattr(agents_passages.passage_store, "queued_next_parts", lambda: [
+        {"passage_id": i, "city_id": int(i.partition("@")[2] or 1)} for i in queued_ids])
+    monkeypatch.setattr(agents_passages.passage_service, "find_city", lambda city_id: {"id": city_id} if city_id != 999 else None)
     asked = []
 
     def read_rows(sql, params):
         asked.append((" ".join(sql.split()), params))
         return [{"passage_id": i} for i in last_ids]
     monkeypatch.setattr(agents_passages, "read_rows", read_rows)
-    monkeypatch.setattr(agents_passages.passage_service, "read_passage", lambda passage_id, details: passage(passage_id))
+    monkeypatch.setattr(agents_passages.passage_service, "read_passage",
+                        lambda passage_id, details: known.get(passage_id) or passage(passage_id))
     return asked
 
 
@@ -102,3 +94,47 @@ def test_an_unknown_chain_filter_is_refused(monkeypatch):
 
     with pytest.raises(ValueError, match="Chaîne inconnue : boulangeries"):
         agents_passages.list_service_passages(20, "boulangeries")
+
+
+def test_a_cut_passage_is_not_shown_as_running(monkeypatch):
+    """Un passage coupé par un redémarrage du serveur devient « en échec » quand on le lit : il n'est plus « En cours »."""
+    fake_store(monkeypatch, running=[passage("cut", state="echec"), passage("ok")], queued_ids=[], last_ids=[])
+
+    assert ids(agents_passages.list_service_passages(20)["en_cours"]) == ["ok"]
+
+
+def test_a_city_only_shows_its_own_passages(monkeypatch):
+    """L'onglet Villes ne montre que les passages de la ville ouverte : en cours, à venir et derniers."""
+    asked = fake_store(monkeypatch, running=[passage("a", city_id=7), passage("b", city_id=8)],
+                       queued_ids=["c@8", "d@7"], last_ids=["e"])
+
+    shown = agents_passages.list_service_passages(20, city_id=7)
+
+    assert ids(shown["en_cours"]) == ["a"] and ids(shown["en_file"]) == ["d@7"]
+    sql, params = asked[0]
+    assert "city_id = %s" in sql and params == (7, 20)
+
+
+def test_only_a_city_shows_what_ran_before_the_passages(monkeypatch):
+    """Les recherches d'avant les passages (« ancien ») se lisent dans leur ville, pas dans la liste générale."""
+    asked = fake_store(monkeypatch, running=[], queued_ids=[], last_ids=[])
+
+    agents_passages.list_service_passages(20)
+    agents_passages.list_service_passages(20, city_id=7)
+
+    assert "origin <> 'ancien'" in asked[0][0] and "ancien" not in asked[1][0]
+
+
+def test_a_city_without_any_passage_shows_empty_lists(monkeypatch):
+    """Une ville où rien n'a encore tourné rend trois listes vides, sans erreur."""
+    fake_store(monkeypatch, running=[], queued_ids=[], last_ids=[])
+
+    assert agents_passages.list_service_passages(20, city_id=7) == {"en_cours": [], "en_file": [], "derniers": []}
+
+
+def test_the_passages_of_an_unknown_city_are_refused(monkeypatch):
+    """Une ville qui n'existe pas est refusée, au lieu de passer pour une ville où rien n'a tourné."""
+    fake_store(monkeypatch, running=[], queued_ids=[], last_ids=[])
+
+    with pytest.raises(ValueError, match="Ville inconnue : 999"):
+        agents_passages.list_service_passages(20, city_id=999)

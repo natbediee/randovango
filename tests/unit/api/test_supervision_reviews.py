@@ -53,6 +53,13 @@ def test_an_unknown_city_in_the_summary_is_refused(monkeypatch, client):
     assert response.status_code == 422
 
 
+def test_the_city_flags_answer_an_admin(monkeypatch, client):
+    """La liste des villes reçoit ses pastilles : à trancher, et en échec."""
+    flags = [{"id": 622, "a_trancher": 3, "echecs": 1}]
+    monkeypatch.setattr(supervision_reviews.cities_overview, "list_flags", lambda: flags)
+    assert client.get("/api/supervision/reviews/cities").json() == flags
+
+
 @pytest.fixture
 def reviews(monkeypatch):
     """Un client connecté en admin dont les relectures rendent ce qu'on leur a demandé, pour lire les filtres reçus."""
