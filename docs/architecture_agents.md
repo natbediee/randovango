@@ -188,7 +188,9 @@ et sa place parmi les dépenses réelles (`services/llm_calls_service.py`, `serv
   commande ou une action d'un voyageur y figure aussi, sous son identifiant, sans ligne dans `passages`.
 - **Une écriture à la fois.** Les étapes de la file écrivent chacune à son tour : avant d'écrire, une étape demande à
   MySQL un verrou nommé commun à toutes (`randovango_ecriture_file`), et la suivante attend que la première ait fini,
-  dix minutes au plus. Si MySQL annule malgré tout une écriture pour interblocage, elle est refaite, trois fois au
+  dix minutes au plus. Les sites extérieurs (positions, communes) s'interrogent avant de prendre ce verrou, pas pendant.
+  Les pépites, qu'un voyageur attend, ne patientent que dix secondes, puis s'enregistrent sans lui : leur recherche est
+  déjà payée. Si MySQL annule malgré tout une écriture pour interblocage, elle est refaite, trois fois au
   plus ; le passage n'échoue plus pour cela. Les écritures du journal des passages passent sous le même verrou.
 - **Les mesures.** `llm_calls` garde chaque appel, réussi ou non : son coût en dollars, sa durée, ses tokens,
   ses recherches web et ses pages lues, son passage et son étape. Avec le programme `claude`, chercher et lire une
