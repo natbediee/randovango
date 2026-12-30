@@ -13,19 +13,13 @@ from fastapi.testclient import TestClient
 from api.dependencies import require_admin
 from api.routers import supervision_agents
 
-KNOWN = "0123456789abcdef0123456789abcdef"
-
 
 @pytest.fixture
 def api(monkeypatch):
-    """Un client des routes de l'onglet Agents, connecté en admin ; asked note les fichiers et les filtres demandés."""
+    """Un client des routes de l'onglet Agents, connecté en admin ; asked note les filtres demandés."""
     state = SimpleNamespace(asked=[])
 
-    def get_found(passage_id):
-        state.asked.append(passage_id)
-        return None if passage_id not in (None, KNOWN) else {"fichier": {"passage_id": passage_id or KNOWN}}
-
-    monkeypatch.setattr(supervision_agents.agents_found, "get_found", get_found)
+    monkeypatch.setattr(supervision_agents.summary, "get_ratings", lambda: [{"label": "Spots", "n": 2}])
     monkeypatch.setattr(supervision_agents.agents_cost, "get_cost", lambda **filters: state.asked.append(filters) or {})
     monkeypatch.setattr(supervision_agents.agents_passages, "list_service_passages",
                         lambda limit, chain=None, city=None: state.asked.append(
@@ -37,28 +31,15 @@ def api(monkeypatch):
     return state
 
 
-def test_without_a_file_the_view_opens_on_the_latest(api):
-    """Sans fichier choisi, « Ce qu'ils ont trouvé » s'ouvre sur le dernier fichier exécuté."""
-    response = api.client.get("/api/supervision/agents/found")
+def test_the_ratings_of_the_proposals_are_given_as_counted(api):
+    """La vue « Notes » reçoit les notes des propositions telles que le service les compte."""
+    response = api.client.get("/api/supervision/agents/ratings")
     assert response.status_code == 200
-    assert api.asked == [None]
-
-
-def test_a_chosen_file_is_passed_to_the_service(api):
-    """Un fichier choisi dans le menu (ville et date) est celui que le service lit."""
-    response = api.client.get(f"/api/supervision/agents/found?passage_id={KNOWN}")
-    assert response.json()["fichier"]["passage_id"] == KNOWN
-
-
-def test_an_unknown_file_is_refused_with_404(api):
-    """Un fichier qui n'existe pas est refusé (404), avec un message en français."""
-    response = api.client.get("/api/supervision/agents/found?passage_id=inconnu")
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Ce fichier exécuté n'existe pas."
+    assert response.json() == [{"label": "Spots", "n": 2}]
 
 
 def test_the_cost_view_without_filters_covers_everything(api):
-    """Sans filtre, « Ce qu'ils ont coûté » porte sur tous les appels depuis le début."""
+    """Sans filtre, « Coûts » porte sur tous les appels depuis le début."""
     response = api.client.get("/api/supervision/agents/cost")
     assert response.status_code == 200
     assert api.asked == [{"jour": None, "depuis": None, "passage_id": None, "famille": None, "agent": None, "city_id": None}]

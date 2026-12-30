@@ -1,5 +1,5 @@
 """
-L'onglet Agents de la supervision, vue « Ce qu'ils ont coûté » (issue #260) : ce que les appels d'agents ont coûté,
+L'onglet Agents de la supervision, vue « Coûts » (issue #260) : ce que les appels d'agents ont coûté,
 lus dans llm_calls (écrite par agents/llm_service.py).
 
 LES FILTRES
@@ -390,7 +390,7 @@ def read_cost(calls: list, passages: dict, filters: dict, integrated: dict | Non
 
 
 def get_cost(**filters) -> dict:
-    """La vue « Ce qu'ils ont coûté », lue dans la base, pour les filtres choisis (None : pas de filtre)."""
+    """La vue « Coûts », lue dans la base, pour les filtres choisis (None : pas de filtre)."""
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)

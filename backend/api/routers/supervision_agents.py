@@ -1,6 +1,7 @@
 """
-L'onglet Agents de la supervision (issue #260, section « Agents » de /docs) : ce que les agents IA ont trouvé
-(services/supervision/agents_found.py) et ce qu'ils ont coûté (services/supervision/agents_cost.py). Lecture seule : lancer et reprendre un passage restent dans les routes des passages
+L'onglet Agents de la supervision (issue #260, section « Agents » de /docs) : les passages
+(services/supervision/agents_passages.py), les notes des propositions (summary.get_ratings) et ce que les agents ont coûté
+(services/supervision/agents_cost.py). Lecture seule : lancer et reprendre un passage restent dans les routes des passages
 (api/routers/supervision_passages.py). Toutes les routes sont réservées aux admins (require_admin).
 """
 from datetime import date
@@ -8,24 +9,19 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import require_admin
-from services.supervision import agents_cost, agents_found, agents_passages
+from services.supervision import agents_cost, agents_passages, summary
 
 router = APIRouter()
 
 
-@router.get("/agents/found", responses={404: {"description": "Ce fichier exécuté n'existe pas."}},
-            summary="Ce qu'un fichier exécuté a produit : spots étape par étape, services, pépites et coût.")
-def get_found(passage_id: str | None = None, _admin=Depends(require_admin)):
+@router.get("/agents/ratings", summary="Les notes données aux propositions des agents, par catégorie.")
+def get_ratings(_admin=Depends(require_admin)):
     """
-    Ce que les agents ont trouvé pour un fichier exécuté (une lecture de la source des spots sur une ville) : le
-    traitement des spots étape par étape, les spots proposés et masqués, les services rattachés par origine et par
-    type, les pépites nommées et le coût de tous les passages que ce fichier a déclenchés. Sans `passage_id`, le
-    fichier le plus récent. La liste des fichiers à choisir (ville et date) vient avec.
+    La vue « Notes » : pour chaque catégorie qui a au moins une note (les spots, puis les types de services), le nombre de
+    propositions notées, combien sont justes, à corriger ou fausses, et les raisons des erreurs. Une note se donne en
+    tranchant une proposition (POST /api/supervision/decisions).
     """
-    found = agents_found.get_found(passage_id or None)
-    if found is None:
-        raise HTTPException(status_code=404, detail="Ce fichier exécuté n'existe pas.")
-    return found
+    return summary.get_ratings()
 
 
 @router.get("/agents/cost", responses={422: {"description": "Famille d'agents inconnue."}},

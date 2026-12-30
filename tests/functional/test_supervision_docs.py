@@ -24,8 +24,8 @@ SECTIONS = {
                                           # Issue #364 : les modèles des agents et leur tarif, le coût moyen.
                                           "/api/supervision/passages/models",
                                           "/api/supervision/passages/costs/averages"},
-    # Issue #260 : l'onglet Agents, ce que les agents ont trouvé et ce qu'ils ont coûté.
-    "Supervision · Agents": {"/api/supervision/agents/found", "/api/supervision/agents/cost",
+    # Issue #260 : l'onglet Agents, les notes des propositions, les coûts et les passages.
+    "Supervision · Agents": {"/api/supervision/agents/ratings", "/api/supervision/agents/cost",
                              "/api/supervision/agents/passages"},
 }
 
