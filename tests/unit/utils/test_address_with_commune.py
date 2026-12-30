@@ -2,6 +2,8 @@
 Le lieu-dit d'une adresse devient sa commune (geo_utils.address_with_commune, issue #184, étape 2).
 Ni réseau ni base : geo.api.gouv.fr est remplacé par les communes réelles de quelques codes postaux du Finistère.
 """
+from unittest.mock import MagicMock
+
 import pytest
 
 from utils import geo_utils
@@ -144,3 +146,43 @@ def test_a_known_locality_wins_over_a_namesake_commune_elsewhere(monkeypatch) ->
     """Argenton, lieu-dit de Landunvez, est rangé à Landunvez, même si une commune du Lot-et-Garonne porte ce nom."""
     monkeypatch.setattr(geo_utils, "is_commune_name", lambda town: True)
     assert geo_utils.address_with_commune("Route de la Cale, 29840 Argenton") == "Route de la Cale, Argenton, 29840 Landunvez"
+
+
+# --- La liste entière des communes, lue en une demande (load_communes) ---
+
+def _state_answers(monkeypatch, answer) -> list:
+    """geo.api.gouv.fr remplacé : rend `answer` (ou la lève), rien n'est encore en mémoire. Rend les demandes reçues."""
+    asked = []
+
+    def get(url, params, timeout, headers):
+        """Note la demande, puis répond ou tombe en panne."""
+        asked.append(params)
+        if isinstance(answer, Exception):
+            raise answer
+        return MagicMock(json=lambda: answer)
+
+    monkeypatch.setattr(geo_utils.requests, "get", get)
+    monkeypatch.setattr(geo_utils, "COMMUNES_READ_ON", None)
+    monkeypatch.setattr(geo_utils, "POSTCODE_COMMUNES", {})
+    monkeypatch.setattr(geo_utils, "TOWN_IS_COMMUNE", {})
+    return asked
+
+
+def test_one_request_gives_the_communes_of_every_postcode(monkeypatch):
+    """La liste des communes est lue en une demande, une fois par jour ; les adresses se corrigent ensuite sans réseau."""
+    asked = _state_answers(monkeypatch, [{"nom": "Digne-les-Bains", "codesPostaux": ["04000"]},
+                                         {"nom": "Penmarch", "codesPostaux": ["29760"]}])
+    monkeypatch.setattr(geo_utils, "is_commune_name", REAL_IS_COMMUNE_NAME)
+    assert geo_utils.load_communes() and geo_utils.load_communes()
+    assert geo_utils.address_with_commune("8 avenue du 8 Mai 1945, 04000 Digne-Les-Bains") \
+        == "8 avenue du 8 Mai 1945, 04000 Digne-les-Bains"
+    assert geo_utils.is_commune_name("PENMARC'H") is True
+    assert len(asked) == 1
+
+
+def test_a_silent_state_site_is_asked_again_the_next_time(monkeypatch):
+    """geo.api.gouv.fr muet : la liste n'est pas dite lue, et elle est redemandée au passage suivant."""
+    asked = _state_answers(monkeypatch, geo_utils.requests.Timeout("pas de réponse en 10 s"))
+    assert geo_utils.load_communes() is False
+    assert geo_utils.load_communes() is False
+    assert len(asked) == 2
