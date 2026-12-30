@@ -20,7 +20,8 @@ adresse, dates, jours d'ouverture, créneau, durée, en extérieur ou non). Ici,
     1. on retrouve la vraie position de chaque idée (locate) ;
     2. on cherche en base les idées déjà trouvées autour du spot et de la rando ;
     3. on garde celles qui sont possibles CE jour-là (date, temps libre, météo, pas
-       sur le parcours d'une rando du séjour) ;
+       sur le parcours d'une rando du séjour), sans le petit patrimoine courant seul
+       (une pompe, un lavoir : is_minor_heritage) ;
     4. on soumet les plus proches au choix de Vany (ou on les prend telles quelles
        s'il ne répond pas) ;
     5. on n'appelle les agents de recherche que s'il manque des idées et qu'une
@@ -323,6 +324,54 @@ def one_per_kind(ideas: list, taken_kinds: set = frozenset()) -> list:
             seen.add(kind)
             kept.append(idea)
     return kept
+
+
+# Petit patrimoine courant : ce que la recherche des lieux ne propose plus seul (agents/discover_places.py, version 11),
+# mais que les recherches plus anciennes ont laissé en base. Au Conquet, Vany proposait la pompe de la rue Poncelin.
+MINOR_HERITAGE = r"(?:pompes?|lavoirs?|cadrans? solaires?|bornes?|puits|croix)"
+# Petits mots qui peuvent précéder : « Le lavoir en bois de Blangy », « Les trois lavoirs de Lauris ».
+WORDS_BEFORE = r"(?:(?:le|la|les|l|son|sa|ses|anciens?|anciennes?|petite?s?|grande?s?|vieux|deux|trois|quatre) )*"
+MINOR_HERITAGE_PART = re.compile(rf"{WORDS_BEFORE}{MINOR_HERITAGE}\b")
+# Un morceau de nom qui ne fait que situer : « ..., sur le chemin de Saint-Jacques », « ... et du Moulin Neuf ».
+LOCATION_PART = re.compile(r"(?:de|du|des|d|sur|en|pres|au|aux|a|dans|sous)\b")
+# Ce qui porte un de ces mots sans être courant : la croix hosannière de Moëze est un monument à vingt colonnes, le Puits
+# Salé de Lons-le-Saunier une source exploitée depuis les Romains (pilote de 100 lieux relu le 29 décembre 2026).
+NOT_ORDINARY = re.compile(r"\b(?:croix hosannieres?|puits a neige|puits sale)\b")
+# À partir de cette note, un lavoir ou une borne vaut le détour à lui seul (les Lavoirs de la Garenne, à Vannes).
+REMARKABLE_NOTE = 8
+
+
+def name_parts(name: str) -> list:
+    """
+    Les morceaux d'un nom, écrits comme name_key : « Vallon du Bilou : lavoir et corps de garde » donne
+    ["vallon du bilou", "lavoir", "corps de garde"]. Ce qui est entre parenthèses ne compte pas.
+    """
+    without_brackets = re.sub(r"\(.*?\)", " ", name)
+    keys = [name_key(part) for part in re.split(r"\s+et\s+|\s+-\s+|[,:;–]", without_brackets)]
+    return [key for key in keys if key]
+
+
+def names_only_minor_heritage(name: str) -> bool:
+    """
+    Le nom ne désigne-t-il QUE du petit patrimoine ? Il doit commencer par lui (« Lavoir de Prat ar C'halvez »), et
+    ses autres morceaux n'être que du petit patrimoine ou une précision de lieu. Un nom qui cite autre chose (un
+    vallon, un donjon, une église) n'en est pas : au moindre doute, le lieu reste proposé.
+    """
+    parts = name_parts(name)
+    if not parts or not MINOR_HERITAGE_PART.match(parts[0]):
+        return False
+    return all(MINOR_HERITAGE_PART.match(part) or LOCATION_PART.match(part) for part in parts[1:])
+
+
+def is_minor_heritage(pepite: dict) -> bool:
+    """
+    Est-ce un élément du petit patrimoine courant, que Vany ne propose pas seul ? Un point de vue n'en est pas un :
+    on monte à la Croix du Nivolet pour le panorama. Le lieu reste en base, et sert aux conseils « En chemin ».
+    """
+    return (pepite["categorie"] == "lieu"
+            and (pepite.get("note") or 0) < REMARKABLE_NOTE
+            and names_only_minor_heritage(pepite["nom"])
+            and not NOT_ORDINARY.search(name_key(pepite["nom"])))
 
 
 def distance_km(pepite: dict, points: list) -> float:
@@ -1171,7 +1220,8 @@ def _top_up(cursor, day: dict, proposed: set, section: str) -> int:
     excluded = {c["id"] for c in links} | ids_used_elsewhere(cursor, day)
     program = program_elsewhere(cursor, day)
     ideas = [evaluate(c, day) for c in find_candidates(cursor, day, candidates_radius_km(day))
-             if c["id"] not in excluded and pepite_section(c) == section and not same_site_as(c, program)]
+             if c["id"] not in excluded and pepite_section(c) == section and not same_site_as(c, program)
+             and not is_minor_heritage(c)]
     pool = sorted((i for i in ideas if i), key=lambda i: i["closeness"])
     if is_rainy(day):
         # Sous la pluie, il reste surtout des idées à l'abri : on varie les genres (pas deux églises).
