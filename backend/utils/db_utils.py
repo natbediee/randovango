@@ -31,8 +31,8 @@ class DeadlockRetriesExhausted(Exception):
 
 
 # Le verrou d'écriture commun aux étapes de la file (voir exclusive_write) : son nom pour MySQL, et combien de secondes
-# une étape attend au plus que l'écriture d'une autre finisse. L'écriture la plus longue, les services d'une commune,
-# géocode chaque adresse pendant sa transaction : quelques dizaines de secondes, rarement plus.
+# une étape attend au plus que l'écriture d'une autre finisse. Un site extérieur (géocodage, communes) s'interroge avant de
+# prendre le verrou, jamais pendant : le 30 décembre 2026, un site lent l'a gardé plus de 40 minutes.
 WRITE_LOCK_NAME = "randovango_ecriture_file"
 WRITE_LOCK_WAIT_S = 600
 # Ce fil tient-il déjà le verrou ? Une écriture protégée qui en appelle une autre ne doit pas le redemander : MySQL le
@@ -41,7 +41,7 @@ _write_lock_held = threading.local()
 
 
 class WriteLockTimeout(Exception):
-    """Une écriture a attendu le verrou commun plus de WRITE_LOCK_WAIT_S secondes : le message dit laquelle."""
+    """Une écriture a attendu le verrou commun plus longtemps que permis : le message dit laquelle."""
 
 
 class MySQLUtils:
@@ -165,20 +165,22 @@ class MySQLUtils:
     # là pour elle.
     @staticmethod
     @contextmanager
-    def write_lock(label: str):
+    def write_lock(label: str, wait_s: int | None = None):
         """
         Bloc « with » pendant lequel ce fil est le seul à écrire parmi ceux qui demandent le verrou commun.
-        Attend au plus WRITE_LOCK_WAIT_S secondes, puis lève WriteLockTimeout avec label dans le message.
+        Attend au plus wait_s secondes (WRITE_LOCK_WAIT_S par défaut), puis lève WriteLockTimeout avec label dans le message.
         Un fil qui tient déjà le verrou le garde : le bloc s'exécute tout de suite.
         """
         if getattr(_write_lock_held, "value", False):
             yield
             return
+        wait_s = WRITE_LOCK_WAIT_S if wait_s is None else wait_s
         with MySQLUtils.open_cursor() as (cnx, cursor):
-            cursor.execute("SELECT GET_LOCK(%s, %s)", (WRITE_LOCK_NAME, WRITE_LOCK_WAIT_S))
+            cursor.execute("SELECT GET_LOCK(%s, %s)", (WRITE_LOCK_NAME, wait_s))
             # 1 : le jeton est à nous. 0 : l'attente a duré trop longtemps. NULL (None) : une erreur de MySQL.
             if cursor.fetchone()[0] != 1:
-                raise WriteLockTimeout(f"verrou d'écriture : {label} a attendu plus de {WRITE_LOCK_WAIT_S // 60} min "
+                waited = f"{wait_s // 60} min" if wait_s >= 60 else f"{wait_s} s"
+                raise WriteLockTimeout(f"verrou d'écriture : {label} a attendu plus de {waited} "
                                        f"qu'une autre étape finisse d'écrire ; reprendre le passage")
             _write_lock_held.value = True
             try:
