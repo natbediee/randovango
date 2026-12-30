@@ -127,7 +127,7 @@ des fichiers du dépôt (`docker-compose.yml`, `Dockerfile.*`, `requirements.*.t
 | Flask, gunicorn | 3.1.3, 23.0.0 | les pages, et leur serveur en préproduction |
 | mysql-connector-python, pymongo | 9.4.0, 4.20.3 | l'accès à MySQL et à MongoDB |
 | python-jose, bcrypt, slowapi | 3.5.0, 4.0.1, 0.1.10 | les jetons de connexion, les mots de passe, les plafonds de débit |
-| anthropic | 0.75.0 | l'appel au modèle par l'API du fournisseur |
+| anthropic | 0.125.0 | l'appel au modèle par l'API du fournisseur |
 | mcp | 2.4.1 | le serveur MCP des agents |
 | langfuse | 5.3.0 | les traces des appels d'agents, facultatives |
 | selenium | 4.55.0 | la lecture de la source des spots par Chromium |
