@@ -3,6 +3,8 @@ Les cas importants de la règle des carburants, sur une ville entière (etl_carb
 la station de l'État est prouvée, la station seulement dans OSM est masquée, un prix absent reste vide,
 chaque carburant a sa ligne.
 """
+import threading
+from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import MagicMock
 
@@ -11,6 +13,7 @@ import pytest
 from etl import etl_carburants
 from etl.load import load_carburants
 from etl.transform.transform_carburants import osm_station, parse_state_file
+from utils.db_utils import MySQLUtils
 
 # Une station de l'État à Plouarzel, qui vend trois carburants, dont un sans prix (rupture définitive).
 XML = """<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?>
@@ -246,6 +249,103 @@ def test_human_fields_reads_the_columns_changed_by_live_decisions():
     assert load_carburants.human_fields(cursor, 3) == {48527: {"name"}, 48528: set(),
                                                      48600: {"latitude", "longitude"}}
     assert "annulee_at IS NULL" in cursor.execute.call_args.args[0]
+
+
+# --- Les communes des adresses, cherchées avant de prendre le verrou d'écriture ---
+
+STATE_ADDRESS = "Rue du Port, 29760 Penmarc'H"     # l'adresse telle que le fichier de l'État la donne
+RIGHT_ADDRESS = "Rue du Port, 29760 Penmarch"
+
+
+def _penmarch_row(street="Rue du Port") -> dict:
+    """Une station de Penmarch, prête à charger, avec l'adresse de l'État."""
+    return {"station": {"pdv_id": "29760001", "adresse_etat": street, "code_postal": "29760", "ville_etat": "PENMARC'H"},
+            "poi": {"name": "Station U", "latitude": 47.81, "longitude": -4.34, "address": f"{street}, 29760 Penmarc'H"},
+            "prix": [{"carburant": "Gazole", "prix": 1.689}]}
+
+
+def _stored_penmarch(address) -> dict:
+    """La même station déjà en base, avec cette adresse affichée."""
+    return {"29760001": {"adresse_etat": "Rue du Port", "code_postal": "29760", "ville_etat": "PENMARC'H",
+                         "address": address}}
+
+
+def _state_site(monkeypatch, answers: bool) -> list:
+    """geo.api.gouv.fr remplacé : il répond « Penmarch », ou reste muet. Rend les adresses qu'on lui a demandées."""
+    asked = []
+
+    def corrected(address, latitude, longitude):
+        """L'adresse corrigée par le site."""
+        asked.append(address)
+        return address.replace("Penmarc'H", "Penmarch")
+
+    monkeypatch.setattr(load_carburants, "load_communes", lambda: answers)
+    monkeypatch.setattr(load_carburants, "address_with_commune", corrected)
+    return asked
+
+
+def _ready_address(row, known) -> str:
+    """L'adresse prête à écrire pour cette station."""
+    return load_carburants.rows_with_commune([row], known)[0]["poi"]["address"]
+
+
+def test_an_unchanged_right_address_is_kept_without_asking(monkeypatch):
+    """Une adresse déjà juste, que l'État donne toujours pareil, est gardée sans rien demander."""
+    asked = _state_site(monkeypatch, answers=True)
+    assert _ready_address(_penmarch_row(), _stored_penmarch(RIGHT_ADDRESS)) == RIGHT_ADDRESS
+    assert asked == []
+
+
+def test_a_right_address_stays_when_the_state_site_is_silent(monkeypatch):
+    """geo.api.gouv.fr muet : l'adresse juste reste, au lieu de reprendre l'écriture de l'État (488 cas à l'essai)."""
+    _state_site(monkeypatch, answers=False)
+    assert _ready_address(_penmarch_row(), _stored_penmarch(RIGHT_ADDRESS)) == RIGHT_ADDRESS
+
+
+def test_a_changed_address_is_checked_again(monkeypatch):
+    """L'État change la rue d'une station : la nouvelle adresse est écrite, avec sa commune."""
+    _state_site(monkeypatch, answers=True)
+    assert _ready_address(_penmarch_row("Rue Neuve"), _stored_penmarch(RIGHT_ADDRESS)) == "Rue Neuve, 29760 Penmarch"
+
+
+def test_a_changed_address_is_written_as_the_state_gives_it_when_the_site_is_silent(monkeypatch):
+    """Site muet et adresse modifiée : l'écriture de l'État est gardée, et rien d'autre n'est demandé au site."""
+    asked = _state_site(monkeypatch, answers=False)
+    assert _ready_address(_penmarch_row("Rue Neuve"), _stored_penmarch(RIGHT_ADDRESS)) == "Rue Neuve, 29760 Penmarc'H"
+    assert asked == []
+
+
+def test_an_address_left_uncorrected_is_corrected_later(monkeypatch):
+    """Cas de « Digne-Les-Bains » : une adresse écrite un jour de panne du site est corrigée au passage suivant."""
+    _state_site(monkeypatch, answers=True)
+    assert _ready_address(_penmarch_row(), _stored_penmarch(STATE_ADDRESS)) == RIGHT_ADDRESS
+
+
+def test_another_write_succeeds_while_the_state_site_is_slow(monkeypatch):
+    """Pendant que geo.api.gouv.fr tarde, des pépites s'enregistrent : le verrou n'est pris qu'après (30 décembre 2026)."""
+    lock, steps = threading.Lock(), []
+
+    @contextmanager
+    def one_writer_at_a_time(label):
+        """Le verrou commun, en mémoire : refusé tout de suite s'il est déjà pris, au lieu d'attendre 10 minutes."""
+        assert lock.acquire(blocking=False), f"{label} : verrou déjà pris"
+        try:
+            yield
+        finally:
+            lock.release()
+
+    def slow_site():
+        """Le site tarde : une autre écriture passe avant sa réponse."""
+        MySQLUtils.exclusive_write(lambda: steps.append("pépites"), "les pépites du Conquet")
+        return True
+
+    monkeypatch.setattr(MySQLUtils, "write_lock", staticmethod(one_writer_at_a_time))
+    _state_site(monkeypatch, answers=True)
+    monkeypatch.setattr(load_carburants, "load_communes", slow_site)
+    monkeypatch.setattr(load_carburants, "known_stations", dict)
+    monkeypatch.setattr(load_carburants, "_load_stations_once", lambda rows, city: steps.append(rows[0]["poi"]["address"]))
+    load_carburants.load_stations([_penmarch_row()], None)
+    assert steps == ["pépites", RIGHT_ADDRESS]
 
 
 # --- Les signaux des stations douteuses ---
