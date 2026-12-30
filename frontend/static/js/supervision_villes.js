@@ -234,7 +234,7 @@ function fillRanBlock(text) {
 // Le bilan de la ville. Si une autre ville a été ouverte entre-temps, sa réponse en retard est ignorée.
 async function loadSummary(city) {
     try {
-        const summary = await supervisionCall(`/reviews/summary?ville=${city.id}&listes=false`);
+        const summary = await supervisionCall(`/reviews/summary?ville=${city.id}`);
         if (desk.openId !== city.id) return;
         const place = placeParams(city);
         renderHere(summary, place);

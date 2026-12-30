@@ -1,5 +1,6 @@
 """
-Le bilan de la supervision : combien il reste à trancher, file par file.
+Le bilan de la supervision : combien il reste à trancher, file par file, et ce qu'il y a dans la base. L'accueil le
+montre pour toute la base, l'onglet Villes pour une ville.
 
 Il compte aussi les notes données aux propositions des agents (count_ratings, carte #201), pour vérifier que la
 notation sert au jeu d'évaluation (#114).
@@ -14,14 +15,11 @@ from datetime import date
 
 from services import never_run_service, passage_store, service_store
 from services.commerce_selection_service import LAUNDRY, OWN_TAB, PROVEN_ONLY_TABS, SUPERMARKET, keep_proven
-from services.pepite_service import TO_LOCATE_POSITIONS
 from services.supervision import pepites_search, rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, spot_category
-from utils.geo_utils import (address_town, city_label, communes_only, namesake_departments, town_choices,
-                             town_key)
+from utils.geo_utils import address_town, city_label, communes_only, namesake_departments, town_key
 from utils.paris_time import paris_today
-from utils.postcode_utils import city_choice
 
 # Les files des services (services_review.TAB_SIGNALS), avec le libellé et l'ordre du filtre
 # « Problème » de la page Services (TABS dans supervision_services.js).
@@ -32,45 +30,21 @@ SERVICE_TABS = {
     "doublons": "Doublons",
     "confirmer": "À confirmer",
 }
-NO_CITY = "Ville inconnue"
-NO_TYPE = "Type inconnu"
 
 # Les catégories des notes : les spots, puis les onglets de l'étape 4 (services_review.step4_tab), avec les libellés
-# du filtre « Type » de la page Services (SERVICE_TABS dans supervision_services.js).
+# du filtre « Catégorie » de la page Services (SERVICE_TABS dans supervision_common.js). « Non montrés au voyageur »
+# range les types qu'aucun onglet ne propose (lavoir, église, fortification), pas les services masqués.
 RATING_CATEGORIES = {
     "spot": "Spots", "eau": "Eau", "vidange": "Vidange", "gasoil": "Carburant", "supermarche": "Supermarché",
     "commerce": "Commerce", "restauration": "Restauration", "cafe": "Café, bar", "toilettes": "Toilettes",
     "hygiene": "Hygiène", "laverie": "Laverie", "culture": "Culture & Loisirs", "urgence": "Urgences",
-    "hors_etape4": "Hors étape 4",
+    "hors_etape4": "Non montrés au voyageur",
 }
-
-# LE GARDE-FOU DES SERVICES MASQUÉS SANS TRACE (carte #186, plan 5.2) : un service masqué doit l'être par une décision
-# (d'un humain ou de la règle), ou attendre une relecture (un signal « à relire »). Le 5 novembre 2026, six services ont
-# été masqués par un passage qui n'a rien laissé : on ne les a découverts que par hasard. Le bilan les compte, pour
-# qu'un tel masquage se voie le jour même. La ville est désignée par son identifiant : deux villes peuvent porter le même nom.
-MASKED_WITHOUT_TRACE = """
-    SELECT p.id, p.name, p.address FROM poi p
-    WHERE p.masque = 1
-      AND NOT EXISTS (SELECT 1 FROM decisions d WHERE d.objet_type = %s AND d.objet_id = p.id AND d.annulee_at IS NULL)
-      AND NOT EXISTS (SELECT 1 FROM poi_signals s WHERE s.poi_id = p.id AND s.statut = 'a_relire')
-      AND (%s IS NULL OR EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s))
-    ORDER BY p.id
-"""
-
-
-def masked_without_trace(cursor, city_id: int | None, town: str | None) -> list:
-    """Les services masqués sans décision ni signal à relire, dans la ville ou la commune choisie : [{id, nom}]."""
-    cursor.execute(MASKED_WITHOUT_TRACE, (services_review.POI, city_id, city_id))
-    rows = cursor.fetchall()
-    if town:
-        rows = [row for row in rows if town_key(address_town(row["address"])) == town_key(town)]
-    return [{"id": row["id"], "nom": row["name"]} for row in rows]
-
 
 # LES COMPTES DE L'ACCUEIL (issue #383) : l'accueil de la supervision, validé sur la maquette le 28 novembre 2026,
 # montre une tuile par type de problème. La plupart viennent des files ci-dessus ; la file « fermetures » de la page
 # Services y est coupée en deux : un doute sur le nom (renommé dans OSM) d'un côté, une absence ou une fermeture de l'autre.
-# Ces comptes sont dans « a_decider » seulement : les autres clés du bilan ne changent pas, la page Bilan les lit.
+# Ces comptes sont dans « a_decider ».
 
 # Les signaux de la file « fermetures » qui disent un doute sur le nom ; tous les autres disent une absence ou une fermeture.
 NAME_DOUBT_SIGNALS = ("renommage_osm",)
@@ -192,28 +166,6 @@ def unproven_services(cursor, city_id: int | None, town: str | None, cities: lis
     return groups
 
 
-# LES PÉPITES À POSITION APPROXIMATIVE (issue #453, 6 décembre 2026) : l'agent de position les a toutes déjà
-# essayées, le voyageur les voit avec « Emplacement approximatif », et aucune page de la supervision ne permet de les
-# confirmer. Elles ne sont donc plus « À confirmer » : le bilan en donne le nombre, comme une information.
-# Un évènement déjà fini (sa date de fin est passée) n'est plus proposé au voyageur (pepite_service.is_valid_on) :
-# sa position n'a plus d'importance, il n'est pas compté.
-
-
-def approximate_pepites(cursor, place: str | None, today: date) -> int:
-    """
-    Le nombre de pépites dont la position reste approximative (pepite_service.TO_LOCATE_POSITIONS : estimée par
-    l'agent, ou un lieu de la base au nom seulement voisin), dans la commune choisie (place) ou partout, sans celles
-    dont la date de fin est passée (today : le jour de Paris).
-    Une pépite se range par sa commune : une ville de l'appli compte les pépites de sa commune.
-    """
-    positions = TO_LOCATE_POSITIONS
-    cursor.execute(f"SELECT commune, date_fin FROM pepites WHERE position_source IN ({', '.join(['%s'] * len(positions))})",
-                   positions)
-    return sum(1 for row in cursor.fetchall()
-               if not (row["date_fin"] and row["date_fin"] < today)
-               and (not place or town_key(row["commune"]) == town_key(place)))
-
-
 def count_pepites(cursor, city: dict | None, town: str | None, cities: list, today: date) -> int:
     """
     Le nombre de pépites dans la ville ou la commune choisie, ou partout, sans les évènements déjà finis (today : le
@@ -223,6 +175,12 @@ def count_pepites(cursor, city: dict | None, town: str | None, cities: list, tod
     cursor.execute("SELECT commune, date_fin, latitude, longitude FROM pepites")
     rows = [row for row in cursor.fetchall() if not pepites_search.is_over(row, today)]
     return len(pepites_search.pepites_in_place(rows, city, town, cities))
+
+
+def count_hikes(cursor) -> int:
+    """Le nombre de randonnées de toute la base, pour la carte « Randos » de l'accueil."""
+    cursor.execute("SELECT COUNT(*) AS n FROM hikes")
+    return cursor.fetchone()["n"]
 
 
 def closure_counts(groups: dict) -> tuple:
@@ -344,21 +302,14 @@ def pending_spot_ids(states: dict, unverified: list) -> list:
             if spots_review.spot_status(verification, decision) == "propose"] + list(unverified)
 
 
-def summarize(states: dict, spot_cities: dict, groups: dict, pois: dict, openings: int, decisions: int,
-              unverified: list = ()) -> dict:
+def summarize(states: dict, groups: dict, openings: int, decisions: int, unverified: list = ()) -> dict:
     """
     Assemble le bilan à partir de ce que la base a donné (sans y toucher : testable seul).
     unverified : les spots proposés au voyageur avec le badge « non vérifié » (spots_review._unverified_ids), à
     confirmer comme les retraits proposés sont à relire (page Spots, problème « Non vérifié »).
     """
     spots = {**count_spots(states), "non_verifies": len(unverified)}
-    pending_spots = pending_spot_ids(states, unverified)
-
     files = Counter(tab for tab, _ in groups)
-    by_type = Counter((pois.get(poi_id) or {}).get("service") or NO_TYPE for _, poi_id in groups)
-    by_city = Counter(spot_cities.get(spot_id) or NO_CITY for spot_id in pending_spots)
-    by_city.update((pois.get(poi_id) or {}).get("commune") or NO_CITY for _, poi_id in groups)
-
     services_pending = sum(files.values())
     return {
         "total": spots["a_relire"] + spots["non_verifies"] + services_pending,
@@ -367,16 +318,12 @@ def summarize(states: dict, spot_cities: dict, groups: dict, pois: dict, opening
         "services": {
             "a_relire": services_pending,
             "files": [{"tab": tab, "label": label, "n": files[tab]} for tab, label in SERVICE_TABS.items()],
-            "par_type": ranked(by_type),
         },
-        "par_ville": ranked(by_city),
     }
 
 
-# LE FILTRE DU BILAN (carte #186, 14 novembre 2026) : une ville de l'appli ou une commune, rien d'autre. La catégorie
-# et le problème sont déjà les lignes du bilan (par type, par file) : un filtre ne ferait que les répéter.
-# Une ville filtre ce qui reste à trancher et ce qui a été tranché sur ses spots ; le nombre total de décisions et
-# les notes des propositions restent ceux de toutes les villes (la page le dit).
+# LE FILTRE DU BILAN (carte #186, 14 novembre 2026) : une ville de l'appli ou une commune, rien d'autre.
+# Une ville filtre ce qui reste à trancher et ce qui a été tranché sur ses spots.
 # Chaque page garde sa règle : un spot se range comme sur la page Spots (spots_review.spot_city), un service comme sur
 # la page Services (la ville de l'étape 1 qui l'a trouvé, ou la commune de son adresse).
 
@@ -406,9 +353,9 @@ def spot_in_place(place: tuple, city: dict | None, town: str | None) -> bool:
 
 
 # LES VILLES QUI ONT TROUVÉ UN SERVICE À RELIRE (28 décembre 2026) : plusieurs villes voisines trouvent souvent le même
-# service. Le bilan complet le range sous une seule, la première par ordre alphabétique (services_review._pending), pour
-# ne le compter qu'une fois : un service de Quimper est ainsi rangé à Plomelin. La recherche de ville, elle, doit proposer
-# les deux. On lit donc dans histo_poi toutes les villes qui l'ont trouvé, comme le filtre « Ville » de la page Services.
+# service (un service de Quimper est aussi trouvé par Plomelin). La liste de l'onglet Villes le compte dans chacune
+# (cities_overview.count_pending) : on lit donc dans histo_poi toutes les villes qui l'ont trouvé, comme le filtre
+# « Ville » de la page Services.
 FINDING_CITIES = """
     SELECT DISTINCT h.poi_id, h.city_id FROM poi_signals sg JOIN histo_poi h ON h.poi_id = sg.poi_id
     WHERE sg.statut = 'a_relire'
@@ -419,62 +366,6 @@ def finding_cities(cursor) -> list:
     """Toutes les villes qui ont trouvé chaque service à relire : [{poi_id, city_id}], une ligne par ville."""
     cursor.execute(FINDING_CITIES)
     return cursor.fetchall()
-
-
-def label_namesake_services(pois: dict, found: list, cities: list) -> dict:
-    """
-    Les services à relire, avec le département dans le nom de leur ville quand deux villes le partagent :
-    « Beaumont (Haute-Savoie) ». found : ce que rend finding_cities. Les autres services ne changent pas.
-    """
-    departments = namesake_departments(cities)
-    namesake_cities = {city["id"]: city for city in cities if city["id"] in departments}
-    labelled = dict(pois)
-    for row in found:
-        poi, city = pois.get(row["poi_id"]), namesake_cities.get(row["city_id"])
-        # Saillans et Saint-Aignan (Gironde) sont voisines : un service trouvé par les deux garde la ville de son nom.
-        if poi and city and poi["commune"] == city["name"]:
-            labelled[row["poi_id"]] = {**poi, "commune": city_label(city, departments)}
-    return labelled
-
-
-def label_chosen_city(pois: dict, city: dict, cities: list) -> dict:
-    """
-    Les services à relire de la ville choisie, rangés sous son nom : le bilan de Quimper disait « Plomelin » pour un
-    service que les deux villes ont trouvé.
-    """
-    name = city_label(city, namesake_departments(cities))
-    return {poi_id: {**poi, "commune": name} for poi_id, poi in pois.items()}
-
-
-def city_search_choices(places: dict, pending_spots: list, pois: dict, cities: list, found: list,
-                        spot_codes: dict) -> tuple:
-    """
-    Ce que la recherche de ville propose : les villes de l'appli et les communes qui ont quelque chose à trancher,
-    spots et services réunis, avec leurs codes postaux (supervision_ville.js). found (finding_cities) : une ville est
-    proposée dès qu'elle a trouvé un service à relire, même si le bilan complet le range sous une autre.
-    spot_codes : {numéro de spot : son code postal}, pour une commune connue par ses seuls spots.
-    """
-    departments = namesake_departments(cities)
-    # Les villes se comparent par leur identifiant : deux villes peuvent porter le même nom.
-    city_ids = {places[spot_id][0] for spot_id in pending_spots if spot_id in places}
-    city_ids |= {row["city_id"] for row in found if row["poi_id"] in pois}
-    # Les communes des spots qui ne sont pas des villes de l'appli, avec les codes postaux de ces spots.
-    spot_towns = {}
-    for spot_id in pending_spots:
-        city_id, town = places.get(spot_id, (None, None))
-        if city_id is None and town:
-            codes = spot_towns.setdefault(town, set())
-            if spot_codes.get(spot_id):
-                codes.add(spot_codes[spot_id])
-    city_codes, address_towns = town_choices([poi["address"] for poi in pois.values() if poi.get("address")],
-                                             cities)
-    pending_cities = sorted((city for city in cities if city["id"] in city_ids),
-                            key=lambda city: city_label(city, departments))
-    offered = [city_choice(city, departments, city_codes.get(city["id"], [])) for city in pending_cities]
-    towns = {town_key(town["nom"]): town for town in address_towns}
-    for name, codes in spot_towns.items():
-        towns.setdefault(town_key(name), {"nom": name, "codes": sorted(codes)})
-    return offered, [town for _, town in sorted(towns.items())]
 
 
 # LE BILAN DE CE QU'IL Y A (14 novembre 2026) : le bilan dit aussi ce que la base a, pas seulement ce qui reste à
@@ -520,9 +411,24 @@ def proven_services(service_rows: list) -> list:
     return service_rows
 
 
-def shown_to_traveller(row: dict) -> bool:
-    """Le service n'est pas masqué et un onglet de l'étape 4 le montre (un lavoir, une église n'en ont pas)."""
-    return not row.get("masque") and services_review.step4_tab(row.get("service_category")) != services_review.NO_TAB
+def tab_counts(service_rows: list) -> list:
+    """Ces services comptés par onglet de l'étape 4, du plus chargé au moins chargé : [{onglet, label, n}]."""
+    tabs = Counter(services_review.step4_tab(row.get("service_category")) for row in service_rows)
+    # onglet : le code de la catégorie, pour ouvrir « Tous les services » sur elle (?service=…).
+    return [{"onglet": tab, "label": RATING_CATEGORIES.get(tab, tab), "n": n} for tab, n in
+            sorted(tabs.items(), key=lambda item: (-item[1], RATING_CATEGORIES.get(item[0], item[0])))]
+
+
+def step4_inventory(service_rows: list) -> dict:
+    """
+    Les services dont un onglet de l'étape 4 montre le type, pour l'accueil : leur total, ceux que le voyageur voit
+    (affiches, leur détail par_type et les saisonniers parmi eux) et les autres (masques). Un lavoir ou une église
+    n'ont pas d'onglet : l'accueil n'en parle pas, et le détail par type fait bien le nombre de services affichés.
+    """
+    rows = [row for row in service_rows if services_review.step4_tab(row.get("service_category")) != services_review.NO_TAB]
+    shown = [row for row in proven_services(rows) if not row.get("masque")]
+    return {"total": len(rows), "affiches": len(shown), "masques": len(rows) - len(shown), "par_type": tab_counts(shown),
+            "saisonniers": sum(1 for row in shown if row.get("statut_saison"))}
 
 
 def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) -> dict:
@@ -536,12 +442,10 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
     proposed = [row for row in spot_rows if spot_hidden_reason(row, hidden_ids) is None]
     categories = Counter(spot_category(row.get("type")) for row in proposed)
     verified = sum(1 for row in proposed if row.get("verifie"))
-    tabs = Counter(services_review.step4_tab(row.get("service_category")) for row in service_rows)
     # Un service masqué, rangé hors de l'étape 4 (lavoir, église, fortification : aucun onglet ne le montre), ou
     # supermarché et laverie sans preuve (environ 3 440 d'OSM le 6 décembre 2026, issue #459) n'est pas vu du
     # voyageur : tous comptent dans les masqués. Le total ne change pas.
-    shown = sum(1 for row in proven_services(service_rows) if shown_to_traveller(row))
-    masked = len(service_rows) - shown
+    step4 = step4_inventory(service_rows)
     return {
         "lieu": place,
         "spots": {
@@ -555,12 +459,10 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
         },
         "services": {
             "total": len(service_rows),
-            "affiches": shown,
-            "masques": masked,
-            "saisonniers": sum(1 for row in service_rows if row.get("statut_saison")),
-            # onglet : le code de la catégorie, pour ouvrir « Tous les services » sur elle (?service=…).
-            "par_type": [{"onglet": tab, "label": RATING_CATEGORIES.get(tab, tab), "n": n} for tab, n in
-                         sorted(tabs.items(), key=lambda item: (-item[1], RATING_CATEGORIES.get(item[0], item[0])))],
+            "affiches": step4["affiches"],
+            "masques": len(service_rows) - step4["affiches"],
+            "par_type": tab_counts(service_rows),
+            "etape4": step4,
         },
     }
 
@@ -583,9 +485,10 @@ def city_inventory(cursor, city: dict | None, town: str | None, cities: list, hi
 
 def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     """
-    Le bilan lu en base : ce qui reste à trancher, file par file, les tuiles de l'accueil (a_decider), le compte
-    des notes des propositions et, comme information, le nombre de pépites, et de celles à position approximative.
+    Le bilan lu en base, pour l'accueil et pour une ville de l'onglet Villes : ce qui reste à trancher, file par file,
+    les tuiles « À décider » (a_decider), ce qu'il y a (ville), et le nombre de pépites, de randonnées et de villes.
     city_id : une ville de l'appli ; town : une commune qui n'en est pas une. Une ville inconnue est refusée.
+    Les randonnées, les villes et le total des décisions ne suivent pas ce choix : ils valent pour toute la base.
     """
     connection = MySQLUtils.connect()
     try:
@@ -598,39 +501,28 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
             raise ValueError(f"Ville inconnue : {city_id}")
         all_states = spots_review._spot_states(cursor)
         all_unverified = spots_review._unverified_ids(cursor, all_states)
-        spot_labels = spots_review._spot_labels(cursor, list({*all_states, *all_unverified}))
-        places = spot_places(spot_labels, cities)
-        spot_codes = {spot_id: spot.get("postal_code") for spot_id, spot in spot_labels.items()}
-        found = finding_cities(cursor)
-        _, all_pois = services_review._pending(cursor, None, None)
-        pending_spots = pending_spot_ids(all_states, all_unverified)
-        choices = city_search_choices(places, pending_spots, all_pois, cities, found, spot_codes)
+        places = spot_places(spots_review._spot_labels(cursor, list({*all_states, *all_unverified})), cities)
 
-        states = {spot_id: state for spot_id, state in all_states.items()
-                  if spot_in_place(places.get(spot_id, (None, None)), city, town)}
-        unverified = [spot_id for spot_id in all_unverified
-                      if spot_in_place(places.get(spot_id, (None, None)), city, town)]
-        spot_cities = {spot_id: places.get(spot_id, (None, None))[1] for spot_id in [*states, *unverified]}
-        groups, pois = services_review._pending(cursor, None, city["id"] if city else None, town=town)
-        pois = label_chosen_city(pois, city, cities) if city else label_namesake_services(pois, found, cities)
-        untraced = masked_without_trace(cursor, city["id"] if city else None, town)
+        def chosen(spot_id: int) -> bool:
+            """Le spot est-il dans la ville ou la commune choisie ?"""
+            return spot_in_place(places.get(spot_id, (None, None)), city, town)
+
+        states = {spot_id: state for spot_id, state in all_states.items() if chosen(spot_id)}
+        unverified = [spot_id for spot_id in all_unverified if chosen(spot_id)]
+        groups, _ = services_review._pending(cursor, None, city["id"] if city else None, town=town)
         cursor.execute("SELECT objet_id FROM decisions WHERE objet_type = %s AND annulee_at IS NULL",
                        (spots_review.OPENING_OBJECT,))
-        openings = sum(1 for row in cursor.fetchall()
-                       if spot_in_place(places.get(row["objet_id"], (None, None)), city, town))
+        openings = sum(1 for row in cursor.fetchall() if chosen(row["objet_id"]))
         cursor.execute("SELECT COUNT(*) AS n FROM decisions WHERE annulee_at IS NULL")
         decisions = cursor.fetchone()["n"]
-        ratings = read_ratings(cursor)
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
-        approximate = approximate_pepites(cursor, city["name"] if city else town, paris_today())
         pepites = count_pepites(cursor, city, town, cities, paris_today())
+        hikes = count_hikes(cursor)
         unproven = unproven_services(cursor, city["id"] if city else None, town, cities, service_store.load_cities())
         cursor.close()
-        cities_offered, towns = choices
-        data = summarize(states, spot_cities, groups, pois, openings, decisions, unverified)
-        return {**data, "a_decider": home_tiles(data, groups), "sans_preuve": unproven, "notation": ratings,
-                "cities": cities_offered, "towns": towns, "ville": place, "masques_sans_trace": untraced,
-                "pepites": pepites, "pepites_approximatives": approximate}
+        data = summarize(states, groups, openings, decisions, unverified)
+        return {**data, "a_decider": home_tiles(data, groups), "sans_preuve": unproven, "ville": place,
+                "pepites": pepites, "randos": hikes, "nombre_villes": len(cities)}
     finally:
         MySQLUtils.disconnect(connection)
