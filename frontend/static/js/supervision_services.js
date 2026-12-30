@@ -228,7 +228,7 @@ function cardKey(card) {
 const CLOSING_HINTS = { fermetures: 'Corriger le nom dans la fiche tranche aussi ce doute.',
                         liens: 'Corriger le lien dans la fiche tranche aussi ce signal.',
                         saison: 'Corriger la saison dans la fiche la valide aussi.',
-                        confirmer: "« Enregistrer mes corrections » garde le lieu à confirmer, caché au voyageur. « Confirmer et afficher le lieu » le montre au voyageur, avec tes corrections.",
+                        confirmer: "« Enregistrer mes corrections » garde le lieu à confirmer, caché au voyageur, même avec un lien Google Maps. « Confirmer et afficher le lieu » le montre au voyageur, avec tes corrections.",
                         doublons: 'Enregistrer mes corrections ne tranche pas le doublon.' };
 
 function sheetKey(card) {
@@ -499,8 +499,8 @@ async function saveReviewSheet(key) {
     }
 }
 
-// « Confirmer et afficher le lieu » : les corrections partent avec la confirmation, en une seule demande. En deux, le lien
-// Google Maps enregistré confirmait déjà le service, et la confirmation qui suivait était refusée.
+// « Confirmer et afficher le lieu » : les corrections partent avec la confirmation, en une seule demande :
+// une seule décision, qui s'annule d'un coup.
 const CONFIRM_ACTION = 'valider_pepite';
 // Les décisions d'un doublon qui gardent un lieu : les corrections de sa fiche sont enregistrées juste avant.
 const SAVE_FIRST_ACTIONS = [...KEEP_ACTIONS, 'deux_lieux'];

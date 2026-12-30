@@ -1,5 +1,5 @@
 """
-L'onglet Agents, vue « Ce qu'ils ont coûté » (issue #260) : le coût des appels d'agents, calculé sur des appels écrits
+L'onglet Agents, vue « Coûts » (issue #260) : le coût des appels d'agents, calculé sur des appels écrits
 à la main (sans la base), filtré par période, agent ou famille, et ville.
 """
 from datetime import date, datetime

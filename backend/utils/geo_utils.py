@@ -551,6 +551,21 @@ def commune_of_town(postcode: str, town: str, latitude=None, longitude=None) -> 
     return commune if commune in communes else None
 
 
+def written_with_commune(address: str, commune: str) -> str:
+    """
+    L'adresse réécrite avec cette commune après le code postal, et l'ancien nom sur sa propre ligne s'il désigne un autre
+    lieu : « 553 Korejoù, 29880 Tremenac'h » et Plouguerneau donnent « 553 Korejoù, Tremenac'h, 29880 Plouguerneau ».
+    Aucune demande au réseau. Une adresse sans code postal, ou déjà écrite ainsi, est rendue telle quelle.
+    """
+    match = ADDRESS_TOWN.search(address)
+    if not match or match.group(2) == commune:
+        return address
+    postcode, town = match.groups()
+    street = address[:match.start()].rstrip(" ,")
+    locality = "" if same_spelling(town, commune) else f"{town}, "
+    return f"{street}, {locality}{postcode} {commune}" if street else f"{locality}{postcode} {commune}"
+
+
 def address_with_commune(address: str | None, latitude=None, longitude=None) -> str | None:
     """
     L'adresse avec la commune après le code postal : « 553 Korejoù, 29880 Tremenac'h » devient « 553 Korejoù,
@@ -562,11 +577,7 @@ def address_with_commune(address: str | None, latitude=None, longitude=None) -> 
         return address
     postcode, town = match.groups()
     commune = commune_of_town(postcode, town, latitude, longitude)
-    if commune is None or commune == town:
-        return address
-    street = address[:match.start()].rstrip(" ,")
-    locality = "" if same_spelling(town, commune) else f"{town}, "
-    return f"{street}, {locality}{postcode} {commune}" if street else f"{locality}{postcode} {commune}"
+    return written_with_commune(address, commune) if commune else address
 
 
 BAN_URL = "https://api-adresse.data.gouv.fr/search/"

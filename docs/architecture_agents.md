@@ -140,8 +140,9 @@ flowchart TB
     RUN --> TRACE["Carnet de bord JSON<br/>reprise et rejeu<br/>sans repayer"]
 ```
 
-L'espace Agents de la supervision lit ces traces (`GET /api/supervision/passages`) pour montrer l'état d'un passage,
-ce qu'il a trouvé et ce qu'il a coûté.
+L'onglet Agents de la supervision lit ces traces (`GET /api/supervision/agents/passages`) pour montrer l'état d'un
+passage, ce que chaque étape a apporté et ce qu'il a coûté, pour toutes les chaînes. Il compte aussi les notes que
+l'administratrice donne aux propositions des agents (`GET /api/supervision/agents/ratings`).
 
 **Le socle commun.** Tous les agents appellent le modèle de langage par un seul fichier, `agents/llm_service.py`,
 et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fournisseur ne touche à aucun agent. Un

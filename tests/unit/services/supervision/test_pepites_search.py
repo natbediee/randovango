@@ -53,6 +53,11 @@ def test_the_list_opens_on_the_pepites_that_are_not_over():
     assert states == {"en_cours": 2, "terminees": 1}
 
 
+def test_the_states_are_named_current_and_past():
+    """Les deux choix du menu « À montrer » se lisent « D'actualité » et « Passées », comme dans la page."""
+    assert pepites_search.STATES == {"en_cours": "D'actualité", "terminees": "Passées"}
+
+
 def test_a_category_keeps_the_numbers_of_the_other_categories():
     """Choisir « Marché » ne garde que les marchés, et le menu montre encore le nombre des autres catégories."""
     rows = [row(), row("marche"), row("evenement", date(2026, 12, 15))]
