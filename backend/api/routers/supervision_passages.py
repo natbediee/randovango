@@ -62,7 +62,8 @@ def get_passages(limite: int = 20, objet: str | None = None, objet_id: int | Non
     tableau des villes non faites avec leur raison (budget atteint, attend la fin du passage en cours, mise à jour
     automatique coupée, échec) : {"en_cours": [...], "en_file": [...], "derniers": [...], "villes_en_attente": [...]},
     chacun au format de GET /passages/{passage_id}, avec son origine (supervision, ajout, etl) ; une ville non faite y ajoute
-    sa « raison ». Les villes ajoutées par l'ETL entrent dans la file et partent seules, l'une après l'autre.
+    sa « raison ». `limite` borne chaque liste, sauf les échecs à reprendre, qui y sont tous.
+    Les villes ajoutées par l'ETL entrent dans la file et partent seules, l'une après l'autre.
     Chaque passage donne le nombre de ses trouvailles (nombre_trouvailles) ; leur détail est dans GET /passages/{passage_id}.
 
     Pour une information, le passage qui l'a apportée : ?objet=spot&objet_id=3893 (objet : service, spot ou pepite).
@@ -131,12 +132,12 @@ def get_settings(_admin=Depends(require_admin)):
 @router.get("/passages/models", summary="Les modèles des agents et leur tarif, en lecture seule.")
 def get_models(_admin=Depends(require_admin)):
     """
-    Ce que montre le bloc « Modèles des agents » : une ligne par niveau (qualite, rapide) avec ce qu'il fait, son
-    modèle exact, ses agents, et son tarif en dollars par million de tokens (input, output, cache_read, cache_write),
-    chacun converti en euros TTC ; le prix des recherches web pour 1 000 ; la date du relevé des prix (releve_le) ;
-    le taux de la BCE de la conversion (taux) ; le moteur en service (moteur : api, claude-code ou perplexity).
-    tarif_manquant nomme le modèle sans tarif, sinon null : avec le moteur api, il retient les passages payants.
-    Rien ne se change ici : un modèle et son tarif changent ensemble dans le code, après un pilote.
+    Ce que montre le bloc « Modèles des agents » : une ligne par usage (la base au niveau qualité, au niveau rapide,
+    les pépites d'un voyage) avec ses agents, son fournisseur, son modèle exact, et son tarif en dollars par million de
+    tokens (input, output, cache_read, cache_write), chacun converti en euros TTC ; les fournisseurs en service, avec
+    le prix de 1 000 de leurs recherches web et la date du relevé de leurs prix (releve_le) ; le taux de la BCE de la
+    conversion (taux). alertes : une phrase par usage mal réglé dans le .env (erreur) ou sans tarif.
+    Rien ne se change ici : le fournisseur et le modèle sont dans le .env, le tarif dans le code.
     """
     return model_prices_service.models_state()
 

@@ -29,6 +29,7 @@ consignes, la question et la réponse, que llm_calls ne garde pas. Sans Langfuse
 import contextvars
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -868,9 +869,30 @@ PERPLEXITY_URL = "https://api.perplexity.ai/v1/agent"
 # Les codes HTTP d'un service saturé : trop d'appels (429) ou service indisponible (503). Ça revient seul.
 PERPLEXITY_BUSY_CODES = (429, 503)
 
+# POURQUOI RÉESSAYER UN APPEL REFUSÉ
+# Un compte neuf n'a droit qu'à une requête par seconde, pour toute l'application : pendant l'essai du 30 décembre 2026,
+# 41 appels sur 44 ont d'abord été refusés, puis ont réussi une fois espacés. Un refus ne coûte rien et revient tout de
+# suite. On attend donc le délai que Perplexity demande, plus un temps tiré au hasard : sans lui, deux voyageurs refusés
+# ensemble reviendraient ensemble. Chaque appel attend de son côté : cela marche aussi entre plusieurs processus.
+PERPLEXITY_MAX_WAIT = 30        # secondes d'attente au plus, en tout, pour une question
+PERPLEXITY_DEFAULT_PAUSE = 1    # secondes à attendre quand Perplexity ne dit pas combien
+PERPLEXITY_MAX_JITTER = 8       # secondes tirées au hasard, au plus : le plafond double à chaque refus (1, 2, 4, 8)
+
 # Longueur maximale de tout ce que le modèle écrit pour une question, réflexion et tours de recherche compris (chez
 # Claude, MAX_TOKENS_WEB ne compte qu'une réponse à la fois).
 PERPLEXITY_MAX_TOKENS_WEB = 32000
+
+
+def busy_pause(response, refusals: int) -> float:
+    """
+    Les secondes à attendre après un refus : le délai demandé par Perplexity (en-tête Retry-After), plus un temps au
+    hasard, plus long à chaque refus. `refusals` : les refus déjà reçus avant celui-ci.
+    """
+    try:
+        asked = float(response.headers.get("Retry-After", PERPLEXITY_DEFAULT_PAUSE))
+    except ValueError:   # une date au lieu d'un nombre de secondes
+        asked = PERPLEXITY_DEFAULT_PAUSE
+    return asked + random.uniform(0, min(2 ** refusals, PERPLEXITY_MAX_JITTER))
 
 
 def perplexity_measures(reply: dict) -> dict:
@@ -980,23 +1002,47 @@ class PerplexityLLMService:
 
     def _post(self, api_key: str, body: dict) -> dict:
         """
-        Envoie la requête et renvoie la réponse de Perplexity. Un refus devient une de nos erreurs : un service saturé
-        est une limite passagère, que la file des passages sait attendre ; le reste (clé fausse, crédit épuisé,
-        modèle inconnu) est une erreur ordinaire, avec le message de Perplexity.
+        Envoie la requête et renvoie la réponse de Perplexity. Un refus devient une de nos erreurs : un service encore
+        saturé après nos essais est une limite passagère, que la file des passages sait attendre ; le reste (clé fausse,
+        crédit épuisé, modèle inconnu) est une erreur ordinaire, avec le message de Perplexity.
         """
-        try:
-            response = requests.post(PERPLEXITY_URL, json=body, timeout=self.timeout,
-                                     headers={"Authorization": f"Bearer {api_key}"})
-        except requests.Timeout:
-            raise LLMTimeout(f"Perplexity n'a pas répondu en {self.timeout} secondes.")
-        except requests.RequestException as error:
-            raise LLMUnavailable(f"Perplexity est injoignable ({error})")
+        response = self._send_until_accepted(api_key, body)
         if response.status_code in PERPLEXITY_BUSY_CODES:
             raise LLMLimitReached(f"Perplexity est saturé (code {response.status_code})", datetime.now() + BUSY_WAIT,
                                   BUSY_REASON)
         if response.status_code != 200:
-            raise LLMUnavailable(f"Perplexity a refusé la requête (code {response.status_code}) : {response.text[:300]}")
+            # Le message va dans le journal et dans llm_calls : la clé en est retirée, au cas où Perplexity la répéterait.
+            message = response.text.replace(api_key, "***")[:300]
+            raise LLMUnavailable(f"Perplexity a refusé la requête (code {response.status_code}) : {message}")
         return response.json()
+
+    def _send_until_accepted(self, api_key: str, body: dict):
+        """
+        Envoie la requête, et la renvoie après une pause tant que Perplexity est saturé, sans attendre plus de
+        PERPLEXITY_MAX_WAIT secondes en tout. Rend la dernière réponse reçue, qui peut donc être encore un refus.
+        """
+        waited, refusals = 0.0, 0
+        while True:
+            response = self._send(api_key, body)
+            if response.status_code not in PERPLEXITY_BUSY_CODES:
+                return response
+            pause = busy_pause(response, refusals)
+            if waited + pause > PERPLEXITY_MAX_WAIT:
+                return response
+            logger.info(f"[llm] {self.agent} : Perplexity est saturé (code {response.status_code}), "
+                        f"nouvel essai dans {pause:.1f} s")
+            time.sleep(pause)
+            waited, refusals = waited + pause, refusals + 1
+
+    def _send(self, api_key: str, body: dict):
+        """Un seul envoi HTTP. Sans réponse, l'erreur dit si le délai est dépassé ou si Perplexity est injoignable."""
+        try:
+            return requests.post(PERPLEXITY_URL, json=body, timeout=self.timeout,
+                                 headers={"Authorization": f"Bearer {api_key}"})
+        except requests.Timeout:
+            raise LLMTimeout(f"Perplexity n'a pas répondu en {self.timeout} secondes.")
+        except requests.RequestException as error:
+            raise LLMUnavailable(f"Perplexity est injoignable ({error})")
 
     @staticmethod
     def _read_json(reply: dict) -> dict:

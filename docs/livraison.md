@@ -359,7 +359,7 @@ son **réglage**, rangé dans l'image du backend :
 | --- | --- | --- |
 | les consignes de chaque catégorie, et leur numéro `prompt_version` | `backend/agents/find_restaurants.py`, `find_commerces.py`, `find_supermarches.py`, `find_laveries.py` | une consigne réécrite : le numéro monte d'un |
 | le niveau (qualité ou rapide) et l'effort de chaque agent | `backend/agents/llm_config.py` | un agent passé en Sonnet, un effort baissé |
-| la version exacte des deux modèles | le `.env` de la machine (`LLM_MODEL_QUALITE`, `LLM_MODEL_RAPIDE`) | un nouveau modèle |
+| la version exacte des deux modèles de Claude | le `.env` de la machine (`LLM_MODEL_QUALITE`, `LLM_MODEL_RAPIDE`) | un nouveau modèle |
 | le jeu d'évaluation, des cas réels tranchés par un humain | `tests/evaluation/` | une reconstruction après de nouvelles décisions en supervision |
 
 La chaîne garantit qu'une image du backend n'est publiée que si l'agent qu'elle porte tient son seuil de validation

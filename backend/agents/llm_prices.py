@@ -38,6 +38,7 @@ PRICES_PER_MILLION = {
 # Un modèle et son tarif changent ensemble, dans ce fichier et dans le .env, après un pilote : changer l'un sans
 # l'autre fait retenir les passages payants (services/model_prices_service.py).
 PRICES_DATE = date(2026, 12, 29)
+PERPLEXITY_PRICES_DATE = date(2026, 12, 30)
 CACHE_WRITE_FACTOR = 1.25
 WEB_SEARCH_PRICE_PER_THOUSAND = 10.00   # en dollars, pour 1 000 recherches web chez Anthropic, quel que soit le modèle
 PERPLEXITY_SEARCH_PRICE_PER_THOUSAND = 2.50   # la même chose chez Perplexity, pour l'affichage

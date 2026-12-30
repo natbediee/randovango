@@ -288,7 +288,7 @@ def test_a_never_run_update_is_launched_like_any_other(api):
 
 def test_the_models_and_their_prices_are_read_by_an_admin(api, monkeypatch):
     """Les modèles des agents et leur tarif se lisent (200), et « models » n'est pas pris pour un passage."""
-    state = {"niveaux": [], "tarif_manquant": "pas de tarif pour le modèle claude-sonnet-6-0 (niveau rapide)"}
+    state = {"usages": [], "alertes": ["Base, niveau rapide : pas de tarif pour le modèle claude-sonnet-6-0"]}
     monkeypatch.setattr(supervision_passages.model_prices_service, "models_state", lambda: state)
     response = api.client.get("/api/supervision/passages/models")
     assert response.status_code == 200 and response.json() == state

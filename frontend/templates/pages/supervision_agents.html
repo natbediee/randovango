@@ -208,17 +208,18 @@
 
     <section class="bilan-block" aria-labelledby="modelsTitle">
       <h2 class="services-title" id="modelsTitle">Modèles des agents</h2>
-      <p class="supervision-msg is-error" id="missingPriceNote" role="alert" hidden></p>
+      <p class="muted agents-note">Ce sont les tarifs des fournisseurs pour un million de tokens, pas des dépenses.</p>
+      <p class="supervision-msg is-error" id="modelWarnings" role="alert" hidden></p>
       <div class="bilan-table-wrap">
         <table class="bilan-table agents-table">
-          <thead><tr><th scope="col">Niveau</th><th scope="col">Modèle</th><th scope="col">Ce qu'il fait</th>
+          <thead><tr><th scope="col">Usage</th><th scope="col">Fournisseur</th><th scope="col">Modèle</th>
             <th scope="col">Entrée</th><th scope="col">Sortie</th><th scope="col">Cache lu</th>
             <th scope="col">Cache écrit</th></tr></thead>
           <tbody id="modelRows"></tbody>
         </table>
       </div>
       <p class="muted agents-note" id="modelsNote"></p>
-      <p class="muted agents-note">En lecture seule : un modèle et son tarif se changent ensemble dans le code, après un pilote.</p>
+      <p class="muted agents-note">En lecture seule : le fournisseur et le modèle se changent dans le .env, le tarif dans le code, après un essai.</p>
     </section>
   </div>
 </div>

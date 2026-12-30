@@ -235,6 +235,15 @@ def test_a_write_waiting_too_long_for_the_lock_fails_with_a_clear_message(lock_m
     assert writes == []
 
 
+def test_a_step_can_wait_less_for_the_lock(lock_mysql) -> None:
+    """Les pépites n'attendent le jeton que dix secondes, pas dix minutes : un voyageur attend ses idées."""
+    from utils.db_utils import WriteLockTimeout
+    lock_mysql.granted = 0
+    with pytest.raises(WriteLockTimeout, match="les pépites du Conquet a attendu plus de 10 s"):
+        with MySQLUtils.write_lock("les pépites du Conquet", 10):
+            pytest.fail("rien ne s'écrit sans le jeton")
+
+
 def test_a_protected_write_inside_another_does_not_ask_the_lock_again(lock_mysql, no_wait) -> None:
     """Une écriture protégée qui en appelle une autre garde le jeton : redemandé, il l'attendrait elle-même dix minutes."""
     def outer_write():

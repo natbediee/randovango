@@ -17,10 +17,12 @@ OVERPASS_PAUSE_SECONDS = 5
 OVERPASS_BUSY_STATUS = {429, 500, 502, 503, 504}
 OVERPASS_BACKOFF_SECONDS = (30, 60, 120)  # attentes entre deux essais de tous les serveurs
 OVERPASS_MAX_RETRY_AFTER_SECONDS = 300
-# Les stations-service sont demandées dans le carré de l'étape des carburants (etl_carburants.keep_near), plus large en
-# longitude que celui des autres lieux : 5 km de chaque côté, soit environ 0,068 degré en Bretagne au lieu de 0,05.
-# Sans ce carré, une station de l'État au bord perdrait le nom et la marque que lui donne OSM.
+# Une ville propose les stations de l'État à moins de FUEL_DISTANCE_KM de son centre (etl_carburants.keep_near).
+# Leurs voisines d'OSM, qui leur donnent nom et marque, sont demandées 1 km plus loin : les deux positions d'une même
+# station diffèrent parfois de plusieurs centaines de mètres, et au-delà de 1 km on ne croit plus au lien
+# (transform_carburants.REF_MAX_M). Sans cette marge, une station au bord restait sans nom : l'Intermarché de Millières.
 FUEL_DISTANCE_KM = 5
+OSM_FUEL_DISTANCE_KM = FUEL_DISTANCE_KM + 1
 
 
 logger = LoggerUtil.get_logger("etl_osm")
@@ -54,7 +56,8 @@ def extract_osm(city: dict) -> dict:
     logger.info(f"[Extract] : Bounding box : {bbox} (rayon ~5-6 km)")
     # Le carré des stations-service : elles ne sont plus demandées qu'ici, l'étape des carburants les relit en base
     # (osm_fuel_stations) au lieu d'interroger Overpass une seconde fois pour la même ville.
-    fuel_south, fuel_west, fuel_north, fuel_east = get_bounding_box(latitude, longitude, FUEL_DISTANCE_KM)
+    fuel_south, fuel_west, fuel_north, fuel_east = get_bounding_box(latitude, longitude,
+                                                                    OSM_FUEL_DISTANCE_KM)
 
     # 3. Requête Overpass QL utilisant la bounding box
     # Récupère un large éventail de POI, le filtrage se fera en transformation.
