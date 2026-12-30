@@ -509,13 +509,13 @@ def test_cancelling_keep_this_place_puts_both_places_back(monkeypatch):
 
 
 def test_a_duplicate_card_offers_to_remove_both_places():
-    """Rarement, aucun des deux n'est à garder : la carte d'« A l'Aise Breizh Café » propose aussi « Aucun des deux »."""
+    """Rarement, aucun des deux n'est à garder : la carte d'« A l'Aise Breizh Café » propose aussi « Retirer les deux lieux »."""
     card = review.build_card("doublons", {"id": 1201, "name": "A l'Aise Breizh Café"}, [BREIZH_DOUBT])
     assert "retirer_les_deux" in card["actions"]
 
 
 def test_removing_both_places_hides_each_with_its_own_decision():
-    """« Aucun des deux » : A l'Aise Breizh Café et Fraya sont masqués, chacun avec sa décision « retirer », annulable à part."""
+    """« Retirer les deux lieux » : A l'Aise Breizh Café et Fraya sont masqués, chacun avec sa décision « retirer », annulable à part."""
     cursor = MagicMock()
     cursor.fetchall.side_effect = [[BREIZH_DOUBT], [BREIZH_DOUBT], [{"id": 41}], [{"id": 77}]]
     cursor.fetchone.side_effect = [{"url": None, "name": "A l'Aise Breizh Café", "masque": 0}, {"masque": 0}]

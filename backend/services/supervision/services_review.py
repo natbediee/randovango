@@ -19,7 +19,7 @@ QUATRE FILES, parce que les décisions ne se prennent pas pareil :
                  lieux de même nom, quel que soit le service (poi_duplicates_service.py, signal doublon_service).
                  On choisit le lieu qu'on garde (« Garder ce lieu » sous chacun des deux, 13 novembre 2026) : l'autre est
                  masqué, et la décision « fusionner » est enregistrée sur lui ; rien n'est effacé. Rarement, aucun des
-                 deux n'est à garder : « Aucun des deux » les retire tous les deux (remove_both_places). Une station figée près d'une station
+                 deux n'est à garder : « Retirer les deux lieux » les masque tous les deux (remove_both_places). Une station figée près d'une station
                  active (doublon_station) est déjà masquée : « Deux lieux » la réaffiche (poi_triage_service.hide_doubtful_stations l'avait masquée).
                  Un lieu mixte, qui vend et sert à la fois (une boulangerie qui fait snack, des viviers avec dégustation),
                  a une fiche restaurant d'un côté et une fiche commerce de l'autre : « Lieu mixte » donne la fiche de
@@ -143,7 +143,7 @@ ACTION_BUTTONS = {
     "retirer_lien": ("Retirer le lien", "main"), "garder_lien": ("Garder le lien", "line"),
     "fusionner": ("Même lieu : garder l'autre", "remove"), "deux_lieux": ("Deux lieux", "line"),
     "garder_celui_ci": ("Même lieu : garder celui-ci", "remove"),
-    "retirer_les_deux": ("Aucun des deux : retirer les deux lieux", "remove"),
+    "retirer_les_deux": ("Retirer les deux lieux", "remove"),
     "lieu_mixte": ("Lieu mixte : un seul lieu, deux fiches", "main"),
     "valider_pepite": ("Confirmer et afficher le lieu", "main"),
     "autre_lien": ("Mettre ce lien", "line"),
@@ -167,7 +167,7 @@ MIXED = "lieu_mixte"
 # « Garder ce lieu » sous le lieu de la carte, dans la file « Doublons » : c'est l'autre lieu qui est masqué
 # (keep_this_place). « fusionner » reste le geste inverse : il masque le lieu de la carte et garde l'autre.
 KEEP_THIS = "garder_celui_ci"
-# « Aucun des deux » : les deux lieux d'un doublon sont retirés, chacun avec sa décision « retirer » (remove_both_places).
+# « Retirer les deux lieux » : les deux lieux d'un doublon sont retirés, chacun avec sa décision « retirer » (remove_both_places).
 REMOVE_BOTH = "retirer_les_deux"
 SHEET_TABLES = ("restaurants", "commerces")
 # Le filtre « Type de lieu » reprend les onglets de l'étape 4 (utils/service_utils.POI_FRONTEND_CATEGORY_MAP), puis le
@@ -895,7 +895,7 @@ def keep_this_place(cursor, poi_id: int, card: dict, signals: list, note: str, d
 def remove_both_places(cursor, poi_id: int, card: dict, note: str, decided_by: str,
                        pertinence: str | None = None, raison: str | None = None) -> None:
     """
-    « Aucun des deux » : ni ce lieu ni l'autre ne sont à garder (rare : deux lignes d'un restaurant qui a fermé).
+    « Retirer les deux lieux » : ni ce lieu ni l'autre ne sont à garder (rare : deux lignes d'un restaurant qui a fermé).
     Ce lieu est retiré comme avec « Retirer le lieu », puis l'autre de la même façon. Chacun reçoit sa propre décision
     « retirer » : les agents et les carburants la lisent déjà pour ne pas le réafficher, et chaque retrait s'annule à part.
     La note de la proposition ne va que sur la décision de ce lieu-ci, celui de la carte : une carte, une note
