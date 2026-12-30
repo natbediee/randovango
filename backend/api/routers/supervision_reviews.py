@@ -7,7 +7,7 @@ Une route par relecture (spots, services, bilan), en lecture seule : elles ne ch
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import require_admin
-from services.supervision import services_edit, services_review, spots_review, summary
+from services.supervision import cities_overview, services_edit, services_review, spots_review, summary
 
 router = APIRouter()
 
@@ -57,7 +57,8 @@ def service_reviews(file: str, service: str | None = None, city: str | None = No
 def get_summary(ville: int | None = None, commune: str | None = None, listes: bool = True,
                 _admin=Depends(require_admin)):
     """
-    Le bilan : combien il reste à trancher, file par file, et les notes données aux propositions des agents.
+    Le bilan : combien il reste à trancher, file par file, et les notes données aux propositions des agents. Il dit aussi
+    ce qu'il y a : les spots et les services (`ville`), et les pépites (`pepites`, sans les évènements déjà finis).
     Un seul filtre : `ville` (l'identifiant d'une ville de l'application) ou `commune` (celle d'une adresse). Une ville
     inconnue est refusée (422). Avec `listes=false`, la réponse vient sans les listes de la recherche de ville
     (`cities` et `towns`), dont l'accueil de la supervision n'a pas besoin.
@@ -76,3 +77,13 @@ CITY_SEARCH_LISTS = ("cities", "towns")
 def without_lists(data: dict) -> dict:
     """Le bilan sans les listes de la recherche de ville (CITY_SEARCH_LISTS) : tout le reste est rendu tel quel."""
     return {key: value for key, value in data.items() if key not in CITY_SEARCH_LISTS}
+
+
+@router.get("/reviews/cities", summary="Les villes qui demandent un œil : à trancher, ou mise à jour en échec.")
+def get_city_flags(_admin=Depends(require_admin)):
+    """
+    Les pastilles de la liste de l'onglet Villes : [{"id": 622, "a_trancher": 3, "echecs": 1}]. `a_trancher` est le
+    `total` de GET /reviews/summary?ville=622 ; `echecs` compte les mises à jour dont le dernier essai a échoué. Une ville
+    absente n'a rien à trancher ni en échec. Les noms et les codes postaux des villes viennent de GET /search/spots.
+    """
+    return cities_overview.list_flags()

@@ -65,13 +65,16 @@ function cardLinks(card) {
 // ne pouvait pas être tranché. L'API joint maintenant l'autre lieu (card.autre_lieu, services_edit.attach_sheets).
 
 // Les lieux cochés « Garder ce lieu », carte par carte (une liste de numéros) : cocher ne décide rien, seul « Valider »
-// tranche. Rien de coché tant qu'on n'a pas touché la carte (undefined) : « Valider » n'apparaît qu'ensuite.
+// tranche. Trois cas :
+//   pas de liste (undefined) : rien n'est choisi, la carte propose de cocher ou de « Retirer les deux lieux » ;
+//   liste vide               : « Retirer les deux lieux » vient d'être cliqué, il reste à valider ;
+//   un ou deux numéros       : les lieux à garder.
 const keptPlaces = {};
-// Toutes les décisions d'un doublon passent par les cases et « Valider » (duplicateAction) : aucune n'est en bas.
+// Toutes les décisions d'un doublon passent par « Valider », sous les deux lieux : aucune n'est en bas de la carte.
 //   un seul lieu gardé   : garder_celui_ci (le lieu de la carte, l'autre est masqué, services_review.keep_this_place)
 //                          ou fusionner (l'autre lieu, celui de la carte est masqué) ;
 //   les deux gardés      : deux_lieux, ce ne sont pas les mêmes ;
-//   aucun des deux gardé : retirer_les_deux (services_review.remove_both_places).
+//   « Retirer les deux lieux » : retirer_les_deux (services_review.remove_both_places).
 const DUPLICATE_ACTIONS = ['garder_celui_ci', 'fusionner', 'deux_lieux', 'retirer_les_deux', 'retirer'];
 // Les décisions qui gardent un lieu : les corrections de sa fiche sont enregistrées avec elles.
 const KEEP_ACTIONS = ['garder_celui_ci', 'fusionner'];
@@ -94,7 +97,7 @@ function distanceLabel(meters) {
 }
 
 // Une colonne : de quoi juger si c'est le même lieu (nom, catégorie, adresse, commune, liens, prix d'une station),
-// puis la case qui le garde.
+// puis la case qui le garde, ou « Sera masqué » quand on a demandé de retirer les deux lieux.
 function placeColumn(card, place, caption) {
     const kept = (keptPlaces[cardKey(card)] || []).includes(place.poi_id);
     const site = safeLink(place.url);
@@ -105,20 +108,26 @@ function placeColumn(card, place, caption) {
             <h4>${escapeHtml(place.nom || 'Sans nom')}</h4>
             ${place.type_label ? `<p class="fiche-preview__line">${escapeHtml(place.type_label)}</p>` : ''}
             <p class="fiche-preview__line"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(place.adresse || "Pas d'adresse")}</p>
-            ${place.commune ? `<p class="fiche-preview__line">Commune : ${escapeHtml(place.commune)}</p>` : ''}
+            <p class="fiche-preview__line">${place.commune ? `Commune : ${escapeHtml(place.commune)}` : 'Commune inconnue'}</p>
             ${site ? `<p class="fiche-preview__line"><a href="${site}" target="_blank" rel="noopener">Site : ${site}</a></p>` : ''}
             ${maps ? `<p class="fiche-preview__line"><a href="${maps}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a></p>` : ''}
             ${place.masque ? '<p><span class="status-badge services-tag--red">Masqué : le voyageur ne le voit pas</span></p>' : ''}
             ${place.station ? ficheStationPrices(place.station) : ''}
+            ${removesBoth(card) ? '<p><span class="status-badge services-tag--red">Sera masqué</span></p>' : `
             <button class="btn ${kept ? 'btn--primary' : 'btn--outline'}" aria-pressed="${kept}"
-                    onclick="toggleKeptPlace('${cardKey(card)}', ${place.poi_id})">${kept ? 'Lieu gardé ✓' : 'Garder ce lieu'}</button>
+                    onclick="toggleKeptPlace('${cardKey(card)}', ${place.poi_id})">${kept ? 'Lieu gardé ✓' : 'Garder ce lieu'}</button>`}
         </div>`;
 }
 
-// La décision qui correspond aux lieux cochés.
+// « Retirer les deux lieux » a-t-il été cliqué sur cette carte (sans être encore validé) ?
+function removesBoth(card) {
+    const kept = keptPlaces[cardKey(card)];
+    return Boolean(kept) && kept.length === 0;
+}
+
+// La décision qui correspond aux lieux cochés, un ou deux (« Retirer les deux lieux » a la sienne : removalDecision).
 function duplicateAction(card, kept) {
     if (kept.length === 2) return 'deux_lieux';
-    if (kept.length === 0) return 'retirer_les_deux';
     return kept[0] === card.poi_id ? 'garder_celui_ci' : 'fusionner';
 }
 
@@ -130,21 +139,43 @@ function keptSheet(card, poiId) {
     return ficheHtml(view, `rev-${cardKey(card)}-${poiId}`, poiId === card.poi_id ? card.a_verifier || [] : [], true);
 }
 
+// Sous les deux colonnes, tant que rien n'est choisi : quoi faire, et le bouton qui retire les deux lieux. Il ne décide
+// rien : il montre d'abord ce qui va se passer (removalDecision).
+function duplicateChoice(card) {
+    return `
+        <p class="muted">Coche le lieu à garder, les deux si ce sont deux lieux différents.</p>
+        <div class="fiche-actions">
+            <button class="btn review-card__btn-remove" onclick="askRemoveBoth('${cardKey(card)}')">Retirer les deux lieux</button>
+        </div>`;
+}
+
+// « Retirer les deux lieux » a été cliqué : ce qui va se passer, puis « Valider » (en rouge) ou le retour en arrière.
+function removalDecision(card) {
+    return `
+        <p role="status"><strong>Les deux lieux seront masqués : le voyageur ne les verra plus.</strong></p>
+        ${ratingHtml(cardKey(card))}
+        <div class="fiche-actions">
+            <button class="btn review-card__btn-remove" onclick="decide('${cardKey(card)}', 'retirer_les_deux')">Valider</button>
+            <button class="btn btn--outline" onclick="clearChoice('${cardKey(card)}')">Revenir au choix</button>
+            <span class="muted" style="font-size:13px;">Rien n'est effacé : chaque retrait s'annule dans « Décidé récemment », une ligne par lieu.</span>
+        </div>`;
+}
+
 // Sous les deux colonnes : la fiche de chaque lieu gardé, la note de la proposition (supervision_notation.js), puis
-// « Valider », qui tranche selon les cases cochées. Rien de coché : il passe en rouge, les deux lieux seront retirés.
+// « Valider », qui tranche selon les cases cochées.
 function duplicateDecision(card) {
     const kept = keptPlaces[cardKey(card)];
-    if (!kept) return '<p class="muted">Coche le lieu à garder, les deux si ce sont deux lieux différents.</p>';
+    if (!kept) return duplicateChoice(card);
+    if (removesBoth(card)) return removalDecision(card);
     const action = duplicateAction(card, kept);
     const sheets = kept.map(poiId => keptSheet(card, poiId)).join('');
     return `
         ${sheets}
         ${ratingHtml(cardKey(card))}
         <div class="fiche-actions">
-            <button class="btn ${action === 'retirer_les_deux' ? 'review-card__btn-remove' : 'btn--primary'}"
-                    onclick="decide('${cardKey(card)}', '${action}')">Valider</button>
+            <button class="btn btn--primary" onclick="decide('${cardKey(card)}', '${action}')">Valider</button>
             ${sheets ? `<button class="btn btn--outline" onclick="saveReviewSheet('${cardKey(card)}')">Enregistrer mes corrections</button>` : ''}
-            <span class="muted" style="font-size:13px;">Rien n'est effacé : la décision s'annule dans « Dernières décisions ».</span>
+            <span class="muted" style="font-size:13px;">Rien n'est effacé : la décision s'annule dans « Décidé récemment ».</span>
         </div>`;
 }
 
@@ -158,12 +189,32 @@ function duplicatePair(card) {
         ${duplicateDecision(card)}`;
 }
 
-// « Garder ce lieu » : coche ou décoche le lieu, puis redessine la carte.
-function toggleKeptPlace(key, poiId) {
-    const kept = keptPlaces[key] || [];
-    keptPlaces[key] = kept.includes(poiId) ? kept.filter(id => id !== poiId) : [...kept, poiId];
+// Redessine une carte de doublon après un choix.
+function redrawCard(key) {
     const card = currentCards.find(item => cardKey(item) === key);
     document.querySelector(`[data-key="${key}"]`).outerHTML = reviewCard(card);
+}
+
+// « Garder ce lieu » : coche ou décoche le lieu. Décocher le dernier ramène au départ : ce n'est pas demander de retirer
+// les deux.
+function toggleKeptPlace(key, poiId) {
+    const kept = keptPlaces[key] || [];
+    const chosen = kept.includes(poiId) ? kept.filter(id => id !== poiId) : [...kept, poiId];
+    if (chosen.length) keptPlaces[key] = chosen;
+    else delete keptPlaces[key];
+    redrawCard(key);
+}
+
+// « Retirer les deux lieux » : montre que les deux seront masqués ; seul « Valider » enregistre.
+function askRemoveBoth(key) {
+    keptPlaces[key] = [];
+    redrawCard(key);
+}
+
+// « Revenir au choix » : la carte est de nouveau comme à l'ouverture.
+function clearChoice(key) {
+    delete keptPlaces[key];
+    redrawCard(key);
 }
 
 // La fiche d'un lieu dans une file : un lieu peut être dans deux files, la clé les sépare.
@@ -369,6 +420,8 @@ async function send(tab, poiId, action, note, months, fiche) {
         return;
     }
     forgetRating(key);
+    // La décision annulée ensuite, la carte revient comme à l'ouverture, sans le choix d'avant.
+    delete keptPlaces[key];
     try {
         await refresh();
     } catch (error) {

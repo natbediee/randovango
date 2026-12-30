@@ -177,3 +177,37 @@ def test_a_service_found_by_two_cities_is_offered_in_both_and_counted_once(base,
     for city_id, name in ((plomelin, "Plomelin"), (namesakes["Finistère"], "Quimper")):
         data = summary_of(admin_api, city_id)
         assert (data["services"]["a_relire"], data["par_ville"]) == (1, [{"label": name, "n": 1}])
+
+
+@pytest.fixture
+def namesake_pepites(base, namesakes) -> dict:
+    """Une pépite dans chaque Saint-Aignan, et une fête terminée dans le Morbihan : {département : nom de la pépite}."""
+    places = [("Chapelle Sainte-Tréphine", "lieu", 48.19, -3.02, None), ("Moulin du Fronsadais", "lieu", 44.95, -0.30, None),
+              ("Fête du lac", "evenement", 48.19, -3.02, "2020-08-15")]
+    for name, category, latitude, longitude, end in places:
+        base.insert("pepites", nom=name, categorie=category, commune="Saint-Aignan", latitude=latitude, longitude=longitude,
+                    date_fin=end, creneau="libre", permanent=1, found_at=datetime.now(), verified_at=datetime.now())
+    return {"Morbihan": "Chapelle Sainte-Tréphine", "Gironde": "Moulin du Fronsadais"}
+
+
+@pytest.mark.parametrize("department", ["Morbihan", "Gironde"])
+def test_the_pepites_list_has_the_number_shown_in_the_cities_tab(namesakes, namesake_pepites, admin_api, department):
+    """« Voir la liste » d'un Saint-Aignan ouvre ses pépites à lui, sans la fête terminée, et le nombre est celui de Villes."""
+    data = admin_api.get("/api/supervision/search/pepites", params={"ville": namesakes[department]}).json()
+    assert [card["nom"] for card in data["cards"]] == [namesake_pepites[department]]
+    assert data["total"] == summary_of(admin_api, namesakes[department])["pepites"] == 1
+
+
+def test_a_finished_pepite_is_found_by_its_name_without_accents(namesakes, namesake_pepites, admin_api):
+    """« fete » trouve la « Fête du lac » parmi les pépites terminées, avec sa date de fin."""
+    data = admin_api.get("/api/supervision/search/pepites", params={"etat": "terminees", "nom": "fete"}).json()
+    assert [(card["nom"], card["terminee_le"]) for card in data["cards"]] == [("Fête du lac", "15/08/2020")]
+
+
+def test_the_last_found_pepite_comes_first(base, namesakes, admin_api):
+    """La liste montre d'abord la dernière pépite trouvée, même quand une plus ancienne vient d'être revérifiée."""
+    for name, found_at in (("Lavoir", datetime(2026, 11, 1)), ("Dolmen", datetime(2026, 12, 1)), ("Cascade", datetime(2026, 10, 1))):
+        base.insert("pepites", nom=name, categorie="lieu", commune="Quimper", latitude=47.99, longitude=-4.1, creneau="libre",
+                    permanent=1, found_at=found_at, verified_at=datetime.now())
+    data = admin_api.get("/api/supervision/search/pepites", params={"ville": namesakes["Finistère"]}).json()
+    assert [card["nom"] for card in data["cards"]] == ["Dolmen", "Lavoir", "Cascade"]

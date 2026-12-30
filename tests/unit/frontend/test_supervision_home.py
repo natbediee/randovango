@@ -1,7 +1,7 @@
 """
 L'accueil de la supervision (issue #394) : ce qui est à relancer, à décider, et ce qui a tourné.
 La page est rendue par le vrai front Flask, comme test_free_limit_page.py ; ses tuiles sont celles du bilan
-(services/supervision/summary.home_tiles), lues dans son script (supervision_accueil.js).
+(services/supervision/summary.home_tiles), lues dans son script (supervision_accueil.js) et dans celui des tuiles (supervision_tuiles.js).
 """
 import re
 from pathlib import Path
@@ -11,6 +11,7 @@ from services.supervision import summary
 from test_free_limit_page import load_front
 
 HOME_JS = Path(__file__).resolve().parents[3] / "frontend" / "static" / "js" / "supervision_accueil.js"
+TILES_JS = HOME_JS.with_name("supervision_tuiles.js")
 BILAN_JS = HOME_JS.with_name("supervision_bilan.js")
 SUPERVISION_PAGES = ("/supervision/accueil", "/supervision", "/supervision/spots/tous", "/supervision/services",
                      "/supervision/services/tous", "/supervision/bilan", "/supervision/agents")
@@ -29,8 +30,8 @@ def bilan_tile_keys() -> list:
 
 
 def script_keys(name: str) -> set:
-    """Les codes d'une liste ou d'un objet du script de l'accueil : TILE_LINKS, SPOT_TILES…"""
-    block = re.search(rf"const {name} = [\[{{](.*?)[\]}}];", HOME_JS.read_text(), re.S).group(1)
+    """Les codes d'une liste ou d'un objet du script des tuiles : TILE_LINKS, SPOT_TILES…"""
+    block = re.search(rf"const {name} = [\[{{](.*?)[\]}}];", TILES_JS.read_text(), re.S).group(1)
     return set(re.findall(r"^\s*(\w+):", block, re.M)) | set(re.findall(r"'(\w+)'", block))
 
 

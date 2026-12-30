@@ -238,6 +238,59 @@ def test_on_a_rainy_day_vany_chooses_among_varied_ideas(monkeypatch) -> None:
     assert received == [1, 3]
 
 
+@pytest.mark.parametrize("name", ["Pompe de la rue Poncelin", "Cadran solaire de la mairie",
+                                  "Lavoir de Prat ar C'halvez", "Les trois lavoirs de Lauris",
+                                  "Lavoir et cadran solaire de Lévignacq",
+                                  "Lavoir de Kerludu (Poul Milin an Aod)"])
+def test_minor_heritage_is_recognised_by_its_name(name) -> None:
+    """La pompe, le cadran solaire et le lavoir du Conquet sont du petit patrimoine courant, même à plusieurs dans un nom."""
+    assert pepite_service.is_minor_heritage(idea(nom=name, categorie="lieu", note=7))
+
+
+@pytest.mark.parametrize("name", ["Vallon du Bilou : lavoir et corps de garde de Porsfeunteun",
+                                  "Lavoir communal et vestiges du donjon", "Église Sainte-Croix",
+                                  "Chapelle Saint-Haran, sa fontaine et son lavoir"])
+def test_a_place_that_only_mentions_minor_heritage_stays(name) -> None:
+    """Un lieu qui ne fait que citer un lavoir ou une croix reste proposé (le vallon du Bilou, au Conquet)."""
+    assert not pepite_service.is_minor_heritage(idea(nom=name, categorie="lieu", note=7))
+
+
+def test_a_viewpoint_or_a_remarkable_washhouse_stays() -> None:
+    """La Croix du Nivolet (un point de vue) et les Lavoirs de la Garenne, à Vannes (notés 8), valent le détour seuls."""
+    assert not pepite_service.is_minor_heritage(idea(nom="Croix du Nivolet", categorie="point_de_vue", note=7))
+    assert not pepite_service.is_minor_heritage(idea(nom="Lavoirs de la Garenne", categorie="lieu", note=8))
+
+
+@pytest.mark.parametrize("name", ["Croix hosannière de Moëze", "Puits à neige de Florentich", "Puits Salé"])
+def test_a_well_or_a_cross_out_of_the_ordinary_stays(name) -> None:
+    """Une croix hosannière, un puits à neige ou le Puits Salé de Lons-le-Saunier restent proposés (relecture du pilote de 100 lieux)."""
+    assert not pepite_service.is_minor_heritage(idea(nom=name, categorie="lieu", note=7))
+
+
+def test_vany_does_not_receive_minor_heritage_among_the_ideas(monkeypatch) -> None:
+    """Au Conquet, Vany choisit sans la pompe, le cadran solaire ni le lavoir ; le vallon du Bilou lui est toujours soumis."""
+    from agents import choose_pepites
+
+    received = []
+
+    def choose(day, pool, slots, already, program):
+        received.extend(i["nom"] for i in pool)
+        return None
+
+    names = ["Pompe de la rue Poncelin", "Cadran solaire de la mairie", "Lavoir de Prat ar C'halvez",
+             "Vallon du Bilou : lavoir et corps de garde de Porsfeunteun"]
+    candidates = [idea(id=rank, nom=name, categorie="lieu", note=7) for rank, name in enumerate(names, start=1)]
+    monkeypatch.setattr(choose_pepites, "choose_pepites", choose)
+    monkeypatch.setattr(pepite_service, "day_links", lambda cursor, trip_day_id: [])
+    monkeypatch.setattr(pepite_service, "ids_used_elsewhere", lambda cursor, day: set())
+    monkeypatch.setattr(pepite_service, "program_elsewhere", lambda cursor, day: [])
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day, radius_km=10: candidates)
+    monkeypatch.setattr(pepite_service, "evaluate", lambda candidate, day: candidate | {"closeness": candidate["id"]})
+
+    pepite_service._top_up(RecordingCursor(), dict(DAY, trip_day_id=7), set(), "saison")
+    assert received == names[3:]
+
+
 def test_evaluate_rejects_far_or_ordinary_ideas() -> None:
     assert pepite_service.evaluate(idea(latitude=48.5), DAY, NOW) is None   # ~30 km
     assert pepite_service.evaluate(idea(note=5), DAY, NOW) is None
@@ -281,6 +334,12 @@ def test_trail_tips_are_places_on_the_way_in_walking_order() -> None:
     far = idea(id=5, nom="Phare", longitude=-4.60)
     tips = pepite_service.trail_tips([end, market, far, start], TRACE)
     assert [tip["nom"] for tip in tips] == ["Calvaire", "Menhir"]
+
+
+def test_minor_heritage_is_still_a_tip_along_a_hike() -> None:
+    """Le lavoir de Prat ar C'halvez, qui n'est plus proposé seul, reste un conseil « En chemin » de la rando qui le longe."""
+    washhouse = idea(nom="Lavoir de Prat ar C'halvez", categorie="lieu", note=7, latitude=48.2405)
+    assert pepite_service.trail_tips([washhouse], TRACE) == [washhouse]
 
 
 # --- Position d'une idée (locate) ------------------------------------------------

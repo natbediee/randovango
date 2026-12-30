@@ -1,7 +1,12 @@
 # Image du point d'entrée (nginx) pour la préproduction : la configuration du site est copiée dans l'image.
-# Ainsi, sur une autre machine, il suffit du compose de préprod et du .env : aucun fichier du dépôt à recopier.
+# Ainsi, sur une autre machine, il suffit du compose de préprod, du .env et de la liste des personnes invitées.
 # En local, docker-compose.yml garde l'image nginx d'origine avec le dossier nginx/ branché en volume.
 FROM nginx:alpine
 
 # Remplace la page « Welcome to nginx » de l'image par la configuration de Randovango.
 COPY nginx/randovango.conf /etc/nginx/conf.d/default.conf
+
+# L'accès sur invitation, pour la préproduction seulement. La liste des personnes invitées n'est pas dans l'image :
+# elle est posée sur le serveur (docs/livraison.md, partie 11).
+COPY nginx/preprod/access.conf /etc/nginx/conf.d/access.conf
+COPY nginx/preprod/access_location.conf /etc/nginx/server.d/access_location.conf

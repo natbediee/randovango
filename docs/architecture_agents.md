@@ -364,6 +364,10 @@ l'administratrice : comment le faire est dans [exploitation.md](exploitation.md#
 - **Une zone déjà couverte ne reçoit que des lieux majeurs.** Quand Vany connaît déjà au moins 10 lieux dans la zone,
   le message le lui dit, et le code ne garde que les nouveaux lieux notés 8 ou plus : pas de pompe, de lavoir ni de
   cadran solaire pour atteindre le compte. Elle peut en rendre moins de 10, voire aucun.
+- **Le petit patrimoine courant n'est plus proposé seul.** Les recherches plus anciennes ont laissé en base des pompes,
+  des lavoirs ou des croix. Le code les reconnaît à leur nom et ne les soumet plus au choix de Vany
+  (`pepite_service.is_minor_heritage`), sauf un point de vue ou un lieu noté 8 ou plus. Ils restent en base et servent
+  aux conseils « En chemin » d'une rando.
 - **Ce qui est déjà connu n'est pas refait.** Vany reçoit la liste des pépites déjà connues de la zone, à ne pas
   reproposer : elle cherche seulement ce qui manque (en version 10, les musées pour les jours de pluie). Les pépites
   déjà en base ne sont ni cherchées de nouveau, ni modifiées, et gardent leur ancienne version. Une pépite reproposée

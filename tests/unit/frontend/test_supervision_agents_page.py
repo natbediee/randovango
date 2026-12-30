@@ -45,11 +45,11 @@ def test_the_cost_view_has_its_filters_and_loads_after_the_shared_formats():
     assert page.index("js/supervision_agents.js") < page.index("js/supervision_agents_cost.js")
 
 
-def test_the_passages_view_launches_and_follows_service_passages():
-    """La vue « Passages » a son formulaire de lancement, ses passages en cours, « À relancer » (venu de l'accueil) et ses derniers passages."""
+def test_the_passages_view_follows_the_passages():
+    """La vue « Passages » a ses passages en cours, « À relancer » (venu de l'accueil) et ses derniers passages."""
     page = agents_page()
     assert 'data-view="passages"' in page
-    assert all(f'id="{name}"' in page for name in ("launchForm", "launchCity", "runningPassages", "relaunchRows", "lastPassages"))
+    assert all(f'id="{name}"' in page for name in ("runningPassages", "relaunchRows", "lastPassages"))
 
 
 def test_the_budget_of_the_day_is_shown_above_every_view():
@@ -100,14 +100,15 @@ def test_waiting_passages_are_said_to_come_not_to_be_queued():
     page = agents_page()
     script = (SCRIPTS / "supervision_agents_passages.js").read_text()
     home = (SCRIPTS / "supervision_accueil.js").read_text()
+    display = (SCRIPTS / "supervision_affichage.js").read_text()      # les états en mots, communs aux onglets Agents et Villes
     assert "À venir, dans l'ordre" in page and "À venir, dans l'ordre (" in script
-    assert "en_file: 'À venir'" in script and "en_file: 'À venir'" in home
-    assert "En file" not in page + script + home and ">en file<" not in script
+    assert "en_file: 'À venir'" in display and "en_file: 'À venir'" in home
+    assert "En file" not in page + script + home + display and ">en file<" not in script
 
 
 def test_coming_passages_are_not_confused_with_held_ones():
     """« À venir » (le passage partira à son tour) reste distinct de « En attente » (retenu jusqu'au lancement par l'admin)."""
-    for name in ("supervision_agents_passages.js", "supervision_accueil.js"):
+    for name in ("supervision_affichage.js", "supervision_accueil.js"):
         script = (SCRIPTS / name).read_text()
         assert "en_attente: 'En attente'" in script and "en_attente: 'À venir'" not in script
 
@@ -128,12 +129,15 @@ def test_a_whole_chain_left_to_do_is_said_by_its_name():
 
 
 def test_a_refused_launch_is_shown_next_to_its_button():
-    """Un refus s'affiche à côté du bouton qui a lancé : sur la ligne de « À relancer », ou sous le formulaire, plus en haut de la page (Beaumont, 17 décembre 2026)."""
-    page = agents_page()
+    """Un refus s'affiche à côté du bouton qui a lancé, sur la ligne de « À relancer », plus en haut de la page (Beaumont, 17 décembre 2026)."""
     script = (SCRIPTS / "supervision_agents_passages.js").read_text()
-    assert page.index('id="launchForm"') < page.index('id="launchError"') < page.index('id="runningTitle"')
     assert "servicePassages.refusals[key] = refusal" in script and 'class="settings-error agents-refusal"' in script
-    assert "showLaunchError(await sendServicePassage(" in script
+
+
+def test_a_city_is_relaunched_from_the_cities_tab():
+    """L'onglet Agents n'a plus de formulaire de lancement : une ville précise se relance depuis l'onglet Villes, où il renvoie."""
+    page = agents_page()
+    assert "Lancer un passage" not in page and "<a href=\"/supervision/villes\">onglet Villes</a>" in page
 
 
 def test_a_button_waiting_for_its_answer_does_not_show_the_forbidden_pointer():

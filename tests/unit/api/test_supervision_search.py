@@ -18,6 +18,7 @@ def client(monkeypatch):
     """Un client connecté en admin dont les recherches rendent ce qu'on leur a demandé, pour lire les filtres reçus."""
     monkeypatch.setattr(supervision_search.services_edit, "search", lambda *args: {"services": list(args)})
     monkeypatch.setattr(supervision_search.spots_edit, "search", lambda *args: {"spots": list(args)})
+    monkeypatch.setattr(supervision_search.pepites_search, "search", lambda *args: {"pepites": list(args)})
     app = FastAPI()
     app.include_router(supervision_search.router, prefix="/api/supervision")
     app.include_router(supervision_sheets.router, prefix="/api/supervision")
@@ -49,6 +50,28 @@ def test_the_spot_search_passes_a_commune_outside_the_app(client):
     """Une commune choisie dans « À trancher », sans ville de l'appli, arrive à la recherche de « Tous les spots »."""
     response = client.get("/api/supervision/search/spots?commune=Guilvinec")
     assert response.json() == {"spots": [None, None, "Guilvinec"]}
+
+
+def test_the_pepite_search_passes_its_filters(client):
+    """Les marchés terminés du Conquet, page 2 : chaque filtre arrive au service."""
+    response = client.get("/api/supervision/search/pepites?ville=33&categorie=marche&etat=terminees&nom=port&page=2")
+    assert response.status_code == 200
+    assert response.json() == {"pepites": [33, None, "marche", "terminees", "port", 2]}
+
+
+def test_the_pepite_search_opens_on_what_is_not_over(client):
+    """Sans filtre, ou avec des filtres vides, la route demande toutes les pépites qui ne sont pas terminées."""
+    response = client.get("/api/supervision/search/pepites?commune=&categorie=&etat=&nom=")
+    assert response.json() == {"pepites": [None, None, None, "en_cours", None, 1]}
+
+
+def test_an_unknown_category_of_pepite_answers_422(monkeypatch, client):
+    """Une catégorie de pépite qui n'existe pas répond 422 avec son motif."""
+    def refuse(*args):
+        raise ValueError("Catégorie inconnue : restaurant")
+    monkeypatch.setattr(supervision_search.pepites_search, "search", refuse)
+    response = client.get("/api/supervision/search/pepites?categorie=restaurant")
+    assert (response.status_code, response.json()["detail"]) == (422, "Catégorie inconnue : restaurant")
 
 
 def test_a_refused_search_answers_422(monkeypatch, client):
