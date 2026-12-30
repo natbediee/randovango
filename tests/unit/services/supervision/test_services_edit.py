@@ -412,3 +412,19 @@ def test_the_city_list_of_the_search_leaves_out_the_localities(monkeypatch):
     edit.search(name="Car")
     first_query = cursor.execute.call_args_list[0].args[0]
     assert "FROM cities" in first_query and edit.communes_only() in first_query
+
+
+def test_the_list_shows_the_commune_kept_from_the_position():
+    """Dans « Tous », « Le Semaphore », sans adresse et trouvé depuis Loctudy, est montré à Plobannalec-Lesconil, où il est."""
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [{"id": 137302, "name": "Le Semaphore", "address": None, "latitude": 47.7939,
+                                     "longitude": -4.22388, "stored_commune": "Plobannalec-Lesconil", "commune": "Loctudy"}]
+    [row] = edit._search_rows(cursor, None, "semaphore")
+    assert row["commune"] == "Plobannalec-Lesconil"
+
+
+def test_a_card_searches_the_web_from_the_commune_of_its_place(monkeypatch):
+    """La carte reprend la commune de la fiche du lieu, d'où part sa recherche sur le web ; vide quand elle est inconnue."""
+    views = {1: {"poi_id": 1, "commune": "Vosne-Romanée"}, 2: {"poi_id": 2, "commune": ""}}
+    cards, _ = _attach_with(monkeypatch, views, [{"poi_id": 1, "tab": "confirmer"}, {"poi_id": 2, "tab": "confirmer"}])
+    assert [card["commune"] for card in cards] == ["Vosne-Romanée", ""]

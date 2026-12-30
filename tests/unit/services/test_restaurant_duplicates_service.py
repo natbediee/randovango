@@ -29,7 +29,7 @@ def test_places_too_far_apart_make_no_pair():
 
 
 def test_a_merge_masks_the_place_and_is_shown_in_its_own_review_tab():
-    """« Restaurant Racines », doublon possible de « Racines », se relit dans « Doublons » : garder l'un ou l'autre, « Deux lieux » ou « Aucun des deux »."""
+    """« Restaurant Racines », doublon possible de « Racines », se relit dans « Doublons » : garder l'un ou l'autre, « Deux lieux » ou « Retirer les deux lieux »."""
     signal = {"signal_type": "doublon_restaurant", "source": "doublons",
               "detail": {"autre_id": 1, "autre_nom": "Racines", "autre_adresse": "82 bd", "distance_m": 0, "raison": "même adresse, autre nom"}}
     card = review.build_card("doublons", {"id": 2, "name": "Restaurant Racines"}, [{**signal, "id": 9}])

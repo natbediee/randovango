@@ -100,7 +100,7 @@ def test_keeping_one_duplicate_rates_the_decision_on_the_hidden_place():
 
 
 def test_removing_both_duplicates_rates_only_the_card_place():
-    """« Aucun des deux » écrit deux décisions, mais une carte vaut une note : seule celle du lieu de la carte la porte."""
+    """« Retirer les deux lieux » écrit deux décisions, mais une carte vaut une note : seule celle du lieu de la carte la porte."""
     cursor = MagicMock()
     cursor.fetchall.side_effect = [[BREIZH_DOUBT], [BREIZH_DOUBT], [{"id": 41}], [{"id": 77}]]
     cursor.fetchone.side_effect = [{"url": None, "name": "A l'Aise Breizh Café", "masque": 0}, {"masque": 0}]
