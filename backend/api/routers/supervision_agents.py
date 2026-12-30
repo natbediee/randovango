@@ -44,27 +44,20 @@ def get_cost(jour: date | None = None, depuis: date | None = None, passage_id: s
                                 agent=agent or None, city_id=ville)
 
 
-@router.get("/agents/cities", summary="Les villes où lancer un passage, la dernière intégrée d'abord.")
-def get_cities(_admin=Depends(require_admin)):
-    """
-    Toutes les villes, pour le formulaire « Lancer un passage » de la vue « Passages des services » :
-    [{"id": 160, "nom": "Quiberon", "integree_le": "2026-12-06T22:52:47+01:00"}]. integree_le est la date du premier
-    passage de la chaîne des spots de la ville (null pour une ville d'avant les passages). Le lancement lui-même se fait
-    par POST /api/supervision/passages.
-    """
-    return agents_passages.list_cities()
-
-
-@router.get("/agents/passages", summary="Les passages en cours, à venir et les derniers finis, toutes chaînes ou une seule.")
-def get_service_passages(limite: int = 20, chaine: str | None = None, _admin=Depends(require_admin)):
+@router.get("/agents/passages", summary="Les passages en cours, à venir et les derniers finis, toutes chaînes ou une seule, partout ou dans une ville.")
+def get_service_passages(limite: int = 20, chaine: str | None = None, ville: int | None = None,
+                         _admin=Depends(require_admin)):
     """
     La vue « Passages » : en_cours (tout ce qui tourne) et en_file (dans l'ordre de départ), toutes chaînes confondues ;
     derniers compte les `limite` derniers passages finis ou en échec, de toutes les chaînes ou de la seule `chaine`
     (services, pepites, spots, osm…), sans ceux d'avant les passages (origine « ancien »). Une chaîne inconnue est
-    refusée (422). Un passage se lance par POST /api/supervision/passages et se reprend par
+    refusée (422).
+    Avec `ville` (l'identifiant d'une ville), les trois listes ne gardent que les passages de cette ville, ceux d'avant
+    les passages compris : c'est « Ce qui a tourné » de l'onglet Villes. Une ville inconnue est refusée (422).
+    Un passage se lance par POST /api/supervision/passages et se reprend par
     POST /api/supervision/passages/{passage_id}/resume.
     """
     try:
-        return agents_passages.list_service_passages(limite, chaine)
+        return agents_passages.list_service_passages(limite, chaine, ville)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))

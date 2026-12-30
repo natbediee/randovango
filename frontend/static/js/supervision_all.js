@@ -350,6 +350,9 @@ document.addEventListener('DOMContentLoaded', () => {
         sources: () => ({ cities: allCities, towns: allTowns }), onChoose: chooseCity,
     });
     if (mode === 'services') {
+        // Une catégorie venue d'un lien (?service=eau, l'onglet Villes) : le menu est rempli sans attendre l'API, pour la choisir.
+        renderCategoryMenu(null, false);
+        document.getElementById('filterService').value = new URLSearchParams(window.location.search).get('service') || '';
         document.getElementById('filterService').addEventListener('change', () => {
             document.getElementById('filterType').innerHTML = '<option value="">Tous</option>';
             load();

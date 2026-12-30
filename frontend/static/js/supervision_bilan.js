@@ -24,10 +24,6 @@ function withPlace(url) {
     return `${url}${url.includes('?') ? '&' : '?'}${place}`;
 }
 
-function plural(count, word) {
-    return `${count} ${word}${count > 1 ? 's' : ''}`;
-}
-
 function totalCard(value, label, href) {
     const inner = `<strong>${value}</strong><span>${escapeHtml(label)}</span>`;
     return href ? `<a class="bilan-total" href="${href}">${inner}</a>` : `<div class="bilan-total">${inner}</div>`;

@@ -3,6 +3,11 @@
 // avec des messages d'erreur un peu différents d'une page à l'autre (carte #186).
 // La sécurité est côté API : ces pages ne font que renvoyer à la connexion quand l'API refuse.
 
+// « 1 décision », « 3 décisions » : un nombre et son mot, au pluriel à partir de deux.
+function plural(count, word) {
+    return `${count} ${word}${count > 1 ? 's' : ''}`;
+}
+
 // Le bandeau de message en haut de la page : une erreur, ou rien (texte vide = bandeau caché).
 function showMessage(text) {
     const box = document.getElementById('supervisionMsg');
@@ -109,7 +114,7 @@ function searchOnNameInput() {
     });
 }
 
-// La ville choisie suit vers « À trancher », « Tous » et les onglets Spots et Services : elle est mise dans l'adresse des
+// La ville choisie suit vers « À trancher », « Tous » et les onglets Villes, Spots et Services : elle est mise dans l'adresse des
 // liens marqués data-keep-place, et la page qu'ils ouvrent la relit (placeFromUrl). Sans ville, l'adresse n'a plus rien.
 function keepPlaceInLinks() {
     const params = new URLSearchParams();

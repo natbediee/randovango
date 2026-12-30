@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Supervision, villes - RandoVanGo{% endblock %}
+
+{% block page_content %}
+{# Réservé aux admins : supervision_villes.js renvoie à la connexion, et l'API refuse les autres comptes.
+   L'onglet Villes : la liste des villes à gauche, la ville ouverte à droite. L'adresse garde la ville ouverte
+   (?ville=…&lieu=…). On tranche dans Spots et Services ; les mises à jour de la ville se relancent ici. #}
+<div class="container stack" style="gap:18px;">
+
+  {% with active='villes' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
+
+  <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
+
+  {# La ville ouverte, sous la forme qu'attendent les liens du menu (keepPlaceInLinks, supervision_common.js). #}
+  <input type="hidden" id="filterCity"><input type="hidden" id="filterTown"><input type="hidden" id="filterCitySearch">
+
+  <div class="cities-desk">
+    {# Sur un écran étroit, la liste se replie quand une ville s'ouvre : elle passerait sinon avant ses chiffres. #}
+    <details class="bilan-block cities-list" id="citiesPanel" open>
+      <summary><h2 class="services-title" id="citiesTitle">Les villes</h2></summary>
+      <label class="label" for="citiesSearch">Nom ou code postal</label>
+      <div class="field"><input type="search" id="citiesSearch" placeholder="Saillans, 26340…" autocomplete="off"></div>
+      {# Le menu attend les pastilles : avant elles, on ne sait pas quelle ville est dans quel état. #}
+      <label class="label" for="citiesState">État</label>
+      <select id="citiesState" class="agents-select" disabled>
+        <option value="">Toutes les villes</option>
+        <option value="echecs">En échec</option>
+        <option value="jamais">Jamais faite</option>
+        <option value="a_trancher">À trancher</option>
+      </select>
+      <p class="muted" id="citiesNote" role="status"></p>
+      <div class="cities-list__rows" id="citiesRows"></div>
+    </details>
+
+    <div class="stack" style="gap:18px; min-width:0;">
+      <p class="bilan-block muted" id="cityInvite">Choisis une ville dans la liste, ou cherche-la par son nom ou son code postal.</p>
+
+      <div id="cityDetail" class="stack" style="gap:18px;" hidden>
+        <h2 class="cities-name" id="cityTitle" tabindex="-1"></h2>
+
+        {# Ce qu'il y a dans la ville : ses spots, ses services, ses pépites. Pas de titre, les cartes parlent seules. #}
+        <section class="bilan-totals" id="hereCards" aria-label="Ce qu'il y a dans la ville"></section>
+
+        <section class="bilan-block" aria-labelledby="decideTitle">
+          <h2 class="services-title" id="decideTitle">À trancher</h2>
+          <div id="cityDecide" class="stack" style="gap:12px;"></div>
+        </section>
+
+        <section class="bilan-block" aria-labelledby="typesTitle">
+          <h2 class="services-title" id="typesTitle">Ses services, par type</h2>
+          <p class="muted">Affichés au voyageur et masqués, ensemble. Un clic sur un type ouvre ses services.</p>
+          <div id="typeRows"></div>
+        </section>
+
+        <section class="bilan-block" aria-labelledby="ranTitle">
+          <h2 class="services-title" id="ranTitle">Ce qui a tourné</h2>
+          <p class="muted">Le dernier essai de chaque mise à jour, dans cette ville. Le suivi détaillé :
+            <a href="{{ url_for('supervision_agents') }}?vue=passages">onglet Agents, vue « Passages »</a>.</p>
+          {# L'état juste après le nom : sur un téléphone, il se lit sans faire défiler le tableau. #}
+          <div class="bilan-table-wrap">
+            <table class="bilan-table agents-table">
+              <thead><tr><th>Mise à jour</th><th>État</th><th>Dernière fois</th><th>Apporté</th><th>Coût</th><th>Relancer</th></tr></thead>
+              <tbody id="ranRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# map-helpers.js donne escapeHtml, comme sur les autres pages de la supervision. #}
+<script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_ville.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_tuiles.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_affichage.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_villes.js') }}"></script>
+{% endblock %}
