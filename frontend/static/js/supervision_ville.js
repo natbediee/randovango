@@ -1,7 +1,8 @@
 // La recherche de ville de la supervision, commune aux onglets « Bilan » (supervision_bilan.js), « Spots »
-// (supervision.js), « Services » (supervision_services.js) et à leurs listes complètes (supervision_all.js), comme à
-// l'étape 1 (step1_city.js) : un nom ou le début d'un code postal, deux lettres ou deux chiffres, puis au plus
-// 8 propositions dans l'ordre alphabétique. Un code postal complet montre toutes ses communes (15 pour 26400).
+// (supervision.js), « Services » (supervision_services.js), à leurs listes complètes (supervision_all.js) et à l'onglet
+// « Pépites » (supervision_pepites.js), comme à l'étape 1 (step1_city.js) : un nom ou le début d'un code postal, deux
+// lettres ou deux chiffres, puis au plus 8 propositions dans l'ordre alphabétique. Un code postal complet montre toutes
+// ses communes (15 pour 26400).
 // Les propositions : les villes de l'appli, et les communes des adresses des services qui n'en sont pas (Guilvinec).
 // Un service se range par la commune de son adresse (utils/geo_utils.town_choices). Les codes postaux d'une ville sont
 // ceux de la liste officielle (utils/postcode_utils) ; ceux d'une commune hors de l'appli viennent des adresses.

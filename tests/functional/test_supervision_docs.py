@@ -9,7 +9,8 @@ SECTIONS = {
                                  "/api/supervision/reviews/summary", "/api/supervision/reviews/cities"},
     "Supervision · Décisions": {"/api/supervision/decisions", "/api/supervision/decisions/{decision_id}",
                                 "/api/supervision/decisions/{decision_id}/audit"},
-    "Supervision · Recherche": {"/api/supervision/search/services", "/api/supervision/search/spots"},
+    "Supervision · Recherche": {"/api/supervision/search/services", "/api/supervision/search/spots",
+                                "/api/supervision/search/pepites"},
     "Supervision · Services": {"/api/supervision/services/{poi_id}"},
     # Issue #204 : lancer, suivre et reprendre un passage d'une chaîne d'agents.
     "Supervision · Passages des agents": {"/api/supervision/passages", "/api/supervision/passages/{passage_id}",

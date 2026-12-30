@@ -2389,6 +2389,7 @@ button.city-suggestion-item {
 a.bilan-total:hover { border-color: var(--teal); }
 .bilan-total strong { font-size: 28px; line-height: 1.1; }
 .bilan-total span { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+.bilan-total__link { margin-top: 4px; color: var(--teal); font-weight: 700; }
 .bilan-block { background: var(--white); border: 1px solid var(--card-border); border-radius: var(--r-card-sm); padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .bilan-block > p { margin: 0 0 4px; font-size: 13px; }
 .bilan-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
@@ -2604,6 +2605,8 @@ a.home-tile:hover { border-color: var(--teal); }
 .edit-open { padding: 14px; background: var(--mint-2); display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 760px) {
   .fiche, .fiche__pair, .duplicate-pair { grid-template-columns: minmax(0, 1fr); }
+  /* Une pépite a jusqu'à trois étiquettes et un nom long : sur un téléphone, sa ligne passe sur plusieurs lignes. */
+  .edit-row--wrap { flex-wrap: wrap; }
 }
 /* La relecture montre d'abord ce que voit le voyageur : un clic sur l'aperçu ouvre le formulaire de la fiche. */
 .fiche--closed { grid-template-columns: minmax(0, 520px); }

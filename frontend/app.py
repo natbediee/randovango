@@ -165,6 +165,11 @@ def supervision_all_services():
     """Supervision (admin) : chercher et corriger n'importe quel service, même sans signal à relire"""
     return page('supervision_all', section='services')
 
+@app.route('/supervision/pepites')
+def supervision_pepites():
+    """Supervision (admin) : parcourir les pépites trouvées par Vany, sans rien modifier"""
+    return page('supervision_pepites')
+
 @app.route('/supervision/modifier')
 def supervision_old_edit_page():
     """L'ancien onglet « Modifier », rangé dans Spots et dans Services : son adresse reste connue (favoris, anciens liens).

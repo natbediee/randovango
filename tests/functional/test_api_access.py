@@ -71,6 +71,7 @@ ACCESS = {
     ("GET", "/api/supervision/reviews/cities"): ADMIN,
     ("GET", "/api/supervision/search/services"): ADMIN,
     ("GET", "/api/supervision/search/spots"): ADMIN,
+    ("GET", "/api/supervision/search/pepites"): ADMIN,
     ("GET", "/api/supervision/services/{poi_id}"): ADMIN,
     ("PUT", "/api/supervision/services/{poi_id}"): ADMIN,
     # Les passages des chaînes d'agents (issue #204) : lancer, suivre, reprendre.

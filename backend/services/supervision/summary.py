@@ -15,10 +15,10 @@ from datetime import date
 from services import never_run_service, passage_store, service_store
 from services.commerce_selection_service import LAUNDRY, OWN_TAB, PROVEN_ONLY_TABS, SUPERMARKET, keep_proven
 from services.pepite_service import TO_LOCATE_POSITIONS
-from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
+from services.supervision import pepites_search, rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, spot_category
-from utils.geo_utils import (address_town, city_label, communes_only, namesake_departments, namesakes, town_choices,
+from utils.geo_utils import (address_town, city_label, communes_only, namesake_departments, town_choices,
                              town_key)
 from utils.paris_time import paris_today
 from utils.postcode_utils import city_choice
@@ -217,20 +217,12 @@ def approximate_pepites(cursor, place: str | None, today: date) -> int:
 def count_pepites(cursor, city: dict | None, town: str | None, cities: list, today: date) -> int:
     """
     Le nombre de pépites dans la ville ou la commune choisie, ou partout, sans les évènements déjà finis (today : le
-    jour de Paris), que le voyageur ne voit plus.
-    Une pépite se range dans une ville comme un spot ou un service : par sa commune, sinon par la ville la plus proche
-    (services_edit.in_city). Entre deux villes du même nom (les deux Saillans), elle va à la plus proche.
+    jour de Paris), que le voyageur ne voit plus. Les règles sont celles de l'onglet Pépites (pepites_search.is_over et
+    pepites_in_place) : la liste qu'ouvre une ville a donc ce nombre de pépites.
     """
     cursor.execute("SELECT commune, date_fin, latitude, longitude FROM pepites")
-    rows = [row for row in cursor.fetchall() if not (row["date_fin"] and row["date_fin"] < today)]
-    if town:
-        return sum(1 for row in rows if town_key(row["commune"]) == town_key(town))
-    if not city:
-        return len(rows)
-    others = namesakes(city, cities)
-    return sum(1 for row in rows
-               if services_edit.in_city(row["commune"], row["latitude"], row["longitude"], city, cities)
-               and services_edit.nearer_than_namesakes(row, city, others))
+    rows = [row for row in cursor.fetchall() if not pepites_search.is_over(row, today)]
+    return len(pepites_search.pepites_in_place(rows, city, town, cities))
 
 
 def closure_counts(groups: dict) -> tuple:

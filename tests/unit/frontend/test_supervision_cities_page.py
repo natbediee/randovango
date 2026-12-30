@@ -21,7 +21,7 @@ def test_the_menu_offers_the_cities_after_the_home():
     """Le menu propose « Villes » avant Spots et Services, et le marque comme la page en cours."""
     nav = cities_page().split('class="supervision-nav"')[1].split("</nav>")[0]
     names = re.findall(r">([^<>]+)</a>", nav)
-    assert names == ["Accueil", "Bilan", "Villes", "Spots", "Services", "Agents"]
+    assert names == ["Accueil", "Bilan", "Villes", "Spots", "Services", "Pépites", "Agents"]
     assert re.findall(r'aria-current="page">([^<]+)</a>', nav) == ["Villes"]
 
 
@@ -84,10 +84,11 @@ def test_a_city_is_searched_by_name_or_postcode_like_elsewhere():
 
 
 def test_the_cards_open_the_lists_filtered_on_the_city():
-    """Les cartes des spots et des services ouvrent leur liste complète filtrée sur la ville ; celle des pépites n'a pas de lien."""
+    """Les cartes des spots, des services et des pépites ont un « Voir la liste » qui ouvre leur liste filtrée sur la ville."""
     assert "`${urls.supervisionAllSpots}?${place}`" in CITIES_JS
     assert "`${urls.supervisionAllServices}?${place}`" in CITIES_JS
-    assert "hereCard(summary.pepites, 'Pépites', 'les trouvailles de Vany')," in CITIES_JS
+    assert "hereCard(summary.pepites, 'Pépites', 'les trouvailles de Vany', `${urls.supervisionPepites}?${place}`)" in CITIES_JS
+    assert "Voir la liste →</small></a>` :" in CITIES_JS
 
 
 def test_a_type_of_service_opens_the_list_on_this_type():
