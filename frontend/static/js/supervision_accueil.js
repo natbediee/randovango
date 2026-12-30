@@ -1,12 +1,11 @@
-// Supervision (admin) : l'accueil, un tableau de bord. En arrivant, l'admin voit ce qui est à faire : combien de
-// passages sont à relancer, ce qui attend une décision, et ce qui a tourné. La page ne fait que lire : les reprises et
-// les lancements se font dans l'onglet Agents (vue « Passages »), les décisions dans leurs files.
-// Routes : GET /passages, GET /passages/never-run, GET /reviews/summary?listes=false.
+// Supervision (admin) : l'accueil, un tableau de bord. En arrivant, l'admin ouvre une ville, voit ce qu'il y a dans la
+// base et ce qui est à faire : combien de passages sont à relancer, ce qui attend une décision, et ce qui a tourné.
+// La page ne fait que lire : les reprises et les lancements se font dans l'onglet Agents (vue « Passages »), les
+// décisions dans leurs files.
+// Routes : GET /search/spots (la liste des villes et leurs codes postaux), GET /reviews/summary, GET /passages,
+// GET /passages/never-run.
 
 const RECENT_SHOWN = 5;   // les derniers passages montrés dans « Ce qui a tourné »
-
-// Les états d'un passage, en mots.
-const STATES = { fini: 'Fini', echec: 'En échec', en_cours: 'En cours', en_file: 'À venir', en_attente: 'En attente' };
 
 // Les passages relevés après coup, d'avant les passages : déjà finis, ils ne sont ni à relancer ni à montrer ici.
 const PAST_ORIGIN = 'ancien';
@@ -22,6 +21,67 @@ function formatWhen(moment) {
 // Un montant en euros, à la française : « ≈ 1,25 € ». Sans taux du dollar connu, le montant reste inconnu.
 function formatEuros(euros) {
     return euros === null || euros === undefined ? '≈ ? €' : `≈ ${euros.toFixed(2).replace('.', ',')} €`;
+}
+
+// ---- Voir une ville ----
+
+// Ouvre la ville choisie dans l'onglet Villes. Deux villes peuvent porter le même nom : l'adresse donne son identifiant.
+function openCity(cities, cityId) {
+    const city = cities.find(item => String(item.id) === String(cityId));
+    if (city) window.location.href = `${window.APP_URLS.supervisionCities}?${placeParams(city)}`;
+}
+
+// Au clavier : Entrée ouvre la première ville proposée, comme un clic dessus ; Échap ferme les propositions.
+function searchKeys(event) {
+    const box = document.getElementById('homeCitySuggestions');
+    const first = box.querySelector('.city-suggestion-item[data-ville]');
+    if (event.key === 'Escape') box.style.display = 'none';
+    if (event.key === 'Enter' && box.style.display === 'block' && first) first.click();
+}
+
+// Le champ s'ouvre une fois les villes lues : avant, il répondrait qu'aucune ville ne correspond.
+async function loadCities() {
+    const { cities } = await supervisionCall('/search/spots');
+    const input = document.getElementById('homeCitySearch');
+    citySearch({ inputId: 'homeCitySearch', boxId: 'homeCitySuggestions', cityValue: city => city.id,
+                 sources: () => ({ cities }), onChoose: ({ ville }) => openCity(cities, ville) });
+    input.addEventListener('keydown', searchKeys);
+    input.disabled = false;
+}
+
+// ---- Ce qu'il y a dans la base ----
+
+// Une carte : un nombre, son nom et, s'il y en a un, un détail. Avec un lien, toute la carte ouvre l'onglet.
+function baseCard(count, label, detail, href) {
+    const inner = `<strong>${fmtInt(count)}</strong><span>${escapeHtml(label)}</span>`
+        + (detail ? `<small class="muted">${escapeHtml(detail)}</small>` : '');
+    return href ? `<a class="bilan-total" href="${escapeHtml(href)}">${inner}</a>` : `<div class="bilan-total">${inner}</div>`;
+}
+
+// « sur 22 626 · 4 259 masqués »
+function hiddenDetail(counts) {
+    return `sur ${fmtInt(counts.total)} · ${fmtInt(counts.masques)} masqué${counts.masques > 1 ? 's' : ''}`;
+}
+
+// Les services sont ceux des onglets de l'étape 4 (etape4) : un lavoir ou une église n'y ont pas d'onglet, l'accueil
+// n'en parle pas. Le détail par type fait donc bien le nombre de la carte. Les randos n'ont pas encore d'onglet : pas de lien.
+function renderBase(summary) {
+    const urls = window.APP_URLS;
+    const { spots } = summary.ville;
+    const services = summary.ville.services.etape4;
+    document.getElementById('baseCards').innerHTML = [
+        baseCard(spots.proposes, 'Spots proposés', hiddenDetail(spots), urls.supervisionAllSpots),
+        baseCard(services.affiches, 'Services affichés', hiddenDetail(services), urls.supervisionAllServices),
+        baseCard(summary.pepites, 'Pépites d\'actualité', '', urls.supervisionPepites),
+        baseCard(summary.randos, 'Randos'),
+        baseCard(summary.nombre_villes, 'Villes', '', urls.supervisionCities),
+    ].join('');
+    document.getElementById('spotCategoryRows').innerHTML = barRows(spots.par_categorie);
+    document.getElementById('spotReasonRows').innerHTML = barRows(spots.masques_par_raison);
+    document.getElementById('discardedRows').innerHTML = barRows(summary.sans_preuve.ecartes_agent);
+    document.getElementById('serviceTypeRows').innerHTML = barRows(services.par_type);
+    document.getElementById('seasonalNote').textContent = `Dont ${fmtInt(services.saisonniers)} services saisonniers.`;
+    document.getElementById('baseDetails').hidden = false;
 }
 
 // ---- À relancer ----
@@ -107,13 +167,10 @@ function passageParts(passage) {
 }
 
 function recentRow(passage) {
-    const state = STATES[passage.etat] || passage.etat;
-    // Fini en vert, en échec en rouge, les autres états sans couleur.
-    const color = { fini: ' tag--ok', echec: ' services-tag--red' }[passage.etat] || '';
     return `<tr>
         <td class="home-table__when">${formatWhen(passage.debut || passage.demande_le)}</td>
         <td>${escapeHtml(passageParts(passage))} · ${escapeHtml(passage.ville ? passage.ville.nom : '')}</td>
-        <td><span class="tag${color}">${escapeHtml(state)}</span></td>
+        <td>${stateTag(passage.etat)}</td>
         <td>${passage.appels}</td>
         <td>${passageCost(passage)}</td>
     </tr>`;
@@ -127,25 +184,38 @@ function renderRecent(passages) {
 
 // ---- Chargement ----
 
-// Lit les trois routes en même temps, puis dessine les trois blocs.
-async function load() {
+// Les chiffres de la base demandent plus de deux secondes ; les passages arrivent avant et n'attendent pas.
+async function loadSummary() {
+    const summary = await supervisionCall('/reviews/summary');
+    renderBase(summary);
+    renderWaitingAgent(summary.sans_preuve);
+    renderDecide(summary);
+}
+
+async function loadPassages() {
+    const [passages, neverRun] = await Promise.all([
+        supervisionCall('/passages?limite=20'), supervisionCall('/passages/never-run')]);
+    renderRelaunch(passages, neverRun);
+    renderRecent(passages);
+}
+
+// Lance une lecture. Si elle échoue, le message dit pourquoi en haut de la page, et ses blocs ne restent pas sur « Lecture… ».
+async function loadBlocks(read, blockIds) {
     try {
-        showMessage('');
-        const [passages, neverRun, summary] = await Promise.all([
-            supervisionCall('/passages?limite=20'),
-            supervisionCall('/passages/never-run'),
-            supervisionCall('/reviews/summary?listes=false'),
-        ]);
-        renderRelaunch(passages, neverRun);
-        renderWaitingAgent(summary.sans_preuve);
-        renderDecide(summary);
-        renderRecent(passages);
+        await read();
     } catch (error) {
         showMessage(error.message);
+        for (const id of blockIds) {
+            const failed = 'Lecture impossible.';
+            document.getElementById(id).innerHTML = id === 'recentRows'
+                ? `<tr><td colspan="5" class="muted">${failed}</td></tr>` : `<p class="muted">${failed}</p>`;
+        }
     }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
-    load();
+    loadBlocks(loadCities, []);
+    loadBlocks(loadPassages, ['relaunchTiles', 'recentRows']);
+    loadBlocks(loadSummary, ['baseCards', 'decideGroups']);
 });

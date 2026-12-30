@@ -17,7 +17,7 @@ def agents_page() -> str:
 
 def test_every_supervision_page_links_to_the_agents_tab():
     """Le menu de la supervision a un onglet « Agents », placé en dernier, après Services."""
-    page = load_front().test_client().get("/supervision/bilan").get_data(as_text=True)
+    page = load_front().test_client().get("/supervision/services").get_data(as_text=True)
     assert '<a href="/supervision/agents" >Agents</a>' in page
     assert page.index(">Services</a>") < page.index(">Agents</a>")
 
@@ -123,15 +123,14 @@ def test_waiting_passages_are_said_to_come_not_to_be_queued():
     home = (SCRIPTS / "supervision_accueil.js").read_text()
     display = (SCRIPTS / "supervision_affichage.js").read_text()      # les états en mots, communs aux onglets Agents et Villes
     assert "À venir, dans l'ordre" in page and "À venir, dans l'ordre (" in script
-    assert "en_file: 'À venir'" in display and "en_file: 'À venir'" in home
+    assert "en_file: 'À venir'" in display and "stateTag(passage.etat)" in home
     assert "En file" not in page + script + home + display and ">en file<" not in script
 
 
 def test_coming_passages_are_not_confused_with_held_ones():
     """« À venir » (le passage partira à son tour) reste distinct de « En attente » (retenu jusqu'au lancement par l'admin)."""
-    for name in ("supervision_affichage.js", "supervision_accueil.js"):
-        script = (SCRIPTS / name).read_text()
-        assert "en_attente: 'En attente'" in script and "en_attente: 'À venir'" not in script
+    script = (SCRIPTS / "supervision_affichage.js").read_text()      # l'accueil et les onglets Agents et Villes y prennent leurs mots
+    assert "en_attente: 'En attente'" in script and "en_attente: 'À venir'" not in script
 
 
 def test_a_chain_never_run_in_a_city_is_one_line_with_one_launch():
