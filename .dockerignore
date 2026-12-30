@@ -13,4 +13,6 @@ storage/
 sauvegardes/
 archive_local/
 rapport/
+# La liste des personnes invitées en préproduction
+access/
 backend/oneshot/
