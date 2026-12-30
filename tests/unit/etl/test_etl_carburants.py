@@ -6,6 +6,8 @@ chaque carburant a sa ligne.
 from datetime import datetime
 from unittest.mock import MagicMock
 
+import pytest
+
 from etl import etl_carburants
 from etl.load import load_carburants
 from etl.transform.transform_carburants import osm_station, parse_state_file
@@ -72,7 +74,37 @@ def test_a_state_station_without_osm_is_still_loaded(monkeypatch):
 
 def test_nothing_is_loaded_before_the_osm_step(monkeypatch):
     """L'étape OSM pas encore passée sur la ville : rien n'est chargé, plutôt que des stations sans nom ni marque."""
-    assert _city_rows(monkeypatch, None) is None
+    loads = []
+    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: None)
+    monkeypatch.setattr(etl_carburants, "load_stations", lambda rows, city: loads.append(city))
+    with pytest.raises(etl_carburants.FuelStationsNotStored, match="Plouarzel"):
+        etl_carburants.run_city_etl(PLOUARZEL, stations=parse_state_file(XML))
+    assert loads == []
+
+
+def test_an_unreadable_state_file_is_not_a_missing_osm_step(monkeypatch):
+    """Le fichier de l'État illisible rend None, sans accuser OpenStreetMap, même si les stations ne sont pas rangées."""
+    monkeypatch.setattr(etl_carburants, "download_state_file", lambda: None)
+    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: None)
+    assert etl_carburants.run_city_etl(PLOUARZEL) is None
+
+
+def test_a_city_waiting_for_osm_does_not_stop_the_others(monkeypatch):
+    """En ligne de commande (--toutes), une ville dont les stations ne sont pas rangées est sautée, la suivante passe."""
+    loaded = []
+
+    def load_city(city, dry_run, stations):
+        """Plouarzel attend son OSM ; toute autre ville est chargée."""
+        if city is PLOUARZEL:
+            raise etl_carburants.FuelStationsNotStored("Plouarzel")
+        loaded.append(city["name"])
+
+    monkeypatch.setattr("sys.argv", ["etl_carburants", "--toutes"])
+    monkeypatch.setattr(etl_carburants, "get_all_cities", lambda: [PLOUARZEL, BARCELONNETTE])
+    monkeypatch.setattr(etl_carburants, "_read_state_file", lambda: [])
+    monkeypatch.setattr(etl_carburants, "run_city_etl", load_city)
+    etl_carburants.main()
+    assert loaded == ["Barcelonnette"]
 
 
 def test_each_fuel_has_its_line_and_a_missing_price_stays_empty(monkeypatch):

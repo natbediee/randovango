@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from agents.find_services import PassageRunning
+from etl.etl_carburants import FuelStationsNotStored
 from services import etl_chains
 from services.etl_chains import StepFailed
 
@@ -54,6 +55,26 @@ def test_a_free_chain_that_loads_nothing_fails_with_a_readable_reason(monkeypatc
     monkeypatch.setattr(etl_chains, etl_name, lambda name: None)
     with pytest.raises(StepFailed, match=reason):
         run_part("p1", "x", GUIDEL, False, lambda: None)
+
+
+def test_fuel_says_to_run_osm_first_when_the_stations_are_not_stored(monkeypatch):
+    """Ars-en-Ré, stations pas encore rangées : le message dit de relancer d'abord OpenStreetMap, pas d'attendre."""
+    def not_stored(city):
+        """L'étape des carburants d'une ville dont l'OSM date d'avant le rangement des stations."""
+        raise FuelStationsNotStored("Ars-en-Ré")
+
+    monkeypatch.setattr(etl_chains, "run_fuel_etl", not_stored)
+    with pytest.raises(StepFailed, match="relance d'abord OpenStreetMap") as failure:
+        etl_chains.run_fuel("p1", "carburants", GUIDEL, False, lambda: None)
+    assert "plus tard" not in str(failure.value)
+
+
+def test_fuel_says_to_try_later_when_the_state_file_is_unreadable(monkeypatch):
+    """Fichier de l'État illisible : le message garde « relancer plus tard » et ne parle pas d'OpenStreetMap."""
+    monkeypatch.setattr(etl_chains, "run_fuel_etl", lambda city: None)
+    with pytest.raises(StepFailed, match="illisible : relancer plus tard") as failure:
+        etl_chains.run_fuel("p1", "carburants", GUIDEL, False, lambda: None)
+    assert "OpenStreetMap" not in str(failure.value)
 
 
 def test_osm_then_wikidata_load_the_city_and_both_counts_are_in_the_summary(monkeypatch):

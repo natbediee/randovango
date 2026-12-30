@@ -17,6 +17,7 @@ Elles lisent des sources ouvertes (OpenStreetMap, fichiers de l'État) : le budg
 from contextlib import contextmanager
 
 from agents.find_services import PassageRunning
+from etl.etl_carburants import FuelStationsNotStored
 from etl.etl_carburants import run_city_etl as run_fuel_etl
 from etl.etl_osm import run_osm_etl
 from etl.etl_pharmacies import run_new_city_etl as run_pharmacy_etl
@@ -112,10 +113,15 @@ def run_finess(passage_id: str, key: str, city: dict, resume: bool, check_budget
 
 
 def run_fuel(passage_id: str, key: str, city: dict, resume: bool, check_budget) -> dict:
-    """Les stations-service et leurs prix (fichier de l'État, noms d'OSM) ; leur nombre en bilan."""
-    count = run_fuel_etl(city)
+    """
+    Les stations-service et leurs prix (fichier de l'État, noms d'OSM) ; leur nombre en bilan.
+    Deux échecs, deux conseils : le fichier de l'État illisible revient seul, il suffit d'attendre ; des stations pas
+    encore rangées ne viendront que de la chaîne « osm », qui donne leur nom et leur marque.
+    """
+    try:
+        count = run_fuel_etl(city)
+    except FuelStationsNotStored as error:
+        raise StepFailed("stations-service de la ville pas encore rangées : relance d'abord OpenStreetMap") from error
     if count is None:
-        # Les noms et marques viennent des stations OSM rangées par la chaîne « osm » : sans elle, rien n'est chargé.
-        raise StepFailed("fichier des prix des carburants illisible, ou étape OSM pas encore passée pour la ville : "
-                         "relancer plus tard")
+        raise StepFailed("fichier des prix des carburants illisible : relancer plus tard")
     return {"stations": count}
