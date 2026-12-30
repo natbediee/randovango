@@ -98,6 +98,11 @@ Les agents (Vany et ceux des services) interrogent un modèle de langage d'Anthr
 `claude` (`backend/agents/llm_config.py`). Ce fournisseur est établi aux États-Unis : c'est un transfert hors de
 l'Union européenne.
 
+Un second moteur, celui de Perplexity, peut servir les mêmes agents ; il n'est pas utilisé par défaut. Cette
+entreprise est américaine, et transmet la question au fournisseur du modèle choisi (OpenAI) : c'est aussi un transfert
+hors de l'Union européenne. Ses conditions excluent d'entraîner des modèles avec ce qu'on lui envoie, mais elle peut le
+conserver un temps. Elle ne reçoit que les informations ci-dessous, qui ne disent pas qui voyage.
+
 - **Pour un voyage**, les agents de Vany reçoivent : la commune et le centre de la recherche (le spot de nuit), les
   dates du séjour, le jour de la semaine, la rando du jour et sa durée, le temps libre, la météo, l'heure du coucher
   du soleil, le programme des autres jours et les idées déjà connues (`backend/agents/find_pepites.py`,

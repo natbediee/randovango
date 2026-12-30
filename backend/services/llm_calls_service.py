@@ -35,12 +35,13 @@ from services.exchange_rate_service import RateUnavailable
 from utils.db_utils import MySQLUtils
 from utils.paris_time import paris_today
 
-# Ce que vaut le coût d'un appel, selon son moteur (llm_calls.engine) : l'API facture vraiment ce prix ; le programme
+# Ce que vaut le coût d'un appel, selon son moteur (llm_calls.engine) : une API facture vraiment ce prix ; le programme
 # `claude` passe par l'abonnement, et son coût n'est que ce qu'aurait coûté l'appel par l'API.
-NATURES = {"api": "dépense réelle", "api-batch": "dépense réelle", "claude-code": "équivalent API, abonnement"}
+NATURES = {"api": "dépense réelle", "api-batch": "dépense réelle", "claude-code": "équivalent API, abonnement",
+           "perplexity": "dépense réelle"}
 
-# Les moteurs dont le coût est facturé : leurs appels passent par l'API, payée à l'appel.
-BILLED_ENGINES = "('api', 'api-batch')"
+# Les moteurs dont le coût est facturé : leurs appels passent par une API, payée à l'appel.
+BILLED_ENGINES = "('api', 'api-batch', 'perplexity')"
 
 TOTALS = f"""
     COUNT(*) AS appels,

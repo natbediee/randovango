@@ -134,7 +134,7 @@ def get_models(_admin=Depends(require_admin)):
     Ce que montre le bloc « Modèles des agents » : une ligne par niveau (qualite, rapide) avec ce qu'il fait, son
     modèle exact, ses agents, et son tarif en dollars par million de tokens (input, output, cache_read, cache_write),
     chacun converti en euros TTC ; le prix des recherches web pour 1 000 ; la date du relevé des prix (releve_le) ;
-    le taux de la BCE de la conversion (taux) ; le moteur en service (moteur : api ou claude-code).
+    le taux de la BCE de la conversion (taux) ; le moteur en service (moteur : api, claude-code ou perplexity).
     tarif_manquant nomme le modèle sans tarif, sinon null : avec le moteur api, il retient les passages payants.
     Rien ne se change ici : un modèle et son tarif changent ensemble dans le code, après un pilote.
     """

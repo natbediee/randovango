@@ -49,10 +49,10 @@ def spent_by_day(start: datetime, billed_only: bool = False) -> dict:
     (objet_type = 'plan', voir agents/llm_service.py) ; tout le reste compte pour les chaînes, même un appel rattaché à
     rien (objet_type vide).
     Le jour est celui de Paris (#299) : un appel fait à 0 h 30 à Paris compte le jour qui commence, au taux de ce jour.
-    billed_only : seulement les appels facturés, ceux du moteur API (issue #364) ; le reste de la dépense n'est qu'un
-    équivalent API, calculé pour l'abonnement, qui n'est pas facturé à l'appel.
+    billed_only : seulement les appels facturés, ceux des moteurs API et Perplexity (issue #364) ; le reste de
+    la dépense n'est qu'un équivalent API, calculé pour l'abonnement, qui n'est pas facturé à l'appel.
     """
-    billed = " AND engine IN ('api', 'api-batch')" if billed_only else ""
+    billed = " AND engine IN ('api', 'api-batch', 'perplexity')" if billed_only else ""
     # La base est en UTC. On additionne heure UTC par heure UTC, puis on range chaque heure dans son jour de Paris :
     # Paris est toujours à un nombre entier d'heures de l'UTC, une heure UTC tombe donc entière dans un seul jour de
     # Paris. Lire les appels un par un ferait des dizaines de milliers de lignes par mois.
