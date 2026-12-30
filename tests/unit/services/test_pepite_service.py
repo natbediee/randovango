@@ -390,6 +390,16 @@ def test_locate_prefers_the_etl_base_then_the_address(monkeypatch) -> None:
     assert (cinema["latitude"], cinema["position_source"]) == (48.3459, "adresse")
 
 
+def test_the_transaction_ends_before_the_address_site_is_asked(monkeypatch) -> None:
+    """Le site des adresses, parfois lent, est interrogé transaction terminée : la lecture des lieux ne retient rien."""
+    cursor = RecordingCursor()
+    seen = []
+    monkeypatch.setattr(pepite_service, "geocode_address_ban",
+                        lambda address, lat, lon: seen.append(last_query_is_commit(cursor)))
+    pepite_service.locate(cursor, {"nom": "Cinéma", "adresse": "2 boulevard de la Mer", "latitude": 48.346, "longitude": -4.695})
+    assert seen == [True]
+
+
 def test_without_base_nor_address_the_agent_estimate_is_kept_as_approximate(monkeypatch) -> None:
     monkeypatch.setattr(pepite_service, "geocode_address_ban", lambda address, lat, lon: None)
     beach = {"nom": "Plage de Trégana", "lieu": "Plage de Trégana", "adresse": None,
@@ -616,6 +626,19 @@ def test_the_transaction_ends_before_a_zone_search(monkeypatch) -> None:
     assert seen == [True]
 
 
+def test_an_incomplete_setting_is_a_search_without_an_answer(monkeypatch) -> None:
+    """Un réglage du .env incomplet compte comme un agent sans réponse : le voyageur voit la pause de Vany, pas « rien trouvé »."""
+    from agents import find_pepites
+    from agents.llm_config import LLMConfigError
+
+    def search_agenda(day, known_names):
+        raise LLMConfigError("LLM_MODEL_PERPLEXITY manque dans le .env")
+
+    monkeypatch.setattr(find_pepites, "search_agenda", search_agenda)
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: [])
+    assert pepite_service.search_and_store(RecordingCursor(), dict(DAY), "agenda") is None
+
+
 def test_the_transaction_ends_before_vany_chooses(monkeypatch) -> None:
     """Le choix des pépites du jour par Vany commence transaction terminée, après la lecture des idées possibles."""
     from agents import choose_pepites
@@ -687,6 +710,32 @@ def test_ideas_cancelled_for_deadlock_are_saved_again_without_a_new_search(monke
     assert searches == [1]
     assert saved == ["Fest-noz du port", "Fest-noz du port"]
     assert cursor.queries[-1] == "COMMIT"
+
+
+def test_ideas_saved_without_the_lock_survive_a_deadlock(monkeypatch) -> None:
+    """Le verrou n'est jamais venu : les idées payées s'enregistrent sans lui, même si MySQL annule le premier essai."""
+    import mysql.connector
+    from utils import db_utils
+
+    cursor = RecordingCursor()
+    saved = []
+    deadlocks = [mysql.connector.errors.InternalError(msg="Deadlock found", errno=1213)]
+
+    def busy(label, wait_s):
+        """Une autre étape garde le verrou trop longtemps."""
+        raise db_utils.WriteLockTimeout(f"verrou d'écriture : {wait_s} s d'attente")
+
+    def save():
+        """L'écriture des idées, annulée une fois par MySQL."""
+        saved.append("Fest-noz du port")
+        if deadlocks:
+            raise deadlocks.pop()
+
+    monkeypatch.setattr(db_utils.MySQLUtils, "write_lock", staticmethod(busy))
+    monkeypatch.setattr(db_utils.time, "sleep", lambda seconds: None)
+    pepite_service._save_even_if_busy(cursor, save, "les pépites du Conquet")
+    assert len(saved) == 2
+    assert cursor.queries == ["COMMIT"]
 
 
 class PepitesTable(RecordingCursor):

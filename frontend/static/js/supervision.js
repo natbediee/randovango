@@ -196,7 +196,7 @@ function clearReviews() {
     hideMenuNumbers('filterProblem');
 }
 
-// Le problème venu d'un lien du Bilan (?probleme=non_verifie) : le menu n'a pas encore ses choix, on lui met celui-là
+// Le problème venu d'un lien de l'accueil (?probleme=non_verifie) : le menu n'a pas encore ses choix, on lui met celui-là
 // pour que le premier chargement soit déjà filtré ; renderProblems le garde ensuite.
 function problemFromUrl() {
     const problem = new URLSearchParams(window.location.search).get('probleme');

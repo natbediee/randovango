@@ -14,8 +14,9 @@ REMOVE = {"id": 1, "utilisable": "non"}
 KEEP = {"id": 2, "utilisable": "oui"}
 
 
-def build(states=None, spot_cities=None, groups=None, pois=None, openings=0, decisions=0):
-    return summary.summarize(states or {}, spot_cities or {}, groups or {}, pois or {}, openings, decisions)
+def build(states=None, groups=None, openings=0, decisions=0):
+    """Le bilan assemblé à partir de ces états de spots et de ces files de services ; rien n'est lu en base."""
+    return summary.summarize(states or {}, groups or {}, openings, decisions)
 
 
 def test_only_unanswered_removal_proposals_are_left_to_review() -> None:
@@ -34,27 +35,18 @@ def test_only_unanswered_removal_proposals_are_left_to_review() -> None:
 
 def test_a_place_counts_once_in_each_queue_like_the_tabs() -> None:
     groups = {("liens", 7): [], ("fermetures", 7): [], ("liens", 8): []}
-    pois = {7: {"service": "Restaurant"}, 8: {"service": None}}
 
-    services = build(groups=groups, pois=pois)["services"]
+    services = build(groups=groups)["services"]
 
     assert services["a_relire"] == 3
     assert [(file["tab"], file["n"]) for file in services["files"]] == [
         ("fermetures", 1), ("liens", 2), ("saison", 0), ("doublons", 0), ("confirmer", 0)]
-    assert services["par_type"] == [{"label": "Restaurant", "n": 2}, {"label": "Type inconnu", "n": 1}]
 
 
-def test_cities_add_spots_and_services_most_loaded_first() -> None:
-    data = build(states={10: (REMOVE, None), 11: (REMOVE, None)},
-                 spot_cities={10: "Le Conquet", 11: None},
-                 groups={("liens", 7): [], ("saison", 8): []},
-                 pois={7: {"commune": "Le Conquet"}, 8: {"commune": "Brest"}},
-                 decisions=12)
-
-    assert data["total"] == 4
-    assert data["decisions"] == 12
-    assert data["par_ville"] == [{"label": "Le Conquet", "n": 2}, {"label": "Brest", "n": 1},
-                                 {"label": "Ville inconnue", "n": 1}]
+def test_the_total_adds_spots_and_services() -> None:
+    """Deux retraits proposés et deux services à relire : quatre lieux à trancher, à côté des décisions déjà prises."""
+    data = build(states={10: (REMOVE, None), 11: (REMOVE, None)}, groups={("liens", 7): [], ("saison", 8): []}, decisions=12)
+    assert (data["total"], data["decisions"]) == (4, 12)
 
 
 def test_nothing_to_review_gives_zeros_and_every_queue() -> None:
@@ -62,7 +54,6 @@ def test_nothing_to_review_gives_zeros_and_every_queue() -> None:
 
     assert data["total"] == 0
     assert [file["n"] for file in data["services"]["files"]] == [0] * len(summary.SERVICE_TABS)
-    assert data["par_ville"] == []
 
 
 def test_the_summary_has_every_queue_of_the_services_page() -> None:
@@ -86,7 +77,7 @@ def test_ratings_are_counted_by_category_then_by_pertinence_and_reason() -> None
 
 
 def test_no_rating_gives_an_empty_count() -> None:
-    """Sans aucune décision notée, le compte est vide : la page Bilan n'affiche pas le bloc."""
+    """Sans aucune décision notée, le compte est vide : l'onglet Agents n'affiche pas le bloc."""
     assert summary.count_ratings([]) == []
 
 
@@ -96,7 +87,7 @@ def test_every_service_tab_has_a_rating_category() -> None:
     assert tabs <= set(summary.RATING_CATEGORIES)
 
 
-# Le filtre du Bilan (carte #186) : une ville de l'appli ou une commune.
+# Le filtre du bilan (carte #186) : une ville de l'appli ou une commune.
 CITIES = [{"id": 1, "name": "Le Conquet", "commune": "Le Conquet", "latitude": 48.36, "longitude": -4.77},
           {"id": 2, "name": "Plougonvelin", "commune": "Plougonvelin", "latitude": 48.34, "longitude": -4.72}]
 
@@ -118,45 +109,6 @@ def test_the_city_filter_keeps_the_spots_of_the_chosen_place() -> None:
     assert summary.spot_in_place(guilvinec, None, None)
 
 
-def test_the_city_search_offers_places_with_spots_or_services_to_settle() -> None:
-    """La recherche propose Le Conquet (un service à relire) et Guilvinec (un spot), pas Plougonvelin, sans rien à trancher."""
-    places = {8: (None, "Guilvinec")}
-    pois = {5: {"commune": "Le Conquet", "address": "Quai, 29217 Le Conquet"}}
-    cities, towns = summary.city_search_choices(places, [8], pois, CITIES, [{"poi_id": 5, "city_id": 1}],
-                                                {8: "29730"})
-    assert cities == [{"id": 1, "name": "Le Conquet", "departement": "", "codes": ["29217"], "pays": ""}]
-    assert towns == [{"nom": "Guilvinec", "codes": ["29730"]}]
-
-
-def test_a_city_without_service_address_still_gives_its_postcode() -> None:
-    """Pont-Aven, dont le service à relire n'a pas d'adresse, est proposée avec 29930 (cas du 29 décembre 2026)."""
-    pont_aven = {"id": 3, "name": "Pont-Aven", "commune": "Pont-Aven", "insee": "29217", "latitude": 47.85, "longitude": -3.74}
-    pois = {5: {"commune": "Pont-Aven", "address": None}}
-    cities, _ = summary.city_search_choices({}, [], pois, [pont_aven], [{"poi_id": 5, "city_id": 3}], {})
-    assert cities[0]["codes"] == ["29930"]
-
-
-def test_the_city_search_offers_every_city_that_found_the_service() -> None:
-    """Un service trouvé par Le Conquet et Plougonvelin fait proposer les deux villes, même rangé sous la première (cas de Quimper et Plomelin)."""
-    pois = {5: {"commune": "Le Conquet", "address": None}}
-    found = [{"poi_id": 5, "city_id": 1}, {"poi_id": 5, "city_id": 2}]
-    cities, _ = summary.city_search_choices({}, [], pois, CITIES, found, {})
-    assert [city["name"] for city in cities] == ["Le Conquet", "Plougonvelin"]
-
-
-def test_the_city_search_ignores_a_locality_and_a_service_out_of_the_queues() -> None:
-    """Un lieu-dit (l'Aber-Wrac'h, absent des villes de l'appli) et un service sans file de relecture ne font rien proposer."""
-    found = [{"poi_id": 5, "city_id": 99}, {"poi_id": 6, "city_id": 2}]
-    cities, _ = summary.city_search_choices({}, [], {5: {"commune": "Aber-Wrac'h", "address": None}}, CITIES, found, {})
-    assert cities == []
-
-
-def test_the_services_of_the_chosen_city_carry_its_name() -> None:
-    """Le bilan de Plougonvelin range sous Plougonvelin un service que Le Conquet a trouvé aussi (celui de Quimper disait « Plomelin »)."""
-    pois = {5: {"commune": "Le Conquet", "address": None}}
-    assert summary.label_chosen_city(pois, CITIES[1], CITIES) == {5: {"commune": "Plougonvelin", "address": None}}
-
-
 def test_the_city_summary_counts_what_the_city_has() -> None:
     """Le bilan du Conquet compte ses spots proposés par catégorie, ses spots masqués par raison, ses services par état."""
     spot_rows = [{"id": 1, "type": "PARKING JOUR ET NUIT", "verifie": 1, "nuit_interdite": 0},
@@ -171,8 +123,8 @@ def test_the_city_summary_counts_what_the_city_has() -> None:
     assert (spots["total"], spots["proposes"], spots["verifies"], spots["non_verifies"], spots["masques"]) == (5, 2, 1, 1, 3)
     assert [item["n"] for item in spots["par_categorie"]] == [1, 1]
     assert [item["n"] for item in spots["masques_par_raison"]] == [1, 1, 1]
-    assert {key: place["services"][key] for key in ("total", "affiches", "masques", "saisonniers")} == \
-        {"total": 2, "affiches": 1, "masques": 1, "saisonniers": 1}
+    assert {key: place["services"][key] for key in ("total", "affiches", "masques")} == \
+        {"total": 2, "affiches": 1, "masques": 1}
 
 
 def test_a_service_point_is_a_spot_where_one_does_not_sleep() -> None:
@@ -188,6 +140,17 @@ def test_a_service_outside_step_4_counts_as_masked() -> None:
                     {"service_category": "drinking_water", "masque": 0, "statut_saison": None}]
     services = summary.inventory([], service_rows, "Le Conquet", set())["services"]
     assert (services["affiches"], services["masques"]) == (1, 1)
+
+
+def test_the_home_leaves_out_the_types_without_tab() -> None:
+    """L'accueil ne parle pas d'un lavoir : son total, ses masqués et son détail par type ne comptent que les types qu'un onglet montre."""
+    service_rows = [{"service_category": "lavoir", "masque": 0}, {"service_category": "lavoir", "masque": 1},
+                    {"service_category": "drinking_water", "masque": 0, "statut_saison": "confirmee"},
+                    {"service_category": "drinking_water", "masque": 1, "statut_saison": "confirmee"},
+                    {"service_category": SUPERMARKET_SERVICES[0], "masque": 0, "shop_categorie": None}]
+    step4 = summary.inventory([], service_rows, "toute la base", set())["services"]["etape4"]
+    assert step4 == {"total": 3, "affiches": 1, "masques": 2, "saisonniers": 1,
+                     "par_type": [{"onglet": "eau", "label": "Eau", "n": 1}]}
 
 
 def test_an_unproven_supermarket_or_laundry_counts_as_masked() -> None:
@@ -216,34 +179,11 @@ def test_a_masked_supermarket_with_its_sheet_counts_as_masked() -> None:
 
 
 def test_unverified_spots_are_counted_as_left_to_settle() -> None:
-    """Deux spots non vérifiés au Conquet s'ajoutent à ce qui reste à trancher, et à la ligne de leur ville."""
-    data = summary.summarize({}, {7: "Le Conquet", 8: "Le Conquet"}, {}, {}, 0, 0, unverified=[7, 8])
+    """Deux spots non vérifiés au Conquet s'ajoutent à ce qui reste à trancher."""
+    data = summary.summarize({}, {}, 0, 0, unverified=[7, 8])
     assert data["spots"]["non_verifies"] == 2
     assert data["total"] == 2
-    assert data["par_ville"] == [{"label": "Le Conquet", "n": 2}]
 
-
-
-class UntracedCursor:
-    """Un curseur qui rend les services masqués donnés, et garde les paramètres de la requête."""
-    def __init__(self, rows):
-        self.rows, self.params = rows, None
-
-    def execute(self, query, params=()):
-        self.params = params
-
-    def fetchall(self):
-        return self.rows
-
-
-def test_masked_services_without_trace_are_listed_for_the_guard() -> None:
-    """Les services masqués sans décision ni signal (les six du 5 novembre 2026) sont listés, filtrés par commune."""
-    rows = [{"id": 32010, "name": "L'Univers", "address": "Le Bourg, 29217 Plougonvelin"},
-            {"id": 48147, "name": "La Ferme de Kerdalar", "address": "Kerdalar, 29810 Plouarzel"}]
-    cursor = UntracedCursor(rows)
-    assert summary.masked_without_trace(cursor, None, "Plougonvelin") == [{"id": 32010, "nom": "L'Univers"}]
-    assert cursor.params == ("poi", None, None)
-    assert len(summary.masked_without_trace(UntracedCursor(rows), "Plougonvelin", None)) == 2
 
 
 # Les comptes de l'accueil (issue #383) : une tuile par type de problème, dans l'ordre de la maquette.
@@ -378,24 +318,6 @@ def test_unproven_services_keep_the_chosen_town(monkeypatch) -> None:
     assert params[-3:] == ("supermarche", None, None)
 
 
-def test_approximate_pepites_keep_the_chosen_commune() -> None:
-    """Les pépites à la position approximative se rangent par leur commune : Plougonvelin ne compte que les siennes."""
-    rows = [{"commune": "Plougonvelin", "date_fin": None}, {"commune": "Le Conquet", "date_fin": None},
-            {"commune": None, "date_fin": None}]
-    cursor = RowsCursor(rows)
-    assert summary.approximate_pepites(cursor, "plougonvelin", TODAY) == 1
-    assert cursor.calls[0][1] == ("agent", "base_partiel")
-    assert summary.approximate_pepites(RowsCursor(rows), None, TODAY) == 3
-
-
-def test_past_events_are_not_counted_among_approximate_pepites() -> None:
-    """Un évènement fini (28 parmi les pépites approximatives le 6 décembre) n'est pas compté ; un évènement à venir, si."""
-    rows = [{"commune": "Plougonvelin", "date_fin": date(2026, 8, 15)},    # fini cet été
-            {"commune": "Plougonvelin", "date_fin": TODAY},                 # finit aujourd'hui : encore proposé
-            {"commune": "Plougonvelin", "date_fin": date(2027, 7, 14)}]     # à venir
-    assert summary.approximate_pepites(RowsCursor(rows), None, TODAY) == 2
-
-
 def test_the_season_queue_is_called_seasonality_like_on_the_mockup() -> None:
     """La file des saisons s'appelle « Saisonnalité » dans le bilan et sur sa tuile, comme sur la maquette de l'accueil."""
     assert summary.SERVICE_TABS["saison"] == "Saisonnalité"
@@ -440,4 +362,4 @@ def test_finished_events_are_not_counted_among_the_pepites() -> None:
 def test_each_type_of_a_place_carries_its_category_code():
     """Chaque type de service d'une ville porte le code de sa catégorie : l'onglet Villes ouvre « Tous les services » sur elle."""
     by_type = summary.inventory([], [{"service_category": None, "masque": 0}], "Le Conquet", set())["services"]["par_type"]
-    assert by_type == [{"onglet": "hors_etape4", "label": "Hors étape 4", "n": 1}]
+    assert by_type == [{"onglet": "hors_etape4", "label": "Non montrés au voyageur", "n": 1}]

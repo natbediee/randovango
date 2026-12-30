@@ -1,4 +1,4 @@
-// Supervision (admin) : ce que les pages (Accueil, Spots, Services, Pépites, Bilan) font de la même façon.
+// Supervision (admin) : ce que les pages (Accueil, Villes, Spots, Services, Pépites, Agents) font de la même façon.
 // Chargé avant le script de chaque page. Avant ce fichier, chaque page avait sa copie de ces fonctions,
 // avec des messages d'erreur un peu différents d'une page à l'autre (carte #186).
 // La sécurité est côté API : ces pages ne font que renvoyer à la connexion quand l'API refuse.
@@ -71,12 +71,12 @@ function hideMenuNumbers(selectId) {
     }
 }
 
-// Les onglets de l'étape 4 (CATEGORY_META de step4_services.js), dans le même ordre, puis les services sans onglet :
-// le voyageur ne les voit jamais. Le menu « Catégorie » de Services les propose tous, « À trancher » comme « Tous les services ».
+// Les onglets de l'étape 4 (CATEGORY_META de step4_services.js), dans le même ordre, puis les types de services sans onglet
+// (lavoir, église) : le voyageur ne les voit jamais. Les services masqués, eux, restent rangés sous leur type. Le menu « Catégorie » de Services les propose tous, « À trancher » comme « Tous les services ».
 const SERVICE_TABS = [['eau', 'Eau'], ['vidange', 'Vidange'], ['gasoil', 'Carburant'], ['supermarche', 'Supermarché'],
                       ['commerce', 'Commerce'], ['restauration', 'Restauration'], ['cafe', 'Café, bar'], ['toilettes', 'Toilettes'],
                       ['hygiene', 'Hygiène'], ['laverie', 'Laverie'], ['culture', 'Culture & Loisirs'], ['urgence', 'Urgences'],
-                      ['hors_etape4', 'Hors étape 4']];
+                      ['hors_etape4', 'Non montrés au voyageur']];
 
 // Le menu « Catégorie » (filterService) : toujours toutes les catégories, même celles qui n'ont rien, pour qu'on
 // puisse en choisir une avant de chercher (carte #186 ; avant, seules celles qui avaient des lieux étaient proposées).
@@ -94,7 +94,7 @@ function renderCategoryMenu(counts, known) {
 }
 
 // La ville choisie dans la recherche de ville (supervision_ville.js) : l'identifiant d'une ville de l'étape 1,
-// ou une commune d'adresse. Les pages Spots, Services, Pépites et Bilan ont les mêmes deux champs cachés ; load() est
+// ou une commune d'adresse. Les pages Spots, Services et Pépites ont les mêmes deux champs cachés ; load() est
 // celle de la page.
 function chooseCity({ ville, commune }) {
     document.getElementById('filterCity').value = ville;
@@ -124,7 +124,7 @@ function keepPlaceInLinks() {
     document.querySelectorAll('a[data-keep-place]').forEach(link => { link.search = params.toString(); });
 }
 
-// La ville venue d'un lien, du Bilan ou d'une autre page (?ville=…&lieu=…, ou ?commune=…&lieu=…) : elle remplit les champs de la recherche
+// La ville venue du lien d'une autre page (?ville=…&lieu=…, ou ?commune=…&lieu=…) : elle remplit les champs de la recherche
 // de ville avant le premier chargement, pour que la page s'ouvre déjà filtrée. lieu est le nom affiché dans le champ.
 function placeFromUrl() {
     const params = new URLSearchParams(window.location.search);

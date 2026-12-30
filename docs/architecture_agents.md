@@ -188,7 +188,9 @@ et sa place parmi les dépenses réelles (`services/llm_calls_service.py`, `serv
   commande ou une action d'un voyageur y figure aussi, sous son identifiant, sans ligne dans `passages`.
 - **Une écriture à la fois.** Les étapes de la file écrivent chacune à son tour : avant d'écrire, une étape demande à
   MySQL un verrou nommé commun à toutes (`randovango_ecriture_file`), et la suivante attend que la première ait fini,
-  dix minutes au plus. Si MySQL annule malgré tout une écriture pour interblocage, elle est refaite, trois fois au
+  dix minutes au plus. Les sites extérieurs (positions, communes) s'interrogent avant de prendre ce verrou, pas pendant.
+  Les pépites, qu'un voyageur attend, ne patientent que dix secondes, puis s'enregistrent sans lui : leur recherche est
+  déjà payée. Si MySQL annule malgré tout une écriture pour interblocage, elle est refaite, trois fois au
   plus ; le passage n'échoue plus pour cela. Les écritures du journal des passages passent sous le même verrou.
 - **Les mesures.** `llm_calls` garde chaque appel, réussi ou non : son coût en dollars, sa durée, ses tokens,
   ses recherches web et ses pages lues, son passage et son étape. Avec le programme `claude`, chercher et lire une
@@ -268,15 +270,24 @@ dépendent pas de ce réglage.
 
 ## Les trois moteurs et la recherche web
 
-- **Trois moteurs, choisis dans le `.env`** (`LLM_ENGINE`) : `api`, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
-  `claude-code`, le programme du fournisseur et l'abonnement ; `perplexity`, un second fournisseur, payé à l'usage avec
-  la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API.
+- **Trois moteurs, choisis dans le `.env`.** `claude-api` : Claude, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
+  `claude-code` : Claude, par le programme du fournisseur et l'abonnement ; `perplexity` : un second
+  fournisseur, payé à l'usage avec la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API. Dans le
+  code et dans `llm_calls`, `claude-api` s'appelle `api`.
+- **Deux réglages.** `LLM_ENGINE` vaut pour tous les agents. `LLM_ENGINE_PEPITES`, facultatif, vaut pour les pépites
+  d'un voyage (`find_pepites` et `choose_pepites`) : en production, elles passent par Perplexity, moins cher, pendant
+  que Claude prépare la base. `discover_places`, dont les lieux servent à tous les voyageurs, reste avec `LLM_ENGINE`.
+  Le `.env` est lu au démarrage : après un changement, relancer l'API et `passage_worker`.
 - **Le second fournisseur.** Le moteur `perplexity` montre que les agents ne dépendent pas d'un seul fournisseur, et
   sert à chercher un coût plus bas. Perplexity héberge les modèles de plusieurs fournisseurs et leur donne sa propre
   recherche web et sa lecture de page : `choose_pepites` comme `find_pepites` tournent dessus sans être modifiés. Le
-  modèle est écrit dans `agents/llm_config.py` (`PERPLEXITY_MODEL`). Un agent qui se sert de nos propres outils est
+  modèle est dans le `.env` (`LLM_MODEL_PERPLEXITY`), le même pour les deux niveaux. Un agent qui se sert de nos propres outils est
   refusé avec un message clair. `max_uses` y plafonne les tours de recherche, pas chaque recherche. Les sites exclus
   sont écartés de sa recherche, mais sa lecture de page ne sait pas les refuser.
+- **Trop d'appels chez Perplexity.** Un compte neuf est limité à une requête par seconde pour toute l'application. Un
+  appel refusé est renvoyé après le délai demandé, plus un temps au hasard, pendant 30 secondes au plus
+  (`PERPLEXITY_MAX_WAIT`) : le voyageur attend un peu plus longtemps. Au-delà, le code choisit seul parmi les idées déjà
+  connues, et une recherche est notée en pause.
 - **La recherche web par l'API d'Anthropic.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés
   chez le fournisseur : la recherche et la lecture de page. Chacun est plafonné à `max_uses` appels par question,
   réglé agent par agent. La recherche web doit être autorisée pour l'organisation dans la console du fournisseur.
@@ -302,8 +313,9 @@ dépendent pas de ce réglage.
   budget compterait pour zéro : les passages payants attendent donc qu'un tarif lui soit ajouté, et la raison du
   blocage le nomme. Avec l'abonnement, le programme du fournisseur donne lui-même le prix de chaque appel, comme le
   fait Perplexity : le tarif manquant est seulement signalé (`services/model_prices_service.py`). Un modèle et son
-  tarif changent ensemble, dans le code ; la vue Réglages de l'onglet Agents les montre en lecture seule, niveau par
-  niveau, avec le prix des recherches web (`GET /api/supervision/passages/models`).
+  tarif changent ensemble ; la vue Réglages de l'onglet Agents les montre en lecture seule, usage par usage (la base,
+  les pépites d'un voyage), avec le fournisseur, la date du relevé de ses tarifs et le prix de ses recherches web
+  (`GET /api/supervision/passages/models`). Dans la vue Coûts, chaque appel montre son fournisseur et ses recherches.
 - **En euros à l'écran.** La conversion se fait à la lecture, jamais dans `llm_calls` : dollars ÷ taux × 1,20 (TVA),
   au taux de référence de la Banque centrale européenne du jour de l'appel. C'est une estimation : la banque applique
   son propre taux et ses frais. Le taux est lu une fois par jour sur le fichier public de la BCE (90 derniers jours) et

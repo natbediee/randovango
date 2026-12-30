@@ -98,7 +98,8 @@ Les agents (Vany et ceux des services) interrogent un modèle de langage d'Anthr
 `claude` (`backend/agents/llm_config.py`). Ce fournisseur est établi aux États-Unis : c'est un transfert hors de
 l'Union européenne.
 
-Un second moteur, celui de Perplexity, peut servir les mêmes agents ; il n'est pas utilisé par défaut. Cette
+Un second moteur, celui de Perplexity, cherche et choisit les pépites des voyages en production
+(`LLM_ENGINE_PEPITES`) ; il pourrait servir d'autres agents, et n'est pas utilisé par défaut. Cette
 entreprise est américaine, et transmet la question au fournisseur du modèle choisi (OpenAI) : c'est aussi un transfert
 hors de l'Union européenne. Ses conditions excluent d'entraîner des modèles avec ce qu'on lui envoie, mais elle peut le
 conserver un temps. Elle ne reçoit que les informations ci-dessous, qui ne disent pas qui voyage.

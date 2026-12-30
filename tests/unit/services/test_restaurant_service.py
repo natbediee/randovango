@@ -274,7 +274,8 @@ def test_a_failure_writes_nothing(monkeypatch):
     def broken(*args):
         raise RuntimeError("erreur")
 
-    monkeypatch.setattr(service_store, "_position", broken)
+    monkeypatch.setattr(service_store, "_position", lambda city, address: None)
+    monkeypatch.setattr(service_store, "find_known", broken)
     connection = _Connection()
     monkeypatch.setattr(service_store.MySQLUtils, "connect", staticmethod(lambda: connection))
     monkeypatch.setattr(service_store.MySQLUtils, "disconnect", staticmethod(lambda connection: None))

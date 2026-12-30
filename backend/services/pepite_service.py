@@ -78,7 +78,7 @@ from datetime import date, datetime, timedelta
 from agents.llm_service import mesure_objet, mesure_passage, new_passage_id
 from services import budget_service, passage_store
 from services.map_service import fetch_hike_trace
-from utils.db_utils import MySQLUtils
+from utils.db_utils import MySQLUtils, WriteLockTimeout
 from utils.display_utils import (HIKE_START_H, pepite_news_text, pepite_section, pepite_day_texts, pepite_display, pepite_nothing_texts, pepite_reference_label, spot_name_label,
                                  trail_tip_display)
 from utils.geo_utils import geocode_address_ban, get_bounding_box, haversine_distance_km
@@ -648,12 +648,16 @@ def locate(cursor, idea: dict) -> None:
       3. 'agent'   : sinon on garde l'estimation, affichée comme approximative.
     Les positions 'base_partiel' et 'agent' sont ensuite revues par l'agent
     locate_pepites.py (relocate), qui les remplace par 'source'.
+    À appeler hors du verrou d'écriture : le site des adresses peut être lent.
     """
     latitude, longitude = idea["latitude"], idea["longitude"]
     min_lat, min_lon, max_lat, max_lon = get_bounding_box(latitude, longitude, LOCATE_KM)
     cursor.execute("SELECT name, latitude, longitude FROM poi WHERE latitude BETWEEN %s AND %s"
                    " AND longitude BETWEEN %s AND %s", (min_lat, max_lat, min_lon, max_lon))
     pois = cursor.fetchall()
+    # La lecture est finie : sa transaction se termine avant la demande au site des adresses (issue #296), et avant
+    # l'enregistrement, qui doit lire les pépites écrites entre-temps par une autre recherche.
+    MySQLUtils.end_transaction(cursor)
     names = [name for name in (idea.get("lieu"), idea["nom"]) if name]
     poi = next((p for p in (match_poi(name, latitude, longitude, pois) for name in names) if p), None)
     if poi:
@@ -959,7 +963,7 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     """
     Lance une recherche de l'agent ("lieux" ou "agenda") pour la zone et enregistre
     ce qu'il trouve. Renvoie le nombre d'idées, ou None si l'agent n'a pas répondu
-    (quota épuisé, délai dépassé...) : rien n'est alors enregistré, la recherche
+    (quota épuisé, délai dépassé, réglage du .env incomplet...) : rien n'est alors enregistré, la recherche
     sera retentée à la prochaine occasion.
     `raise_errors` (chaîne « pepites », issue #276) : l'erreur de l'agent remonte au lieu
     d'être écrite dans le journal, pour que le passage la garde comme raison de son échec.
@@ -967,6 +971,7 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     # Import ici et non en haut du fichier : les agents importent eux-mêmes ce module.
     from agents.discover_places import search_places
     from agents.find_pepites import search_agenda
+    from agents.llm_config import LLMConfigError
     from agents.llm_service import LLMUnavailable
 
     # Cette lecture sert seulement à dire à Vany ce qu'il ne doit pas reproposer : elle aura vieilli de plusieurs
@@ -977,27 +982,56 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
         # La recherche dure plusieurs minutes : la transaction de nos lectures se termine avant (issue #296).
         MySQLUtils.end_transaction(cursor)
         ideas, model, version = search(day, known_names)
-    except (LLMUnavailable, json.JSONDecodeError) as error:
+    except (LLMUnavailable, LLMConfigError, json.JSONDecodeError) as error:
         if raise_errors:
             raise
         logger.warning(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : recherche échouée : {error}")
         return None
+    # La position de chaque idée est cherchée avant de prendre le verrou : le site des adresses peut être lent ou muet.
+    for idea in ideas:
+        locate(cursor, idea)
     # Les idées s'écrivent en une transaction, sous le verrou commun aux étapes de la file (issue #361).
-    MySQLUtils.exclusive_commit(cursor, lambda: _save_ideas(cursor, day, mode, ideas, version, model, trip_day_id),
-                                f"les pépites de {day.get('spot_name') or day.get('city_name')}")
+    _save_even_if_busy(cursor, lambda: _save_ideas(cursor, day, mode, ideas, version, model, trip_day_id),
+                       f"les pépites de {day.get('spot_name') or day.get('city_name')}")
     return len(ideas)
+
+
+# Combien de secondes l'enregistrement des pépites attend le verrou commun, au lieu des 10 minutes des autres étapes : un
+# voyageur attend ses idées. Une écriture qui n'interroge aucun site est courte : au plus 0,4 seconde pour les pharmacies
+# d'une ville (mesuré sur une base d'essai).
+PEPITES_LOCK_WAIT_S = 10
+
+
+def _save_even_if_busy(cursor, save, label: str) -> None:
+    """
+    Lance save() puis termine la transaction, sous le verrou commun ; si une autre étape le garde plus de
+    PEPITES_LOCK_WAIT_S secondes, enregistre quand même, sans lui. La recherche est déjà payée, et ses idées ne sont qu'en mémoire :
+    le 30 décembre 2026, six idées du Conquet (0,89 $) ont été perdues après 10 minutes d'attente.
+    Sans le verrou, MySQL protège toujours l'écriture, refaite en cas d'interblocage. Le seul risque est une pépite en
+    double, si la recherche d'une ville voisine s'enregistre au même instant (choix de l'utilisatrice, 30 décembre 2026).
+    """
+    def save_and_commit():
+        """Toute la transaction, jusqu'au commit."""
+        save()
+        MySQLUtils.end_transaction(cursor)
+
+    try:
+        with MySQLUtils.write_lock(label, PEPITES_LOCK_WAIT_S):
+            MySQLUtils.retry_on_deadlock(save_and_commit, label)
+    except WriteLockTimeout as error:
+        logger.warning(f"[pépites] {error} ; enregistrement sans le verrou")
+        MySQLUtils.retry_on_deadlock(save_and_commit, label)
 
 
 def _save_ideas(cursor, day: dict, mode: str, ideas: list, version: int, model: str, trip_day_id: int | None) -> None:
     """
-    Place et enregistre chaque idée trouvée par l'agent, puis note la recherche (search_and_store).
+    Enregistre chaque idée trouvée par l'agent, déjà placée (locate), puis note la recherche (search_and_store).
     Les pépites de la zone sont relues avant chaque idée, sous le verrou d'écriture : les recherches de deux villes
     voisines, lancées pendant le même passage, enregistraient chacune la Tour de Moricq, car chacune comparait ses
     idées aux pépites lues avant sa recherche, avant que l'autre n'écrive (issue #417). Relire avant chaque idée
     reconnaît aussi un lieu donné deux fois dans la même réponse.
     """
     for idea in ideas:
-        locate(cursor, idea)
         save_pepite(cursor, idea, find_candidates(cursor, day), version, model, part=mode)
     record_search(cursor, day, mode, len(ideas), version, trip_day_id)
 

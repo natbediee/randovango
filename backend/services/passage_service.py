@@ -1026,7 +1026,7 @@ def not_done(queued: list, waiting: list, failed: list) -> list:
 def list_passages(limit: int = 20, item_type: str | None = None, item_id: int | None = None) -> dict:
     """
     Le passage en cours, la file d'attente, les derniers passages finis ou en échec, et les villes non faites avec
-    leur raison (villes_en_attente, #211).
+    leur raison (villes_en_attente, #211). `limit` ne coupe pas les échecs à reprendre : ils y sont tous.
     Avec un objet (item_type et item_id) : la même forme, réduite aux passages qui ont ajouté ou modifié cet objet,
     chacun avec ses trouvailles sur lui seul (passages_touching). Lève ValueError pour un objet incomplet ou inconnu.
     """
@@ -1039,7 +1039,7 @@ def list_passages(limit: int = 20, item_type: str | None = None, item_id: int | 
     running = read_all(passage_store.passage_ids(RUNNING, limit))
     queued = read_all(passage_store.passage_ids(QUEUED, limit))
     waiting = read_all(passage_store.passage_ids(WAITING, limit))
-    failed = read_all(passage_store.passage_ids(FAILED, limit))
+    failed = read_all(passage_store.failures_left())
     return {"en_cours": [passage for passage in running if passage["etat"] == RUNNING],
             "en_file": queued,
             "derniers": read_all(passage_store.recent_ids(limit)),

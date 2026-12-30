@@ -4,8 +4,8 @@
 //   montants à régler et qui les a changés.
 // - La case « Retenir les services payants d'une nouvelle ville » : cochée, leur recherche attend que l'admin la
 //   lance ; par défaut elle part seule, et les services gratuits partent toujours. Elle vaut dès le clic.
-// - Les modèles des agents et leur tarif, en lecture seule : un modèle et son tarif changent ensemble dans le code,
-//   après un pilote (décision du 30 novembre 2026).
+// - Les modèles des agents et leur tarif, en lecture seule : par usage (la base, les pépites d'un voyage), le
+//   fournisseur, le modèle et son tarif. Ils se changent dans le .env et dans le code, après un essai.
 // Se sert de fmtEur, fmtSetAmount, fmtTokens, fmtMoment (supervision_agents.js), d'escapeHtml (map-helpers.js) et de
 // renderBudgetBanner (supervision_agents_passages.js), pour remettre à jour le bandeau du haut après un changement.
 // Routes : GET et PUT /passages/settings, GET /passages/models, GET /passages/costs/averages, GET /agents/cost.
@@ -249,41 +249,40 @@ function priceCell(price) {
     return `<td>${fmtDollars(price.usd)}<br><small class="muted">${fmtEur(price.eur)}</small></td>`;
 }
 
-// Une ligne par niveau : son modèle, ce qu'il fait, ses agents au survol, et son tarif ; « pas de tarif » en rouge.
-function modelRow(level) {
-    const tarif = level.tarif_par_million;
-    const model = level.modele ? escapeHtml(level.modele) : '<span class="tag services-tag--red">absent du réglage</span>';
+// Une ligne par usage : ses agents (la liste s'ouvre au clic), son fournisseur, son modèle et son tarif. Ce qui manque
+// dans le .env est en rouge ; la phrase au-dessus du tableau dit quoi corriger.
+function modelRow(usage) {
+    const missing = text => `<span class="tag services-tag--red">${text}</span>`;
+    const tarif = usage.tarif_par_million;
     const prices = tarif
         ? [tarif.input, tarif.output, tarif.cache_read, tarif.cache_write].map(priceCell).join('')
-        : '<td colspan="4"><span class="tag services-tag--red">pas de tarif</span></td>';
-    const count = `${level.agents.length} agent${level.agents.length > 1 ? 's' : ''}`;
+        : `<td colspan="4">${missing('pas de tarif')}</td>`;
     return `<tr>
-        <td>${escapeHtml(level.niveau)}</td>
-        <td>${model}</td>
-        <td title="${escapeHtml(level.agents.join(', '))}">${escapeHtml(level.role)} · ${count}</td>
+        <td class="agents-wrap"><strong>${escapeHtml(usage.usage)}</strong><br><span class="muted">${escapeHtml(usage.role)}</span>
+            <details><summary>${usage.agents.length} agents</summary>${usage.agents.map(escapeHtml).join('<br>')}</details></td>
+        <td>${usage.fournisseur ? escapeHtml(usage.fournisseur) : missing('à corriger')}</td>
+        <td>${usage.modele ? escapeHtml(usage.modele) : missing('absent du réglage')}</td>
         ${prices}
     </tr>`;
 }
 
-// Le bandeau rouge quand un modèle utilisé n'a pas de tarif. Avec l'API, le budget ne saurait pas compter ses
-// passages : ils attendent. Avec l'abonnement, c'est claude qui donne le prix : ils partent quand même.
-function renderMissingPrice(models) {
-    const note = document.getElementById('missingPriceNote');
-    const held = models.moteur === 'api' ? 'les passages payants attendent qu\'il soit ajouté.'
-        : 'avec l\'abonnement, les passages partent quand même : c\'est claude qui donne leur prix.';
-    note.textContent = models.tarif_manquant ? `Tarif manquant : ${models.tarif_manquant} ; ${held}` : '';
-    note.hidden = !models.tarif_manquant;
+// Une phrase par fournisseur en service : qui fait les recherches web, leur prix, et le jour où ses tarifs ont été lus.
+function providerNote(provider) {
+    const web = provider.recherches_web_par_mille;
+    const [year, month, day] = provider.releve_le.split('-');
+    return `${provider.nom} fait lui-même ses recherches web : ${fmtDollars(web.usd)} (${fmtEur(web.eur)}) les 1 000. `
+        + `Tarifs relevés le ${day}/${month}/${year}.`;
 }
 
-// Le tableau des modèles, et ce qui accompagne le tarif : les recherches web, la date du relevé, le taux du jour.
+// Le tableau des modèles, les alertes au-dessus (réglage à corriger, tarif manquant), et les fournisseurs en dessous.
 function renderModels(models) {
-    renderMissingPrice(models);
-    document.getElementById('modelRows').innerHTML = models.niveaux.map(modelRow).join('');
-    const web = models.recherches_web_par_mille;
-    const [year, month, day] = models.releve_le.split('-');
-    document.getElementById('modelsNote').textContent =
-        `Prix par million de tokens. Recherches web : ${fmtDollars(web.usd)} (${fmtEur(web.eur)}) les 1 000. `
-        + `Relevé le ${day}/${month}/${year}${models.taux ? ` ; ${models.taux}` : ''}.`;
+    const note = document.getElementById('modelWarnings');
+    note.innerHTML = models.alertes.map(escapeHtml).join('<br>');
+    note.hidden = !models.alertes.length;
+    document.getElementById('modelRows').innerHTML = models.usages.map(modelRow).join('');
+    const lines = models.fournisseurs.map(providerNote);
+    if (models.taux) lines.push(`Conversion en euros TTC : ${models.taux}.`);
+    document.getElementById('modelsNote').innerHTML = lines.map(escapeHtml).join('<br>');
 }
 
 // ---- Chargement ----

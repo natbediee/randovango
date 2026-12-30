@@ -342,7 +342,7 @@ async function load(newSearch = true) {
 
 document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
-    // Une ville venue d'un lien (le bouton « À trancher », le Bilan, Agents) : la recherche part déjà filtrée.
+    // Une ville venue d'un lien (le bouton « À trancher », Villes, Agents) : la recherche part déjà filtrée.
     placeFromUrl();
     // Les communes hors de l'appli ne sont proposées que pour les services : l'API n'en donne pas la liste pour les spots.
     citySearch({
