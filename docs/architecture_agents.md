@@ -281,6 +281,10 @@ dépendent pas de ce réglage.
   modèle est dans le `.env` (`LLM_MODEL_PERPLEXITY`), le même pour les deux niveaux. Un agent qui se sert de nos propres outils est
   refusé avec un message clair. `max_uses` y plafonne les tours de recherche, pas chaque recherche. Les sites exclus
   sont écartés de sa recherche, mais sa lecture de page ne sait pas les refuser.
+- **Trop d'appels chez Perplexity.** Un compte neuf est limité à une requête par seconde pour toute l'application. Un
+  appel refusé est renvoyé après le délai demandé, plus un temps au hasard, pendant 30 secondes au plus
+  (`PERPLEXITY_MAX_WAIT`) : le voyageur attend un peu plus longtemps. Au-delà, le code choisit seul parmi les idées déjà
+  connues, et une recherche est notée en pause.
 - **La recherche web par l'API d'Anthropic.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés
   chez le fournisseur : la recherche et la lecture de page. Chacun est plafonné à `max_uses` appels par question,
   réglé agent par agent. La recherche web doit être autorisée pour l'organisation dans la console du fournisseur.
