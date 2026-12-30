@@ -118,7 +118,7 @@ def no_write_lock(monkeypatch):
 
     from utils.db_utils import MySQLUtils
 
-    monkeypatch.setattr(MySQLUtils, "write_lock", staticmethod(lambda label: nullcontext()))
+    monkeypatch.setattr(MySQLUtils, "write_lock", staticmethod(lambda label, wait_s=None: nullcontext()))
 
 
 @pytest.fixture

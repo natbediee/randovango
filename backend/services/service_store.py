@@ -17,6 +17,9 @@ Un lieu déjà masqué (Le Pêcheur, signalé fermé) est ignoré : il ne revien
 démasque jamais, une décision humaine prime.
 Rejouable : la fiche et les preuves d'un lieu sont remplacées, les signaux mis à jour.
 
+La position et la commune de chaque lieu sont cherchées sur les sites de l'État avant de prendre le verrou d'écriture
+commun (located_rows), jamais pendant : un site lent ou muet faisait attendre toutes les autres étapes.
+
 Ce fichier porte aussi ce que les deux bouts de la chaîne partagent : la clé d'un nom, la comparaison de deux adresses,
 la règle d'une page acceptée, et le choix de la ville d'où chercher une commune.
 """
@@ -34,7 +37,7 @@ from services.service_commune import clear_moved_commune
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, PROVED_LINK_SQL
 from utils.geo_utils import (address_town, address_with_commune, city_commune, geocode_address_ban, geocode_locality_ban,
-                             geocode_sure_address_ban, geocode_way_ban, get_bounding_box, haversine_distance_km)
+                             geocode_sure_address_ban, geocode_way_ban, get_bounding_box, haversine_distance_km, load_communes)
 from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.paris_time import paris_today
 from utils.text_rules import kept_address, kept_link, kept_name, kept_text, refused
@@ -572,7 +575,7 @@ def _update_poi(cursor, poi: dict, row: dict, position: tuple | None) -> None:
     Une adresse complète n'est pas remplacée par une adresse sans commune (_full_address_place) : elle garde sa position.
     """
     human = human_fields(cursor, poi["id"])
-    address = stored_address(row, position)
+    address = address_to_write(row)
     kept = _full_address_place(cursor, poi["id"], address)
     fields = {} if kept or "address" in human else {"address": address}
     if row.get("lien") and "url" not in human and not _decided_by_human(cursor, poi["id"], HUMAN_LINK_DECISIONS):
@@ -720,9 +723,33 @@ def stored_address(row: dict, position: tuple | None) -> str | None:
     """
     L'adresse de l'agent telle qu'elle est écrite en base : avec la commune après le code postal, le lieu-dit sur sa
     propre ligne (« ..., Trézien, 29810 Plouarzel », issue #184). La position départage un code postal à plusieurs communes.
+    À appeler hors du verrou d'écriture : la commune peut être demandée à geo.api.gouv.fr (located_rows).
     """
     latitude, longitude = position or (None, None)
     return address_with_commune(row.get("adresse"), latitude, longitude)
+
+
+def address_to_write(row: dict) -> str | None:
+    """L'adresse déjà préparée par located_rows, ou celle de l'agent pour un lieu qui n'y est pas passé. Aucun réseau."""
+    return row.get("adresse_preparee", row.get("adresse"))
+
+
+def located_rows(category, city: dict, rows: list) -> list:
+    """
+    Les lieux de la réponse prêts à enregistrer : textes contrôlés (un lieu au nom ou au genre refusé n'y est plus),
+    avec leur position (« position ») et l'adresse à écrire (« adresse_preparee »). « adresse » reste celle de l'agent :
+    c'est elle qui sert à retrouver un lieu déjà connu.
+    À appeler hors du verrou d'écriture : le site des adresses et geo.api.gouv.fr peuvent être lents.
+    """
+    load_communes()     # toutes les communes de France en une demande : presque plus rien à demander adresse par adresse
+    located = []
+    for row in rows:
+        row = checked_agent_row(row, f"agent {category.key}")
+        if row is None:   # nom ou genre refusé, journalisé dans text_rules : les autres lieux continuent
+            continue
+        position = _position(city, row.get("adresse"))
+        located.append({**row, "position": position, "adresse_preparee": stored_address(row, position)})
+    return located
 
 
 def create_poi(category, cursor, row: dict, position: tuple | None, city: dict, source_id: int, masked: bool) -> int:
@@ -730,7 +757,7 @@ def create_poi(category, cursor, row: dict, position: tuple | None, city: dict, 
     cursor.execute(
         "INSERT INTO poi (name, latitude, longitude, url, address, source_id, verifie, masque)"
         " VALUES (%s, %s, %s, %s, %s, %s, 0, %s)",
-        (row["nom"], latitude, longitude, row.get("lien"), stored_address(row, position), source_id, int(masked)))
+        (row["nom"], latitude, longitude, row.get("lien"), address_to_write(row), source_id, int(masked)))
     poi_id = cursor.lastrowid
     insert_histo_poi(cursor, poi_id, city["id"])
     insert_service_and_link(cursor, poi_id, category.new_service(row))
@@ -949,14 +976,19 @@ def save_commune(category, city: dict, answer: dict, version: int, model: str, t
     Les étapes de la file écrivent chacune à leur tour (le verrou commun, issue #361) : les carburants d'une autre ville
     attendent la fin de cette transaction. Si MySQL l'annule quand même pour interblocage, elle est refaite depuis le
     début : la réponse de l'agent est déjà là, rien n'est repayé.
+    Les positions et les communes sont cherchées avant, hors du verrou (located_rows).
     """
+    rows = located_rows(category, city, answer[category.key])
     return MySQLUtils.exclusive_write(
-        lambda: _save_commune_once(category, city, answer, version, model, trial),
+        lambda: _save_commune_once(category, city, answer, rows, version, model, trial),
         f"les services ({category.key}) de {city['name']}")
 
 
-def _save_commune_once(category, city: dict, answer: dict, version: int, model: str, trial: bool) -> dict:
-    """Un essai d'enregistrement d'une commune (save_commune) : la transaction entière, du premier lieu au commit."""
+def _save_commune_once(category, city: dict, answer: dict, rows: list, version: int, model: str, trial: bool) -> dict:
+    """
+    Un essai d'enregistrement d'une commune (save_commune) : la transaction entière, du premier lieu au commit.
+    `rows` : les lieux de la réponse, contrôlés et déjà placés (located_rows). Aucune demande au réseau ici.
+    """
     summary = {"fiches": 0, "a_confirmer": 0, "sans_page": 0, "liquidation": 0,
                **{count: 0 for _, _, count, _ in category.shown_elsewhere.values()}}
     sheets, saved = set(), {}
@@ -968,11 +1000,8 @@ def _save_commune_once(category, city: dict, answer: dict, version: int, model: 
         known = known_services(cursor, city, KNOWN_SERVICES)
         elsewhere = {kind: known_sheets(cursor, city, table, kinds)
                      for kind, (table, kinds, _, _) in category.shown_elsewhere.items()}
-        for row in answer[category.key]:
-            row = checked_agent_row(row, f"agent {category.key}")
-            if row is None:   # nom ou genre refusé, journalisé dans text_rules : les autres lieux continuent
-                continue
-            position = _position(city, row.get("adresse"))
+        for row in rows:
+            position = row["position"]
             if row.get("categorie") in elsewhere and find_known(row, position, city, elsewhere[row["categorie"]]):
                 _, _, count, why = category.shown_elsewhere[row["categorie"]]
                 category.logger.info(f"{label} : {row['nom']} écarté, {why}")
