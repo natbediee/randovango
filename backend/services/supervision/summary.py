@@ -319,6 +319,25 @@ def count_ratings(rows: list) -> list:
     return counts
 
 
+def read_ratings(cursor) -> list:
+    """Les notes des propositions, lues dans les décisions en vigueur et comptées par catégorie (count_ratings)."""
+    # Le service n'est cherché que pour un lieu (poi) : un numéro de spot n'est pas un numéro de lieu.
+    cursor.execute(RATED_DECISIONS, (services_review.POI, spots_review.SPOT, services_review.POI))
+    return count_ratings(cursor.fetchall())
+
+
+def get_ratings() -> list:
+    """Les notes des propositions seules, pour l'onglet Agents, vue « Coûts » : le bilan entier met plus de deux secondes."""
+    connection = MySQLUtils.connect()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        ratings = read_ratings(cursor)
+        cursor.close()
+        return ratings
+    finally:
+        MySQLUtils.disconnect(connection)
+
+
 def pending_spot_ids(states: dict, unverified: list) -> list:
     """Les spots à trancher : ceux dont l'agent propose le retrait, puis ceux proposés avec le badge « non vérifié »."""
     return [spot_id for spot_id, (verification, decision) in states.items()
@@ -601,9 +620,7 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
                        if spot_in_place(places.get(row["objet_id"], (None, None)), city, town))
         cursor.execute("SELECT COUNT(*) AS n FROM decisions WHERE annulee_at IS NULL")
         decisions = cursor.fetchone()["n"]
-        # Le service n'est cherché que pour un lieu (poi) : un numéro de spot n'est pas un numéro de lieu.
-        cursor.execute(RATED_DECISIONS, (services_review.POI, spots_review.SPOT, services_review.POI))
-        ratings = count_ratings(cursor.fetchall())
+        ratings = read_ratings(cursor)
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
         approximate = approximate_pepites(cursor, city["name"] if city else town, paris_today())

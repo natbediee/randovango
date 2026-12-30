@@ -102,3 +102,16 @@ def test_a_removed_service_disappears_for_the_traveller(admin_api, city, doubtfu
     assert page["cards"] == []
     assert admin_api.delete(f"/api/supervision/decisions/{page['recent'][0]['id']}").status_code == 200
     assert restaurants_shown(admin_api, city) == ["Riboul"]
+
+
+def test_the_ratings_only_count_the_decisions_still_in_force(base, admin_api):
+    """La vue « Coûts » compte les propositions notées par catégorie, sans celles dont la décision a été annulée."""
+    cafe = base.insert("services", name="café", category="cafe")
+    poi = base.insert("poi", name="Ty Kalon", latitude=47.79, longitude=-3.49)
+    base.insert("poi_service", poi_id=poi, service_id=cafe)
+    rated = {"objet_id": poi, "decision": "garder", "decided_by": "camille", "decided_at": datetime.now()}
+    base.insert("decisions", objet_type="poi", pertinence="juste", **rated)
+    base.insert("decisions", objet_type="poi", pertinence="fausse", annulee_at=datetime.now(), **rated)
+    response = admin_api.get("/api/supervision/agents/ratings")
+    assert response.status_code == 200, response.text
+    assert [(row["label"], row["n"]) for row in response.json()] == [("Café, bar", 1)]

@@ -33,6 +33,12 @@ def test_the_list_is_filtered_by_city_name_category_and_state():
     assert re.findall(r"(\w+): (?:document|currentPage)", query) == ["ville", "commune", "categorie", "etat", "nom", "page"]
 
 
+def test_the_state_menu_offers_current_and_past_pepites():
+    """Le menu « À montrer » propose « D'actualité » et « Passées » ; les codes envoyés à l'API n'ont pas changé."""
+    assert ('<option value="en_cours">D\'actualité</option><option value="terminees">Passées</option>'
+            in pepites_page())
+
+
 def test_the_page_says_the_order_of_the_list():
     """La page dit que les dernières trouvées viennent en premier : aucune date de découverte ne le montre dans la liste."""
     assert "Les dernières trouvées en premier</p>" in pepites_page()
