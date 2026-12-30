@@ -33,7 +33,7 @@ from etl.load.load_pharmacies import (hide_closed, known_pharmacies, load_pharma
                                       osm_pharmacies_near)
 from etl.transform.transform_carburants import keep_near
 from etl.transform.transform_pharmacies import closures, is_open, pharmacy_row, to_pharmacy
-from utils.geo_utils import address_town, cities_named, get_all_cities, spelling_key
+from utils.geo_utils import address_town, cities_named, get_all_cities, load_communes, spelling_key
 from utils.logger_util import LoggerUtil
 from utils.paris_time import paris_today
 
@@ -79,16 +79,17 @@ def city_rows(city: dict, pharmacies: list, today: date) -> list:
     return rows
 
 
-def run_city_etl(city: dict, pharmacies: list, dry_run: bool = False) -> int:
+def run_city_etl(city: dict, pharmacies: list, communes_known: bool, dry_run: bool = False) -> int:
     """
     Renvoie le nombre de pharmacies chargées (ou qui le seraient).
     `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}).
+    `communes_known` : la liste des communes de France a-t-elle pu être lue (geo_utils.load_communes) ?
     """
     rows = city_rows(city, pharmacies, paris_today())
     if dry_run:
         _print_report(city["name"], rows)
         return len(rows)
-    return load_pharmacy_rows(rows, city)
+    return load_pharmacy_rows(rows, city, communes_known)
 
 
 def run_new_city_etl(city: dict) -> int | None:
@@ -104,7 +105,7 @@ def run_new_city_etl(city: dict) -> int | None:
     if pharmacies is None:
         return None
     with write_lock:
-        loaded = run_city_etl(city, pharmacies)
+        loaded = run_city_etl(city, pharmacies, load_communes())
     # Hors du verrou des pharmacies : la règle a son propre verrou, commun à toutes les écritures de la file.
     run_duplicates([city])
     return loaded
@@ -116,9 +117,11 @@ def run_cities(cities: list, pharmacies: list, dry_run: bool = False) -> int:
     partout, puis la règle des doublons (sauf en essai).
     Renvoie le nombre de pharmacies chargées (une pharmacie de deux villes voisines compte deux fois).
     """
+    # Une seule demande pour tout le passage : site muet, une demande par ville ferait attendre 10 secondes chacune.
+    communes_known = load_communes()
     loaded = 0
     for city in cities:
-        loaded += run_city_etl(city, pharmacies, dry_run=dry_run) or 0
+        loaded += run_city_etl(city, pharmacies, communes_known, dry_run=dry_run) or 0
     hide_closed_pharmacies(pharmacies, dry_run=dry_run)
     if not dry_run:
         run_duplicates(cities)

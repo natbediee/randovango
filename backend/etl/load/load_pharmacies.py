@@ -7,11 +7,15 @@ passage, sauf ce qu'un humain a corrigé dans /supervision (table decisions, non
 
 Une pharmacie fermée dans FINESS, ou sortie du fichier, est masquée (poi.masque = 1) : l'État le dit, il n'y a rien à
 relire. Elle n'est jamais réaffichée par ce chargement. Sa date de fermeture n'est pas gardée : elle reste dans FINESS.
+
+Les communes des adresses sont cherchées avant de prendre le verrou d'écriture commun (rows_with_commune), jamais pendant,
+comme pour les carburants : quand geo.api.gouv.fr est muet, une seule ville pouvait sinon garder le verrou bien plus
+que les 10 minutes que les autres étapes acceptent d'attendre.
 """
 from etl.load.load_carburants import human_fields
 from etl.load.load_poi import get_or_create_source, insert_histo_poi, insert_service_and_link
 from utils.db_utils import MySQLUtils
-from utils.geo_utils import address_with_commune, get_bounding_box
+from utils.geo_utils import address_town, address_with_commune, get_bounding_box, written_with_commune
 from utils.logger_util import LoggerUtil
 from utils.text_rules import checked_place
 
@@ -58,8 +62,6 @@ def _upsert_poi(cursor, source_id: int, finess: str, poi: dict, protected: dict)
     Crée le poi d'une pharmacie, ou remet à jour ses colonnes, sauf celles qu'un humain a corrigées (protected).
     Rend None si le nom est refusé par les règles des textes : rien n'est écrit pour ce lieu.
     """
-    # La commune après le code postal, le lieu-dit sur sa propre ligne (issue #184) : « ..., 29760 Penmarch ».
-    poi = {**poi, "address": address_with_commune(poi["address"], poi["latitude"], poi["longitude"])}
     # Le nom et l'adresse passent les règles de text_rules (issue #190) : un nom refusé écarte le lieu, journalisé.
     poi = checked_place(poi, SOURCE_NAME, ref=finess)
     if poi is None:
@@ -82,14 +84,59 @@ def _upsert_poi(cursor, source_id: int, finess: str, poi: dict, protected: dict)
     return poi_id
 
 
-def load_pharmacy_rows(rows: list, city: dict) -> int:
+def stored_addresses(rows: list) -> dict:
+    """{numéro FINESS: adresse en base} des pharmacies de ces lignes. Une pharmacie nouvelle n'y est pas."""
+    marks = ", ".join(["%s"] * len(rows))
+    with MySQLUtils.open_cursor() as (cnx, cursor):
+        cursor.execute(f"SELECT p.original_id, p.address FROM poi p JOIN sources src ON src.id = p.source_id "
+                       f"WHERE src.name = %s AND p.original_id IN ({marks})",
+                       (SOURCE_NAME, *(row["finess"] for row in rows)))
+        return dict(cursor.fetchall())
+
+
+def is_settled(address: str | None, stored: str | None) -> bool:
+    """
+    L'adresse en base (`stored`) est-elle celle de FINESS (`address`), sa commune déjà corrigée ? On réécrit celle de
+    FINESS avec la commune de la base : si on retombe sur l'adresse en base, FINESS n'a pas changé, rien n'est à demander.
+    Une adresse restée telle que FINESS l'écrit est revérifiée à chaque passage : elle peut être juste, ou dater d'un
+    jour où geo.api.gouv.fr ne répondait pas (« 29280 Plouzane »).
+    """
+    if not address or not stored or stored == address:
+        return False
+    return written_with_commune(address, address_town(stored)) == stored
+
+
+def rows_with_commune(rows: list, stored: dict, communes_known: bool) -> list:
+    """
+    Les mêmes lignes, l'adresse prête à écrire : la commune après le code postal, le lieu-dit sur sa propre ligne
+    (issue #184), « ..., 29760 Penmarch ». `stored` : les adresses déjà en base (stored_addresses).
+    À appeler hors du verrou d'écriture : geo.api.gouv.fr peut être lent. S'il ne répond pas (communes_known faux), une
+    adresse déjà corrigée reste telle quelle ; une adresse nouvelle ou modifiée garde l'écriture de FINESS, et sera
+    revérifiée au passage suivant.
+    """
+    ready = []
+    for row in rows:
+        poi = row["poi"]
+        address = poi["address"]
+        if is_settled(address, stored.get(row["finess"])):
+            address = stored[row["finess"]]
+        elif communes_known:
+            address = address_with_commune(address, poi["latitude"], poi["longitude"])
+        ready.append({**row, "poi": {**poi, "address": address}})
+    return ready
+
+
+def load_pharmacy_rows(rows: list, city: dict, communes_known: bool) -> int:
     """
     Charge les pharmacies ouvertes d'une ville (`city`, une ligne de cities : elles sont rattachées à son numéro).
     Une seule transaction : tout ou rien. Elle passe sous le verrou commun
     aux étapes de la file, et elle est refaite si MySQL l'annule quand même pour interblocage (issue #361).
+    Les communes des adresses sont cherchées avant, hors du verrou. `communes_known` : geo.api.gouv.fr a-t-il donné la
+    liste des communes (geo_utils.load_communes) ? Demandé une fois par passage, pas une fois par ville.
     """
     if not rows:
         return 0
+    rows = rows_with_commune(rows, stored_addresses(rows), communes_known)
     MySQLUtils.exclusive_write(lambda: _load_pharmacy_rows_once(rows, city["id"]), f"les pharmacies de {city['name']}")
     logger.info(f"[Load] : {len(rows)} pharmacies chargées pour {city['name']} ({city['id']})")
     return len(rows)
