@@ -11,6 +11,7 @@ from math import radians, cos, sin, asin, sqrt
 import requests
 
 from utils.db_utils import MySQLUtils
+from utils.paris_time import paris_today
 
 logger = logging.getLogger(__name__)
 
@@ -438,6 +439,39 @@ def communes_of_postcode(postcode: str, timeout=10) -> list:
     return names
 
 
+TOWN_IS_COMMUNE = {}        # {clé d'un nom : est-ce une commune de France ?}, gardé pour ne demander qu'une fois
+COMMUNES_READ_ON = None     # le jour où load_communes a lu la liste entière des communes
+
+
+def load_communes(timeout=10) -> bool:
+    """
+    Lit en une seule demande toutes les communes de France, avec leurs codes postaux, et les garde en mémoire :
+    communes_of_postcode et is_commune_name y trouvent ensuite presque toutes leurs réponses sans réseau. Avant,
+    le rafraîchissement des prix faisait plus de 900 demandes, une par code postal ou par nom.
+    Rend True si la liste a été lue aujourd'hui (elle n'est alors pas redemandée), False si geo.api.gouv.fr ne répond
+    pas. Un seul essai : l'appelant garde alors ses adresses, et la liste sera redemandée au passage suivant.
+    """
+    global COMMUNES_READ_ON
+    if COMMUNES_READ_ON == paris_today():
+        return True
+    try:
+        response = requests.get(COMMUNE_URL, params={"fields": "nom,codesPostaux"}, timeout=timeout,
+                                headers={"User-Agent": "randovango"})
+        response.raise_for_status()
+        communes = response.json()
+    except (requests.RequestException, ValueError) as e:
+        logger.warning(f"geo.api.gouv.fr injoignable pour la liste des communes : {e}")
+        return False
+    by_postcode = {}
+    for commune in communes:
+        TOWN_IS_COMMUNE[spelling_key(commune["nom"])] = True
+        for postcode in commune.get("codesPostaux", []):
+            by_postcode.setdefault(postcode, []).append(commune["nom"])
+    POSTCODE_COMMUNES.update(by_postcode)
+    COMMUNES_READ_ON = paris_today()
+    return True
+
+
 def spelling_key(town: str | None) -> str:
     """La clé d'un nom sans casse, accents, traits d'union, apostrophes ni espaces : « Penmarc'h » donne « penmarch »."""
     return town_key(town).replace(" ", "")
@@ -448,7 +482,6 @@ def same_spelling(town: str, commune: str) -> bool:
     return spelling_key(town) == spelling_key(commune)
 
 
-TOWN_IS_COMMUNE = {}        # {clé d'un nom : est-ce une commune de France ?}, gardé pour ne demander qu'une fois
 LOCALITY_COMMUNES = None    # {clé d'un lieu-dit de la table cities : sa commune}, lu une fois dans la base
 
 
@@ -518,6 +551,21 @@ def commune_of_town(postcode: str, town: str, latitude=None, longitude=None) -> 
     return commune if commune in communes else None
 
 
+def written_with_commune(address: str, commune: str) -> str:
+    """
+    L'adresse réécrite avec cette commune après le code postal, et l'ancien nom sur sa propre ligne s'il désigne un autre
+    lieu : « 553 Korejoù, 29880 Tremenac'h » et Plouguerneau donnent « 553 Korejoù, Tremenac'h, 29880 Plouguerneau ».
+    Aucune demande au réseau. Une adresse sans code postal, ou déjà écrite ainsi, est rendue telle quelle.
+    """
+    match = ADDRESS_TOWN.search(address)
+    if not match or match.group(2) == commune:
+        return address
+    postcode, town = match.groups()
+    street = address[:match.start()].rstrip(" ,")
+    locality = "" if same_spelling(town, commune) else f"{town}, "
+    return f"{street}, {locality}{postcode} {commune}" if street else f"{locality}{postcode} {commune}"
+
+
 def address_with_commune(address: str | None, latitude=None, longitude=None) -> str | None:
     """
     L'adresse avec la commune après le code postal : « 553 Korejoù, 29880 Tremenac'h » devient « 553 Korejoù,
@@ -529,11 +577,7 @@ def address_with_commune(address: str | None, latitude=None, longitude=None) -> 
         return address
     postcode, town = match.groups()
     commune = commune_of_town(postcode, town, latitude, longitude)
-    if commune is None or commune == town:
-        return address
-    street = address[:match.start()].rstrip(" ,")
-    locality = "" if same_spelling(town, commune) else f"{town}, "
-    return f"{street}, {locality}{postcode} {commune}" if street else f"{locality}{postcode} {commune}"
+    return written_with_commune(address, commune) if commune else address
 
 
 BAN_URL = "https://api-adresse.data.gouv.fr/search/"

@@ -2,8 +2,6 @@
 Les noms venus de l'extérieur sont convertis en commune dès leur arrivée en base (issue #184, étape 2) : adresses
 des agents, d'OSM, de FINESS et de l'État pour les carburants, nom de ville des spots. Ni réseau ni base.
 """
-from unittest.mock import MagicMock
-
 import pytest
 
 from etl.load import load_carburants, load_p4n, load_pharmacies
@@ -32,15 +30,20 @@ def test_an_agent_address_without_position_is_left_alone(plouarzel_postcode) -> 
     assert service_store.stored_address({"adresse": "Rue de Trézien, 29810 Trézien"}, None) == "Rue de Trézien, 29810 Trézien"
 
 
-@pytest.mark.parametrize("module", [load_pharmacies, load_carburants])
-def test_a_state_service_is_created_with_its_commune(module, plouarzel_postcode) -> None:
-    """Une pharmacie de FINESS ou une station de l'État, à Trézien, est créée avec Plouarzel après le code postal."""
-    cursor = MagicMock()
-    cursor.fetchone.return_value = None
-    poi = {"name": "Pharmacie de Trézien", "latitude": 48.42, "longitude": -4.73, "address": "Bourg, 29810 TREZIEN"}
-    module._upsert_poi(cursor, 7, "290000001", poi, {})
-    inserted = cursor.execute.call_args.args[1]
-    assert "Bourg, TREZIEN, 29810 Plouarzel" in inserted
+def test_a_pharmacy_is_loaded_with_its_commune(plouarzel_postcode) -> None:
+    """Une pharmacie de FINESS encore inconnue, à Trézien, est prête à écrire avec Plouarzel après le code postal."""
+    row = {"finess": "290000001",
+           "poi": {"name": "Pharmacie de Trézien", "latitude": 48.42, "longitude": -4.73, "address": "Bourg, 29810 TREZIEN"}}
+    [ready] = load_pharmacies.rows_with_commune([row], {}, True)
+    assert ready["poi"]["address"] == "Bourg, TREZIEN, 29810 Plouarzel"
+
+
+def test_a_state_station_is_loaded_with_its_commune(plouarzel_postcode) -> None:
+    """Une station de l'État encore inconnue, à Trézien, est prête à écrire avec Plouarzel après le code postal."""
+    row = {"station": {"pdv_id": "29810009"},
+           "poi": {"name": "Station U", "latitude": 48.42, "longitude": -4.73, "address": "Bourg, 29810 TREZIEN"}}
+    [ready] = load_carburants.rows_with_commune([row], {})
+    assert ready["poi"]["address"] == "Bourg, TREZIEN, 29810 Plouarzel"
 
 
 def test_a_spot_of_a_locality_is_labelled_with_its_commune(monkeypatch) -> None:

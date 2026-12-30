@@ -10,6 +10,10 @@ redevenu « Station-service » au rafraîchissement suivant des prix.
 
 Les prix d'une station sont remplacés en bloc : la table garde exactement ce que dit le dernier fichier.
 
+Les communes des adresses sont demandées à geo.api.gouv.fr avant de prendre le verrou d'écriture commun
+(rows_with_commune), jamais pendant. Le 30 décembre 2026, ce site répondait mal : le verrou est resté pris plus de
+40 minutes, et les pépites d'un voyage du Conquet n'ont pas été enregistrées.
+
 Les stations-service d'OSM d'une ville ne sont pas des services : l'étape OSM les range dans osm_fuel_stations
 (save_osm_fuel_stations), et l'étape des carburants les y relit (osm_fuel_stations_of) pour donner nom et marque aux
 stations de l'État. Overpass n'est ainsi interrogé qu'une fois par ville, par l'étape OSM.
@@ -24,7 +28,7 @@ import json
 from etl.load.load_poi import get_or_create_source, insert_histo_poi, insert_service_and_link
 from etl.load.load_poi_checks import save_signal
 from utils.db_utils import MySQLUtils
-from utils.geo_utils import address_with_commune
+from utils.geo_utils import address_with_commune, load_communes
 from utils.logger_util import LoggerUtil
 from utils.text_rules import checked_place
 
@@ -36,6 +40,7 @@ STATION_COLUMNS = ("pdv_id", "osm_element", "lien_osm", "marque", "adresse_etat"
                    "latitude_etat", "longitude_etat", "route", "automate_24_24", "horaires", "services",
                    "fermeture_type", "fermeture_debut", "fermeture_fin", "lu_le")
 JSON_COLUMNS = ("horaires", "services")
+STATE_ADDRESS_COLUMNS = ("adresse_etat", "code_postal", "ville_etat")     # l'adresse telle que l'État la donne
 POI_COLUMNS = ("name", "latitude", "longitude", "address")
 SIGNALS_FROM_OSM = "carburants_osm"
 SIGNALS_FROM_STATE = "carburants_etat"
@@ -68,8 +73,6 @@ def _upsert_poi(cursor, source_id: int, pdv_id: str, poi: dict, protected: dict)
     Crée le poi d'une station, ou remet à jour ses colonnes, sauf celles qu'un humain a corrigées (protected).
     Rend None si le nom est refusé par les règles des textes : rien n'est écrit pour ce lieu.
     """
-    # La commune après le code postal, le lieu-dit sur sa propre ligne (issue #184) : « ..., 29760 Penmarch ».
-    poi = {**poi, "address": address_with_commune(poi["address"], poi["latitude"], poi["longitude"])}
     # Le nom et l'adresse passent les règles de text_rules (issue #190) : un nom refusé écarte le lieu, journalisé.
     poi = checked_place(poi, SOURCE_NAME, ref=pdv_id)
     if poi is None:
@@ -137,15 +140,50 @@ def _replace_prices(cursor, poi_id: int, prices: list) -> None:
              price["rupture_debut"], price["rupture_fin"]))
 
 
+def settled_address(row: dict, stored: dict | None) -> str | None:
+    """
+    L'adresse déjà en base (`stored`, une ligne de known_stations), si elle est juste et n'a pas à être revérifiée :
+    l'État donne toujours la même, et sa commune a déjà été corrigée. None s'il faut chercher la commune.
+    Une adresse restée telle que l'État l'écrit est revérifiée à chaque passage : elle peut être juste (« 34700 Lodève »),
+    ou dater d'un jour où geo.api.gouv.fr ne répondait pas (« 04000 Digne-Les-Bains »).
+    """
+    if stored is None or not stored["address"]:
+        return None
+    same_state_address = all(row["station"][column] == stored[column] for column in STATE_ADDRESS_COLUMNS)
+    already_corrected = stored["address"] != row["poi"]["address"]
+    return stored["address"] if same_state_address and already_corrected else None
+
+
+def rows_with_commune(rows: list, known: dict) -> list:
+    """
+    Les mêmes lignes, l'adresse prête à écrire : la commune après le code postal, le lieu-dit sur sa propre ligne
+    (issue #184), « ..., 29760 Penmarch ». `known` : les stations déjà en base (known_stations).
+    À appeler hors du verrou d'écriture : geo.api.gouv.fr peut être lent. S'il ne répond pas, une adresse déjà juste
+    reste telle quelle ; une adresse nouvelle ou modifiée garde l'écriture de l'État, et sera revérifiée la fois suivante.
+    """
+    communes_known = load_communes()
+    ready = []
+    for row in rows:
+        poi = row["poi"]
+        address = settled_address(row, known.get(row["station"]["pdv_id"]))
+        if address is None:
+            address = poi["address"]
+            if communes_known:
+                address = address_with_commune(address, poi["latitude"], poi["longitude"])
+        ready.append({**row, "poi": {**poi, "address": address}})
+    return ready
+
+
 def load_stations(rows: list, city: dict | None) -> int:
     """
     Charge les stations d'une ville (ou du rafraîchissement des prix si city est None). Une seule transaction.
     `city` : la ville de la table cities ({"id", "name", ...}) ; ses stations sont rattachées à son numéro.
     Elle passe sous le verrou commun aux étapes de la file (issue #361), et elle est refaite depuis le début si MySQL
-    l'annule quand même pour interblocage.
+    l'annule quand même pour interblocage. Les communes des adresses sont cherchées avant, hors du verrou.
     """
     if not rows:
         return 0
+    rows = rows_with_commune(rows, known_stations())
     label = f"les carburants de {city['name']}" if city else "les prix des carburants"
     MySQLUtils.exclusive_write(lambda: _load_stations_once(rows, city), label)
     logger.info(f"[Load] : {len(rows)} stations chargées pour {label}")
@@ -226,12 +264,16 @@ def prices_read_at():
 
 
 def known_stations() -> dict:
-    """{identifiant de l'État: (poi_id, osm_element, lien_osm, nom, latitude, longitude, marque)} des stations en base."""
+    """
+    Les stations en base, par identifiant de l'État : leur service (poi_id, nom, position, adresse), leur lien avec OSM,
+    leur marque, et l'adresse que l'État donnait au dernier passage (adresse_etat, code_postal, ville_etat).
+    """
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
         cursor.execute(
             """
-            SELECT sc.pdv_id, sc.poi_id, sc.osm_element, sc.lien_osm, sc.marque, p.name, p.latitude, p.longitude
+            SELECT sc.pdv_id, sc.poi_id, sc.osm_element, sc.lien_osm, sc.marque, sc.adresse_etat, sc.code_postal,
+                   sc.ville_etat, p.name, p.latitude, p.longitude, p.address
             FROM stations_carburant sc JOIN poi p ON p.id = sc.poi_id
             """)
         rows = {row["pdv_id"]: row for row in cursor.fetchall()}

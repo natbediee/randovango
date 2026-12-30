@@ -7,10 +7,11 @@ Réservée aux admins (require_admin).
 """
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from api.dependencies import require_admin
 from api.models.supervision import SheetCorrection
+from services import poi_duplicates_service
 from services.supervision import services_edit
 
 router = APIRouter()
@@ -30,17 +31,23 @@ def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
 
 
 @router.put("/services/{poi_id}", summary="Enregistre un service corrigé : seulement les champs qui ont changé.")
-def put_service_sheet(poi_id: int, body: SheetCorrection, admin=Depends(require_admin)):
+def put_service_sheet(poi_id: int, body: SheetCorrection, background_tasks: BackgroundTasks, admin=Depends(require_admin)):
     """
     Corrige un service, depuis « Tous les services » ou depuis une file de relecture (`file`). Corriger le champ que cette
     file met en doute (le lien, le nom, la saison) règle le doute. Répond par le service et les champs changés.
+    Avec un lien Google Maps qui donne la position : depuis une file, le service à confirmer reste caché jusqu'à sa
+    confirmation (POST /decisions) ; depuis « Tous les services », il est confirmé et affiché s'il n'attendait qu'elle.
     Une correction refusée (lien invalide ou trop long, rien de changé, service inconnu) répond 422 avec le motif.
     """
     try:
-        changed = services_edit.decide_sheet(poi_id, body.changes, body.note, admin["username"], body.file)
+        changed, shown_ids = services_edit.decide_sheet(poi_id, body.changes, body.note, admin["username"], body.file)
     except ValueError as error:
         # Le motif du refus dans le journal : la page ne le montrait qu'en haut, hors de vue (8 novembre 2026).
         logger.warning("Fiche refusée (service %s, file %s, champs %s) : %s", poi_id, body.file,
                        sorted(body.changes), error)
         raise HTTPException(status_code=422, detail=str(error))
+    # Un service qui vient d'être affiché passe par la règle des doublons, après la réponse car elle est longue
+    # (comme supervision_decisions.post_decision).
+    if shown_ids:
+        background_tasks.add_task(poi_duplicates_service.after_shown, shown_ids)
     return {"poi_id": poi_id, "champs": changed}

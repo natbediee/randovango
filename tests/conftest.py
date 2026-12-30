@@ -87,6 +87,8 @@ def no_postcode_api(monkeypatch):
 
     monkeypatch.setattr(geo_utils, "communes_of_postcode", lambda postcode: [])
     monkeypatch.setattr(geo_utils, "LOCALITY_COMMUNES", {})
+    # Ni pour la liste entière des communes (geo_utils.load_communes) : elle est dite « lue aujourd'hui », sans demande.
+    monkeypatch.setattr(geo_utils, "COMMUNES_READ_ON", geo_utils.paris_today())
 
 
 @pytest.fixture(autouse=True)
