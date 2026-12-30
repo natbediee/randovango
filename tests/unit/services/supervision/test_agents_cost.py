@@ -67,6 +67,28 @@ def test_totals_give_average_cost_and_cost_per_object(monkeypatch):
     assert (totals["cout_eur"], totals["cout_moyen_eur"], totals["cout_par_objet_eur"]) == (3.0, 1.0, 1.5)
 
 
+def test_the_total_shows_apart_what_is_to_pay_and_what_is_included(monkeypatch):
+    """Le haut de la vue sépare ce qui est à payer (Perplexity, API de Claude) de ce qui est compris dans l'abonnement."""
+    no_vat(monkeypatch)
+    calls = [call(engine="perplexity", cost_usd=0.06), call(engine="api", cost_usd=0.5), call(cost_usd=6.8)]
+    totals = agents_cost.totals(calls, agents_cost.rates_by_day(calls))
+    assert (totals["a_payer_eur"], totals["compris_eur"]) == (0.56, 6.8)
+
+
+def test_a_view_without_the_subscription_has_nothing_included(monkeypatch):
+    """Quand tous les appels sont payés à l'usage, comme en production, rien n'est compris dans l'abonnement."""
+    no_vat(monkeypatch)
+    calls = [call(engine="perplexity")]
+    totals = agents_cost.totals(calls, agents_cost.rates_by_day(calls))
+    assert (totals["a_payer_eur"], totals["compris_eur"]) == (1.0, 0)
+
+
+def test_each_call_says_if_its_cost_is_to_pay():
+    """Dans le détail, un appel par Perplexity ou par l'API de Claude est à payer ; un appel par l'abonnement est compris."""
+    calls = [call(engine=engine) for engine in ("claude-code", "api", "perplexity")]
+    assert [row["a_payer"] for row in agents_cost.last_calls(calls, None)] == [True, True, False]
+
+
 def test_the_agent_table_puts_the_most_expensive_first(monkeypatch):
     """Le bilan par agent met le plus coûteux d'abord, avec son coût moyen, sa durée moyenne et son modèle."""
     no_vat(monkeypatch)
