@@ -334,6 +334,10 @@ la chaîne et l'image de départ des Dockerfile. S'il trouve plus récent, il ou
 par la chaîne comme les autres : si elle est verte, on peut la fusionner ; si elle casse un test, on la ferme ou on
 corrige.
 
+Pour les bibliothèques Python, cette PR commune ne porte que les mises à jour mineures et correctives. Un saut de version
+majeure arrive dans sa propre PR, tout comme `fastapi`, `uvicorn` et `ruff`, qui peuvent casser le code sans changer de
+premier chiffre : on sait ainsi quelle bibliothèque casse quoi.
+
 Les failles de sécurité connues se règlent dans le site : « Settings », « Code security », puis activer
 « Dependabot alerts » et « Dependabot security updates ». Une faille arrive alors dans sa propre PR, sans attendre
 le lundi.

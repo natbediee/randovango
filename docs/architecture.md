@@ -123,15 +123,15 @@ des fichiers du dépôt (`docker-compose.yml`, `Dockerfile.*`, `requirements.*.t
 
 | Bibliothèque | Version | Ce qu'elle fait dans Randovango |
 | --- | --- | --- |
-| FastAPI, uvicorn | 0.119.1, 0.38.0 | l'API et son serveur |
-| Flask, gunicorn | 3.1.2, 23.0.0 | les pages, et leur serveur en préproduction |
-| mysql-connector-python, pymongo | 9.4.0, 4.15.3 | l'accès à MySQL et à MongoDB |
-| python-jose, bcrypt, slowapi | 3.5.0, 4.0.1, 0.1.9 | les jetons de connexion, les mots de passe, les plafonds de débit |
-| anthropic | 0.75.0 | l'appel au modèle par l'API du fournisseur |
-| mcp | 2.3.0 | le serveur MCP des agents |
+| FastAPI, uvicorn | 0.136.3, 0.58.0 | l'API et son serveur |
+| Flask, gunicorn | 3.1.3, 23.0.0 | les pages, et leur serveur en préproduction |
+| mysql-connector-python, pymongo | 9.4.0, 4.20.3 | l'accès à MySQL et à MongoDB |
+| python-jose, bcrypt, slowapi | 3.5.0, 4.0.1, 0.1.10 | les jetons de connexion, les mots de passe, les plafonds de débit |
+| anthropic | 0.125.0 | l'appel au modèle par l'API du fournisseur |
+| mcp | 2.4.1 | le serveur MCP des agents |
 | langfuse | 5.3.0 | les traces des appels d'agents, facultatives |
-| selenium | 4.36.0 | la lecture de la source des spots par Chromium |
-| gpxpy, geopy, pandas | 1.6.2, 2.4.1, 2.3.3 | la lecture des tracés et les calculs de distance |
+| selenium | 4.55.0 | la lecture de la source des spots par Chromium |
+| gpxpy, geopy, pandas | 1.6.2, 2.5.0, 2.3.3 | la lecture des tracés et les calculs de distance |
 | weasyprint, staticmap | 69.0, 0.5.7 | le carnet de route en PDF et sa carte |
 | Leaflet, Leaflet.markercluster | 1.9.4, 1.5.3 | la carte des pages et ses groupes de marqueurs, servis par le site (`frontend/static/vendor/`) |
 | Font Awesome Free, polices Archivo et Public Sans | 6.4.0, 6.0.1 | les icônes et les polices des pages, servies par le site (`frontend/static/vendor/`) |
