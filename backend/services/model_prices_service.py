@@ -41,9 +41,9 @@ USAGES = [
      list(llm_config.TRIP_PEPITE_AGENTS)),
 ]
 
-# Ce que change un tarif manquant, selon le moteur.
+# Ce que change un tarif manquant, selon le moteur : la fin de l'alerte, après ce qu'il faut faire.
 MISSING_PRICE_EFFECTS = {
-    llm_config.ENGINE_API: "les passages payants et Vany attendent qu'il soit ajouté dans agents/llm_prices.py",
+    llm_config.ENGINE_API: "en attendant, les passages payants et Vany sont retenus",
     llm_config.ENGINE_CLAUDE_CODE: "rien n'attend : avec l'abonnement, le programme claude donne le prix de chaque appel",
     llm_config.ENGINE_PERPLEXITY: "rien n'attend : Perplexity donne lui-même le prix de chaque appel, "
                                   "et les dépenses restent comptées",
@@ -89,21 +89,30 @@ def model_prices(model: str | None, rate: dict | None) -> dict | None:
     return tarif
 
 
-def usage_state(name: str, role: str, agents: list, rate: dict | None) -> dict:
-    """Une ligne de l'écran des modèles : l'usage, ses agents en français, leur fournisseur, leur modèle et son tarif."""
-    settings = agent_settings(agents[0])   # les agents d'un usage ont tous le même réglage
-    return {"usage": name, "role": role, "agents": [agent_label(agent) for agent in agents], **settings,
-            "fournisseur": llm_config.ENGINE_LABELS.get(settings["moteur"]),
-            "tarif_par_million": model_prices(settings["modele"], rate)}
-
-
-def provider_state(provider: str, rate: dict | None) -> dict:
-    """Ce qui dépend du fournisseur et non du modèle : le prix de ses recherches web, et le jour où ses tarifs ont été lus."""
-    if provider == "Perplexity":
+def provider_state(engine_name: str | None, rate: dict | None) -> dict:
+    """
+    Ce qui dépend du fournisseur et non du modèle : le prix de 1 000 de ses recherches web, et le jour où ses tarifs ont
+    été lus. Les deux valent None quand le moteur est à corriger : on ne sait pas alors quel fournisseur est en service.
+    """
+    if engine_name is None:
+        return {"recherches_web_par_mille": None, "releve_le": None}
+    if llm_config.provider_of(engine_name) == "Perplexity":
         web, day = llm_prices.PERPLEXITY_SEARCH_PRICE_PER_THOUSAND, llm_prices.PERPLEXITY_PRICES_DATE
     else:
         web, day = llm_prices.WEB_SEARCH_PRICE_PER_THOUSAND, llm_prices.PRICES_DATE
-    return {"nom": provider, "recherches_web_par_mille": {"usd": web, "eur": euros(web, rate)}, "releve_le": day}
+    return {"recherches_web_par_mille": {"usd": web, "eur": euros(web, rate)}, "releve_le": day}
+
+
+def usage_state(name: str, role: str, agents: list, rate: dict | None) -> dict:
+    """
+    Une ligne du tableau des tarifs : l'usage, ses agents en français, leur fournisseur, leur modèle et son tarif, le
+    prix des recherches web et la date du relevé.
+    """
+    settings = agent_settings(agents[0])   # les agents d'un usage ont tous le même réglage
+    return {"usage": name, "role": role, "agents": [agent_label(agent) for agent in agents], **settings,
+            "fournisseur": llm_config.ENGINE_LABELS.get(settings["moteur"]),
+            "tarif_par_million": model_prices(settings["modele"], rate),
+            **provider_state(settings["moteur"], rate)}
 
 
 def missing_price_reason() -> str | None:
@@ -124,26 +133,25 @@ def missing_price_reason() -> str | None:
 
 
 def warnings(usages: list) -> list:
-    """Les phrases d'alerte de l'écran, une par usage mal réglé ou sans tarif, avec ce que cela change."""
+    """Les phrases d'alerte de l'écran, une par usage mal réglé ou sans tarif, avec ce qu'il faut faire."""
     messages = []
     for usage in usages:
         if usage["erreur"]:
             messages.append(f"{usage['usage']} : {usage['erreur']}")
         elif usage["tarif_par_million"] is None:
-            messages.append(f"{usage['usage']} : pas de tarif pour le modèle {usage['modele']} ; "
+            messages.append(f"{usage['usage']} : pas de tarif pour le modèle {usage['modele']}, "
+                            f"à ajouter dans agents/llm_prices.py ; "
                             f"{MISSING_PRICE_EFFECTS[usage['moteur']]}")
     return messages
 
 
 def models_state() -> dict:
     """
-    Ce que la supervision montre des modèles : une ligne par usage, les fournisseurs en service (prix de leurs
-    recherches web, date du relevé), le taux de la BCE de la conversion, et les alertes.
+    Ce que la supervision montre des modèles : une ligne par usage, le taux de la BCE de la conversion, et les alertes
+    (aucune quand tous les réglages et tous les tarifs sont là).
     """
     rate = today_rate()
     usages = [usage_state(name, role, agents, rate) for name, role, agents in USAGES]
-    providers = sorted({llm_config.provider_of(usage["moteur"]) for usage in usages if usage["moteur"]})
     return {"usages": usages,
-            "fournisseurs": [provider_state(provider, rate) for provider in providers],
             "taux": exchange_rate_service.rate_label(rate) if rate else None,
             "alertes": warnings(usages)}

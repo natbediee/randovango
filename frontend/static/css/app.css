@@ -2488,6 +2488,18 @@ a.bilan-total:hover { border-color: var(--teal); }
   #lastPassages tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--divider); }
   #lastPassages td { display: block; padding: 1px 0; border: 0; white-space: normal; }
 }
+/* « Tarifs des modèles » : neuf colonnes. Sur un écran trop étroit pour elles, chaque usage devient un bloc, un prix par
+   ligne, avec le titre de sa colonne devant (data-label, supervision_agents_settings.js). */
+@media (max-width: 1040px) {
+  #modelsTable thead { display: none; }
+  #modelsTable tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--divider); }
+  #modelsTable td { display: block; padding: 2px 0; border: 0; white-space: normal; }
+  #modelsTable td[data-label] { display: grid; grid-template-columns: 130px minmax(0, 1fr); column-gap: 10px; }
+  #modelsTable td[data-label]::before { content: attr(data-label); grid-row: span 2; color: var(--muted); }
+  #modelsTable td[data-label] br { display: none; }
+  #modelsTable td[data-label] small { grid-column: 2; }
+  #modelsTable .tag { justify-self: start; }
+}
 /* Le motif d'un refus, sous le bouton de sa ligne dans « À relancer ». */
 .agents-refusal { display: block; margin-top: 4px; max-width: 260px; white-space: normal; }
 .settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }

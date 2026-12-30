@@ -207,19 +207,19 @@
     </section>
 
     <section class="bilan-block" aria-labelledby="modelsTitle">
-      <h2 class="services-title" id="modelsTitle">Modèles des agents</h2>
-      <p class="muted agents-note">Ce sont les tarifs des fournisseurs pour un million de tokens, pas des dépenses.</p>
+      <h2 class="services-title" id="modelsTitle">Tarifs des modèles</h2>
+      {# Caché quand tout va bien : il ne sert qu'à dire un réglage à corriger ou un tarif manquant. #}
       <p class="supervision-msg is-error" id="modelWarnings" role="alert" hidden></p>
       <div class="bilan-table-wrap">
-        <table class="bilan-table agents-table">
+        <table class="bilan-table agents-table" id="modelsTable">
           <thead><tr><th scope="col">Usage</th><th scope="col">Fournisseur</th><th scope="col">Modèle</th>
             <th scope="col">Entrée</th><th scope="col">Sortie</th><th scope="col">Cache lu</th>
-            <th scope="col">Cache écrit</th></tr></thead>
+            <th scope="col">Cache écrit</th><th scope="col">Recherches web</th><th scope="col">Relevé le</th></tr></thead>
           <tbody id="modelRows"></tbody>
         </table>
       </div>
-      <p class="muted agents-note" id="modelsNote"></p>
-      <p class="muted agents-note">En lecture seule : le fournisseur et le modèle se changent dans le .env, le tarif dans le code, après un essai.</p>
+      {# Une seule ligne sous le tableau : la monnaie, l'unité, et le taux de change (écrite par renderModels). #}
+      <p class="muted agents-note" id="modelsRate"></p>
     </section>
   </div>
 </div>

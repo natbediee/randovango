@@ -132,11 +132,11 @@ def get_settings(_admin=Depends(require_admin)):
 @router.get("/passages/models", summary="Les modèles des agents et leur tarif, en lecture seule.")
 def get_models(_admin=Depends(require_admin)):
     """
-    Ce que montre le bloc « Modèles des agents » : une ligne par usage (la base au niveau qualité, au niveau rapide,
+    Ce que montre le tableau « Tarifs des modèles » : une ligne par usage (la base au niveau qualité, au niveau rapide,
     les pépites d'un voyage) avec ses agents, son fournisseur, son modèle exact, et son tarif en dollars par million de
-    tokens (input, output, cache_read, cache_write), chacun converti en euros TTC ; les fournisseurs en service, avec
-    le prix de 1 000 de leurs recherches web et la date du relevé de leurs prix (releve_le) ; le taux de la BCE de la
-    conversion (taux). alertes : une phrase par usage mal réglé dans le .env (erreur) ou sans tarif.
+    tokens (input, output, cache_read, cache_write), chacun converti en euros TTC, le prix de 1 000
+    recherches web (recherches_web_par_mille) et la date du relevé de ces prix (releve_le) ; puis le taux de la BCE de
+    la conversion (taux). alertes : une phrase par usage mal réglé dans le .env (erreur) ou sans tarif.
     Rien ne se change ici : le fournisseur et le modèle sont dans le .env, le tarif dans le code.
     """
     return model_prices_service.models_state()
