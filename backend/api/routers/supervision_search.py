@@ -1,13 +1,13 @@
 """
 La recherche de la supervision : retrouver n'importe quel service ou spot pour le corriger, même sans rien à relire
-(« Tous les spots » et « Tous les services », section « Recherche » de /docs).
+(« Tous les spots » et « Tous les services »), et parcourir les pépites (section « Recherche » de /docs).
 
 En lecture seule : ces routes ne changent rien en base. Elles sont réservées aux admins (require_admin).
 """
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import require_admin
-from services.supervision import services_edit, spots_edit
+from services.supervision import pepites_search, services_edit, spots_edit
 
 router = APIRouter()
 
@@ -39,6 +39,22 @@ def get_spot_search(ville: int | None = None, nom: str | None = None, commune: s
     """
     try:
         return spot_search({"ville": ville, "nom": nom, "commune": commune})
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
+
+@router.get("/search/pepites", summary="Parcourt les pépites trouvées par Vany.")
+def get_pepite_search(ville: int | None = None, commune: str | None = None, categorie: str | None = None,
+                      etat: str | None = None, nom: str | None = None, page: int = 1, _admin=Depends(require_admin)):
+    """
+    Les pépites d'une ville de l'application (`ville`, son identifiant) ou d'une `commune` qui n'en est pas une, sinon
+    toutes, les dernières trouvées d'abord, par pages de 50 (`page`). `categorie` : `lieu`, `point_de_vue`, `activite`,
+    `evenement`, `marche` ou `producteur`. `etat` : `en_cours` (par défaut) ou `terminees`, celles dont la date de fin
+    est passée. `nom` : un bout du nom. Une ville, une catégorie ou un état inconnus sont refusés (422).
+    """
+    try:
+        return pepites_search.search(ville, commune or None, categorie or None, etat or pepites_search.ONGOING,
+                                     nom or None, page)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
 

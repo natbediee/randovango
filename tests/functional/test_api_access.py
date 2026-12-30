@@ -68,8 +68,10 @@ ACCESS = {
     ("GET", "/api/supervision/reviews/spots"): ADMIN,
     ("GET", "/api/supervision/reviews/services"): ADMIN,
     ("GET", "/api/supervision/reviews/summary"): ADMIN,
+    ("GET", "/api/supervision/reviews/cities"): ADMIN,
     ("GET", "/api/supervision/search/services"): ADMIN,
     ("GET", "/api/supervision/search/spots"): ADMIN,
+    ("GET", "/api/supervision/search/pepites"): ADMIN,
     ("GET", "/api/supervision/services/{poi_id}"): ADMIN,
     ("PUT", "/api/supervision/services/{poi_id}"): ADMIN,
     # Les passages des chaînes d'agents (issue #204) : lancer, suivre, reprendre.
@@ -90,7 +92,6 @@ ACCESS = {
     # L'onglet Agents : ce que les agents ont trouvé et ce qu'ils ont coûté (issue #260).
     ("GET", "/api/supervision/agents/found"): ADMIN,
     ("GET", "/api/supervision/agents/cost"): ADMIN,
-    ("GET", "/api/supervision/agents/cities"): ADMIN,
     ("GET", "/api/supervision/agents/passages"): ADMIN,
 }
 

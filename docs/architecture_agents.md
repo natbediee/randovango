@@ -144,7 +144,9 @@ L'espace Agents de la supervision lit ces traces (`GET /api/supervision/passages
 ce qu'il a trouvé et ce qu'il a coûté.
 
 **Le socle commun.** Tous les agents appellent le modèle de langage par un seul fichier, `agents/llm_service.py`,
-et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fournisseur ne touche que ces deux fichiers.
+et `agents/llm_config.py` dit quel modèle sert à chaque agent : changer de fournisseur ne touche à aucun agent. Un
+nouveau fournisseur demande une classe dans le premier, son nom dans le second, son tarif dans `agents/llm_prices.py`,
+et sa place parmi les dépenses réelles (`services/llm_calls_service.py`, `services/agent_settings_store.py`).
 
 ## Ce qu'il faut retenir
 
@@ -263,16 +265,23 @@ dépendent pas de ce réglage.
   donnée qu'une fois par commune, et un agent des spots n'est pas proposé là où aucun spot n'a de quoi l'occuper.
   L'administratrice la lance avec `POST /api/supervision/passages`, retenue par le budget comme tout lancement.
 
-## Les deux moteurs et la recherche web
+## Les trois moteurs et la recherche web
 
-- **Deux moteurs, choisis dans le `.env`** (`LLM_ENGINE`) : `api`, payé à l'usage avec la clé `ANTHROPIC_API_KEY`, et
-  `claude-code`, le programme du fournisseur et l'abonnement. Un service ouvert au public passe par l'API.
-- **La recherche web par l'API.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés
+- **Trois moteurs, choisis dans le `.env`** (`LLM_ENGINE`) : `api`, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
+  `claude-code`, le programme du fournisseur et l'abonnement ; `perplexity`, un second fournisseur, payé à l'usage avec
+  la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API.
+- **Le second fournisseur.** Le moteur `perplexity` montre que les agents ne dépendent pas d'un seul fournisseur, et
+  sert à chercher un coût plus bas. Perplexity héberge les modèles de plusieurs fournisseurs et leur donne sa propre
+  recherche web et sa lecture de page : `choose_pepites` comme `find_pepites` tournent dessus sans être modifiés. Le
+  modèle est écrit dans `agents/llm_config.py` (`PERPLEXITY_MODEL`). Un agent qui se sert de nos propres outils est
+  refusé avec un message clair. `max_uses` y plafonne les tours de recherche, pas chaque recherche. Les sites exclus
+  sont écartés de sa recherche, mais sa lecture de page ne sait pas les refuser.
+- **La recherche web par l'API d'Anthropic.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés
   chez le fournisseur : la recherche et la lecture de page. Chacun est plafonné à `max_uses` appels par question,
   réglé agent par agent. La recherche web doit être autorisée pour l'organisation dans la console du fournisseur.
-- **Les sites exclus, bloqués à la source.** L'API refuse de montrer ou d'ouvrir les domaines tirés de
+- **Les sites exclus, bloqués à la source.** L'API d'Anthropic refuse de montrer ou d'ouvrir les domaines tirés de
   `pepite_common.EXCLUDED_SITES`. Le code juge quand même chaque adresse rendue (`is_excluded_site`) : c'est la
-  garantie, pour les deux moteurs.
+  garantie, quel que soit le moteur.
 - **Une question qui dure.** Quand la boucle des outils du fournisseur atteint sa limite, la réponse revient « en
   pause » : le service la renvoie telle quelle et l'API reprend. Une recherche en erreur ne lève pas d'exception :
   elle est repérée à son code et notée au journal.
@@ -280,7 +289,7 @@ dépendent pas de ce réglage.
   un serveur MCP pour le programme `claude`. Par l'API, il est déclaré dans la requête et notre code l'exécute : pas
   de serveur à exposer sur internet.
 - **Les mesures** de chaque appel (tokens, recherches, pages lues, outils, coût, durée) vont dans `llm_calls` sous
-  les mêmes noms pour les deux moteurs : `WebSearch` et `WebFetch` pour les outils web.
+  les mêmes noms pour tous les moteurs : `WebSearch` et `WebFetch` pour les outils web.
 
 ## Le coût en euros et le budget
 
@@ -288,12 +297,12 @@ dépendent pas de ce réglage.
   chaque appel dans cette monnaie. Par l'abonnement, c'est ce qu'aurait coûté l'appel par l'API, donné par le
   programme du fournisseur installé sur la machine : un équivalent, pas une dépense. Par l'API, c'est
   une dépense réelle, calculée avec le tarif de chaque modèle (`agents/llm_prices.py`, à tenir à jour à la main).
-- **Un modèle sans tarif.** Avec le moteur API, un modèle absent de `llm_prices.py` donnerait un coût inconnu, que le
+- **Un modèle sans tarif.** Avec le moteur `api`, un modèle absent de `llm_prices.py` donnerait un coût inconnu, que le
   budget compterait pour zéro : les passages payants attendent donc qu'un tarif lui soit ajouté, et la raison du
-  blocage le nomme. Avec l'abonnement, le programme du fournisseur donne lui-même le prix de chaque appel : le tarif
-  manquant est seulement signalé (`services/model_prices_service.py`). Un modèle et son tarif changent ensemble, dans
-  le code ; la vue Réglages de l'onglet Agents les montre en lecture seule, niveau par niveau, avec le prix des
-  recherches web (`GET /api/supervision/passages/models`).
+  blocage le nomme. Avec l'abonnement, le programme du fournisseur donne lui-même le prix de chaque appel, comme le
+  fait Perplexity : le tarif manquant est seulement signalé (`services/model_prices_service.py`). Un modèle et son
+  tarif changent ensemble, dans le code ; la vue Réglages de l'onglet Agents les montre en lecture seule, niveau par
+  niveau, avec le prix des recherches web (`GET /api/supervision/passages/models`).
 - **En euros à l'écran.** La conversion se fait à la lecture, jamais dans `llm_calls` : dollars ÷ taux × 1,20 (TVA),
   au taux de référence de la Banque centrale européenne du jour de l'appel. C'est une estimation : la banque applique
   son propre taux et ses frais. Le taux est lu une fois par jour sur le fichier public de la BCE (90 derniers jours) et

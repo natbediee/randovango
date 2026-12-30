@@ -27,9 +27,9 @@ def api(monkeypatch):
 
     monkeypatch.setattr(supervision_agents.agents_found, "get_found", get_found)
     monkeypatch.setattr(supervision_agents.agents_cost, "get_cost", lambda **filters: state.asked.append(filters) or {})
-    monkeypatch.setattr(supervision_agents.agents_passages, "list_cities", lambda: [{"id": 160, "nom": "Quiberon"}])
     monkeypatch.setattr(supervision_agents.agents_passages, "list_service_passages",
-                        lambda limit, chain=None: state.asked.append({"limite": limit, "chaine": chain}) or {"derniers": []})
+                        lambda limit, chain=None, city=None: state.asked.append(
+                            {"limite": limit, "chaine": chain, "ville": city}) or {"derniers": []})
     app = FastAPI()
     app.include_router(supervision_agents.router, prefix="/api/supervision")
     app.dependency_overrides[require_admin] = lambda: {"username": "camille"}
@@ -77,27 +77,27 @@ def test_an_unknown_family_is_refused(api):
     assert response.json()["detail"] == "Famille d'agents inconnue : inconnue."
 
 
-def test_the_cities_to_launch_a_passage_are_listed(api):
-    """La vue « Passages des services » reçoit les villes où lancer un passage."""
-    response = api.client.get("/api/supervision/agents/cities")
-    assert response.json() == [{"id": 160, "nom": "Quiberon"}]
-
-
 def test_service_passages_take_their_limit(api):
     """La vue « Passages » demande le nombre de derniers passages voulu, toutes chaînes sans filtre."""
     response = api.client.get("/api/supervision/agents/passages?limite=40")
-    assert (response.json(), api.asked[-1]) == ({"derniers": []}, {"limite": 40, "chaine": None})
+    assert (response.json(), api.asked[-1]) == ({"derniers": []}, {"limite": 40, "chaine": None, "ville": None})
 
 
 def test_service_passages_take_the_chain_filter(api):
     """Le filtre « Chaîne » de la page arrive jusqu'à la lecture des derniers passages."""
     api.client.get("/api/supervision/agents/passages?limite=20&chaine=pepites")
-    assert api.asked[-1] == {"limite": 20, "chaine": "pepites"}
+    assert api.asked[-1] == {"limite": 20, "chaine": "pepites", "ville": None}
+
+
+def test_service_passages_take_the_city_filter(api):
+    """L'onglet Villes demande les passages de la ville ouverte, par son identifiant."""
+    api.client.get("/api/supervision/agents/passages?limite=100&ville=622")
+    assert api.asked[-1] == {"limite": 100, "chaine": None, "ville": 622}
 
 
 def test_an_unknown_chain_filter_is_refused_with_422(api, monkeypatch):
     """Une chaîne inconnue dans le filtre est refusée (422), avec son message en français."""
-    def unknown(limit, chain=None):
+    def unknown(limit, chain=None, city=None):
         raise ValueError("Chaîne inconnue : boulangeries")
     monkeypatch.setattr(supervision_agents.agents_passages, "list_service_passages", unknown)
     response = api.client.get("/api/supervision/agents/passages?chaine=boulangeries")

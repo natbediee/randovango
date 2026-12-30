@@ -33,14 +33,23 @@ logger = LoggerUtil.get_logger("etl_carburants")
 DISTANCE_KM = FUEL_DISTANCE_KM     # le carré où l'étape OSM cherche les stations, celui de l'étape 4 (step4_services.js)
 
 
+class FuelStationsNotStored(RuntimeError):
+    """
+    L'étape OSM n'a pas encore rangé les stations de la ville : c'est elle qu'il faut relancer, pas les carburants.
+    Une erreur à part, pour ne pas la confondre avec le fichier de l'État illisible, qui revient tout seul (Ars-en-Ré,
+    30 décembre 2026 : le message conseillait de relancer plus tard, et l'échec serait revenu à chaque fois).
+    """
+
+
 def _read_state_file() -> list | None:
     xml = download_state_file()
     return parse_state_file(xml) if xml else None
 
 
-def city_rows(city: dict, stations: list) -> tuple | None:
+def city_rows(city: dict, stations: list) -> tuple:
     """
-    (lignes à charger, stations OSM seules) pour une ville. None si l'étape OSM n'y est pas passée.
+    (lignes à charger, stations OSM seules) pour une ville. Lève FuelStationsNotStored si l'étape OSM n'y a pas encore
+    rangé les stations-service.
     `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : les stations sont prises autour de
     sa position, et les stations OSM sont celles rangées sous son numéro (deux communes peuvent porter son nom, #443).
     """
@@ -48,9 +57,8 @@ def city_rows(city: dict, stations: list) -> tuple | None:
     # Sans les stations OSM, chaque station de l'État serait chargée sous « Station-service », sans marque : on attend.
     osm_stations = osm_fuel_stations_of(city["id"])
     if osm_stations is None:
-        logger.error(f"[ETL] : l'étape OSM n'est pas encore passée pour {city['name']} ({city['id']}) : "
-                     "stations non chargées, à repasser")
-        return None
+        raise FuelStationsNotStored(f"stations-service pas encore rangées pour {city['name']} ({city['id']}) : "
+                                    "relancer d'abord OpenStreetMap")
     read_at = datetime.now().replace(microsecond=0)
     rows, linked = [], set()
     for station in nearby:
@@ -67,16 +75,14 @@ def city_rows(city: dict, stations: list) -> tuple | None:
 
 def run_city_etl(city: dict, dry_run: bool = False, stations: list | None = None) -> int | None:
     """
-    Renvoie le nombre de stations chargées (ou qui le seraient), None en cas d'échec.
+    Renvoie le nombre de stations chargées (ou qui le seraient), None si le fichier de l'État est illisible.
+    Lève FuelStationsNotStored si les stations OSM de la ville ne sont pas encore rangées (city_rows).
     `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}).
     """
     stations = stations if stations is not None else _read_state_file()
     if stations is None:
         return None
-    result = city_rows(city, stations)
-    if result is None:
-        return None
-    rows, osm_only = result
+    rows, osm_only = city_rows(city, stations)
     if dry_run:
         _print_report(city["name"], rows, osm_only)
         return len(rows)
@@ -168,7 +174,10 @@ def main() -> None:
     if stations is None:
         return
     for city in cities:
-        run_city_etl(city, dry_run=args.essai, stations=stations)
+        try:
+            run_city_etl(city, dry_run=args.essai, stations=stations)
+        except FuelStationsNotStored as error:   # cette ville attend son OSM : les autres continuent
+            logger.error(f"[ETL] : {error}")
 
 
 if __name__ == "__main__":

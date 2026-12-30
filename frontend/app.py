@@ -135,6 +135,11 @@ def supervision_home():
     """Supervision (admin) : l'accueil, ce qui est à relancer, à décider, et ce qui a tourné"""
     return page('supervision_accueil')
 
+@app.route('/supervision/villes')
+def supervision_cities():
+    """Supervision (admin) : où en est une ville, ce qu'elle a, ce qui y est à trancher et ce qui y a tourné"""
+    return page('supervision_villes')
+
 @app.route('/supervision')
 def supervision():
     """Supervision (admin) : file de relecture des propositions des agents"""
@@ -159,6 +164,11 @@ def supervision_bilan():
 def supervision_all_services():
     """Supervision (admin) : chercher et corriger n'importe quel service, même sans signal à relire"""
     return page('supervision_all', section='services')
+
+@app.route('/supervision/pepites')
+def supervision_pepites():
+    """Supervision (admin) : parcourir les pépites trouvées par Vany, sans rien modifier"""
+    return page('supervision_pepites')
 
 @app.route('/supervision/modifier')
 def supervision_old_edit_page():

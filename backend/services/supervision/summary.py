@@ -15,10 +15,11 @@ from datetime import date
 from services import never_run_service, passage_store, service_store
 from services.commerce_selection_service import LAUNDRY, OWN_TAB, PROVEN_ONLY_TABS, SUPERMARKET, keep_proven
 from services.pepite_service import TO_LOCATE_POSITIONS
-from services.supervision import rating, services_edit, services_review, spots_edit, spots_review
+from services.supervision import pepites_search, rating, services_edit, services_review, spots_edit, spots_review
 from utils.db_utils import MySQLUtils
 from utils.display_utils import HIDDEN_SPOT_TYPES, spot_category
-from utils.geo_utils import address_town, city_label, communes_only, namesake_departments, town_choices, town_key
+from utils.geo_utils import (address_town, city_label, communes_only, namesake_departments, town_choices,
+                             town_key)
 from utils.paris_time import paris_today
 from utils.postcode_utils import city_choice
 
@@ -213,6 +214,17 @@ def approximate_pepites(cursor, place: str | None, today: date) -> int:
                and (not place or town_key(row["commune"]) == town_key(place)))
 
 
+def count_pepites(cursor, city: dict | None, town: str | None, cities: list, today: date) -> int:
+    """
+    Le nombre de pépites dans la ville ou la commune choisie, ou partout, sans les évènements déjà finis (today : le
+    jour de Paris), que le voyageur ne voit plus. Les règles sont celles de l'onglet Pépites (pepites_search.is_over et
+    pepites_in_place) : la liste qu'ouvre une ville a donc ce nombre de pépites.
+    """
+    cursor.execute("SELECT commune, date_fin, latitude, longitude FROM pepites")
+    rows = [row for row in cursor.fetchall() if not pepites_search.is_over(row, today)]
+    return len(pepites_search.pepites_in_place(rows, city, town, cities))
+
+
 def closure_counts(groups: dict) -> tuple:
     """
     (doutes sur le nom, absences ou fermetures) dans la file « fermetures ». Un lieu renommé dans OSM ET absent
@@ -307,6 +319,12 @@ def count_ratings(rows: list) -> list:
     return counts
 
 
+def pending_spot_ids(states: dict, unverified: list) -> list:
+    """Les spots à trancher : ceux dont l'agent propose le retrait, puis ceux proposés avec le badge « non vérifié »."""
+    return [spot_id for spot_id, (verification, decision) in states.items()
+            if spots_review.spot_status(verification, decision) == "propose"] + list(unverified)
+
+
 def summarize(states: dict, spot_cities: dict, groups: dict, pois: dict, openings: int, decisions: int,
               unverified: list = ()) -> dict:
     """
@@ -315,8 +333,7 @@ def summarize(states: dict, spot_cities: dict, groups: dict, pois: dict, opening
     confirmer comme les retraits proposés sont à relire (page Spots, problème « Non vérifié »).
     """
     spots = {**count_spots(states), "non_verifies": len(unverified)}
-    pending_spots = [spot_id for spot_id, (verification, decision) in states.items()
-                     if spots_review.spot_status(verification, decision) == "propose"] + list(unverified)
+    pending_spots = pending_spot_ids(states, unverified)
 
     files = Counter(tab for tab, _ in groups)
     by_type = Counter((pois.get(poi_id) or {}).get("service") or NO_TYPE for _, poi_id in groups)
@@ -522,7 +539,9 @@ def inventory(spot_rows: list, service_rows: list, place: str, hidden_ids: set) 
             "affiches": shown,
             "masques": masked,
             "saisonniers": sum(1 for row in service_rows if row.get("statut_saison")),
-            "par_type": ranked(Counter({RATING_CATEGORIES.get(tab, tab): n for tab, n in tabs.items()})),
+            # onglet : le code de la catégorie, pour ouvrir « Tous les services » sur elle (?service=…).
+            "par_type": [{"onglet": tab, "label": RATING_CATEGORIES.get(tab, tab), "n": n} for tab, n in
+                         sorted(tabs.items(), key=lambda item: (-item[1], RATING_CATEGORIES.get(item[0], item[0])))],
         },
     }
 
@@ -546,7 +565,7 @@ def city_inventory(cursor, city: dict | None, town: str | None, cities: list, hi
 def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
     """
     Le bilan lu en base : ce qui reste à trancher, file par file, les tuiles de l'accueil (a_decider), le compte
-    des notes des propositions et, comme information, le nombre de pépites à position approximative.
+    des notes des propositions et, comme information, le nombre de pépites, et de celles à position approximative.
     city_id : une ville de l'appli ; town : une commune qui n'en est pas une. Une ville inconnue est refusée.
     """
     connection = MySQLUtils.connect()
@@ -565,8 +584,7 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         spot_codes = {spot_id: spot.get("postal_code") for spot_id, spot in spot_labels.items()}
         found = finding_cities(cursor)
         _, all_pois = services_review._pending(cursor, None, None)
-        pending_spots = [spot_id for spot_id, (verification, decision) in all_states.items()
-                         if spots_review.spot_status(verification, decision) == "propose"] + all_unverified
+        pending_spots = pending_spot_ids(all_states, all_unverified)
         choices = city_search_choices(places, pending_spots, all_pois, cities, found, spot_codes)
 
         states = {spot_id: state for spot_id, state in all_states.items()
@@ -588,13 +606,14 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         ratings = count_ratings(cursor.fetchall())
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())
         place = city_inventory(cursor, city, town, cities, hidden_ids)
-        pepites = approximate_pepites(cursor, city["name"] if city else town, paris_today())
+        approximate = approximate_pepites(cursor, city["name"] if city else town, paris_today())
+        pepites = count_pepites(cursor, city, town, cities, paris_today())
         unproven = unproven_services(cursor, city["id"] if city else None, town, cities, service_store.load_cities())
         cursor.close()
         cities_offered, towns = choices
         data = summarize(states, spot_cities, groups, pois, openings, decisions, unverified)
         return {**data, "a_decider": home_tiles(data, groups), "sans_preuve": unproven, "notation": ratings,
                 "cities": cities_offered, "towns": towns, "ville": place, "masques_sans_trace": untraced,
-                "pepites_approximatives": pepites}
+                "pepites": pepites, "pepites_approximatives": approximate}
     finally:
         MySQLUtils.disconnect(connection)

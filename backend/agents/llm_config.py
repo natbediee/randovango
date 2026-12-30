@@ -8,6 +8,11 @@ doit pas mélanger deux modèles. Chaque résultat garde le modèle qui l'a prod
     - "rapide"  : le code peut contrôler le résultat (lien qui répond, page qui nomme le lieu).
 Passer un agent en "rapide" demande un pilote : comparer sur de vrais cas avant de changer.
 
+TROIS MOTEURS
+LLM_ENGINE, dans le .env, choisit comment appeler le modèle : "api" et "claude-code" appellent Claude, "perplexity" un
+autre fournisseur. Avec "perplexity", le modèle est écrit ici (PERPLEXITY_MODEL) et non dans le .env : changer
+LLM_ENGINE suffit. Les agents qui se servent de nos propres outils ne tournent pas sur ce moteur : message clair.
+
 LA RECHERCHE WEB
 Un agent réglé web=True cherche sur le web et lit des pages, quel que soit le moteur. Par l'API, chacun des deux outils
 (recherche, lecture de page) est plafonné à max_uses appels par question : sans plafond, un agent qui tourne autour d'un
@@ -16,7 +21,7 @@ lieu introuvable ferait monter la facture. Les plafonds viennent des appels du m
 """
 from dataclasses import dataclass
 
-from agents.llm_service import ClaudeCodeLLMService, LLMService
+from agents.llm_service import ClaudeCodeLLMService, LLMService, PerplexityLLMService
 from utils.service_utils import ServiceUtil
 
 QUALITE = "qualite"
@@ -25,6 +30,12 @@ MODEL_VARS = {QUALITE: "LLM_MODEL_QUALITE", RAPIDE: "LLM_MODEL_RAPIDE"}
 
 ENGINE_API = "api"
 ENGINE_CLAUDE_CODE = "claude-code"
+ENGINE_PERPLEXITY = "perplexity"
+ENGINES = (ENGINE_API, ENGINE_CLAUDE_CODE, ENGINE_PERPLEXITY)
+
+# Le modèle appelé par Perplexity, le même pour les deux niveaux : un petit modèle d'OpenAI, choisi pour son prix. Son
+# tarif est dans llm_prices.py.
+PERPLEXITY_MODEL = "openai/gpt-6-luna"
 
 WEB_TOOLS = ["WebSearch", "WebFetch"]
 
@@ -94,21 +105,27 @@ def _setting(name: str) -> str:
 
 
 def engine() -> str:
-    """Le moteur choisi dans le .env : l'API, ou le programme `claude` et l'abonnement."""
+    """Le moteur choisi dans le .env : l'API d'Anthropic, le programme `claude` et l'abonnement, ou l'API de Perplexity."""
     value = _setting("LLM_ENGINE")
-    if value not in (ENGINE_API, ENGINE_CLAUDE_CODE):
+    if value not in ENGINES:
         raise LLMConfigError(f"LLM_ENGINE inconnu : {value}")
     return value
 
 
-def level_model(level: str) -> str:
-    """La version exacte du modèle d'un niveau (qualite ou rapide), lue dans le .env."""
+def level_model(level: str, chosen_engine: str = None) -> str:
+    """
+    La version exacte du modèle d'un niveau (qualite ou rapide) : lue dans le .env pour Claude, écrite dans ce fichier
+    pour Perplexity. `chosen_engine` force un moteur ; sinon, celui du .env.
+    """
+    ServiceUtil.load_env()
+    if (chosen_engine or ServiceUtil.get_env("LLM_ENGINE").strip()) == ENGINE_PERPLEXITY:
+        return PERPLEXITY_MODEL
     return _setting(MODEL_VARS[level])
 
 
-def model_of(agent: str) -> str:
-    """La version exacte du modèle de cet agent, selon son niveau."""
-    return level_model(AGENTS[agent].niveau)
+def model_of(agent: str, chosen_engine: str = None) -> str:
+    """La version exacte du modèle de cet agent, selon son niveau et le moteur."""
+    return level_model(AGENTS[agent].niveau, chosen_engine)
 
 
 def blocked_domains() -> list:
@@ -135,15 +152,31 @@ def api_tools(agent: str, mcp_tools: list) -> dict:
     return {name: API_TOOLS[name] for name in mcp_tools}
 
 
+def make_perplexity_service(agent: str, model: str, mcp_tools: list) -> PerplexityLLMService:
+    """
+    Le service Perplexity d'un agent. Un agent qui se sert de nos propres outils est refusé tout de suite : sans eux,
+    il répondrait sans avoir tout lu. max_uses y plafonne les tours de recherche, un tour pouvant lancer plusieurs
+    recherches.
+    """
+    config = AGENTS[agent]
+    if mcp_tools:
+        raise LLMConfigError(f"{agent} a besoin d'outils que le moteur perplexity n'a pas : le lancer avec Claude "
+                             f"(LLM_ENGINE={ENGINE_API} ou {ENGINE_CLAUDE_CODE})")
+    return PerplexityLLMService(model=model, agent=agent, effort=config.effort, timeout=config.timeout,
+                                web_max_steps=config.max_uses if config.web else 0, blocked_domains=blocked_domains())
+
+
 def make_llm_service(agent: str, chosen_engine: str = None, model: str = None,
                      mcp_servers: dict = None, mcp_tools: list = None):
     """
-    Le service Claude d'un agent. `chosen_engine` et `model` forcent un choix à la main
+    Le service qui appelle le modèle d'un agent. `chosen_engine` et `model` forcent un choix à la main
     (options --engine et --model) ; sinon, ceux du .env.
     """
     config = AGENTS[agent]
     chosen_engine = chosen_engine or engine()
-    model = model or model_of(agent)
+    model = model or model_of(agent, chosen_engine)
+    if chosen_engine == ENGINE_PERPLEXITY:
+        return make_perplexity_service(agent, model, mcp_tools)
     if chosen_engine == ENGINE_API:
         return LLMService(model=model, agent=agent, effort=config.effort, timeout=config.timeout,
                           web_max_uses=config.max_uses if config.web else 0, blocked_domains=blocked_domains(),

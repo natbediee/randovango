@@ -54,6 +54,12 @@ def test_the_web_searches_and_the_date_of_the_prices_are_shown(env):
     assert state["tarif_manquant"] is None
 
 
+def test_the_price_of_a_web_search_follows_the_engine(env):
+    """Avec Perplexity, la supervision montre le prix de sa recherche web (2,50 $ les 1 000), pas celui d'Anthropic."""
+    env["engine"] = "perplexity"
+    assert model_prices_service.models_state()["recherches_web_par_mille"]["usd"] == 2.50
+
+
 def test_a_model_without_a_price_is_named(env):
     """Un modèle du .env absent du tarif est nommé, avec son niveau, et sa ligne n'a pas de tarif."""
     env["models"]["rapide"] = "claude-sonnet-6-0"

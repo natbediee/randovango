@@ -1,20 +1,22 @@
 """
-Service d'accès à Claude (le modèle d'IA d'Anthropic).
+Service d'accès aux modèles d'IA : Claude (Anthropic), et ceux d'autres fournisseurs par Perplexity.
 
-Les agents (harmonize_spots.py, verify_spots.py, dedupe_spots.py) ne parlent jamais à
-Claude directement : ils passent par ce fichier. Ainsi, si on change la façon
-d'appeler Claude, il n'y a qu'un seul endroit à modifier.
+Les agents (harmonize_spots.py, verify_spots.py, dedupe_spots.py) ne parlent jamais au
+modèle directement : ils passent par ce fichier. Ainsi, si on change de modèle ou de
+fournisseur, les agents ne changent pas.
 
-Ce fichier propose DEUX façons d'appeler Claude. Elles ont la même méthode
+Ce fichier propose TROIS façons d'appeler un modèle. Elles ont la même méthode
 `complete_json(system, user, schema)` et renvoient le même résultat :
 
   1. LLMService           -> passe par l'API Anthropic (clé ANTHROPIC_API_KEY,
                              payée à l'usage). Permet aussi les "lots" (Batch API).
   2. ClaudeCodeLLMService -> passe par le programme `claude` installé sur la
                              machine (abonnement Claude, jeton CLAUDE_CODE_OAUTH_TOKEN).
+  3. PerplexityLLMService -> passe par l'API de Perplexity, un autre fournisseur (clé PERPLEXITY_API_KEY,
+                             payée à l'usage), avec sa propre recherche web. Sans lots ni nos outils.
 
-Dans les deux cas, on donne à Claude un "schéma JSON" : la description exacte
-du JSON qu'on attend en retour. Claude est obligé de le respecter, donc on
+Dans tous les cas, on donne au modèle un "schéma JSON" : la description exacte
+du JSON qu'on attend en retour. Le modèle est obligé de le respecter, donc on
 reçoit toujours un JSON propre, directement utilisable.
 
 Chaque appel, réussi ou non, laisse une ligne dans la table llm_calls (voir record_call) :
@@ -36,6 +38,8 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import requests
 
 from agents.llm_prices import api_cost_usd
 from agents.llm_trace import end_step, start_step
@@ -156,6 +160,7 @@ def unavailable(message: str) -> LLMUnavailable:
 ENGINE_API = "api"
 ENGINE_API_BATCH = "api-batch"
 ENGINE_CLAUDE_CODE = "claude-code"
+ENGINE_PERPLEXITY = "perplexity"
 
 # Statuts d'un appel dans llm_calls.
 REUSSI, REFUS, COUPE, DELAI, ERREUR = "reussi", "refus", "coupe", "delai", "erreur"
@@ -853,3 +858,159 @@ class ClaudeCodeLLMService:
         if answer.get("is_error") or answer.get("structured_output") is None:
             raise unavailable(f"claude -p : réponse inutilisable ({str(answer.get('result'))[:300]})")
         return answer["structured_output"]
+
+
+# --- 3. Appel via l'API de Perplexity --------------------------------------------
+
+# Perplexity héberge les modèles de plusieurs fournisseurs, et leur ajoute sa recherche web et sa lecture de page.
+PERPLEXITY_URL = "https://api.perplexity.ai/v1/agent"
+
+# Les codes HTTP d'un service saturé : trop d'appels (429) ou service indisponible (503). Ça revient seul.
+PERPLEXITY_BUSY_CODES = (429, 503)
+
+# Longueur maximale de tout ce que le modèle écrit pour une question, réflexion et tours de recherche compris (chez
+# Claude, MAX_TOKENS_WEB ne compte qu'une réponse à la fois).
+PERPLEXITY_MAX_TOKENS_WEB = 32000
+
+
+def perplexity_measures(reply: dict) -> dict:
+    """
+    Les mesures d'une réponse de Perplexity, sous les noms de llm_calls. Perplexity compte les tokens du cache (relus
+    et écrits) parmi les tokens envoyés, alors que llm_calls, comme Claude, les range à part : on les retire. Le coût
+    est celui que Perplexity donne lui-même, recherches et pages comprises : rien à recalculer.
+    """
+    usage = reply.get("usage") or {}
+    details = usage.get("input_tokens_details") or {}
+    read, written = details.get("cache_read_input_tokens") or 0, details.get("cache_creation_input_tokens") or 0
+    sent = usage.get("input_tokens")
+    # Une recherche rend un bloc "search_results" ; une lecture, un bloc "fetch_url_results", avec une ou plusieurs pages.
+    blocks = reply.get("output") or []
+    pages = sum(len(block["contents"]) for block in blocks if block["type"] == "fetch_url_results")
+    searches = ((usage.get("tool_calls_details") or {}).get("search_web") or {}).get("invocation") or 0
+    return {
+        "input_tokens": sent - read - written if sent is not None else None,
+        "output_tokens": usage.get("output_tokens"),
+        "cache_read_tokens": read,
+        "cache_write_tokens": written,
+        "web_searches": searches,
+        "pages_read": pages,
+        "tools": [SEARCH_TOOL] * searches + [FETCH_TOOL] * pages,
+        "cost_usd": (usage.get("cost") or {}).get("total_cost"),
+    }
+
+
+class PerplexityLLMService:
+    """
+    Appelle un modèle par l'API de Perplexity (clé PERPLEXITY_API_KEY dans le .env).
+
+    Un seul appel HTTP, fait avec `requests`, déjà installé. Quand l'agent cherche sur le web, Perplexity enchaîne
+    lui-même les recherches et les lectures de page, puis rend la réponse finale.
+    """
+
+    def __init__(self, model: str, api_key: str = None, agent: str = None, effort: str = EFFORT, timeout: int = 180,
+                 web_max_steps: int = 0, blocked_domains: list = None):
+        self.model = model
+        self.api_key = api_key
+        self.agent = agent  # nom de l'agent, noté dans llm_calls
+        self.effort = effort
+        self.timeout = timeout  # temps maximum d'attente d'une réponse, en secondes
+        self.web_max_steps = web_max_steps  # tours de recherche au plus ; 0 = pas de recherche web
+        self.blocked_domains = blocked_domains or []  # sites que la recherche ne doit pas montrer
+        # Mesures du dernier appel (durée, tokens, coût, outils).
+        self.last_run = {}
+
+    def complete_json(self, system: str, user: str, schema: dict) -> dict:
+        """Envoie une requête à Perplexity et renvoie sa réponse sous forme de dict Python."""
+        api_key = self._get_api_key()
+        announce_call(self.agent)
+        step = start_step(self.agent, self.model, {"system": system, "user": user}, passage_courant())
+        called_at, started = datetime.now(), time.monotonic()
+        reply, answer, error = {}, None, None
+        try:
+            reply = self._post(api_key, self._build_body(system, user, schema))
+            answer = self._read_json(reply)
+            return answer
+        except Exception as raised:
+            error = raised
+            raise
+        finally:
+            # Comme pour les deux autres moteurs : l'appel laisse sa mesure, qu'il ait réussi ou non.
+            self.last_run = {"duration_ms": round((time.monotonic() - started) * 1000), **perplexity_measures(reply),
+                             "turns": 1, "engine": ENGINE_PERPLEXITY}
+            row = build_call_row(self.agent, ENGINE_PERPLEXITY, self.model, self.effort, self.last_run, error, called_at)
+            record_call(row)
+            end_step(step, answer, row)
+
+    def _get_api_key(self) -> str:
+        """La clé de Perplexity, donnée à la création du service ou lue dans le .env."""
+        ServiceUtil.load_env()
+        api_key = self.api_key or os.getenv("PERPLEXITY_API_KEY")
+        if not api_key:
+            raise LLMUnavailable("PERPLEXITY_API_KEY absente du fichier .env.")
+        return api_key
+
+    def _build_body(self, system: str, user: str, schema: dict) -> dict:
+        """Le contenu de la requête : les consignes, la question, la forme du JSON attendu, et les outils web."""
+        body = {
+            "model": self.model,
+            "instructions": system,
+            "input": user,
+            "max_output_tokens": PERPLEXITY_MAX_TOKENS_WEB if self.web_max_steps else MAX_TOKENS,
+            "reasoning": {"effort": self.effort},
+            # "strict" : la réponse doit suivre exactement le schéma.
+            "response_format": {"type": "json_schema",
+                                "json_schema": {"name": "reponse", "schema": schema, "strict": True}},
+            "store": False,  # la réponse ne pourra pas être relue plus tard chez Perplexity
+        }
+        if self.web_max_steps:
+            body["tools"] = self._web_tools()
+            body["max_steps"] = self.web_max_steps
+        return body
+
+    def _web_tools(self) -> list:
+        """
+        La recherche, depuis la France et sans les sites exclus (un « - » devant un domaine l'écarte), et la lecture de
+        page. Celle-ci ne sait pas écarter un site : le code juge les adresses rendues, comme pour les autres moteurs.
+        """
+        return [
+            {"type": "web_search", "user_location": {"country": "FR"},
+             "filters": {"search_domain_filter": [f"-{domain}" for domain in self.blocked_domains]}},
+            {"type": "fetch_url"},
+        ]
+
+    def _post(self, api_key: str, body: dict) -> dict:
+        """
+        Envoie la requête et renvoie la réponse de Perplexity. Un refus devient une de nos erreurs : un service saturé
+        est une limite passagère, que la file des passages sait attendre ; le reste (clé fausse, crédit épuisé,
+        modèle inconnu) est une erreur ordinaire, avec le message de Perplexity.
+        """
+        try:
+            response = requests.post(PERPLEXITY_URL, json=body, timeout=self.timeout,
+                                     headers={"Authorization": f"Bearer {api_key}"})
+        except requests.Timeout:
+            raise LLMTimeout(f"Perplexity n'a pas répondu en {self.timeout} secondes.")
+        except requests.RequestException as error:
+            raise LLMUnavailable(f"Perplexity est injoignable ({error})")
+        if response.status_code in PERPLEXITY_BUSY_CODES:
+            raise LLMLimitReached(f"Perplexity est saturé (code {response.status_code})", datetime.now() + BUSY_WAIT,
+                                  BUSY_REASON)
+        if response.status_code != 200:
+            raise LLMUnavailable(f"Perplexity a refusé la requête (code {response.status_code}) : {response.text[:300]}")
+        return response.json()
+
+    @staticmethod
+    def _read_json(reply: dict) -> dict:
+        """
+        Récupère le JSON de la réponse finale : le texte du dernier message. Les blocs d'avant sont les recherches et
+        les pages lues. Une réponse coupée ou en échec n'est jamais utilisée.
+        """
+        if reply["status"] == "incomplete":
+            raise LLMTruncated(f"Réponse coupée ({(reply.get('incomplete_details') or {}).get('reason')}).")
+        if reply["status"] != "completed":
+            message = (reply.get("error") or {}).get("message") or "sans explication"
+            raise LLMUnavailable(f"Perplexity n'a pas fini ({reply['status']}) : {message}")
+        messages = [block for block in reply["output"] if block["type"] == "message"]
+        text = "".join(part["text"] for part in messages[-1]["content"]) if messages else ""
+        if not text:
+            raise LLMUnavailable("Réponse sans texte.")
+        return json.loads(text)

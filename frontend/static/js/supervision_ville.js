@@ -1,7 +1,8 @@
 // La recherche de ville de la supervision, commune aux onglets « Bilan » (supervision_bilan.js), « Spots »
-// (supervision.js), « Services » (supervision_services.js) et à leurs listes complètes (supervision_all.js), comme à
-// l'étape 1 (step1_city.js) : un nom ou le début d'un code postal, deux lettres ou deux chiffres, puis au plus
-// 8 propositions dans l'ordre alphabétique. Un code postal complet montre toutes ses communes (15 pour 26400).
+// (supervision.js), « Services » (supervision_services.js), à leurs listes complètes (supervision_all.js) et à l'onglet
+// « Pépites » (supervision_pepites.js), comme à l'étape 1 (step1_city.js) : un nom ou le début d'un code postal, deux
+// lettres ou deux chiffres, puis au plus 8 propositions dans l'ordre alphabétique. Un code postal complet montre toutes
+// ses communes (15 pour 26400).
 // Les propositions : les villes de l'appli, et les communes des adresses des services qui n'en sont pas (Guilvinec).
 // Un service se range par la commune de son adresse (utils/geo_utils.town_choices). Les codes postaux d'une ville sont
 // ceux de la liste officielle (utils/postcode_utils) ; ceux d'une commune hors de l'appli viennent des adresses.
@@ -21,6 +22,13 @@ function postcodesLabel(codes, country) {
     if (!codes.length) return country || '';
     if (codes.length <= POSTCODES_SHOWN_MAX) return codes.join(', ');
     return `${codes[0]} … ${codes[codes.length - 1]} (${codes.length} codes)`;
+}
+
+// Une ville répond-elle à ce qui est tapé (en minuscules) ? Des chiffres : le début d'un de ses codes postaux ; sinon un
+// bout de son nom. Sert aussi à la liste de l'onglet Villes (supervision_villes.js).
+function fitsCitySearch(name, codes, typed) {
+    if (/^\d+$/.test(typed)) return (codes || []).some(code => code.startsWith(typed));
+    return name.toLowerCase().includes(typed);
 }
 
 // options : inputId (le champ texte), boxId (la liste des propositions), cityValue(ville) : ce que la page envoie à l'API
@@ -52,16 +60,14 @@ function citySearch(options) {
         }
         if (typed.length < 2) { box.style.display = 'none'; return; }
         const byCode = /^\d+$/.test(typed);
-        const fits = (name, codes) => byCode ? (codes || []).some(code => code.startsWith(typed))
-            : name.toLowerCase().includes(typed);
         // Un code complet ne peut pas se préciser davantage : couper la liste à 8 cacherait des villes pour de bon.
         const shownMax = byCode && typed.length === 5 ? Infinity : CITY_SEARCH_MAX;
         const { cities, towns } = options.sources();
         const matches = [
-            ...(cities || []).filter(city => fits(city.name, city.codes)).map(city => [cityLabel(city),
+            ...(cities || []).filter(city => fitsCitySearch(city.name, city.codes, typed)).map(city => [cityLabel(city),
                 `<div class="city-suggestion-item" data-ville="${escapeHtml(String(options.cityValue(city)))}"
                       data-label="${escapeHtml(cityLabel(city))}">${escapeHtml(cityLabel(city))}${codesText(city.codes, city.pays)}</div>`]),
-            ...(towns || []).filter(town => fits(town.nom, town.codes)).map(town => [town.nom,
+            ...(towns || []).filter(town => fitsCitySearch(town.nom, town.codes, typed)).map(town => [town.nom,
                 `<div class="city-suggestion-item" data-commune="${escapeHtml(town.nom)}"
                       data-label="${escapeHtml(town.nom)}">${escapeHtml(town.nom)}${codesText(town.codes)}</div>`]),
         ].sort((a, b) => a[0].localeCompare(b[0])).slice(0, shownMax).map(([, html]) => html);
