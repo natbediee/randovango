@@ -267,13 +267,18 @@ dépendent pas de ce réglage.
 
 ## Les trois moteurs et la recherche web
 
-- **Trois moteurs, choisis dans le `.env`** (`LLM_ENGINE`) : `api`, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
-  `claude-code`, le programme du fournisseur et l'abonnement ; `perplexity`, un second fournisseur, payé à l'usage avec
-  la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API.
+- **Trois moteurs, choisis dans le `.env`.** `claude-api` : Claude, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
+  `claude-abonnement` : Claude, par le programme du fournisseur et l'abonnement ; `perplexity` : un second
+  fournisseur, payé à l'usage avec la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API. Dans le
+  code et dans `llm_calls`, les deux premiers s'appellent `api` et `claude-code`.
+- **Deux réglages.** `LLM_ENGINE` vaut pour tous les agents. `LLM_ENGINE_PEPITES`, facultatif, vaut pour les pépites
+  d'un voyage (`find_pepites` et `choose_pepites`) : en production, elles passent par Perplexity, moins cher, pendant
+  que Claude prépare la base. `discover_places`, dont les lieux servent à tous les voyageurs, reste avec `LLM_ENGINE`.
+  Le `.env` est lu au démarrage : après un changement, relancer l'API et `passage_worker`.
 - **Le second fournisseur.** Le moteur `perplexity` montre que les agents ne dépendent pas d'un seul fournisseur, et
   sert à chercher un coût plus bas. Perplexity héberge les modèles de plusieurs fournisseurs et leur donne sa propre
   recherche web et sa lecture de page : `choose_pepites` comme `find_pepites` tournent dessus sans être modifiés. Le
-  modèle est écrit dans `agents/llm_config.py` (`PERPLEXITY_MODEL`). Un agent qui se sert de nos propres outils est
+  modèle est dans le `.env` (`LLM_MODEL_PERPLEXITY`), le même pour les deux niveaux. Un agent qui se sert de nos propres outils est
   refusé avec un message clair. `max_uses` y plafonne les tours de recherche, pas chaque recherche. Les sites exclus
   sont écartés de sa recherche, mais sa lecture de page ne sait pas les refuser.
 - **La recherche web par l'API d'Anthropic.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés

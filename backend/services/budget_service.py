@@ -300,15 +300,16 @@ def missing_price_block() -> str | None:
     """
     Pourquoi un modèle sans tarif retient les passages payants ; None s'il ne les retient pas (issue #364). Seul le
     moteur API est concerné : ses appels n'ont pas d'autre prix que celui calculé avec le tarif. Avec l'abonnement,
-    `claude` donne le prix de chaque appel, et le tarif manquant n'est que signalé dans la supervision.
+    `claude` donne le prix de chaque appel, et le tarif manquant n'est que signalé dans la supervision. Perplexity
+    donne aussi le prix des siens. Il suffit que la base ou les pépites d'un voyage passent par l'API de Claude.
     """
     try:
-        engine = llm_config.engine()
+        engines = llm_config.engines_in_use()
     except LLMConfigError:
         return None
-    if engine != llm_config.ENGINE_API:
+    if llm_config.ENGINE_API not in engines:
         return None
-    reason = model_prices_service.missing_price_reason()
+    reason = model_prices_service.missing_price_reason(llm_config.ENGINE_API)
     return f"modèle sans tarif, les dépenses ne peuvent pas être comptées : {reason}" if reason else None
 
 

@@ -26,10 +26,13 @@ LEVEL_ROLES = {
 }
 
 
-def level_model(level: str) -> str | None:
-    """Le modèle exact choisi dans le .env pour ce niveau ; None s'il n'y est pas réglé."""
+def level_model(level: str, engine: str = None) -> str | None:
+    """
+    Le modèle exact choisi dans le .env pour ce niveau ; None s'il n'y est pas réglé. `engine` force un moteur ; sinon,
+    celui de LLM_ENGINE.
+    """
     try:
-        return llm_config.level_model(level)
+        return llm_config.level_model(level, engine)
     except LLMConfigError:
         return None
 
@@ -69,14 +72,14 @@ def level_prices(level: str, rate: dict | None) -> dict:
             "tarif_par_million": tarif}
 
 
-def missing_price_reason() -> str | None:
+def missing_price_reason(engine: str = None) -> str | None:
     """
     La phrase qui dit quel modèle n'a pas de tarif (ou quel niveau n'a pas de modèle dans le .env) ; None si tout
-    modèle utilisé a son tarif.
+    modèle utilisé a son tarif. `engine` : les modèles de ce moteur ; sinon, ceux de LLM_ENGINE.
     """
     missing = []
     for level in llm_config.MODEL_VARS:
-        model = level_model(level)
+        model = level_model(level, engine)
         if model is None:
             missing.append(f"aucun modèle réglé pour le niveau {level} ({llm_config.MODEL_VARS[level]})")
         elif not llm_prices.has_price(model):

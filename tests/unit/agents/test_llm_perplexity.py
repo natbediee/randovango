@@ -9,10 +9,11 @@ from datetime import date, datetime
 import pytest
 import requests
 
-from agents import choose_pepites, llm_config, llm_service
+from agents import choose_pepites, llm_service
 from agents.llm_service import (LLMLimitReached, LLMTimeout, LLMTruncated, LLMUnavailable, PerplexityLLMService,
                                 mesure_objet)
 
+MODEL = "openai/gpt-6-luna"
 SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False}
 USAGE = {"input_tokens": 3000, "output_tokens": 1000,
          "input_tokens_details": {"cache_read_input_tokens": 1000, "cache_creation_input_tokens": 500},
@@ -56,7 +57,7 @@ def perplexity(monkeypatch):
 
 
 def service(**settings) -> PerplexityLLMService:
-    return PerplexityLLMService(llm_config.PERPLEXITY_MODEL, api_key="cle-de-test", agent="find_pepites", timeout=120,
+    return PerplexityLLMService(MODEL, api_key="cle-de-test", agent="find_pepites", timeout=120,
                                 **settings)
 
 
@@ -139,13 +140,14 @@ def test_a_missing_key_is_said_clearly(perplexity, monkeypatch) -> None:
     """Sans clé dans le .env, le message nomme la variable à remplir, et rien n'est envoyé."""
     monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
     with pytest.raises(LLMUnavailable, match="PERPLEXITY_API_KEY"):
-        PerplexityLLMService(llm_config.PERPLEXITY_MODEL).complete_json("sys", "user", SCHEMA)
+        PerplexityLLMService(MODEL).complete_json("sys", "user", SCHEMA)
     assert perplexity["sent"] is None
 
 
 def test_vany_chooses_with_perplexity_without_changing_the_agent(perplexity, monkeypatch) -> None:
-    """LLM_ENGINE=perplexity : l'agent choose_pepites, inchangé, rend un choix nettoyé comme celui de Claude."""
-    monkeypatch.setenv("LLM_ENGINE", "perplexity")
+    """LLM_ENGINE_PEPITES=perplexity : l'agent choose_pepites, inchangé, rend un choix nettoyé comme celui de Claude."""
+    monkeypatch.setenv("LLM_ENGINE_PEPITES", "perplexity")
+    monkeypatch.setenv("LLM_MODEL_PERPLEXITY", MODEL)
     monkeypatch.setenv("PERPLEXITY_API_KEY", "cle-de-test")
     monkeypatch.setattr(choose_pepites, "build_user_message", lambda *args: "la journée et ses idées")
     perplexity["response"] = reply(json.dumps({"choix": [{"id": 5, "pourquoi": "À l'abri du crachin.", "moment": "midi"}],

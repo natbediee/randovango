@@ -616,6 +616,19 @@ def test_the_transaction_ends_before_a_zone_search(monkeypatch) -> None:
     assert seen == [True]
 
 
+def test_an_incomplete_setting_is_a_search_without_an_answer(monkeypatch) -> None:
+    """Un réglage du .env incomplet compte comme un agent sans réponse : le voyageur voit la pause de Vany, pas « rien trouvé »."""
+    from agents import find_pepites
+    from agents.llm_config import LLMConfigError
+
+    def search_agenda(day, known_names):
+        raise LLMConfigError("LLM_MODEL_PERPLEXITY manque dans le .env")
+
+    monkeypatch.setattr(find_pepites, "search_agenda", search_agenda)
+    monkeypatch.setattr(pepite_service, "find_candidates", lambda cursor, day: [])
+    assert pepite_service.search_and_store(RecordingCursor(), dict(DAY), "agenda") is None
+
+
 def test_the_transaction_ends_before_vany_chooses(monkeypatch) -> None:
     """Le choix des pépites du jour par Vany commence transaction terminée, après la lecture des idées possibles."""
     from agents import choose_pepites

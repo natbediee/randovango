@@ -400,9 +400,9 @@ def test_a_switched_off_budget_does_not_hold_for_a_missing_price(base, monkeypat
 @pytest.fixture
 def engine_and_prices(monkeypatch):
     """Le moteur du .env et le modèle sans tarif, posés par chaque test (aucun .env lu)."""
-    state = {"engine": "api", "missing": "pas de tarif pour le modèle claude-sonnet-6-0 (niveau rapide)"}
-    monkeypatch.setattr(budget_service.llm_config, "engine", lambda: state["engine"])
-    monkeypatch.setattr(budget_service.model_prices_service, "missing_price_reason", lambda: state["missing"])
+    state = {"engine": "api", "pepites": None, "missing": "pas de tarif pour le modèle claude-sonnet-6-0 (niveau rapide)"}
+    monkeypatch.setattr(budget_service.llm_config, "engines_in_use", lambda: {state["engine"], state["pepites"] or state["engine"]})
+    monkeypatch.setattr(budget_service.model_prices_service, "missing_price_reason", lambda engine: state["missing"])
     return state
 
 
@@ -415,6 +415,12 @@ def test_with_the_subscription_a_model_without_a_price_holds_nothing(engine_and_
     """Moteur claude-code : `claude` donne le prix de chaque appel, un tarif manquant ne retient rien."""
     engine_and_prices["engine"] = "claude-code"
     assert budget_service.missing_price_block() is None
+
+
+def test_the_api_of_claude_for_the_pepites_alone_needs_a_price(engine_and_prices):
+    """La base par l'abonnement, les pépites par l'API de Claude : un modèle sans tarif retient les dépenses, qu'on ne saurait pas compter."""
+    engine_and_prices.update(engine="claude-code", pepites="api")
+    assert "claude-sonnet-6-0" in budget_service.missing_price_block()
 
 
 def test_with_every_model_priced_nothing_is_held(engine_and_prices):

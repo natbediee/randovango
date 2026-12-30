@@ -959,7 +959,7 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     """
     Lance une recherche de l'agent ("lieux" ou "agenda") pour la zone et enregistre
     ce qu'il trouve. Renvoie le nombre d'idées, ou None si l'agent n'a pas répondu
-    (quota épuisé, délai dépassé...) : rien n'est alors enregistré, la recherche
+    (quota épuisé, délai dépassé, réglage du .env incomplet...) : rien n'est alors enregistré, la recherche
     sera retentée à la prochaine occasion.
     `raise_errors` (chaîne « pepites », issue #276) : l'erreur de l'agent remonte au lieu
     d'être écrite dans le journal, pour que le passage la garde comme raison de son échec.
@@ -967,6 +967,7 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
     # Import ici et non en haut du fichier : les agents importent eux-mêmes ce module.
     from agents.discover_places import search_places
     from agents.find_pepites import search_agenda
+    from agents.llm_config import LLMConfigError
     from agents.llm_service import LLMUnavailable
 
     # Cette lecture sert seulement à dire à Vany ce qu'il ne doit pas reproposer : elle aura vieilli de plusieurs
@@ -977,7 +978,7 @@ def search_and_store(cursor, day: dict, mode: str, trip_day_id: int = None, rais
         # La recherche dure plusieurs minutes : la transaction de nos lectures se termine avant (issue #296).
         MySQLUtils.end_transaction(cursor)
         ideas, model, version = search(day, known_names)
-    except (LLMUnavailable, json.JSONDecodeError) as error:
+    except (LLMUnavailable, LLMConfigError, json.JSONDecodeError) as error:
         if raise_errors:
             raise
         logger.warning(f"[pépites] {mode} {day.get('spot_name') or day.get('city_name')} : recherche échouée : {error}")

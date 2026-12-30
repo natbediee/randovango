@@ -19,7 +19,7 @@ def env(monkeypatch):
     state = {"models": {"qualite": "claude-opus-5-5", "rapide": "claude-sonnet-5-5"}, "engine": "api",
              "rate": {"usd_per_eur": 1.20, "rate_date": date(2026, 12, 7), "same_day": True}}
 
-    def level_model(level):
+    def level_model(level, engine=None):
         if state["models"][level] is None:
             raise LLMConfigError(f"LLM_MODEL_{level.upper()} manque dans le .env")
         return state["models"][level]
