@@ -534,10 +534,19 @@ def apply_sheet(cursor, poi_id: int, changes: dict, tab: str | None = None) -> t
 
 
 def decide_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> list:
-    """Applique une fiche corrigée (apply_sheet) et la trace. Renvoie les champs changés."""
+    """
+    Applique une fiche corrigée (apply_sheet) et la trace, en UNE décision. Renvoie les champs changés.
+    Depuis une carte de relecture (`tab`), le bouton « Enregistrer mes corrections » enregistre et rien de plus : un
+    service à confirmer reste caché, même avec un lien Google Maps. C'est « Confirmer et afficher le lieu » qui l'affiche
+    (choix du 30 décembre 2026 : le bouton l'affichait alors que la page disait le contraire).
+    Depuis « Tous les services » (tab None), ce second bouton n'existe pas : le lien Google Maps y confirme le service
+    qui n'attendait que sa position (confirm_located).
+    """
     detail, poi_fields = apply_sheet(cursor, poi_id, changes, tab)
-    record_decision(cursor, review.POI, poi_id, SHEET_DECISION, note, decided_by, detail)
-    review.confirm_located(cursor, poi_id, poi_fields, decided_by)
+    confirmed = tab is None and review.confirm_located(cursor, poi_id, poi_fields, decided_by, note, detail)
+    # Confirmé, le service a déjà sa décision, qui contient la correction : une seule annulation remet tout.
+    if not confirmed:
+        record_decision(cursor, review.POI, poi_id, SHEET_DECISION, note, decided_by, detail)
     return detail["champs"]
 
 
@@ -545,7 +554,7 @@ def confirm_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by:
                       pertinence: str | None = None, raison: str | None = None) -> None:
     """
     « Confirmer et afficher le lieu » avec une fiche corrigée : la correction puis la confirmation, en UNE décision.
-    Avant, la page envoyait deux demandes. Enregistrer un lien Google Maps confirmait déjà le service (confirm_located),
+    Avant, la page envoyait deux demandes. Enregistrer un lien Google Maps confirmait alors déjà le service,
     et la confirmation qui suivait était refusée : « Ce lieu n'a plus rien à relire dans cette file » (29 décembre 2026).
     """
     try:
@@ -557,16 +566,23 @@ def confirm_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by:
                       pertinence=pertinence, raison=raison, correction=correction)
 
 
-def decide_sheet(poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> list:
+def decide_sheet(poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> tuple:
+    """
+    Enregistre une fiche corrigée (decide_sheet_one), en une transaction.
+    Rend (les champs changés, les services affichés par ce geste) : la route fait repasser la règle des doublons sur
+    les villes de ces services, comme après « Confirmer et afficher le lieu ».
+    """
     if not isinstance(changes, dict) or not changes:
         raise ValueError("Rien à enregistrer")
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        hidden_before = review._masked_ids(cursor, [poi_id])
         changed = decide_sheet_one(cursor, poi_id, changes, note, decided_by, tab)
+        shown_ids = sorted(hidden_before - review._masked_ids(cursor, [poi_id]))
         connection.commit()
         cursor.close()
-        return changed
+        return changed, shown_ids
     except Exception:
         connection.rollback()
         raise

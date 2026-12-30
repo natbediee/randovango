@@ -18,15 +18,16 @@ from api.routers import supervision_sheets
 @pytest.fixture
 def api(monkeypatch):
     """Un client de l'API des fiches, connecté en admin ; state.calls garde ce que reçoit decide_sheet."""
-    state = SimpleNamespace(calls=[], refusal=None)
+    state = SimpleNamespace(calls=[], refusal=None, shown=[], after_shown=[])
 
     def decide_sheet(poi_id, changes, note, decided_by, file):
         if state.refusal:
             raise ValueError(state.refusal)
         state.calls.append((poi_id, changes, note, decided_by, file))
-        return sorted(changes)
+        return sorted(changes), state.shown
 
     monkeypatch.setattr(supervision_sheets.services_edit, "decide_sheet", decide_sheet)
+    monkeypatch.setattr(supervision_sheets.poi_duplicates_service, "after_shown", state.after_shown.append)
     app = FastAPI()
     app.include_router(supervision_sheets.router, prefix="/api/supervision")
     app.dependency_overrides[require_admin] = lambda: {"username": "camille"}
@@ -48,6 +49,14 @@ def test_a_corrected_sheet_from_a_review_card_names_its_file(api):
     response = api.client.put("/api/supervision/services/2686", json={"changes": {"url": "https://a.fr"}, "file": "liens"})
     assert response.status_code == 200
     assert api.calls == [(2686, {"url": "https://a.fr"}, "", "camille", "liens")]
+
+
+@pytest.mark.parametrize("shown, compared", [([48016], [[48016]]), ([], [])])
+def test_only_a_service_just_shown_is_compared_to_the_others(api, shown, compared):
+    """La règle des doublons repasse sur un service que la correction vient d'afficher, et pas après les autres corrections."""
+    api.shown = shown
+    api.client.put("/api/supervision/services/48016", json={"changes": {"maps_url": "https://maps.app.goo.gl/abc"}})
+    assert api.after_shown == compared
 
 
 def test_a_too_long_link_is_refused_with_its_reason(api):
