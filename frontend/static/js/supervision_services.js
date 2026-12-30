@@ -7,7 +7,7 @@ const TABS = { fermetures: 'Doute sur le nom', liens: 'Liens', saison: 'Saisonna
 // Hors du filtre : la règle tranche tous les liens morts, seule une décision annulée en ramène un, visible dans « Tous ».
 const HIDDEN_TABS = { morts: 'Liens morts' };
 
-// La page du bilan ouvre directement une file : /supervision/services?tab=liens.
+// L'accueil ouvre directement une file : /supervision/services?tab=liens.
 const requestedTab = new URLSearchParams(window.location.search).get('tab');
 let currentTab = requestedTab in TABS ? requestedTab : 'tous';
 let currentCards = [];
