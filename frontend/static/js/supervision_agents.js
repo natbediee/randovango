@@ -1,7 +1,7 @@
 // Supervision (admin) : l'onglet Agents (issue #260). Ce fichier passe d'une vue à l'autre (showView) et donne les mises
 // en forme communes (tokens, euros, durées, copie d'un tableau). Chaque vue a son script : « Passages »
-// (supervision_agents_passages.js), « Notes » (supervision_agents_notes.js), « Coûts » (supervision_agents_cost.js) et
-// « Réglages » (supervision_agents_settings.js).
+// (supervision_agents_passages.js), « Coûts » (supervision_agents_cost.js, et supervision_agents_notes.js pour les notes
+// des propositions) et « Réglages » (supervision_agents_settings.js).
 
 // Un grand nombre (tokens, appels, recherches), lisible d'un coup d'œil : 1,1 M, 75 K, 360.
 function fmtTokens(n) {
@@ -52,7 +52,7 @@ function figure(value, label) {
     return `<div class="bilan-total"><strong>${value}</strong><span>${escapeHtml(label)}</span></div>`;
 }
 
-// Montre une vue (passages, ratings, cost ou settings) et cache les autres. Chaque vue lit ses données elle-même : son
+// Montre une vue (passages, cost ou settings) et cache les autres. Chaque vue lit ses données elle-même : son
 // script écoute aussi son bouton.
 function showView(view) {
     document.querySelectorAll('[data-view]').forEach(button => {
@@ -61,7 +61,6 @@ function showView(view) {
         button.className = `btn btn--sm ${on ? 'btn--primary' : 'btn--outline'}`;   // petits, sous le menu
     });
     document.getElementById('viewPassages').hidden = view !== 'passages';
-    document.getElementById('viewRatings').hidden = view !== 'ratings';
     document.getElementById('viewCost').hidden = view !== 'cost';
     document.getElementById('viewSettings').hidden = view !== 'settings';
 }

@@ -1,6 +1,6 @@
 """
 L'onglet Agents de la supervision (issue #260), rendu par le vrai front Flask comme test_free_limit_page.py : sa place
-dans le menu et ses vues « Passages », « Notes », « Coûts » et « Réglages ».
+dans le menu et ses vues « Passages », « Coûts » et « Réglages ».
 """
 import re
 from pathlib import Path
@@ -42,19 +42,21 @@ def test_an_unknown_or_missing_view_opens_the_passages():
 
 
 def test_the_views_are_named_in_the_menu():
-    """Les quatre vues, dans l'ordre du menu : la vue des coûts s'appelle « Coûts », dans son bouton comme dans son titre."""
+    """Les trois vues, dans l'ordre du menu : la vue des coûts s'appelle « Coûts », dans son bouton comme dans son titre."""
     page = agents_page()
-    assert re.findall(r'data-view="\w+" aria-pressed="\w+">([^<]+)<', page) == ["Passages", "Notes", "Coûts", "Réglages"]
+    assert re.findall(r'data-view="\w+" aria-pressed="\w+">([^<]+)<', page) == ["Passages", "Coûts", "Réglages"]
     assert 'id="costTitle">Coûts</h2>' in page and "Ce qu'ils ont coûté" not in page
 
 
-def test_the_ratings_view_counts_the_rated_proposals():
-    """La vue « Notes » a son tableau, lu à l'ouverture de la vue, et une phrase quand rien n'est encore noté."""
+def test_the_cost_view_counts_the_rated_proposals():
+    """Les notes des propositions sont dans « Coûts » : leur tableau se lit quand on déplie son bloc, et une phrase dit quand rien n'est encore noté."""
     page = agents_page()
     script = (SCRIPTS / "supervision_agents_notes.js").read_text()
     assert 'id="ratingsTable"' in page and "Aucune proposition notée pour l'instant." in page
+    assert "Notes des propositions" in page and "par toi" not in page
+    assert page.index('id="viewCost"') < page.index('id="ratingsDetails"') < page.index('id="viewPassages"')
     assert page.index("js/supervision_agents_notes.js") < page.index("js/supervision_agents_passages.js")
-    assert """querySelector('[data-view="ratings"]').addEventListener('click', loadRatings)""" in script
+    assert "addEventListener('toggle', () => { if (block.open) loadRatings(); })" in script
 
 
 def test_the_cost_view_has_its_filters_and_loads_after_the_shared_formats():

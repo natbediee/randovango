@@ -2446,7 +2446,7 @@ a.bilan-total:hover { border-color: var(--teal); }
 /* À côté d'un titre ou d'un bouton, la note s'aligne en bas de la ligne ; ailleurs, elle reste à gauche. */
 .agents-head .agents-note { align-self: flex-end; }
 /* Onglet Agents, vue du coût : filtres, titre et bouton sur une ligne, tableaux de chiffres, graphique. */
-#viewRatings[hidden], #viewCost[hidden], #viewPassages[hidden], #viewSettings[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
+#viewCost[hidden], #viewPassages[hidden], #viewSettings[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
 .agents-filters { flex-wrap: wrap; gap: 12px; }
 .agents-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .agents-inline { display: inline; }

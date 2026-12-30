@@ -327,7 +327,7 @@ def read_ratings(cursor) -> list:
 
 
 def get_ratings() -> list:
-    """Les notes des propositions seules, pour l'onglet Agents, vue « Notes » : le bilan entier met plus de deux secondes."""
+    """Les notes des propositions seules, pour l'onglet Agents, vue « Coûts » : le bilan entier met plus de deux secondes."""
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)

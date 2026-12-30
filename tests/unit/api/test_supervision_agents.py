@@ -32,7 +32,7 @@ def api(monkeypatch):
 
 
 def test_the_ratings_of_the_proposals_are_given_as_counted(api):
-    """La vue « Notes » reçoit les notes des propositions telles que le service les compte."""
+    """La vue « Coûts » reçoit les notes des propositions telles que le service les compte."""
     response = api.client.get("/api/supervision/agents/ratings")
     assert response.status_code == 200
     assert response.json() == [{"label": "Spots", "n": 2}]

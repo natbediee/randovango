@@ -1,4 +1,4 @@
-// Supervision (admin) : l'onglet Agents, vue « Notes ». Les notes données aux propositions des agents (juste, à corriger,
+// Supervision (admin) : l'onglet Agents, dans la vue « Coûts ». Les notes données aux propositions des agents (juste, à corriger,
 // fausse), comptées par catégorie. Elles se donnent en tranchant une proposition, dans Spots ou Services.
 // Route : GET /api/supervision/agents/ratings.
 
@@ -25,7 +25,7 @@ function renderRatings(categories) {
         <tbody>${categories.map(ratingRow).join('')}</tbody>`;
 }
 
-// Lit les notes à chaque ouverture de la vue : une proposition a pu être notée entre-temps.
+// Lit les notes à chaque fois qu'on déplie leur bloc : une proposition a pu être notée entre-temps.
 async function loadRatings() {
     try {
         showMessage('');
@@ -37,5 +37,6 @@ async function loadRatings() {
 
 document.addEventListener('DOMContentLoaded', () => {
     if (redirectIfLoggedOut()) return;
-    document.querySelector('[data-view="ratings"]').addEventListener('click', loadRatings);
+    const block = document.getElementById('ratingsDetails');
+    block.addEventListener('toggle', () => { if (block.open) loadRatings(); });
 });

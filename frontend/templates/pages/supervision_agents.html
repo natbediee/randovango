@@ -3,9 +3,9 @@
 
 {% block page_content %}
 {# Réservé aux admins : supervision_agents.js renvoie à la connexion, et l'API refuse les autres comptes.
-   L'onglet Agents (issue #260) : les passages, les notes des propositions, les coûts et les réglages.
+   L'onglet Agents (issue #260) : les passages, les coûts (avec les notes des propositions) et les réglages.
    Une vue à la fois, choisie par les boutons du haut (showView de supervision_agents.js). Chaque vue a son script :
-   supervision_agents_passages.js, _notes.js, _cost.js et _settings.js. #}
+   supervision_agents_passages.js, _cost.js (et _notes.js pour les notes) et _settings.js. #}
 <div class="container stack" style="gap:18px;">
 
   {% with active='agents' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
@@ -14,7 +14,6 @@
     {# Les boutons des vues restent petits : ils ne doivent pas peser plus que le menu de la supervision au-dessus. #}
     <div class="services-filters" role="group" aria-label="Quelle vue ?">
       <button type="button" class="btn btn--primary btn--sm" data-view="passages" aria-pressed="true">Passages</button>
-      <button type="button" class="btn btn--outline btn--sm" data-view="ratings" aria-pressed="false">Notes</button>
       <button type="button" class="btn btn--outline btn--sm" data-view="cost" aria-pressed="false">Coûts</button>
       <button type="button" class="btn btn--outline btn--sm" data-view="settings" aria-pressed="false">Réglages</button>
     </div>
@@ -70,7 +69,7 @@
       <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="communeCostTable"></table></div>
     </section>
 
-    {# Le bilan par agent, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
+    {# Le bilan par agent, les notes, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
        le haut de la vue (chiffres et graphique) reste lisible d'un coup d'œil. #}
     <section class="bilan-block">
       <details id="agentsDetails">
@@ -81,6 +80,17 @@
                   title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
         </div>
         <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="agentsCostTable"></table></div>
+      </details>
+    </section>
+
+    {# Les notes données aux propositions des agents, comptées par catégorie : ce qu'elles valent, à côté de ce qu'elles
+       coûtent. Elles ne suivent pas les filtres (supervision_agents_notes.js). #}
+    <section class="bilan-block">
+      <details id="ratingsDetails">
+        <summary><h2 class="services-title agents-inline">Notes des propositions</h2></summary>
+        <p class="muted agents-note">Toutes les notes, sans les filtres. Une proposition se note au moment où elle est tranchée, dans Spots ou Services.</p>
+        <div class="bilan-table-wrap"><table class="bilan-table" id="ratingsTable"></table></div>
+        <p class="muted" id="ratingsEmpty" hidden>Aucune proposition notée pour l'instant.</p>
       </details>
     </section>
 
@@ -147,16 +157,6 @@
       </div>
       <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="lastPassages"></table></div>
       </details>
-    </section>
-  </div>
-
-  {# « Notes » : les notes données aux propositions des agents, comptées par catégorie (supervision_agents_notes.js). #}
-  <div id="viewRatings" class="stack" style="gap:18px;" hidden>
-    <section class="bilan-block" aria-labelledby="ratingsTitle">
-      <h2 class="services-title" id="ratingsTitle">Leurs propositions, notées par toi</h2>
-      <p class="muted">Une proposition se note au moment où tu la tranches, dans Spots ou Services.</p>
-      <div class="bilan-table-wrap"><table class="bilan-table" id="ratingsTable"></table></div>
-      <p class="muted" id="ratingsEmpty" hidden>Aucune proposition notée pour l'instant.</p>
     </section>
   </div>
 

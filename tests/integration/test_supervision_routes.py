@@ -105,7 +105,7 @@ def test_a_removed_service_disappears_for_the_traveller(admin_api, city, doubtfu
 
 
 def test_the_ratings_only_count_the_decisions_still_in_force(base, admin_api):
-    """La vue « Notes » compte les propositions notées par catégorie, sans celles dont la décision a été annulée."""
+    """La vue « Coûts » compte les propositions notées par catégorie, sans celles dont la décision a été annulée."""
     cafe = base.insert("services", name="café", category="cafe")
     poi = base.insert("poi", name="Ty Kalon", latitude=47.79, longitude=-3.49)
     base.insert("poi_service", poi_id=poi, service_id=cafe)

@@ -17,7 +17,7 @@ router = APIRouter()
 @router.get("/agents/ratings", summary="Les notes données aux propositions des agents, par catégorie.")
 def get_ratings(_admin=Depends(require_admin)):
     """
-    La vue « Notes » : pour chaque catégorie qui a au moins une note (les spots, puis les types de services), le nombre de
+    Les notes de la vue « Coûts » : pour chaque catégorie qui a au moins une note (les spots, puis les types de services), le nombre de
     propositions notées, combien sont justes, à corriger ou fausses, et les raisons des erreurs. Une note se donne en
     tranchant une proposition (POST /api/supervision/decisions).
     """
