@@ -29,7 +29,7 @@ def add_service(base, city):
 @pytest.fixture(autouse=True)
 def state_api(monkeypatch):
     """L'API de l'État répond Bodilis pour tout point, sans réseau."""
-    monkeypatch.setattr(service_commune, "commune_name_at", lambda latitude, longitude: "Bodilis")
+    monkeypatch.setattr(service_commune, "commune_name_at", lambda latitude, longitude, timeout: "Bodilis")
 
 
 def communes(base) -> dict:

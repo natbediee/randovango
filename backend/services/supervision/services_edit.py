@@ -21,7 +21,7 @@ from services import service_store
 from services.supervision import services_review as review
 from services.supervision.decisions import record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS
-from services.service_commune import reset_commune
+from services.service_commune import reset_commune, shown_communes
 from services.restaurant_selection_service import CONFIRMED_SEASON, PROBABLE_SEASON, TABLE_CATEGORY_LABELS, season_label
 from services.station_selection_service import STATION_VIEW_SQL, station_view
 from utils.db_utils import MySQLUtils
@@ -160,6 +160,7 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
                 WHERE ps.poi_id = p.id) AS service_category,
                (SELECT r.categorie FROM restaurants r WHERE r.poi_id = p.id) AS table_categorie,
                (SELECT c.categorie FROM commerces c WHERE c.poi_id = p.id) AS shop_categorie,
+               p.commune AS stored_commune,
                (SELECT MIN(c.name) FROM histo_poi h JOIN cities c ON c.id = h.city_id WHERE h.poi_id = p.id) AS commune,
                -- Ce que l'étape 4 lit pour montrer un supermarché ou une laverie sans fiche (keep_proven) : le bilan
                -- compte les services affichés au voyageur avec la même règle (summary.inventory).
@@ -170,8 +171,10 @@ def _search_rows(cursor, city: dict | None, name: str, cities: list | None = Non
     # (summary.city_inventory) ; la recherche de « Tous les services » exige une ville, une commune ou un nom.
     rows = cursor.fetchall()
     for row in rows:
-        # La commune affichée : celle de l'adresse, pas la première des villes dont la zone contient le lieu.
-        row["commune"] = address_town(row.get("address")) or (city_commune(city) if city else row.get("commune"))
+        # La commune affichée : celle de l'adresse, sinon celle rangée d'après la position (service_commune.py), et non la
+        # première des villes dont la zone contient le lieu.
+        row["commune"] = (address_town(row.get("address")) or row.get("stored_commune")
+                          or (city_commune(city) if city else row.get("commune")))
     if town:
         rows = [row for row in rows if town_key(address_town(row.get("address"))) == town_key(town)]
         for row in rows:
@@ -604,20 +607,24 @@ def _station_views(cursor, poi_ids: list) -> dict:
 
 
 def _sheet_views(cursor, poi_ids: list) -> dict:
+    """{poi_id: fiche complète} de ces lieux, avec la commune où chacun se trouve (service_commune.shown_communes)."""
     if not poi_ids:
         return {}
     stations = _station_views(cursor, poi_ids)
     marks = ",".join(["%s"] * len(poi_ids))
     cursor.execute(f"""
-        SELECT p.id, p.latitude, p.longitude, p.masque, {', '.join(f'p.{column}' for column in POI_SHEET_COLUMNS)},
+        SELECT p.id, p.latitude, p.longitude, p.masque, p.commune, {', '.join(f'p.{column}' for column in POI_SHEET_COLUMNS)},
                {PENDING_DOUBT_SQL} AS doute,
                (SELECT MIN(s.name) FROM poi_service ps JOIN services s ON s.id = ps.service_id
                 WHERE ps.poi_id = p.id) AS service_name,
-               (SELECT MIN(c.name) FROM histo_poi h JOIN cities c ON c.id = h.city_id WHERE h.poi_id = p.id) AS commune
+               (SELECT MIN(c.name) FROM histo_poi h JOIN cities c ON c.id = h.city_id WHERE h.poi_id = p.id) AS searched_city
         FROM poi p WHERE p.id IN ({marks})
     """, tuple(poi_ids))
-    return {row["id"]: sheet_view(row, load_sheet(cursor, row["id"]), row["service_name"], stations.get(row["id"]))
-            for row in cursor.fetchall()}
+    rows = cursor.fetchall()
+    communes = shown_communes(rows)
+    return {row["id"]: sheet_view({**row, "commune": communes[row["id"]]}, load_sheet(cursor, row["id"]),
+                                  row["service_name"], stations.get(row["id"]))
+            for row in rows}
 
 
 def get_sheet(poi_id: int) -> dict:
@@ -655,8 +662,8 @@ def other_place(card: dict, others: dict) -> dict | None:
 
 def attach_sheets(reviews: dict) -> dict:
     """
-    Ajoute à chaque fiche de relecture la fiche complète du lieu et ce que sa file met en doute ; à un doublon, la fiche
-    de l'autre lieu, pour comparer les deux côte à côte.
+    Ajoute à chaque fiche de relecture la fiche complète du lieu, sa commune et ce que sa file met en doute ; à un
+    doublon, la fiche de l'autre lieu, pour comparer les deux côte à côte.
     """
     cards = reviews.get("cards") or []
     if not cards:
@@ -673,6 +680,9 @@ def attach_sheets(reviews: dict) -> dict:
         MySQLUtils.disconnect(connection)
     for card in cards:
         card["fiche"] = views.get(card["poi_id"])
+        # La commune où est le lieu remplace la première ville qui l'a trouvé (services_review._pending), qui ne sert qu'au
+        # bilan. La recherche sur le web part d'elle quand le lieu n'a pas d'adresse.
+        card["commune"] = (card["fiche"] or {}).get("commune") or ""
         card["a_verifier"] = DOUBT_FIELDS.get(card["tab"], [])
         card["autre_lieu"] = other_place(card, others)
     return reviews
