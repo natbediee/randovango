@@ -180,7 +180,7 @@ def supervision_old_edit_page():
 
 @app.route('/supervision/agents')
 def supervision_agents():
-    """Supervision (admin) : ce que les agents IA ont trouvé, ce qu'ils ont coûté, les passages des services"""
+    """Supervision (admin) : les passages des agents, les notes de leurs propositions, leurs coûts et leurs réglages"""
     return page('supervision_agents')
 
 @app.route('/limite-gratuite')

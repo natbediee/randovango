@@ -3,10 +3,9 @@
 
 {% block page_content %}
 {# Réservé aux admins : supervision_agents.js renvoie à la connexion, et l'API refuse les autres comptes.
-   L'onglet Agents (issue #260) : ce que les agents IA ont trouvé, ce qu'ils ont coûté, les passages des services.
-   Une vue à la fois, choisie par les boutons du haut (showView de supervision_agents.js) ; la vue du coût a son
-   script, supervision_agents_cost.js, celle des passages le sien, supervision_agents_passages.js, et celle des réglages
-   supervision_agents_settings.js. #}
+   L'onglet Agents (issue #260) : les passages, les coûts (avec les notes des propositions) et les réglages.
+   Une vue à la fois, choisie par les boutons du haut (showView de supervision_agents.js). Chaque vue a son script :
+   supervision_agents_passages.js, _cost.js (et _notes.js pour les notes) et _settings.js. #}
 <div class="container stack" style="gap:18px;">
 
   {% with active='agents' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
@@ -14,9 +13,8 @@
   <div class="services-toolbar">
     {# Les boutons des vues restent petits : ils ne doivent pas peser plus que le menu de la supervision au-dessus. #}
     <div class="services-filters" role="group" aria-label="Quelle vue ?">
-      <button type="button" class="btn btn--primary btn--sm" data-view="found" aria-pressed="true">Ce qu'ils ont trouvé</button>
-      <button type="button" class="btn btn--outline btn--sm" data-view="cost" aria-pressed="false">Ce qu'ils ont coûté</button>
-      <button type="button" class="btn btn--outline btn--sm" data-view="passages" aria-pressed="false">Passages</button>
+      <button type="button" class="btn btn--primary btn--sm" data-view="passages" aria-pressed="true">Passages</button>
+      <button type="button" class="btn btn--outline btn--sm" data-view="cost" aria-pressed="false">Coûts</button>
       <button type="button" class="btn btn--outline btn--sm" data-view="settings" aria-pressed="false">Réglages</button>
     </div>
   </div>
@@ -26,68 +24,7 @@
 
   <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
 
-  {# « Ce qu'ils ont trouvé » : un fichier exécuté (une lecture de la source des spots sur une ville) et ce qu'il a
-     produit. Rien de toute la base ici : le renvoi mène au Bilan. #}
-  <div id="viewFound" class="stack" style="gap:18px;">
-    <div class="services-toolbar">
-      <label class="label">Fichier exécuté
-        <select id="fileChoice" class="agents-select"></select>
-      </label>
-      <p class="muted agents-note">Pour toute la base et ce qui reste à trancher :
-        <a href="{{ url_for('supervision_bilan') }}">voir l'onglet Bilan</a>.</p>
-    </div>
-
-    <section class="bilan-block" aria-labelledby="fileTitle">
-      <h2 class="services-title" id="fileTitle"></h2>
-      <p class="muted" id="fileCostNote"></p>
-      <div class="bilan-totals" id="fileCost"></div>
-    </section>
-
-    {# Spots et services ont chacun leur bloc sur toute la largeur, construit pareil : ce qui a été trouvé à gauche,
-       le détail à droite. Les spots d'abord, puis les services ; en dessous, les pépites et les sources gratuites, sans agent. #}
-    <section class="bilan-block" aria-labelledby="spotsTitle">
-      <h2 class="services-title" id="spotsTitle">Spots</h2>
-      <div class="bilan-split">
-        <div>
-          <h3>Proposés au voyageur, et masqués</h3>
-          <div id="offeredRows"></div>
-        </div>
-        <div>
-          <h3>Étape par étape</h3>
-          <div class="bilan-table-wrap"><table class="bilan-table" id="funnelTable"></table></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="bilan-block" aria-labelledby="originTitle">
-      <h2 class="services-title" id="originTitle">Services trouvés par les agents</h2>
-      <div class="bilan-split">
-        <div>
-          <h3>Par type</h3>
-          <div id="typeRows"></div>
-        </div>
-        <div>
-          <h3>Agent par agent</h3>
-          <div class="bilan-table-wrap"><table class="bilan-table" id="agentTable"></table></div>
-          <p class="muted agents-note" id="sireneNote"></p>
-        </div>
-      </div>
-    </section>
-
-    <div class="bilan-split">
-      <section class="bilan-block" aria-labelledby="pepitesTitle">
-        <h2 class="services-title" id="pepitesTitle">Pépites trouvées</h2>
-        <div id="pepitesRows"></div>
-      </section>
-      <section class="bilan-block" aria-labelledby="freeTitle">
-        <h2 class="services-title" id="freeTitle">Services des sources gratuites, sans agent</h2>
-        <div class="bilan-table-wrap"><table class="bilan-table" id="freeTable"></table></div>
-      </section>
-    </div>
-
-  </div>
-
-  {# « Ce qu'ils ont coûté » : les appels d'agents filtrés par période, agent ou famille, et ville. Toutes les parties
+  {# « Coûts » : les appels d'agents filtrés par période, agent ou famille, et ville. Toutes les parties
      suivent les filtres, le graphique par jour compris (agents_cost.py). #}
   <div id="viewCost" class="stack" style="gap:18px;" hidden>
     <div class="services-toolbar agents-filters">
@@ -99,7 +36,7 @@
     </div>
 
     <section class="bilan-block" aria-labelledby="costTitle">
-      <h2 class="services-title" id="costTitle">Ce qu'ils ont coûté</h2>
+      <h2 class="services-title" id="costTitle">Coûts</h2>
       {# Les trois mots de la vue, dits une fois pour toutes (agent, passage, appel). #}
       <p class="agents-note"><strong>Un agent</strong> fait une tâche précise (rechercher les restaurants d'une ville,
         vérifier un spot). <strong>Un passage</strong> est un lancement sur une ville : il fait travailler un ou
@@ -132,7 +69,7 @@
       <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="communeCostTable"></table></div>
     </section>
 
-    {# Le bilan par agent, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
+    {# Le bilan par agent, les notes, les derniers passages et le détail des appels se déplient au chevron, comme un détail :
        le haut de la vue (chiffres et graphique) reste lisible d'un coup d'œil. #}
     <section class="bilan-block">
       <details id="agentsDetails">
@@ -143,6 +80,17 @@
                   title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
         </div>
         <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="agentsCostTable"></table></div>
+      </details>
+    </section>
+
+    {# Les notes données aux propositions des agents, comptées par catégorie : ce qu'elles valent, à côté de ce qu'elles
+       coûtent. Elles ne suivent pas les filtres (supervision_agents_notes.js). #}
+    <section class="bilan-block">
+      <details id="ratingsDetails">
+        <summary><h2 class="services-title agents-inline">Notes des propositions</h2></summary>
+        <p class="muted agents-note">Toutes les notes, sans les filtres. Une proposition se note au moment où elle est tranchée, dans Spots ou Services.</p>
+        <div class="bilan-table-wrap"><table class="bilan-table" id="ratingsTable"></table></div>
+        <p class="muted" id="ratingsEmpty" hidden>Aucune proposition notée pour l'instant.</p>
       </details>
     </section>
 
@@ -169,7 +117,7 @@
 
   {# « Passages » : suivre ce qui tourne et la file (toutes chaînes), relancer
      ce qui attend (toutes chaînes), voir les derniers passages (toutes chaînes, ou une seule). Tant qu'un passage tourne ou attend, la vue se relit seule. #}
-  <div id="viewPassages" class="stack" style="gap:18px;" hidden>
+  <div id="viewPassages" class="stack" style="gap:18px;">
     <section class="bilan-block" aria-labelledby="runningTitle">
       <div class="agents-head">
         <h2 class="services-title" id="runningTitle">En cours</h2>
@@ -183,8 +131,8 @@
     {# Venu de l'accueil, qui n'en garde que le compte : toutes les chaînes, pas seulement les services. #}
     <section class="bilan-block" aria-labelledby="relaunchTitle">
       <h2 class="services-title" id="relaunchTitle">À relancer</h2>
-      <p class="muted agents-note">Les passages en échec, à venir ou en attente, et les mises à jour jamais lancées
-        dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.
+      <p class="muted">Les passages en échec ou en attente, et les mises à jour jamais lancées
+        dans une ville, toutes chaînes confondues. Une reprise ne refait que ce qui n'est pas fini.<br>
         Pour relancer une ville précise : <a href="{{ url_for('supervision_cities') }}">onglet Villes</a>.</p>
       {# La liste peut être longue (toutes les villes d'un ajout à venir) : elle défile dans son cadre. #}
       <div class="bilan-table-wrap home-scroll">
@@ -207,12 +155,6 @@
         <button type="button" class="btn btn--outline btn--sm" id="copyPassages"
                 title="Copie le tableau en texte, à coller dans un tableur">Copier</button>
       </div>
-      {# Le sens des colonnes, dit une fois. #}
-      <p class="muted agents-note">Les passages finis ou en échec, le plus récent d'abord. La durée va du départ du
-        passage à sa fin. Les appels sont les questions posées à l'IA par ses agents ; le coût est leur estimation en
-        euros TTC, au prix de l'API. « Voir les appels » les déplie sous la ligne ; « Détail du coût » ouvre la vue du
-        coût sur ce seul passage. Pour la chaîne des services seule, une colonne par catégorie dit les services
-        enregistrés, et ceux à confirmer (le détail au survol).</p>
       <div class="bilan-table-wrap"><table class="bilan-table agents-table" id="lastPassages"></table></div>
       </details>
     </section>
@@ -287,10 +229,11 @@
 <script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_affichage.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_agents.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_agents_notes.js') }}"></script>
 {# Après supervision_agents.js : la vue du coût se sert de ses mises en forme dès son chargement. #}
 <script src="{{ url_for('static', filename='js/supervision_agents_cost.js') }}"></script>
 {# Après supervision_agents.js, dont elle reprend fmtEur ; avant les passages, qui ouvrent la vue demandée. #}
 <script src="{{ url_for('static', filename='js/supervision_agents_settings.js') }}"></script>
-{# Après la vue du coût : « Détail du coût » l'ouvre sur un passage (openPassageCost). #}
+{# Après la vue du coût : un clic sur le coût d'un passage l'ouvre (openPassageCost). #}
 <script src="{{ url_for('static', filename='js/supervision_agents_passages.js') }}"></script>
 {% endblock %}

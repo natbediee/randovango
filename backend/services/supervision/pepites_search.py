@@ -23,7 +23,7 @@ from utils.postcode_utils import city_choice
 
 # Les deux choix du menu « À montrer ».
 ONGOING, FINISHED = "en_cours", "terminees"
-STATES = {ONGOING: "Pas terminées", FINISHED: "Terminées"}
+STATES = {ONGOING: "D'actualité", FINISHED: "Passées"}
 
 CITIES = f"""
     SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities

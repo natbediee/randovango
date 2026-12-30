@@ -94,7 +94,7 @@ function natureLabel(nature) {
 
 // Le coût d'un passage : « gratuit » quand il n'a appelé aucun agent (une chaîne gratuite, ou la seule source des
 // spots dans la chaîne des spots, payante pour ses autres parties), sinon le coût estimé en euros, avec ce qu'il vaut
-// (issue #364). Ses tokens se lisent dans l'onglet Agents, vue « Ce qu'ils ont coûté ».
+// (issue #364). Ses tokens se lisent dans l'onglet Agents, vue « Coûts ».
 function passageCost(passage) {
     if (!passage.payant || passage.appels === 0) return '<span class="home-free">gratuit</span>';
     return `${formatEuros(passage.cout_eur)} <small class="muted">(${natureLabel(passage.nature_du_cout)})</small>`;

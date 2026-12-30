@@ -65,7 +65,7 @@ function gauge(title, spent, max, billed, tokensLine) {
 // l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle l'a dépassée), la part de Vany ce mois-ci,
 // et la journée, chaînes et Vany ensemble, sur le plafond du jour (issue #198) : Vany va jusqu'au plafond, les chaînes
 // ne partent que sous leur seuil, que la jauge rappelle. Elle passe en ocre quand le plafond approche.
-// Les tokens viennent de la vue « Ce qu'ils ont coûté », qui ne sépare pas les voyages de Vany : la ligne le dit.
+// Les tokens viennent de la vue « Coûts », qui ne sépare pas les voyages de Vany : la ligne le dit.
 function renderGauges(budget, month, today) {
     document.getElementById('budgetGauges').innerHTML =
         gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_eur, budget.permis_aux_chaines_du_mois_eur,
@@ -289,7 +289,7 @@ function renderModels(models) {
 // ---- Chargement ----
 
 // Lit les routes de la vue en même temps : le réglage, les modèles, les coûts moyens, et les tokens du mois et du
-// jour (la vue « Ce qu'ils ont coûté », filtrée sur la période), puis dessine les blocs.
+// jour (la vue « Coûts », filtrée sur la période), puis dessine les blocs.
 async function loadSettings() {
     const today = parisToday();
     try {
