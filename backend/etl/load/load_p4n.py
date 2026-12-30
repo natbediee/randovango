@@ -5,7 +5,7 @@ from utils.service_utils import ServiceUtil, is_excluded_service
 from utils.db_utils import MySQLUtils
 from services import passage_store
 from utils.display_utils import EXCLUDED_SPOT_TYPES
-from utils.geo_utils import commune_of_town
+from utils.geo_utils import commune_of_town, load_communes
 from utils.text_rules import kept_link, kept_name, kept_text, refused
 
 # Le nom de la source des spots dans le journal des textes refusés (utils/text_rules).
@@ -44,6 +44,17 @@ def commune_label(row) -> str | None:
     return commune_of_town(postcode, label, row.get('latitude'), row.get('longitude')) or label
 
 
+def with_communes(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Les spots rangés à leur commune (commune_label), dans la colonne city_label.
+    À appeler hors du verrou d'écriture : la commune peut être demandée à geo.api.gouv.fr, parfois lent ou muet.
+    """
+    load_communes()     # toutes les communes de France en une demande ; seuls les lieux-dits (Lilia) sont encore demandés un par un
+    labels = [commune_label(row) for _, row in df.iterrows()]
+    # dtype=object : une commune absente reste None, pandas ne la change pas en NaN (que MySQL n'accepte pas).
+    return df.assign(city_label=pd.Series(labels, index=df.index, dtype=object))
+
+
 def load_p4n_to_mysql(df: pd.DataFrame, city: dict) -> None:
     """
     Charge un DataFrame transformé de la source des spots dans la base MySQL.
@@ -58,13 +69,17 @@ def load_p4n_to_mysql(df: pd.DataFrame, city: dict) -> None:
     logger.info(f"[load] : Chargement de {len(df)} lignes depuis DataFrame fourni")
     # Remplacer tous les NaN par None pour éviter les erreurs MySQL
     df = df.where(pd.notnull(df), None)
+    df = with_communes(df)
     # Sous le verrou commun aux étapes de la file, et refait depuis le début si MySQL l'annule pour interblocage
     # (issue #361). Refaire ne crée rien en double : les spots déjà enregistrés sont relus, puis écartés.
     MySQLUtils.exclusive_write(lambda: _load_spots_once(df, city, logger), f"les spots de {city['name']}")
 
 
 def _load_spots_once(df: pd.DataFrame, city: dict, logger) -> None:
-    """Un essai du chargement des spots d'une ville : la transaction entière, de la source au dernier spot, jusqu'au commit."""
+    """
+    Un essai du chargement des spots d'une ville : la transaction entière, de la source au dernier spot, jusqu'au commit.
+    Les spots ont déjà leur commune (with_communes) : aucune demande au réseau ici.
+    """
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur ou de return anticipé (issue #206).
     # Une seule connexion pour tout le chargement. Avant, la fonction en ouvrait deux et ne fermait jamais la
     # première : une connexion perdue à chaque passage, même sans erreur, y compris dans l'API (envoi d'un GPX).
@@ -135,7 +150,7 @@ def _load_spots_once(df: pd.DataFrame, city: dict, logger) -> None:
                 kept_link(row['URL_fiche'], SPOTS_SOURCE, ref=row['p4n_id']),
                 source_id,
                 row.get('postal_code'),
-                kept_name(commune_label(row), SPOTS_SOURCE, 'city_label', row['p4n_id']),
+                kept_name(row.get('city_label'), SPOTS_SOURCE, 'city_label', row['p4n_id']),
                 kept_name(row.get('place_label'), SPOTS_SOURCE, 'place_label', row['p4n_id']),
                 kept_text(row.get('Ouverture'), SPOTS_SOURCE, 'opening_period', row['p4n_id'], LINE_MAX_LENGTH),
                 kept_text(row.get('Prix_stationnement'), SPOTS_SOURCE, 'price_parking', row['p4n_id'], LINE_MAX_LENGTH),
