@@ -1,7 +1,7 @@
 """
 Le menu « Catégorie » de Services (« À trancher » et « Tous les services ») propose toujours toutes les catégories (carte #186) : celles de la
 liste commune des pages (SERVICE_TABS de supervision_common.js), qui doit suivre les onglets de l'étape 4 que connaît
-le serveur (POI_FRONTEND_CATEGORY_MAP), plus « Hors étape 4 ».
+le serveur (POI_FRONTEND_CATEGORY_MAP), plus « Non montrés au voyageur ».
 """
 import re
 from pathlib import Path
@@ -19,7 +19,7 @@ def page_tabs() -> list:
 
 
 def test_the_category_menu_offers_every_tab_of_step_4():
-    """Chaque onglet de l'étape 4 a sa ligne dans le menu, et « Hors étape 4 » aussi : aucune catégorie ne manque."""
+    """Chaque onglet de l'étape 4 a sa ligne dans le menu, et « Non montrés au voyageur » aussi : aucune catégorie ne manque."""
     assert set(page_tabs()) == set(POI_FRONTEND_CATEGORY_MAP.values()) | {NO_TAB}
 
 

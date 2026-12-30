@@ -132,7 +132,7 @@ def contributor_add_hike():
 
 @app.route('/supervision/accueil')
 def supervision_home():
-    """Supervision (admin) : l'accueil, ce qui est à relancer, à décider, et ce qui a tourné"""
+    """Supervision (admin) : l'accueil, ce qu'il y a dans la base, ce qui est à relancer, à décider, et ce qui a tourné"""
     return page('supervision_accueil')
 
 @app.route('/supervision/villes')
@@ -157,8 +157,8 @@ def supervision_services():
 
 @app.route('/supervision/bilan')
 def supervision_bilan():
-    """Supervision (admin) : combien il reste à trancher, file par file"""
-    return page('supervision_bilan')
+    """L'ancien onglet « Bilan », remplacé par l'accueil : son adresse reste connue (favoris, anciens liens)."""
+    return redirect(url_for('supervision_home'))
 
 @app.route('/supervision/services/tous')
 def supervision_all_services():

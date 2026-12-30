@@ -62,7 +62,8 @@ def get_passages(limite: int = 20, objet: str | None = None, objet_id: int | Non
     tableau des villes non faites avec leur raison (budget atteint, attend la fin du passage en cours, mise à jour
     automatique coupée, échec) : {"en_cours": [...], "en_file": [...], "derniers": [...], "villes_en_attente": [...]},
     chacun au format de GET /passages/{passage_id}, avec son origine (supervision, ajout, etl) ; une ville non faite y ajoute
-    sa « raison ». Les villes ajoutées par l'ETL entrent dans la file et partent seules, l'une après l'autre.
+    sa « raison ». `limite` borne chaque liste, sauf les échecs à reprendre, qui y sont tous.
+    Les villes ajoutées par l'ETL entrent dans la file et partent seules, l'une après l'autre.
     Chaque passage donne le nombre de ses trouvailles (nombre_trouvailles) ; leur détail est dans GET /passages/{passage_id}.
 
     Pour une information, le passage qui l'a apportée : ?objet=spot&objet_id=3893 (objet : service, spot ou pepite).

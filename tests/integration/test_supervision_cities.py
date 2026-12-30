@@ -67,6 +67,30 @@ def test_two_failures_in_a_row_count_once(base, saillans, admin_api):
     assert flags(admin_api) == {saillans["Drôme"]: (0, 1)}
 
 
+def left_to_relaunch(admin_api) -> list:
+    """Les passages en échec de « À relancer », du plus récent au plus ancien, en ne demandant qu'un passage par liste."""
+    data = admin_api.get("/api/supervision/passages", params={"limite": 1}).json()
+    return [passage["passage_id"] for passage in data["villes_en_attente"]]
+
+
+def test_an_old_failure_stays_to_relaunch(base, saillans, admin_api):
+    """Un vieil échec jamais repris reste dans « À relancer », même après des échecs plus récents (Marans, en échec depuis le 23 novembre 2026)."""
+    add_passage(base, "old", saillans["Drôme"], "echec", 1)
+    add_passage(base, "recent", saillans["Gironde"], "echec", 2)
+    assert left_to_relaunch(admin_api) == ["recent", "old"]
+
+
+def test_a_failure_redone_since_is_no_longer_to_relaunch(base, saillans, admin_api):
+    """OSM relancé depuis avec succès, ou un échec repris, quitte « À relancer » ; de deux échecs de suite, seul le dernier y reste."""
+    add_passage(base, "redone", saillans["Drôme"], "echec", 1)
+    add_passage(base, "success", saillans["Drôme"], "fini", 2)
+    add_passage(base, "resumed", saillans["Drôme"], "echec", 3, chain="finess")
+    add_passage(base, "resumption", saillans["Drôme"], "fini", 3, chain="finess", resumed_from="resumed")
+    add_passage(base, "first", saillans["Gironde"], "echec", 4)
+    add_passage(base, "second", saillans["Gironde"], "echec", 5)
+    assert left_to_relaunch(admin_api) == ["second"]
+
+
 def test_the_flag_says_the_total_of_the_open_city(base, saillans, admin_api):
     """« 1 à trancher » dans la liste est le total du bilan de la ville ouverte."""
     source = base.insert("sources", name="osm")

@@ -182,6 +182,35 @@ def recent_ids(limit: int) -> list:
     return [row["passage_id"] for row in rows]
 
 
+# Une partie de passage (pp) d'un passage en échec (p) que rien n'a refaite depuis : la règle commune à « À relancer »
+# (failures_left) et aux pastilles de l'onglet Villes (supervision/cities_overview.py).
+# Un essai plus récent de la même partie, réussi ou non, remplace le précédent : un échec refait depuis ne compte plus,
+# et deux échecs de suite n'en font qu'un.
+# Un échec repris (resumed_from) ne compte pas non plus : c'est sa reprise qui dit où en est la ville. La date ne suffit
+# pas à le voir : une reprise peut porter la même seconde que l'échec qu'elle refait (quatre villes le 29 décembre 2026).
+NOT_REDONE = """
+    NOT EXISTS (SELECT 1 FROM passages r WHERE r.resumed_from = p.passage_id)
+    AND NOT EXISTS (SELECT 1 FROM passages later JOIN passage_parts redone ON redone.passage_id = later.passage_id
+                    WHERE later.city_id = p.city_id AND later.chain = p.chain AND redone.part = pp.part
+                      AND later.status IN ('fini', 'echec') AND redone.status IN ('fini', 'echec')
+                      AND later.requested_at > p.requested_at)
+"""
+
+
+def failures_left() -> list:
+    """
+    Les identifiants de tous les passages en échec qui ont encore une partie à refaire (NOT_REDONE), même anciens, du
+    plus récent au plus ancien. Il n'y a pas de limite : Marans, en échec depuis le 23 novembre 2026, n'était plus dans
+    « À relancer », qui ne lisait que les 20 derniers échecs, refaits ou non.
+    """
+    rows = _read(f"""SELECT p.passage_id FROM passages p
+                     WHERE p.status = %s
+                       AND EXISTS (SELECT 1 FROM passage_parts pp WHERE pp.passage_id = p.passage_id
+                                   AND pp.status NOT IN (%s, %s) AND {NOT_REDONE})
+                     ORDER BY p.requested_at DESC""", (FAILED, DONE, RESUMED))
+    return [row["passage_id"] for row in rows]
+
+
 # La chaîne reprise seule quelle que soit l'origine de son échec. FINESS n'échoue que sur une panne de data.gouv.fr :
 # le 30 novembre 2026, neuf villes lancées depuis la supervision sont restées en échec, faute d'être d'origine « etl ».
 ANY_ORIGIN_CHAIN = "finess"

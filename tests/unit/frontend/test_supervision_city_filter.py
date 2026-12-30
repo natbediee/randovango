@@ -16,8 +16,8 @@ def function_body(file: str, name: str) -> str:
 
 
 def test_every_page_filters_by_the_city_id():
-    """Spots, Services, leurs listes complètes et le Bilan désignent la ville par son identifiant : son nom peut être porté par deux villes."""
-    for page in ("supervision.js", "supervision_services.js", "supervision_bilan.js", "supervision_all.js"):
+    """Spots, Services et leurs listes complètes désignent la ville par son identifiant : son nom peut être porté par deux villes."""
+    for page in ("supervision.js", "supervision_services.js", "supervision_all.js"):
         assert "cityValue: city => city.id," in (JS / page).read_text(), page
 
 
@@ -28,7 +28,7 @@ def test_a_namesake_is_shown_with_its_department():
 
 
 def test_the_links_between_pages_carry_the_city_id():
-    """« Tous les services » depuis « À trancher », et les liens du Bilan, ouvrent la ville par son identifiant."""
+    """« Tous les services » depuis « À trancher », comme les liens de l'onglet Villes, ouvre la ville par son identifiant."""
     assert "ville: place.id" in function_body("supervision_common.js", "placeParams")
     assert "placeParams(place)" in function_body("supervision_services.js", "renderEmptyNote")
 
@@ -67,31 +67,12 @@ def test_a_saved_correction_is_not_announced_as_lost():
     assert "await decisionGesture(`/services/${poiId}`" in function_body("supervision_all.js", "saveSheet")
 
 
-def test_an_error_hides_every_block_of_the_summary():
-    """Après une erreur, le Bilan cache tous ses blocs, dans ses deux vues : aucun nombre de la ville précédente n'y reste."""
-    assert re.search(r"catch \(error\) \{\s*clearSummary\(\);\s*showMessage\(error\.message\);",
-                     function_body("supervision_bilan.js", "load"))
-    body = function_body("supervision_bilan.js", "clearSummary")
-    page = (JS.parents[1] / "templates" / "pages" / "supervision_bilan.html").read_text()
-    blocks = re.findall(r'class="bilan-block" id="(\w+)"', page)
-    assert blocks
-    for block in blocks:
-        assert f"'{block}'" in body, block
-    assert "getElementById('bilanTotals').innerHTML = ''" in body
-    assert "getElementById('reviewsCount').style.display = 'none'" in body
-
-
 def test_a_late_answer_is_ignored():
     """La réponse lente d'une ville ou d'un nom ne s'affiche pas après celle, ou l'erreur, du choix suivant."""
     assert "loadNumber === lastLoadNumber ? data : null" in function_body("supervision_common.js", "latestCall")
     for page, function in (("supervision.js", "refresh"), ("supervision_services.js", "refresh"),
-                           ("supervision_all.js", "refresh"), ("supervision_bilan.js", "load")):
+                           ("supervision_all.js", "refresh")):
         assert "await latestCall(" in function_body(page, function), page
-
-
-def test_the_summary_keeps_the_department_of_the_chosen_city():
-    """Les liens du Bilan ouvrent les autres pages avec « Saint-Aignan (Gironde) » dans le champ, pas « Saint-Aignan » seul."""
-    assert "departement: city.departement" in function_body("supervision_bilan.js", "choosePlace")
 
 
 def test_a_long_list_of_postcodes_stays_readable():

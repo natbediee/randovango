@@ -1,5 +1,5 @@
 """
-Les codes postaux des villes proposées par la recherche de ville de la supervision (Bilan, Spots, Services, Modifier).
+Les codes postaux des villes proposées par la recherche de ville de la supervision (Accueil, Villes, Spots, Services, Pépites).
 
 Ils viennent de la liste officielle des communes, rangée dans le dépôt et retrouvée par le code INSEE de la ville. Avant,
 ils venaient des adresses des services : Pont-Aven, sans service à relire, n'avait pas de code, et Vannes montrait des

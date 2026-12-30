@@ -53,30 +53,20 @@ def service_reviews(file: str, service: str | None = None, city: str | None = No
     return services_edit.attach_sheets(services_review.get_reviews(file, service, city, kind, town, name))
 
 
-@router.get("/reviews/summary", summary="Combien de décisions restent à prendre, file par file.")
-def get_summary(ville: int | None = None, commune: str | None = None, listes: bool = True,
-                _admin=Depends(require_admin)):
+@router.get("/reviews/summary", summary="Ce qu'il reste à trancher, file par file, et ce qu'il y a dans la base.")
+def get_summary(ville: int | None = None, commune: str | None = None, _admin=Depends(require_admin)):
     """
-    Le bilan : combien il reste à trancher, file par file, et les notes données aux propositions des agents. Il dit aussi
-    ce qu'il y a : les spots et les services (`ville`), et les pépites (`pepites`, sans les évènements déjà finis).
+    Le bilan : combien il reste à trancher, file par file, et ce qu'il y a : les spots et les services (`ville`), les
+    pépites (`pepites`, sans les évènements déjà finis), et les randonnées et les villes de toute la base (`randos`,
+    `nombre_villes`).
+    `ville.services.etape4` ne compte que les services dont un onglet de l'étape 4 montre le type.
     Un seul filtre : `ville` (l'identifiant d'une ville de l'application) ou `commune` (celle d'une adresse). Une ville
-    inconnue est refusée (422). Avec `listes=false`, la réponse vient sans les listes de la recherche de ville
-    (`cities` et `towns`), dont l'accueil de la supervision n'a pas besoin.
+    inconnue est refusée (422).
     """
     try:
-        data = summary.get_summary(ville, commune or None)
+        return summary.get_summary(ville, commune or None)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
-    return data if listes else without_lists(data)
-
-
-# Les listes de la recherche de ville du bilan : environ 175 villes et 120 communes, que seule la page Bilan affiche.
-CITY_SEARCH_LISTS = ("cities", "towns")
-
-
-def without_lists(data: dict) -> dict:
-    """Le bilan sans les listes de la recherche de ville (CITY_SEARCH_LISTS) : tout le reste est rendu tel quel."""
-    return {key: value for key, value in data.items() if key not in CITY_SEARCH_LISTS}
 
 
 @router.get("/reviews/cities", summary="Les villes qui demandent un œil : à trancher, ou mise à jour en échec.")

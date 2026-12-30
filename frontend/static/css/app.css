@@ -2383,7 +2383,7 @@ button.city-suggestion-item {
   .review-card { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Supervision : le bilan */
+/* Supervision : les cartes, les blocs et les barres de chiffres, communs à plusieurs onglets */
 .bilan-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .bilan-total { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; background: var(--white); border: 1px solid var(--card-border); border-radius: var(--r-card-sm); color: var(--ink); text-decoration: none; }
 a.bilan-total:hover { border-color: var(--teal); }
@@ -2395,7 +2395,7 @@ a.bilan-total:hover { border-color: var(--teal); }
 .bilan-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
 .bilan-row { display: grid; grid-template-columns: minmax(0, 1fr) 30% 44px; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--divider); font-size: 14px; }
 .bilan-row.is-empty { color: var(--muted); }
-/* Bilan : le tableau des notes des propositions ; il défile seul sur un écran étroit, la page ne déborde pas. */
+/* Un tableau défile seul sur un écran étroit, la page ne déborde pas. */
 .bilan-table-wrap { overflow-x: auto; }
 .bilan-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .bilan-table th, .bilan-table td { padding: 7px 10px 7px 0; border-top: 1px solid var(--divider); text-align: left; }
@@ -2497,13 +2497,28 @@ a.bilan-total:hover { border-color: var(--teal); }
 .agents-link { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--teal); text-decoration: underline; cursor: pointer; min-height: 44px; }
 .btn.is-copied { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
 .agents-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.bilan-more summary { min-height: 44px; display: flex; align-items: center; color: var(--teal-dark); font-weight: 600; font-size: 14px; cursor: pointer; border-top: 1px solid var(--divider); }
 
+/* Supervision, accueil : la recherche de ville, les cartes de la base et leur détail replié. */
+.home-city { width: 100%; max-width: 460px; }
+.home-city .field { margin-top: 4px; }
+#reviewsCount:empty { display: none; }   /* pas de pastille vide pendant la lecture */
+.home-cards small { font-size: 12.5px; }
+.home-more[hidden] { display: none; }
+.home-more summary { min-height: 44px; display: flex; align-items: center; color: var(--teal-dark); font-weight: 600; font-size: 14px; cursor: pointer; }
+.home-more summary::before { content: "›"; margin-right: 8px; font-size: 20px; line-height: 1; }
+.home-more[open] summary::before { transform: rotate(90deg); }
+.home-more h3 { margin: 12px 0 4px; font-size: 14px; }
+.home-more .bilan-row { grid-template-columns: minmax(0, 1fr) 30% 56px; }   /* « 24 251 » tient sur une ligne */
+.home-more p { margin: 8px 0 0; font-size: 13px; }
+@media (max-width: 600px) {
+  .home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-cards .bilan-total { padding: 12px; }
+}
 /* Supervision, accueil : les tableaux « À relancer » et « Ce qui a tourné », et les tuiles « À décider ». */
 .home-table td { vertical-align: middle; }
 .home-scroll { max-height: 420px; overflow-y: auto; }
 .home-scroll thead th { position: sticky; top: 0; background: var(--white); }
-.home-table td.home-table__action { text-align: right; white-space: nowrap; min-width: 0; }
+.home-table td:last-child { min-width: 0; }   /* le coût est court : la place va au nom de la chaîne et de la ville */
 .home-table__when { white-space: nowrap; }
 .home-free { color: var(--ok-tx); font-weight: 700; }
 .home-group { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }

@@ -3,20 +3,54 @@
 
 {% block page_content %}
 {# Réservé aux admins : supervision_accueil.js renvoie à la connexion, et l'API refuse les autres comptes.
-   L'accueil est un tableau de bord : il compte ce qui est à relancer, ce qui attend une décision, et montre ce qui a
-   tourné. Les reprises se font dans l'onglet Agents, les décisions dans leurs files. #}
+   L'accueil est un tableau de bord : on y ouvre une ville, il dit ce qu'il y a dans la base, compte ce qui est à
+   relancer et ce qui attend une décision, et montre ce qui a tourné. Les reprises se font dans l'onglet Agents, les
+   décisions dans leurs files. Chaque bloc dit « Lecture… » jusqu'à ce que ses chiffres arrivent. #}
 <div class="container stack" style="gap:18px;">
 
   {% with active='accueil' %}{% include 'partials/supervision_nav.html' %}{% endwith %}
 
   <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
 
+  {# La recherche de ville (supervision_ville.js) : un nom ou un code postal, et la ville s'ouvre dans l'onglet Villes.
+     Le champ s'ouvre dès que la liste des villes est lue. #}
+  <div class="search-wrap home-city">
+    <label class="label" for="homeCitySearch">Voir une ville</label>
+    <div class="field"><input type="search" id="homeCitySearch" maxlength="80" placeholder="Ville ou code postal…"
+                              autocomplete="off" disabled></div>
+    <div id="homeCitySuggestions" class="city-suggestions" style="display:none;"></div>
+  </div>
+
+  {# Une carte par sorte de lieu, puis le détail replié : les raisons des spots masqués, les services par type… #}
+  <section class="bilan-block">
+    <h2 class="services-title">Ce qu'il y a dans la base</h2>
+    <div class="bilan-totals home-cards" id="baseCards"><p class="muted">Lecture…</p></div>
+    <details class="home-more" id="baseDetails" hidden>
+      <summary>Voir le détail</summary>
+      <div class="bilan-split">
+        <div>
+          <h3>Spots proposés</h3>
+          <div id="spotCategoryRows"></div>
+          <h3>Spots masqués, par raison</h3>
+          <div id="spotReasonRows"></div>
+          <h3>Services écartés par l'agent, faute de preuve</h3>
+          <div id="discardedRows"></div>
+        </div>
+        <div>
+          <h3>Services affichés, par type</h3>
+          <div id="serviceTypeRows"></div>
+          <p class="muted" id="seasonalNote"></p>
+        </div>
+      </div>
+    </details>
+  </section>
+
   {# Le bilan de ce qui est à relancer : une tuile par état (en échec, en attente de l'admin, en cours, jamais lancées),
      qui mène à l'onglet Agents, vue « Passages », où se font les reprises et les lancements. Puis les lieux sans preuve
      qui attendent le passage de leur agent. #}
   <section class="bilan-block">
     <h2 class="services-title">À relancer</h2>
-    <div class="home-tiles" id="relaunchTiles"></div>
+    <div class="home-tiles" id="relaunchTiles"><p class="muted">Lecture…</p></div>
     {# Les supermarchés et les laveries sans preuve qui attendent le passage de leur agent, par catégorie. #}
     <p class="muted" id="waitingAgentNote" style="display:none;"></p>
     {# Ceux d'une commune qui n'est pas une ville de l'appli : aucun passage ne peut y être lancé (issue #458). #}
@@ -27,7 +61,7 @@
     {# Une tuile par type de problème, groupées en Spots, Services (et Randos quand le bilan les comptera). #}
     <section class="bilan-block">
       <h2 class="services-title">À décider</h2>
-      <div id="decideGroups" class="stack" style="gap:12px;"></div>
+      <div id="decideGroups" class="stack" style="gap:12px;"><p class="muted">Lecture…</p></div>
     </section>
 
     {# Les cinq derniers passages, gratuits compris. #}
@@ -36,7 +70,7 @@
       <div class="bilan-table-wrap">
         <table class="bilan-table home-table">
           <thead><tr><th>Heure</th><th>Chaîne et commune</th><th>État</th><th>Appels</th><th>Coût</th></tr></thead>
-          <tbody id="recentRows"></tbody>
+          <tbody id="recentRows"><tr><td colspan="5" class="muted">Lecture…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -48,6 +82,9 @@
 {# map-helpers.js donne escapeHtml, comme sur les autres pages de la supervision. #}
 <script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/city_names.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_ville.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_affichage.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_tuiles.js') }}"></script>
 <script src="{{ url_for('static', filename='js/supervision_accueil.js') }}"></script>
 {% endblock %}

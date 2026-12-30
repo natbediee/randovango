@@ -9,6 +9,7 @@ Les mises à jour jamais lancées ont déjà leur route (GET /api/supervision/pa
 """
 from collections import Counter
 
+from services import passage_store
 from services.supervision import services_review, spots_review, summary
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import communes_only
@@ -19,18 +20,11 @@ CITIES = f"""
 """
 
 # Les mises à jour en échec de chaque ville. Une mise à jour (une partie d'une chaîne : les restaurants, OSM...) est en
-# échec quand son dernier essai a échoué. Un essai plus récent, réussi ou non, remplace le précédent : un échec refait
-# depuis ne compte plus, et deux échecs de suite n'en font qu'un.
-# Un échec repris (resumed_from) ne compte pas non plus : c'est sa reprise qui dit où en est la ville. La date ne suffit
-# pas à le voir : une reprise peut porter la même seconde que l'échec qu'elle refait (quatre villes le 29 décembre 2026).
-FAILED_UPDATES = """
+# échec quand son dernier essai a échoué et que rien ne l'a refaite depuis (passage_store.NOT_REDONE). Un passage
+# « fini » compte aussi : une de ses parties peut avoir échoué quand les autres ont abouti.
+FAILED_UPDATES = f"""
     SELECT p.city_id, COUNT(*) AS n FROM passages p JOIN passage_parts pp ON pp.passage_id = p.passage_id
-    WHERE pp.status = 'echec' AND p.status IN ('fini', 'echec')
-      AND NOT EXISTS (SELECT 1 FROM passages r WHERE r.resumed_from = p.passage_id)
-      AND NOT EXISTS (SELECT 1 FROM passages later JOIN passage_parts redone ON redone.passage_id = later.passage_id
-                      WHERE later.city_id = p.city_id AND later.chain = p.chain AND redone.part = pp.part
-                        AND later.status IN ('fini', 'echec') AND redone.status IN ('fini', 'echec')
-                        AND later.requested_at > p.requested_at)
+    WHERE pp.status = 'echec' AND p.status IN ('fini', 'echec') AND {passage_store.NOT_REDONE}
     GROUP BY p.city_id
 """
 
