@@ -1,7 +1,8 @@
 """
 L'onglet Agents de la supervision (issue #260), rendu par le vrai front Flask comme test_free_limit_page.py : sa place
-dans le menu, ses vues « Ce qu'ils ont trouvé », « Ce qu'ils ont coûté », « Passages » et « Réglages », et le renvoi vers le Bilan.
+dans le menu et ses vues « Passages », « Notes », « Coûts » et « Réglages ».
 """
+import re
 from pathlib import Path
 
 from test_free_limit_page import load_front
@@ -26,20 +27,38 @@ def test_the_agents_tab_is_marked_as_the_current_page():
     assert 'href="/supervision/agents" class="is-on" aria-current="page">Agents</a>' in agents_page()
 
 
-def test_the_tab_opens_on_what_the_agents_found_with_a_file_menu():
-    """L'onglet s'ouvre sur « Ce qu'ils ont trouvé », avec le menu des fichiers exécutés et son script."""
+def test_the_tab_opens_on_the_passages():
+    """L'onglet s'ouvre sur « Passages », seule vue montrée au départ, et « Ce qu'ils ont trouvé » n'existe plus."""
     page = agents_page()
-    assert "Ce qu'ils ont trouvé" in page and 'id="fileChoice"' in page
-    assert "js/supervision_agents.js" in page
+    assert re.findall(r'data-view="(\w+)" aria-pressed="true"', page) == ["passages"]
+    assert re.findall(r'<div id="(view\w+)" class="stack" style="gap:18px;">', page) == ["viewPassages"]
+    assert "Ce qu'ils ont trouvé" not in page and "viewFound" not in page
 
 
-def test_the_found_view_sends_to_the_bilan_for_the_whole_base():
-    """Rien de toute la base dans cette vue : un renvoi mène à l'onglet Bilan."""
-    assert '<a href="/supervision/bilan">voir l\'onglet Bilan</a>' in agents_page()
+def test_an_unknown_or_missing_view_opens_the_passages():
+    """Sans vue demandée, ou avec une vue disparue (un ancien favori), l'onglet ouvre « Passages » et lit ses données."""
+    script = (SCRIPTS / "supervision_agents.js").read_text()
+    assert """(button || document.querySelector('[data-view="passages"]')).click();""" in script
+
+
+def test_the_views_are_named_in_the_menu():
+    """Les quatre vues, dans l'ordre du menu : la vue des coûts s'appelle « Coûts », dans son bouton comme dans son titre."""
+    page = agents_page()
+    assert re.findall(r'data-view="\w+" aria-pressed="\w+">([^<]+)<', page) == ["Passages", "Notes", "Coûts", "Réglages"]
+    assert 'id="costTitle">Coûts</h2>' in page and "Ce qu'ils ont coûté" not in page
+
+
+def test_the_ratings_view_counts_the_rated_proposals():
+    """La vue « Notes » a son tableau, lu à l'ouverture de la vue, et une phrase quand rien n'est encore noté."""
+    page = agents_page()
+    script = (SCRIPTS / "supervision_agents_notes.js").read_text()
+    assert 'id="ratingsTable"' in page and "Aucune proposition notée pour l'instant." in page
+    assert page.index("js/supervision_agents_notes.js") < page.index("js/supervision_agents_passages.js")
+    assert """querySelector('[data-view="ratings"]').addEventListener('click', loadRatings)""" in script
 
 
 def test_the_cost_view_has_its_filters_and_loads_after_the_shared_formats():
-    """La vue « Ce qu'ils ont coûté » a ses trois filtres (période, agent ou famille, ville) et son script, chargé après les mises en forme."""
+    """La vue « Coûts » a ses trois filtres (période, agent ou famille, ville) et son script, chargé après les mises en forme."""
     page = agents_page()
     assert all(f'id="{name}"' in page for name in ("costPeriod", "costAgent", "costCity"))
     assert page.index("js/supervision_agents.js") < page.index("js/supervision_agents_cost.js")
@@ -55,7 +74,7 @@ def test_the_passages_view_follows_the_passages():
 def test_the_budget_of_the_day_is_shown_above_every_view():
     """Le bandeau du budget du jour est au-dessus des vues, et le script des passages vient après celui du coût, qu'il ouvre."""
     page = agents_page()
-    assert page.index('id="budgetBanner"') < page.index('id="viewFound"')
+    assert page.index('id="budgetBanner"') < page.index('id="viewCost"')
     assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
 
 
@@ -68,7 +87,7 @@ def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
 
 
 def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
-    """La vue « Ce qu'ils ont coûté » montre le coût moyen d'une commune, semaine par semaine, pour comparer avant et après un réglage."""
+    """La vue « Coûts » montre le coût moyen d'une commune, semaine par semaine, pour comparer avant et après un réglage."""
     page = agents_page()
     assert 'id="communeCostTable"' in page and "Coût moyen d'une commune, semaine par semaine" in page
 
@@ -154,11 +173,24 @@ def test_last_passages_show_every_chain_with_a_chain_filter():
     script = (SCRIPTS / "supervision_agents_passages.js").read_text()
     assert "Derniers passages des services" not in page and 'id="lastChain"' in page and "Toutes les chaînes" in page
     assert "&chaine=${encodeURIComponent(servicePassages.lastChain)}" in script
-    assert "['Chaîne', p => escapeHtml(p.libelle_chaine), false]" in script and "['Fin', p =>" in script
 
 
-def test_a_passage_unfolds_to_show_its_agent_calls():
-    """Un passage qui a appelé des agents se déplie sous sa ligne pour montrer ses appels, lus dans la route du coût réduite à lui."""
+def test_last_passages_say_what_they_brought_in_five_columns():
+    """« Derniers passages » se lit d'un coup d'œil : cinq colonnes, le résultat ou la raison d'un échec écrits dans la ligne, sans bouton pour déplier."""
     script = (SCRIPTS / "supervision_agents_passages.js").read_text()
-    assert "data-expand=" in script and "Voir les appels" in script
-    assert "supervisionCall(`/agents/cost?passage_id=${encodeURIComponent(passageId)}`)" in script
+    columns = script.split("const LAST_PASSAGE_COLUMNS = [")[1].split("];")[0]
+    assert re.findall(r"\['([^']+)'", columns) == ["Date", "Ville", "Mise à jour", "Résultat", "≈ Coût"]
+    assert "[part.bilan_texte, part.raison_echec].filter(Boolean)" in script and "data-expand" not in script
+
+
+def test_the_cost_of_a_passage_opens_its_calls():
+    """Le coût d'un passage payant ouvre la vue « Coûts » sur ce passage, seul endroit où ses appels à l'IA sont listés."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "/agents/cost" not in script and "openPassageCost(passage.passage_id" in script
+    assert 'data-calls="${escapeHtml(passage.passage_id)}">${passageEuros(passage)}</button>' in script
+
+
+def test_a_coming_passage_is_not_listed_to_relaunch():
+    """Un passage à venir partira seul : il est dans « À venir », pas dans « À relancer », qui ne garde que ce qui attend un clic."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    assert "passage.etat !== 'en_file').map(waitingRow)" in script

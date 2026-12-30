@@ -2442,9 +2442,11 @@ a.bilan-total:hover { border-color: var(--teal); }
 
 /* L'onglet Agents de la supervision (issue #260) : le menu des fichiers exécutés et la liste des pépites trouvées. */
 .agents-select { min-height: 44px; padding: 0 10px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; max-width: 100%; }
-.agents-note { margin: 0; font-size: 14px; align-self: flex-end; }
+.agents-note { margin: 0; font-size: 14px; }
+/* À côté d'un titre ou d'un bouton, la note s'aligne en bas de la ligne ; ailleurs, elle reste à gauche. */
+.agents-head .agents-note { align-self: flex-end; }
 /* Onglet Agents, vue du coût : filtres, titre et bouton sur une ligne, tableaux de chiffres, graphique. */
-#viewFound[hidden], #viewCost[hidden], #viewPassages[hidden], #viewSettings[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
+#viewRatings[hidden], #viewCost[hidden], #viewPassages[hidden], #viewSettings[hidden], .agents-filters [hidden] { display: none; }   /* .stack (display: flex) passerait sinon avant hidden */
 .agents-filters { flex-wrap: wrap; gap: 12px; }
 .agents-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .agents-inline { display: inline; }
@@ -2480,13 +2482,13 @@ a.bilan-total:hover { border-color: var(--teal); }
 .settings-form input[aria-invalid="true"] { border-color: #A3361F; }
 .settings-error { color: #A3361F; font-size: 12.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .settings-error[hidden] { display: none; }
+/* « Derniers passages » sur un téléphone : chaque passage devient un bloc, une information par ligne, sans défiler de côté. */
+@media (max-width: 640px) {
+  #lastPassages thead { display: none; }
+  #lastPassages tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--divider); }
+  #lastPassages td { display: block; padding: 1px 0; border: 0; white-space: normal; }
+}
 /* Le motif d'un refus, sous le bouton de sa ligne dans « À relancer ». */
-/* Les appels d'un passage déplié, sous sa ligne dans « Derniers passages » (issue #546). */
-.agents-calls > td { background: var(--cream); padding: 8px 12px 14px; }
-/* Le tableau des appels garde sa propre largeur : étiré sur toute la ligne, il sortait du cadre. */
-.agents-calls table { width: auto; }
-/* Les parties d'un passage passent à la ligne (« Recherche des restaurants, Recherche des commerces… »). */
-.agents-table .agents-parts { display: inline-block; white-space: normal; min-width: 180px; max-width: 280px; }
 .agents-refusal { display: block; margin-top: 4px; max-width: 260px; white-space: normal; }
 .settings-switch { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .settings-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--teal); }

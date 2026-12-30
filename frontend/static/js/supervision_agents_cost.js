@@ -1,4 +1,4 @@
-// Supervision (admin) : l'onglet Agents, vue « Ce qu'ils ont coûté » (issue #260). Les chiffres viennent de
+// Supervision (admin) : l'onglet Agents, vue « Coûts » (issue #260). Les chiffres viennent de
 // services/supervision/agents_cost.py. Route : GET /api/supervision/agents/cost.
 // Les mises en forme (fmtInt, fmtTokens, fmtEur, fmtDuration, fmtMoment, figure) sont dans supervision_agents.js.
 
@@ -282,7 +282,7 @@ async function loadCost() {
     }
 }
 
-// Ouvre la vue sur un seul passage (le bouton « Détail du coût » de la vue « Passages ») : la période passe
+// Ouvre la vue sur un seul passage (un clic sur le coût d'un passage, dans la vue « Passages ») : la période passe
 // à « Un passage… », réglée sur lui, même s'il n'est pas encore dans le menu.
 function openPassageCost(passageId, label) {
     document.getElementById('costPeriod').value = 'passage';
