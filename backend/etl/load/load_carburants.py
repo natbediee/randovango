@@ -15,8 +15,8 @@ Les communes des adresses sont demandées à geo.api.gouv.fr avant de prendre le
 40 minutes, et les pépites d'un voyage du Conquet n'ont pas été enregistrées.
 
 Les stations-service d'OSM d'une ville ne sont pas des services : l'étape OSM les range dans osm_fuel_stations
-(save_osm_fuel_stations), et l'étape des carburants les y relit (osm_fuel_stations_of) pour donner nom et marque aux
-stations de l'État. Overpass n'est ainsi interrogé qu'une fois par ville, par l'étape OSM.
+(save_osm_fuel_stations), et l'étape des carburants les y relit, toutes villes confondues (osm_fuel_stations_near), pour
+donner nom et marque aux stations de l'État. Overpass n'est ainsi interrogé qu'une fois par ville, par l'étape OSM.
 
 Les signaux d'une station douteuse (transform_carburants) vont dans poi_signals, sous deux sources : SIGNALS_FROM_OSM
 pour le passage par ville, SIGNALS_FROM_STATE pour le rafraîchissement des prix. Chaque passage remplace les siens :
@@ -28,7 +28,7 @@ import json
 from etl.load.load_poi import get_or_create_source, insert_histo_poi, insert_service_and_link
 from etl.load.load_poi_checks import save_signal
 from utils.db_utils import MySQLUtils
-from utils.geo_utils import address_with_commune, load_communes
+from utils.geo_utils import address_with_commune, get_bounding_box, load_communes
 from utils.logger_util import LoggerUtil
 from utils.text_rules import checked_place
 
@@ -313,19 +313,32 @@ def _save_osm_fuel_stations_once(city_id: int, stations: list, read_at) -> None:
         cnx.commit()
 
 
-def osm_fuel_stations_of(city_id: int) -> list | None:
-    """
-    Les stations-service d'OSM rangées pour la ville `city_id` (cities.id) par l'étape OSM, au format de
-    transform_carburants.osm_station. None si l'étape OSM n'y est pas encore passée : une liste vide veut dire qu'OSM
-    n'y connaît aucune station.
-    """
-    with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
+def osm_step_done(city_id: int) -> bool:
+    """Vrai si l'étape OSM a déjà rangé les stations-service de la ville `city_id` (cities.id), même s'il n'y en a aucune."""
+    with MySQLUtils.open_cursor() as (cnx, cursor):
         cursor.execute("SELECT osm_stations_read_at FROM cities WHERE id = %s", (city_id,))
-        city = cursor.fetchone()
-        if city is None or city["osm_stations_read_at"] is None:
-            return None
-        cursor.execute(f"SELECT {', '.join(OSM_STATION_COLUMNS)} FROM osm_fuel_stations WHERE city_id = %s "
-                       "ORDER BY osm_element", (city_id,))
+        row = cursor.fetchone()
+    return row is not None and row[0] is not None
+
+
+def osm_fuel_stations_near(latitude: float, longitude: float, distance_km: float) -> list:
+    """
+    Les stations-service d'OSM du carré de distance_km autour du point, au format de transform_carburants.osm_station,
+    quelle que soit la ville sous laquelle l'étape OSM les a rangées : le nom d'une station de l'État ne dépend ainsi
+    pas de la ville relancée (issue #669).
+    Une station vue par plusieurs villes n'est rendue qu'une fois, telle que lue le plus récemment : elle a pu changer
+    d'enseigne entre deux lectures.
+    """
+    min_lat, min_lon, max_lat, max_lon = get_bounding_box(latitude, longitude, distance_km)
+    with MySQLUtils.open_cursor(dictionary=True) as (cnx, cursor):
+        cursor.execute(f"SELECT {', '.join(OSM_STATION_COLUMNS)} FROM osm_fuel_stations "
+                       "WHERE latitude BETWEEN %s AND %s AND longitude BETWEEN %s AND %s "
+                       "ORDER BY osm_element, read_at DESC, city_id", (min_lat, max_lat, min_lon, max_lon))
         rows = cursor.fetchall()
-    return [{"osm_element": row["osm_element"], "name": row["name"], "brand": row["brand"], "ref": row["state_ref"],
-             "postcode": row["postcode"], "latitude": row["latitude"], "longitude": row["longitude"]} for row in rows]
+    stations = {}
+    for row in rows:
+        # setdefault garde la première ligne de chaque station : la plus récente, d'après l'ordre de la requête.
+        stations.setdefault(row["osm_element"], {
+            "osm_element": row["osm_element"], "name": row["name"], "brand": row["brand"], "ref": row["state_ref"],
+            "postcode": row["postcode"], "latitude": row["latitude"], "longitude": row["longitude"]})
+    return list(stations.values())
