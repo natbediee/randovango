@@ -2,8 +2,6 @@
 Les noms venus de l'extérieur sont convertis en commune dès leur arrivée en base (issue #184, étape 2) : adresses
 des agents, d'OSM, de FINESS et de l'État pour les carburants, nom de ville des spots. Ni réseau ni base.
 """
-from unittest.mock import MagicMock
-
 import pytest
 
 from etl.load import load_carburants, load_p4n, load_pharmacies
@@ -32,14 +30,12 @@ def test_an_agent_address_without_position_is_left_alone(plouarzel_postcode) -> 
     assert service_store.stored_address({"adresse": "Rue de Trézien, 29810 Trézien"}, None) == "Rue de Trézien, 29810 Trézien"
 
 
-def test_a_pharmacy_is_created_with_its_commune(plouarzel_postcode) -> None:
-    """Une pharmacie de FINESS, à Trézien, est créée avec Plouarzel après le code postal."""
-    cursor = MagicMock()
-    cursor.fetchone.return_value = None
-    poi = {"name": "Pharmacie de Trézien", "latitude": 48.42, "longitude": -4.73, "address": "Bourg, 29810 TREZIEN"}
-    load_pharmacies._upsert_poi(cursor, 7, "290000001", poi, {})
-    inserted = cursor.execute.call_args.args[1]
-    assert "Bourg, TREZIEN, 29810 Plouarzel" in inserted
+def test_a_pharmacy_is_loaded_with_its_commune(plouarzel_postcode) -> None:
+    """Une pharmacie de FINESS encore inconnue, à Trézien, est prête à écrire avec Plouarzel après le code postal."""
+    row = {"finess": "290000001",
+           "poi": {"name": "Pharmacie de Trézien", "latitude": 48.42, "longitude": -4.73, "address": "Bourg, 29810 TREZIEN"}}
+    [ready] = load_pharmacies.rows_with_commune([row], {}, True)
+    assert ready["poi"]["address"] == "Bourg, TREZIEN, 29810 Plouarzel"
 
 
 def test_a_state_station_is_loaded_with_its_commune(plouarzel_postcode) -> None:
