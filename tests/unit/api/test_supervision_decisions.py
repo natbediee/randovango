@@ -1,6 +1,6 @@
 """
 Les gestes de décision de la supervision (carte #186) : décider sur un spot, ses dates d'ouverture ou un service
-(POST /decisions), corriger le texte d'une décision (PUT /decisions/{id}) et la dire juste (POST /decisions/{id}/audit).
+(POST /decisions) et corriger le texte d'une décision (PUT /decisions/{id}).
 
 Le routeur est le vrai ; l'admin connecté et les services sont remplacés : on regarde ce que la route transmet, ce
 qu'elle répond, et ce qu'elle refuse. Les droits d'accès sont testés à part (tests/functional/test_supervision_droits.py).
@@ -29,12 +29,11 @@ def api(monkeypatch):
     monkeypatch.setattr(supervision_decisions.spots_review, "decide", record)
     monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", record)
     monkeypatch.setattr(supervision_decisions.services_review, "decide",
-                        lambda *args: record("relecture", *args) or state.shown)
+                        lambda *args: record("relecture", *args) or (state.shown, [71]))
     monkeypatch.setattr(supervision_decisions.poi_duplicates_service, "after_shown", lambda poi_ids: state.after_shown.append(poi_ids))
-    monkeypatch.setattr(supervision_decisions.services_edit, "decide", lambda *args: record("modifier", *args))
+    monkeypatch.setattr(supervision_decisions.services_edit, "decide", lambda *args: record("modifier", *args) or [74, 73])
     monkeypatch.setattr(supervision_decisions.services_edit, "confirm_sheet",
-                        lambda *args: record("fiche confirmée", *args) or state.shown)
-    monkeypatch.setattr(supervision_decisions.services_review, "confirm_audit", record)
+                        lambda *args: record("fiche confirmée", *args) or (state.shown, [72]))
     app = FastAPI()
     app.include_router(supervision_decisions.router, prefix="/api/supervision")
     app.dependency_overrides[require_admin] = lambda: {"username": "camille"}
@@ -65,17 +64,10 @@ def test_a_text_correction_on_another_decision_is_refused(api):
     assert response.json()["detail"] == "Décision de spot introuvable ou annulée"
 
 
-def test_a_rule_decision_can_be_marked_right(api):
-    """« C'est juste » sur une décision de la règle tirée au sort : la route la transmet et répond par son numéro."""
-    response = api.client.post("/api/supervision/decisions/71/audit")
-    assert response.status_code == 200
-    assert response.json() == {"id": 71}
-    assert api.calls == [(71,)]
-
-
-@pytest.mark.parametrize("method, path", [("PUT", "/edit/spots/decisions/55"), ("POST", "/services/audit/71")])
+@pytest.mark.parametrize("method, path", [("PUT", "/edit/spots/decisions/55"), ("POST", "/services/audit/71"),
+                                          ("POST", "/decisions/71/audit")])
 def test_the_old_routes_are_gone(api, method, path):
-    """Les anciennes routes de correction et de contrôle n'existent plus : un seul chemin par geste."""
+    """Les anciennes routes de correction et de contrôle (« C'est juste ») n'existent plus."""
     assert api.client.request(method, f"/api/supervision{path}", json={}).status_code in (404, 405)
 
 
@@ -139,6 +131,16 @@ def test_a_service_decision_from_the_full_list_corrects_the_service(api):
                                json={"objet": "service", "objet_ids": [32498], "decision": "retirer"})
     assert response.status_code == 200
     assert api.calls == [("modifier", 32498, "retirer", "", "camille", None, None, None)]
+
+
+@pytest.mark.parametrize("body, expected", [
+    ({"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer"}, [71]),
+    ({"objet": "service", "objet_ids": [32498], "decision": "autre_maps", "url": "https://maps.app.goo.gl/x"}, [74, 73]),
+    ({"objet": "spot", "objet_id": 1368, "decision": "garder"}, []),
+])
+def test_the_answer_gives_the_decisions_to_cancel(api, body, expected):
+    """La réponse donne les numéros des décisions d'un service, pour proposer « Annuler » ; un spot n'en donne pas encore."""
+    assert api.client.post("/api/supervision/decisions", json=body).json()["decision_ids"] == expected
 
 
 def test_the_full_list_corrects_one_service_at_a_time(api):

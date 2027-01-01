@@ -19,13 +19,12 @@ import re
 
 from services import service_store
 from services.supervision import services_review as review
-from services.supervision.decisions import record_decision
+from services.supervision.decisions import decisions_since, last_decision_id, record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS
 from services.service_commune import reset_commune, shown_communes
 from services.restaurant_selection_service import CONFIRMED_SEASON, PROBABLE_SEASON, TABLE_CATEGORY_LABELS, season_label
 from services.station_selection_service import STATION_VIEW_SQL, station_view
 from utils.db_utils import MySQLUtils
-from utils.paris_time import paris_date_text
 from utils.display_utils import PENDING_DOUBT_SQL, PROVED_LINK_SQL, shown_verified
 from utils.geo_utils import (address_town, city_commune, communes_only, get_bounding_box, haversine_distance_km,
                              namesake_departments, namesakes, town_choices, town_key)
@@ -35,7 +34,6 @@ from utils.postcode_utils import city_choice
 EDIT_FILE = "modifier"
 ZONE_KM = 5          # le rayon par défaut de l'étape 4 (step4.py)
 PAGE_SIZE = 50
-RECENT_DECISIONS = 10
 MIN_NAME_SEARCH = 2
 EDIT_ACTIONS = ("autre_nom", "autre_lien", "retirer_lien", "autre_maps", "retirer", "garder",
                 "valider_saison", "pas_saisonnier")
@@ -136,8 +134,26 @@ def address_towns(cursor, cities: list) -> tuple:
     return town_choices([row["address"] for row in cursor.fetchall()], cities)
 
 
-def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None) -> list:
+def city_choices(cursor) -> tuple:
+    """
+    Ce que le filtre de ville propose : (toutes les villes lues en base, les villes à montrer, les communes des adresses
+    qui n'en sont pas). Les premières servent au calcul (in_city), les deux autres partent à la page.
+    """
+    cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
+                   f" WHERE {communes_only()} ORDER BY name")
+    all_cities = cursor.fetchall()
+    city_codes, towns = address_towns(cursor, all_cities)
+    departments = namesake_departments(all_cities)
+    cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
+    return all_cities, cities, towns
+
+
+def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None,
+                 poi_id: int | None = None) -> list:
     filters, params = [], []
+    if poi_id:
+        filters.append("p.id = %s")
+        params.append(poi_id)
     if town:
         # La collation de MySQL ignore la casse et les accents (« PLOUDALMéZEAU ») ; town_key tranche ensuite.
         filters.append("p.address LIKE %s")
@@ -200,19 +216,6 @@ def filter_cards(rows: list, service: str | None, kind: str | None) -> tuple:
     return chosen, service_counts, type_counts
 
 
-def _recent(cursor) -> list:
-    cursor.execute("""
-        SELECT d.id, d.decision, d.note, d.decided_by, d.decided_at, d.detail, p.name FROM decisions d
-        JOIN poi p ON p.id = d.objet_id
-        WHERE d.objet_type = %s AND d.annulee_at IS NULL AND JSON_UNQUOTE(JSON_EXTRACT(d.detail, '$.file')) = %s
-        ORDER BY d.id DESC LIMIT %s
-    """, (review.POI, EDIT_FILE, RECENT_DECISIONS))
-    return [{"id": row["id"], "nom": row["name"], "action": review.ACTION_LABELS.get(row["decision"], row["decision"]),
-             "champs": ", ".join(FIELD_NAMES.get(field, field) for field in review.signal_detail(row).get("champs", [])),
-             "note": row["note"] or "", "par": row["decided_by"], "le": paris_date_text(row["decided_at"])}
-            for row in cursor.fetchall()]
-
-
 def page_of(cards: list, page: int) -> tuple:
     """
     Une page de la liste : (ses cartes, le numéro de la page, le nombre de pages). Un numéro trop grand ou trop petit
@@ -224,35 +227,31 @@ def page_of(cards: list, page: int) -> tuple:
 
 
 def search(city_id: int | None = None, service: str | None = None, kind: str | None = None, name: str | None = None,
-           town: str | None = None, page: int = 1) -> dict:
+           town: str | None = None, page: int = 1, poi_id: int | None = None) -> dict:
     """
     Les lieux d'une ville, d'un onglet de l'étape 4, d'un type précis, et dont le nom contient `name`. town : une commune
     des adresses qui n'est pas une ville de l'appli (address_towns). Il faut une ville, une commune, une catégorie ou un
     bout de nom : sans aucun, toute la table viendrait. Une catégorie seule suffit (carte #186) : « toutes les
     boulangeries » ; la liste vient alors en pages de PAGE_SIZE (page : le numéro de la page).
+    poi_id : un seul service, par son numéro. « Décisions passées » s'en sert : des dizaines de services s'appellent
+    « Carrefour », leur nom ne suffit pas à ouvrir le bon.
     """
     town = " ".join((town or "").split()) or None
     name = " ".join((name or "").split())
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
-                       f" WHERE {communes_only()} ORDER BY name")
-        all_cities = cursor.fetchall()
-        city_codes, towns = address_towns(cursor, all_cities)
-        departments = namesake_departments(all_cities)
-        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
+        all_cities, cities, towns = city_choices(cursor)
         city = _city(cursor, city_id)
-        searched = bool(city or town or service or len(name) >= MIN_NAME_SEARCH)
+        searched = bool(city or town or service or poi_id or len(name) >= MIN_NAME_SEARCH)
         cards, service_counts, type_counts = [], {}, {}
         if searched:
-            cards, service_counts, type_counts = filter_cards(_search_rows(cursor, city, name, all_cities, town),
+            cards, service_counts, type_counts = filter_cards(_search_rows(cursor, city, name, all_cities, town, poi_id),
                                                               service, kind)
-        recent = _recent(cursor)
         cursor.close()
         shown, page, pages = page_of(cards, page)
         return {"cities": cities, "towns": towns, "cards": shown, "total": len(cards), "page": page, "pages": pages,
-                "service_counts": service_counts, "type_counts": type_counts, "recent": recent, "buttons": EDIT_BUTTONS,
+                "service_counts": service_counts, "type_counts": type_counts, "buttons": EDIT_BUTTONS,
                 "searched": searched}
     finally:
         MySQLUtils.disconnect(connection)
@@ -291,13 +290,17 @@ def decide_one(cursor, poi_id: int, action: str, note: str, decided_by: str, mon
 
 
 def decide(poi_id: int, action: str, note: str, decided_by: str, months: list | None = None,
-           url: str | None = None, name: str | None = None) -> None:
+           url: str | None = None, name: str | None = None) -> list:
+    """Corrige un service (decide_one), en une transaction. Rend les numéros des décisions enregistrées."""
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        last_id = last_decision_id(cursor)
         decide_one(cursor, poi_id, action, note, decided_by, months, url, name)
+        decision_ids = decisions_since(cursor, last_id)
         connection.commit()
         cursor.close()
+        return decision_ids
     except Exception:
         connection.rollback()
         raise
@@ -569,20 +572,22 @@ def confirm_sheet_one(cursor, poi_id: int, changes: dict, note: str, decided_by:
 def decide_sheet(poi_id: int, changes: dict, note: str, decided_by: str, tab: str | None = None) -> tuple:
     """
     Enregistre une fiche corrigée (decide_sheet_one), en une transaction.
-    Rend (les champs changés, les services affichés par ce geste) : la route fait repasser la règle des doublons sur
-    les villes de ces services, comme après « Confirmer et afficher le lieu ».
+    Rend (les champs changés, les services affichés par ce geste, les numéros des décisions enregistrées) : la route fait
+    repasser la règle des doublons sur les villes de ces services, comme après « Confirmer et afficher le lieu ».
     """
     if not isinstance(changes, dict) or not changes:
         raise ValueError("Rien à enregistrer")
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        last_id = last_decision_id(cursor)
         hidden_before = review._masked_ids(cursor, [poi_id])
         changed = decide_sheet_one(cursor, poi_id, changes, note, decided_by, tab)
         shown_ids = sorted(hidden_before - review._masked_ids(cursor, [poi_id]))
+        decision_ids = decisions_since(cursor, last_id)
         connection.commit()
         cursor.close()
-        return changed, shown_ids
+        return changed, shown_ids, decision_ids
     except Exception:
         connection.rollback()
         raise
@@ -591,20 +596,22 @@ def decide_sheet(poi_id: int, changes: dict, note: str, decided_by: str, tab: st
 
 
 def confirm_sheet(poi_id: int, changes: dict, note: str, decided_by: str,
-                  pertinence: str | None = None, raison: str | None = None) -> list:
+                  pertinence: str | None = None, raison: str | None = None) -> tuple:
     """
     Confirme un service avec sa fiche corrigée (confirm_sheet_one), en une transaction : si la confirmation est refusée
     (déjà tranché, sans position), la correction n'est pas enregistrée non plus.
-    Rend les services affichés par ce geste, comme services_review.decide : la règle des doublons repasse sur leurs villes.
+    Rend les services affichés par ce geste et les numéros des décisions, comme services_review.decide.
     """
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        last_id = last_decision_id(cursor)
         hidden_before = review._masked_ids(cursor, [poi_id])
         confirm_sheet_one(cursor, poi_id, changes, note, decided_by, pertinence, raison)
+        decision_ids = decisions_since(cursor, last_id)
         connection.commit()
         cursor.close()
-        return sorted(hidden_before)
+        return sorted(hidden_before), decision_ids
     except Exception:
         connection.rollback()
         raise
@@ -644,15 +651,22 @@ def _sheet_views(cursor, poi_ids: list) -> dict:
 
 
 def get_sheet(poi_id: int) -> dict:
-    """La fiche complète d'un lieu, pour l'ouvrir dans « Tous les services »."""
+    """
+    La fiche complète d'un lieu, pour l'ouvrir dans « Tous les services ». Masqué, il dit pourquoi
+    (masque_pourquoi) ; affiché, ce champ vaut None.
+    """
+    # Import ici et pas en tête : masked_reason importe past_decisions, qui importe déjà ce fichier.
+    from services.supervision.masked_reason import masked_reason
+
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
         view = _sheet_views(cursor, [poi_id]).get(poi_id)
-        cursor.close()
         if not view:
             raise ValueError(f"Lieu inconnu : {poi_id}")
-        return view
+        reason = masked_reason(cursor, poi_id) if view["masque"] else None
+        cursor.close()
+        return {**view, "masque_pourquoi": reason}
     finally:
         MySQLUtils.disconnect(connection)
 

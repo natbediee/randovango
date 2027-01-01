@@ -143,14 +143,60 @@ function placeParams(place) {
     return new URLSearchParams(params).toString();
 }
 
-// Un geste de décision (décider, annuler, corriger un texte, dire juste une décision de la règle), puis la page se
+// --- Le message « C'est enregistré », qui propose d'annuler ---
+// Après une décision, le lieu quitte souvent la liste : sans ce message, une erreur de clic ne se rattrapait qu'en
+// cherchant la décision. Il reste quelques secondes ; ensuite, elle se retrouve dans « Décisions passées ».
+const UNDO_VISIBLE_MS = 10000;
+let undoTimer = null;
+
+function hideUndo() {
+    clearTimeout(undoTimer);
+    document.getElementById('undoToast')?.remove();
+}
+
+// decisionIds : les numéros des décisions que le clic vient d'enregistrer. Aucun : pas de message.
+function proposeUndo(decisionIds) {
+    hideUndo();
+    if (!decisionIds || !decisionIds.length) return;
+    const toast = document.createElement('div');
+    toast.id = 'undoToast';
+    toast.className = 'undo-toast';
+    toast.setAttribute('role', 'status');   // lu par un lecteur d'écran sans déplacer le curseur
+    toast.innerHTML = "<span>C'est enregistré.</span><button type=\"button\" class=\"btn btn--outline btn--sm\">Annuler</button>";
+    toast.querySelector('button').addEventListener('click', () => undoDecisions(decisionIds));
+    document.body.append(toast);
+    undoTimer = setTimeout(hideUndo, UNDO_VISIBLE_MS);
+}
+
+// « Annuler » du message : défait toutes les décisions du clic, la plus récente d'abord (l'API refuse l'ordre inverse),
+// puis redessine la page, même si l'une a été refusée : celles d'avant sont bien annulées.
+async function undoDecisions(decisionIds) {
+    hideUndo();
+    let problem = '';
+    try {
+        for (const id of [...decisionIds].sort((a, b) => b - a)) await supervisionCall(`/decisions/${id}`, { method: 'DELETE' });
+    } catch (error) {
+        problem = error.message;
+    }
+    try {
+        await refresh();
+    } catch (error) {
+        problem = problem || 'C\'est annulé, mais la liste n\'a pas pu être rechargée : recharge la page.';
+    }
+    showMessage(problem);
+    if (problem) document.getElementById('supervisionMsg').scrollIntoView({ block: 'nearest' });
+}
+
+// Un geste de décision (décider, annuler, corriger un texte), puis la page se
 // redessine par refresh(), que chaque page définit. La route répond par la décision, pas par la page (plan de #186, 2.1).
 // Si le geste passe mais pas le rechargement, on le dit : le geste est bien enregistré.
 // Rend true quand le geste est enregistré, false quand il est refusé (le message est alors affiché).
 async function decisionGesture(path, options) {
     showMessage('');
+    hideUndo();
     try {
-        await supervisionCall(path, options);
+        const answer = await supervisionCall(path, options);
+        proposeUndo(answer.decision_ids);
     } catch (error) {
         showMessage(error.message);
         return false;
