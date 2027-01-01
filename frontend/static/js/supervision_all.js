@@ -1,7 +1,8 @@
 // Supervision, « Tous les spots » et « Tous les services » (admin) : retrouver un spot ou un service vu dans l'appli et le
 // corriger, même sans signal à relire (services/supervision/services_edit.py, services/supervision/spots_edit.py).
 // Une liste compacte, une ligne par lieu ; un clic ouvre sa fiche complète (supervision_fiche.js pour les services).
-// Chaque correction est une décision tracée : « Corrigé récemment » permet de l'annuler.
+// Chaque correction est une décision tracée : un message propose de l'annuler, et « Décisions passées » la retrouve. Pour les
+// spots, « Corrigé récemment » le fait encore.
 // La sécurité est côté API : tout ce qui est tapé y est contrôlé.
 
 const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une période'], ['saison', 'Saisonnier, dates inconnues'],
@@ -289,8 +290,13 @@ function render(data) {
     document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent = data.searched ? `${data.total} trouvé${data.total > 1 ? 's' : ''}` : '';
 
-    document.getElementById('recentSection').style.display = data.recent.length ? '' : 'none';
-    document.getElementById('recentList').innerHTML = data.recent.map(decision => {
+    if (mode === 'spots') renderRecent(data.recent);
+}
+
+// « Corrigé récemment », sous la liste des spots.
+function renderRecent(recent) {
+    document.getElementById('recentSection').style.display = recent.length ? '' : 'none';
+    document.getElementById('recentList').innerHTML = recent.map(decision => {
         return `<p>${escapeHtml(decision.nom)} : <strong>${escapeHtml(decision.action)}</strong>
            ${decision.champs ? `(${escapeHtml(decision.champs)})` : ''}
            ${decision.note ? `· « ${escapeHtml(decision.note)} »` : ''} · ${escapeHtml(decision.par)}, le ${escapeHtml(decision.le)}

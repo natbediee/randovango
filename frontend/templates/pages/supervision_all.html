@@ -43,10 +43,12 @@
   <p class="services-empty" id="emptyNote" style="display:none;"></p>
   <p class="muted" id="moreNote" style="display:none; font-size:13px;"></p>
 
+  {% if section == 'spots' %}
   <section id="recentSection" class="supervision-recent" style="display:none;">
     <h2>Corrigé récemment</h2>
     <div id="recentList"></div>
   </section>
+  {% endif %}
 </div>
 {% endblock %}
 

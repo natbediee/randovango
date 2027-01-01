@@ -157,7 +157,7 @@ function removalDecision(card) {
         <div class="fiche-actions">
             <button class="btn review-card__btn-remove" onclick="decide('${cardKey(card)}', 'retirer_les_deux')">Valider</button>
             <button class="btn btn--outline" onclick="clearChoice('${cardKey(card)}')">Revenir au choix</button>
-            <span class="muted" style="font-size:13px;">Rien n'est effacé : chaque retrait s'annule dans « Décidé récemment », une ligne par lieu.</span>
+            <span class="muted" style="font-size:13px;">Rien n'est effacé : chaque retrait s'annule dans « Décisions passées », une ligne par lieu.</span>
         </div>`;
 }
 
@@ -175,7 +175,7 @@ function duplicateDecision(card) {
         <div class="fiche-actions">
             <button class="btn btn--primary" onclick="decide('${cardKey(card)}', '${action}')">Valider</button>
             ${sheets ? `<button class="btn btn--outline" onclick="saveReviewSheet('${cardKey(card)}')">Enregistrer mes corrections</button>` : ''}
-            <span class="muted" style="font-size:13px;">Rien n'est effacé : la décision s'annule dans « Décidé récemment ».</span>
+            <span class="muted" style="font-size:13px;">Rien n'est effacé : la décision s'annule dans « Décisions passées ».</span>
         </div>`;
 }
 
@@ -269,26 +269,6 @@ function reviewCard(card) {
         </article>`;
 }
 
-function renderAudit(sample) {
-    const section = document.getElementById('auditSection');
-    section.style.display = sample.length ? '' : 'none';
-    document.getElementById('auditList').innerHTML = sample.map(item => {
-        const link = safeLink(item.url);
-        return `
-        <div class="services-auto__row">
-            <div class="services-auto__name">
-                <strong>${escapeHtml(item.nom)}</strong> <span class="muted">· ${escapeHtml(item.adresse)}</span>
-                ${item.signal ? `<p class="muted">La règle a lu : ${escapeHtml(item.signal)}</p>` : ''}
-                ${link ? `<p><span class="muted">Lien actuel du lieu :</span> <a href="${link}" target="_blank" rel="noopener">${link}</a></p>`
-                       : `<p><span class="muted">Pas de lien :</span> <a href="${searchUrl(item.nom, item.adresse)}" target="_blank" rel="noopener">rechercher sur Google</a></p>`}
-            </div>
-            <span class="spot-type">${escapeHtml(item.action)}</span>
-            <button class="btn btn--outline btn--sm" onclick="confirmAudit(${item.id})">C'est juste</button>
-            <button class="btn btn--outline btn--sm" onclick="cancelDecision(${item.id})">Annuler</button>
-        </div>`;
-    }).join('');
-}
-
 // Le menu « Type de problème », avec le nombre de lieux de chaque file ; counts vaut null quand il n'est pas connu.
 function renderProblemMenu(counts) {
     document.getElementById('filterProblem').innerHTML = [['tous', 'Tous'], ...Object.entries(TABS)].map(([tab, label]) =>
@@ -334,12 +314,6 @@ function render(data) {
     more.textContent = `${data.cards.length} lieux affichés sur ${data.total} : les suivants apparaîtront une fois ceux-ci traités.`;
     more.style.display = data.total > data.cards.length ? '' : 'none';
 
-    renderAudit(data.audit);
-    document.getElementById('recentSection').style.display = data.recent.length ? '' : 'none';
-    document.getElementById('recentList').innerHTML = data.recent.map(decision => `
-        <p>${escapeHtml(decision.nom)} : <strong>${escapeHtml(decision.action)}</strong>
-           ${decision.note ? `· « ${escapeHtml(decision.note)} »` : ''} · ${escapeHtml(decision.par)}, le ${escapeHtml(decision.le)}
-           · <a href="#" onclick="cancelDecision(${decision.id}); return false;">annuler</a></p>`).join('');
 }
 
 // Rien à relire avec ces filtres. Une ville ou une commune choisie a pourtant des services : on le dit, avec un lien
@@ -372,9 +346,9 @@ async function refresh() {
     if (data) render(data);
 }
 
-// Vide la page de tout ce qui venait de la ville précédente : ses services, ses décisions à contrôler et ses nombres.
+// Vide la page de tout ce qui venait de la ville précédente : ses services et ses nombres.
 // Sans cela, après une erreur, on trancherait un service en se croyant dans la ville qu'on vient de choisir
-// (cas réel : Saint-Aignan, le 28 décembre 2026). « Décidé récemment » reste : il vaut pour toutes les villes.
+// (cas réel : Saint-Aignan, le 28 décembre 2026).
 function clearReviews() {
     currentCards = [];
     document.getElementById('cardsList').innerHTML = '';
@@ -383,7 +357,6 @@ function clearReviews() {
     document.getElementById('reviewsCount').style.display = 'none';
     renderCategoryMenu(null, false);
     renderProblemMenu(null);
-    renderAudit([]);
 }
 
 async function load() {
@@ -404,13 +377,15 @@ function selectTab(tab) {
 // Envoie la décision d'une carte (POST /decisions), avec la note de la proposition de l'agent si elle a été donnée,
 // puis recharge la file. file : la file de la carte ; la décision tranche ses signaux.
 // fiche : les corrections de la carte, enregistrées avec la confirmation (undefined sinon : le champ n'est pas envoyé).
+// savedIds : les corrections de fiche enregistrées juste avant par le même clic ; « Annuler » les défait aussi.
 // Un refus s'affiche sous les boutons de la carte, là où on regarde.
-async function send(tab, poiId, action, note, months, fiche) {
+async function send(tab, poiId, action, note, months, fiche, savedIds) {
     const key = `${tab}-${poiId}`;
     const card = document.querySelector(`[data-key="${key}"]`);
+    let answer;
     try {
         cardMessage(card, '');
-        await supervisionCall('/decisions', {
+        answer = await supervisionCall('/decisions', {
             method: 'POST',
             body: JSON.stringify({ objet: 'service', objet_ids: [poiId], file: tab, decision: action, note, mois: months, fiche,
                                    ...ratingOf(key) }),
@@ -422,6 +397,7 @@ async function send(tab, poiId, action, note, months, fiche) {
     forgetRating(key);
     // La décision annulée ensuite, la carte revient comme à l'ouverture, sans le choix d'avant.
     delete keptPlaces[key];
+    proposeUndo([...savedIds, ...answer.decision_ids]);
     try {
         await refresh();
     } catch (error) {
@@ -478,9 +454,11 @@ function saveSheetRequest(card, sheet) {
 }
 
 // Enregistre les fiches corrigées l'une après l'autre ; la page n'est redessinée qu'à la fin, sans quoi la seconde
-// fiche perdrait sa saisie.
+// fiche perdrait sa saisie. Rend les numéros des décisions enregistrées.
 async function saveSheets(card, sheets) {
-    for (const sheet of sheets) await saveSheetRequest(card, sheet);
+    const decisionIds = [];
+    for (const sheet of sheets) decisionIds.push(...(await saveSheetRequest(card, sheet)).decision_ids);
+    return decisionIds;
 }
 
 async function saveReviewSheet(key) {
@@ -492,7 +470,7 @@ async function saveReviewSheet(key) {
     }
     try {
         cardMessage(card, '');
-        await saveSheets(card, sheets);
+        proposeUndo(await saveSheets(card, sheets));
         await refresh();
     } catch (error) {
         cardMessage(card, error.message);
@@ -510,6 +488,7 @@ async function decide(key, action) {
     const months = [...card.querySelectorAll('.services-chip.is-on')].map(chip => Number(chip.dataset.month));
     const sheets = changedSheets(card, action);
     let confirmedSheet;
+    let savedIds = [];
     if (sheets.length) {
         if (action === CONFIRM_ACTION) {
             // Un service à confirmer n'a qu'une fiche sur sa carte.
@@ -518,7 +497,7 @@ async function decide(key, action) {
             // Le lieu est gardé avec la fiche corrigée : on l'enregistre d'abord.
             // « Rien n'a changé » : la fiche en base est déjà celle de la saisie, on confirme quand même.
             try {
-                await saveSheets(card, sheets);
+                savedIds = await saveSheets(card, sheets);
             } catch (error) {
                 if (!error.message.startsWith(NOTHING_CHANGED)) {
                     cardMessage(card, `Confirmation arrêtée : ${error.message}`);
@@ -530,12 +509,7 @@ async function decide(key, action) {
             return;
         }
     }
-    send(card.dataset.tab, Number(card.dataset.poi), action, cardNote(card), months, confirmedSheet);
-}
-
-// « C'est juste » sur une décision de la règle tirée au sort : elle ne le sera plus (decisionGesture, page commune).
-function confirmAudit(decisionId) {
-    return decisionGesture(`/decisions/${decisionId}/audit`, { method: 'POST' });
+    send(card.dataset.tab, Number(card.dataset.poi), action, cardNote(card), months, confirmedSheet, savedIds);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -78,7 +78,7 @@ def test_only_the_services_have_a_category_menu():
     services, spots = html("/supervision/services/tous"), html("/supervision/spots/tous")
     for menu in ('id="filterService"', 'id="filterType"'):
         assert menu in services and menu not in spots
-    for field in ('id="filterCitySearch"', 'id="filterName"', 'id="recentSection"'):
+    for field in ('id="filterCitySearch"', 'id="filterName"'):
         assert field in services and field in spots
     assert 'data-section="services"' in services and 'data-section="spots"' in spots
 

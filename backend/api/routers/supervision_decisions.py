@@ -41,7 +41,7 @@ def decide_opening(body: OpeningDecision, decided_by: str) -> None:
     spots_edit.decide_opening(body.objet_id, body.statut, body.debut, body.fin, body.note, decided_by, body.convention)
 
 
-def confirm_corrected_service(body: ServiceDecision, decided_by: str, pertinence: str | None, raison: str | None) -> list:
+def confirm_corrected_service(body: ServiceDecision, decided_by: str, pertinence: str | None, raison: str | None) -> tuple:
     """
     Confirme un service avec les corrections tapées sur sa carte, en une seule décision. Une fiche jointe à une autre
     décision est refusée (ValueError) : l'ignorer perdrait la saisie sans le dire.
@@ -51,11 +51,12 @@ def confirm_corrected_service(body: ServiceDecision, decided_by: str, pertinence
     return services_edit.confirm_sheet(body.objet_ids[0], body.fiche, body.note, decided_by, pertinence, raison)
 
 
-def decide_service(body: ServiceDecision, decided_by: str) -> list:
+def decide_service(body: ServiceDecision, decided_by: str) -> tuple:
     """
     Décide sur un service. Depuis une file de relecture (body.file), la décision tranche aussi les signaux de la file
     (services_review) ; depuis « Tous les services », elle corrige le service, même sans signal (services_edit).
-    Rend les services que la décision a confirmés et affichés (vide depuis « Tous les services »).
+    Rend les services que la décision a confirmés et affichés (aucun depuis « Tous les services »), et les numéros des
+    décisions enregistrées.
     """
     pertinence, raison = checked_rating(body.pertinence, body.raison)
     if pertinence and (len(body.objet_ids) > 1 or not body.file):
@@ -68,8 +69,7 @@ def decide_service(body: ServiceDecision, decided_by: str) -> list:
                                       body.url, body.nom, pertinence, raison)
     if len(body.objet_ids) > 1:
         raise ValueError("Dans « Tous les services », on corrige un service à la fois")
-    services_edit.decide(body.objet_ids[0], body.decision, body.note, decided_by, body.mois, body.url, body.nom)
-    return []
+    return [], services_edit.decide(body.objet_ids[0], body.decision, body.note, decided_by, body.mois, body.url, body.nom)
 
 
 @router.post("/decisions", summary="Enregistre une décision sur un spot, ses dates d'ouverture ou un service.")
@@ -90,22 +90,24 @@ def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depen
 
     Un spot ou un service inconnu, une action non permise, une date ou un lien mal tapé est refusé (422) avec le motif ;
     une note de la proposition (`pertinence`, `raison`) qui ne va pas est refusée (400). Rien n'est alors enregistré.
-    Répond par la décision reçue ; la page recharge ensuite sa liste.
+    Répond par la décision reçue ; la page recharge ensuite sa liste. Pour un service, `decision_ids` donne les numéros des
+    décisions enregistrées, la plus récente d'abord : la page propose de les annuler aussitôt (DELETE /decisions/{id}).
     """
     # Un service confirmé et affiché fait repasser la règle des doublons sur ses villes, après la réponse : elle parcourt
     # toute la base (environ 8 s le 14 décembre 2026), l'admin n'a pas à l'attendre (issue #508).
+    decision_ids = []
     try:
         if body.objet == "spot":
             decide_spot(body, admin["username"])
         elif body.objet == "ouverture":
             decide_opening(body, admin["username"])
         else:
-            shown_ids = decide_service(body, admin["username"])
+            shown_ids, decision_ids = decide_service(body, admin["username"])
             if shown_ids:
                 background_tasks.add_task(poi_duplicates_service.after_shown, shown_ids)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
-    return body.model_dump()
+    return {**body.model_dump(), "decision_ids": decision_ids}
 
 
 @router.get("/decisions", summary="Relit les décisions déjà prises sur les services, avec des filtres.")
@@ -157,16 +159,3 @@ def put_decision(decision_id: int, body: TextCorrection, _admin=Depends(require_
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
     return {"id": decision_id, "a_savoir": body.a_savoir}
-
-
-@router.post("/decisions/{decision_id}/audit", summary="Marque une décision prise par une règle comme vérifiée par une personne.")
-def post_decision_audit(decision_id: int, _admin=Depends(require_admin)):
-    """
-    « C'est juste » sur une décision prise par la règle (contrôle au hasard de la page Services) : elle ne sera plus
-    tirée au sort. Un numéro qui n'est pas celui d'une décision de la règle est refusé (422).
-    """
-    try:
-        services_review.confirm_audit(decision_id)
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error))
-    return {"id": decision_id}

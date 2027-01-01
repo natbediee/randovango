@@ -2339,6 +2339,10 @@ button.city-suggestion-item {
 /* Un message qui retient quelque chose (un modèle sans tarif retient les passages payants) : en rouge. */
 .supervision-msg.is-error { background: #FBEAE7; border-color: #E9C4BD; color: #B4432E; }
 .supervision-msg[hidden] { display: none; }
+/* « C'est enregistré », en bas de l'écran pendant quelques secondes, avec « Annuler » (proposeUndo, supervision_common.js). */
+.undo-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 600; display: flex; align-items: center; gap: 14px;
+  box-sizing: border-box; max-width: calc(100vw - 32px); padding: 10px 14px 10px 18px; border-radius: var(--r-card-sm); background: var(--ink); color: var(--on-dark); font-size: 14px; font-weight: 600; }
+.undo-toast .btn { background: var(--white); }
 .supervision-nav { display: flex; flex-wrap: wrap; gap: 6px 22px; border-bottom: 1px solid var(--card-border); font-size: 14.5px; }
 .supervision-nav a { color: var(--muted); font-weight: 600; text-decoration: none; padding-bottom: 8px; }
 .supervision-nav a.is-on { color: var(--ink); font-weight: 700; border-bottom: 3px solid var(--teal); }
@@ -2577,14 +2581,6 @@ a.home-tile:hover { border-color: var(--teal); }
 .services-tag--red { color: #A3361F; background: #FBEAE5; border: 1px solid #F0CFC5; }
 .services-tag--warn { color: #7A6224; background: var(--warn-bg); border: 1px solid var(--warn-bd); }
 .services-tag--teal { color: var(--teal-dark); background: var(--mint); border: 1px solid var(--mint-border); }
-.services-auto { background: var(--white); border: 1px solid var(--card-border); border-radius: var(--r-card-sm); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
-.services-auto__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.services-auto__head p { margin: 2px 0 0; font-size: 14px; }
-.services-auto__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--divider); }
-.services-auto__row.is-removed { opacity: .5; }
-.services-auto__name { display: flex; flex-direction: column; min-width: 0; flex: 1 1 280px; font-size: 14px; }
-.services-auto__name a { font-size: 13px; overflow-wrap: anywhere; }
-.services-auto__proof { font-size: 12.5px; color: var(--muted); flex: 0 1 220px; }
 .services-months { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .services-months > span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .services-months > div { display: flex; flex-wrap: wrap; gap: 4px; }

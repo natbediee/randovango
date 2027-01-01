@@ -29,3 +29,18 @@ def test_the_name_opens_the_service_by_its_number():
     """Le nom d'une ligne ouvre ce service dans « Tous les services », par son numéro, et la page l'ouvre aussitôt."""
     assert "supervisionAllServices}?numero=${decision.objet_id}" in SCRIPT
     assert "openAsked(numero)" in (JS / "supervision_all.js").read_text()
+
+
+def test_every_decision_on_a_service_proposes_to_cancel_it():
+    """Après une décision, « C'est enregistré » propose d'annuler, depuis « À trancher » comme depuis « Tous les services »."""
+    services, common = (JS / "supervision_services.js").read_text(), (JS / "supervision_common.js").read_text()
+    assert "proposeUndo([...savedIds, ...answer.decision_ids]);" in services      # une décision sur une carte
+    assert "proposeUndo(await saveSheets(card, sheets));" in services             # une fiche corrigée sur une carte
+    assert "proposeUndo(answer.decision_ids);" in common                          # « Tous les services »
+
+
+def test_the_old_lists_of_decisions_are_gone():
+    """« À trancher » n'a plus « Décidé récemment » ni le contrôle par tirage au sort, et « Tous les services » plus « Corrigé récemment »."""
+    for address in ("/supervision/services", "/supervision/services/tous"):
+        page = html(address)
+        assert "récemment" not in page and "Contrôle des décisions automatiques" not in page

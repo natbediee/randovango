@@ -202,7 +202,7 @@ def save_sheet(admin_api, poi: int, file: str | None, **changes):
 
 
 def cancel(admin_api, decision: dict) -> None:
-    """Le clic sur « annuler », dans « Décidé récemment »."""
+    """Le clic sur « annuler », dans « Décisions passées »."""
     assert admin_api.delete(f"/api/supervision/decisions/{decision['id']}").status_code == 200
 
 

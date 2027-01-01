@@ -56,6 +56,26 @@ def record_decision(cursor, objet_type: str, objet_id: int, decision: str, note:
           pertinence, raison, detail_json))
 
 
+def last_decision_id(cursor) -> int:
+    """
+    Le numéro de la dernière décision enregistrée, à lire au début d'un geste : decisions_since donne ensuite celles
+    que le geste a créées.
+    """
+    cursor.execute("SELECT COALESCE(MAX(id), 0) AS last_id FROM decisions")
+    return cursor.fetchone()["last_id"]
+
+
+def decisions_since(cursor, last_id: int) -> list:
+    """
+    Les numéros des décisions créées par le geste en cours, la plus récente d'abord : l'ordre où les annuler. Un clic peut
+    en créer plusieurs (« Retirer les deux lieux », un lien Google Maps qui confirme aussi le service).
+    La lecture se fait dans la transaction du geste : MySQL n'y montre pas ce qu'une autre personne, ou une règle,
+    enregistre au même moment. Seules les décisions de ce geste sont donc rendues.
+    """
+    cursor.execute("SELECT id FROM decisions WHERE id > %s ORDER BY id DESC", (last_id,))
+    return [row["id"] for row in cursor.fetchall()]
+
+
 def read_detail(stored) -> dict:
     """
     Le détail d'une décision, lu en base. Il arrive en texte JSON, parfois déjà converti en dictionnaire par le

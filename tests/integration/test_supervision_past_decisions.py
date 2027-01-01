@@ -145,3 +145,26 @@ def test_the_name_opens_the_right_service(admin_api, base, bakery):
     [row] = past_decisions(admin_api)["decisions"]
     answer = admin_api.get("/api/supervision/search/services", params={"numero": row["objet_id"]}).json()
     assert [card["poi_id"] for card in answer["cards"]] == [second] and first != second
+
+
+def test_removing_both_twins_gives_two_decisions_to_cancel(admin_api, base, bakery):
+    """« Retirer les deux lieux » rend ses deux décisions, et pas celles d'avant ; les annuler réaffiche les deux services."""
+    first, second = (add_place(base, bakery, "Le Fournil") for _ in range(2))
+    older = add_decision(base, add_place(base, bakery, "Ty Bara"))
+    base.insert("poi_signals", poi_id=first, source="doublons", signal_type="doublon_service", statut="a_relire",
+                detected_at=datetime.now(), detail=json.dumps({"autre_id": second, "autre_nom": "Le Fournil"}))
+    body = {"objet": "service", "objet_ids": [first], "file": "doublons", "decision": "retirer_les_deux"}
+    decision_ids = admin_api.post(URL, json=body).json()["decision_ids"]
+    assert len(decision_ids) == 2 and older not in decision_ids
+    for decision_id in decision_ids:
+        assert admin_api.delete(f"{URL}/{decision_id}").status_code == 200
+    assert base.read("SELECT masque FROM poi WHERE id IN (%s, %s)", first, second) == [{"masque": 0}, {"masque": 0}]
+
+
+def test_a_corrected_service_gives_its_decision_to_cancel(admin_api, base, bakery):
+    """Un service renommé dans « Tous les services » rend le numéro de sa décision ; l'annuler remet l'ancien nom."""
+    poi = add_place(base, bakery, "Le Fournil")
+    answer = admin_api.put(f"/api/supervision/services/{poi}", json={"changes": {"name": "Ty Bara"}})
+    [decision_id] = answer.json()["decision_ids"]
+    assert admin_api.delete(f"{URL}/{decision_id}").status_code == 200
+    assert base.read("SELECT name FROM poi WHERE id = %s", poi) == [{"name": "Le Fournil"}]

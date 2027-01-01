@@ -341,17 +341,15 @@ def test_the_review_keeps_the_places_of_the_chosen_address_town():
     assert list(pois) == [48710] and list(groups) == [("confirmer", 48710)]
 
 
-def test_the_review_and_its_control_search_by_name():
-    """« Keruzas » filtre la file à trancher et le contrôle des décisions automatiques ; sans nom, rien n'est ajouté."""
+def test_the_review_searches_by_name():
+    """« Keruzas » filtre la file à trancher ; sans nom, rien n'est ajouté."""
     cursor = MagicMock()
     cursor.fetchall.return_value = []
-    for search in (lambda name: review._pending(cursor, None, None, name=name),
-                   lambda name: review._audit_sample(cursor, review.ALL_TABS, name=name)):
-        search("Keruzas")
-        query, params = cursor.execute.call_args[0]
-        assert "p.name LIKE %s" in query and "%Keruzas%" in params
-        search("")
-        assert "p.name LIKE %s" not in cursor.execute.call_args[0][0]
+    review._pending(cursor, None, None, name="Keruzas")
+    query, params = cursor.execute.call_args[0]
+    assert "p.name LIKE %s" in query and "%Keruzas%" in params
+    review._pending(cursor, None, None, name="")
+    assert "p.name LIKE %s" not in cursor.execute.call_args[0][0]
 
 
 # --- Un lieu mixte : une fiche restaurant d'un côté, une fiche commerce de l'autre ---
@@ -562,7 +560,8 @@ def _decide_and_show(monkeypatch, action, masked_before, masked_after):
     monkeypatch.setattr(review.MySQLUtils, "disconnect", lambda connection: None)
     monkeypatch.setattr(review, "decide_one", lambda *args: None)
     monkeypatch.setattr(review, "_masked_ids", lambda cursor, poi_ids: next(reads))
-    return review.decide("confirmer", [65099], action, "", "admin")
+    shown_ids, _decision_ids = review.decide("confirmer", [65099], action, "", "admin")
+    return shown_ids
 
 
 def test_a_confirmed_and_shown_service_is_returned_for_the_duplicates_rule(monkeypatch):

@@ -50,7 +50,6 @@ Fonctionnalité: La supervision est réservée aux admins
       | contributor | PUT     | /api/supervision/decisions/1            |
       | contributor | DELETE  | /api/supervision/decisions/1            |
       | contributor | GET     | /api/supervision/reviews/services       |
-      | contributor | POST    | /api/supervision/decisions/1/audit      |
       | contributor | GET     | /api/supervision/reviews/summary        |
       | contributor | GET     | /api/supervision/reviews/cities         |
       | user        | GET     | /api/supervision/reviews/cities         |

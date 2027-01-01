@@ -48,7 +48,6 @@ def world(monkeypatch):
     monkeypatch.setattr(supervision_decisions.past_decisions, "search", review_calls)
     monkeypatch.setattr(supervision_reviews.services_review, "get_reviews", review_calls)
     monkeypatch.setattr(supervision_decisions.services_review, "decide", record)
-    monkeypatch.setattr(supervision_decisions.services_review, "confirm_audit", record)
     monkeypatch.setattr(supervision_reviews.summary, "get_summary", review_calls)
     monkeypatch.setattr(supervision_reviews.cities_overview, "list_flags", review_calls)
     monkeypatch.setattr(supervision_search.services_edit, "search", review_calls)
