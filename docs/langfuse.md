@@ -13,7 +13,7 @@ l'enchaînement des appels d'un passage.
 - **Langfuse est facultatif.** Sans ses trois réglages dans le `.env`, ou s'il est arrêté, les agents tournent comme
   avant : l'envoi des traces se fait à part, et un échec ne laisse qu'un avertissement dans le journal.
 
-Le branchement est à un seul endroit : `backend/agents/llm_service.py` (qui appelle `llm_trace.py`), pour les deux
+Le branchement est à un seul endroit : `backend/agents/llm_service.py` (qui appelle `llm_trace.py`), pour les trois
 moteurs. Aucun agent n'en sait rien.
 
 ## La mémoire qu'il faut

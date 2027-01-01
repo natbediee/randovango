@@ -146,7 +146,7 @@ Chaque route a un niveau d'accès, lu dans ses dépendances
 | compte | saisie d'un code Vany | un compte connecté | 401, 403 |
 | compte avec Vany | le futur chat de Vany | un compte qui a débloqué Vany, droit relu en base | 401, 403 |
 | contributeur | envoi d'un tracé GPX | un compte connecté, au rôle contributeur ou admin | 401, 403 |
-| admin | supervision, suppression d'un tracé | le rôle admin, relu en base | 401, 403 |
+| admin | supervision, suppression d'un tracé, création d'un code Vany | le rôle admin, relu en base | 401, 403 |
 
 Les routes qui lancent les recherches de Vany et les essais de connexion manqués sont plafonnés
 (429 au-delà, `backend/api/rate_limit.py`, liste dans [docs/plafonds.md](docs/plafonds.md)) ;
@@ -208,7 +208,8 @@ pytest tests/integration
 docker stop mysql_tests_integration
 ```
 
-Le détail est dans [tests/README.md](tests/README.md). La CI lance les trois familles à chaque PR.
+Le détail est dans [tests/README.md](tests/README.md). La CI lance les trois familles à chaque PR, à chaque
+fusion sur main et chaque nuit.
 L'agent des services a son plan de tests, son jeu de cas réels et son seuil de validation :
 [plan de tests de l'agent](docs/plan_tests_agent.md).
 
@@ -217,7 +218,7 @@ L'agent des services a son plan de tests, son jeu de cas réels et son seuil de 
 | Document | Ce qu'on y trouve |
 | --- | --- |
 | [Cadre technique](docs/architecture.md) | l'architecture d'ensemble, les conteneurs et leurs versions, les services extérieurs, le flux de données, les choix éco-responsables |
-| [Architecture des agents](docs/architecture_agents.md) | les chaînes d'agents, la file des passages, les deux moteurs, le coût en euros et le budget |
+| [Architecture des agents](docs/architecture_agents.md) | les chaînes d'agents, la file des passages, les trois moteurs, le coût en euros et le budget |
 | [Plan de tests de l'agent](docs/plan_tests_agent.md) | comment la chaîne des services est évaluée, sur quels cas réels, avec quel seuil |
 | [Sécurité](docs/securite.md) | les risques OWASP suivis, la mesure prise pour chacun et le fichier de tests qui la prouve |
 | [Plafonds de l'API](docs/plafonds.md) | les routes plafonnées, leurs limites et la réponse 429 |
