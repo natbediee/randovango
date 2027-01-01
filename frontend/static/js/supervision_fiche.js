@@ -110,6 +110,39 @@ function fichePreview(values) {
         ${maps ? `<a class="btn btn--outline btn--sm" href="${maps}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>` : ''}`;
 }
 
+// Une recherche Google sur le nom et l'adresse : pour l'admin seulement, nos agents n'ouvrent jamais Google.
+function searchUrl(name, address) {
+    return `https://www.google.com/search?q=${encodeURIComponent(`${name} ${address || ''}`.trim())}`;
+}
+
+// Pourquoi un service est masqué (services/supervision/masked_reason.py), en une phrase.
+const FICHE_MASKING_LABELS = { retirer: 'Retiré', fusionner: 'Fusionné avec son doublon', lieu_mixte: 'Réuni avec son doublon (lieu mixte)' };
+
+function ficheMaskedText(reason) {
+    if (reason.type === 'decision') {
+        const author = reason.par === 'administratrice' ? "l'administratrice" : `la ${reason.par}`;
+        const note = reason.note ? ` Note : « ${reason.note} ».` : '';
+        return `${FICHE_MASKING_LABELS[reason.decision]} par ${author} le ${fmtMoment(reason.le)}.${note}`;
+    }
+    if (reason.type === 'signal') {
+        return `Pas de décision : un signal attend ta relecture (« ${reason.signal} », ${reason.source}, ${fmtMoment(reason.le)}).`;
+    }
+    return 'Masqué sans décision ni signal.';
+}
+
+// Le bandeau d'un service masqué : pourquoi il l'est, et de quoi vérifier soi-même avant de le remettre.
+function ficheMaskedBanner(view) {
+    const links = [['Rechercher sur le web', searchUrl(view.nom, view.adresse || view.commune)],
+                   ['Google Maps', ficheMapsLink(view)], ['Lien actuel', safeLink(view.url)]].filter(([, url]) => url);
+    return `
+        <div class="fiche-banner">
+            <strong>Masqué au voyageur</strong>
+            <p>${escapeHtml(ficheMaskedText(view.masque_pourquoi))}</p>
+            <p>Vérifier soi-même : ${links.map(([label, url]) =>
+                `<a href="${url}" target="_blank" rel="noopener">${label} ↗</a>`).join(' · ')}</p>
+        </div>`;
+}
+
 function ficheInput(key, field, label, value, doubt, attrs = '') {
     return `<label class="label${doubt.includes(field) ? ' fiche-doubt' : ''}">${label}
         <input type="text" data-field="${field}" value="${escapeHtml(value)}" ${attrs} oninput="ficheRefresh('${key}')">

@@ -15,6 +15,7 @@ Fonctionnalité: La supervision est réservée aux admins
       | invalide | GET     | /api/supervision/reviews/spots |
       | expiré   | GET     | /api/supervision/reviews/spots |
       | absent   | POST    | /api/supervision/decisions     |
+      | absent   | GET     | /api/supervision/decisions     |
       | invalide | DELETE  | /api/supervision/decisions/1   |
       | absent   | GET     | /api/supervision/reviews/summary |
       | absent   | PUT     | /api/supervision/services/1    |
@@ -44,10 +45,11 @@ Fonctionnalité: La supervision est réservée aux admins
       | contributor | GET     | /api/supervision/reviews/spots          |
       | user        | GET     | /api/supervision/reviews/spots          |
       | contributor | POST    | /api/supervision/decisions              |
+      | contributor | GET     | /api/supervision/decisions              |
+      | user        | GET     | /api/supervision/decisions              |
       | contributor | PUT     | /api/supervision/decisions/1            |
       | contributor | DELETE  | /api/supervision/decisions/1            |
       | contributor | GET     | /api/supervision/reviews/services       |
-      | contributor | POST    | /api/supervision/decisions/1/audit      |
       | contributor | GET     | /api/supervision/reviews/summary        |
       | contributor | GET     | /api/supervision/reviews/cities         |
       | user        | GET     | /api/supervision/reviews/cities         |

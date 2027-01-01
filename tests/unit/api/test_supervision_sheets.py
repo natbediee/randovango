@@ -24,7 +24,7 @@ def api(monkeypatch):
         if state.refusal:
             raise ValueError(state.refusal)
         state.calls.append((poi_id, changes, note, decided_by, file))
-        return sorted(changes), state.shown
+        return sorted(changes), state.shown, [81]
 
     monkeypatch.setattr(supervision_sheets.services_edit, "decide_sheet", decide_sheet)
     monkeypatch.setattr(supervision_sheets.poi_duplicates_service, "after_shown", state.after_shown.append)
@@ -36,11 +36,11 @@ def api(monkeypatch):
 
 
 def test_a_corrected_sheet_from_the_full_list_reaches_the_service(api):
-    """Le lien Google Maps corrigé dans « Tous les services » arrive au service, sans file ; la route répond par les champs changés."""
+    """Le lien Google Maps corrigé dans « Tous les services » arrive au service, sans file ; la route répond par les champs changés et la décision à annuler."""
     body = {"changes": {"maps_url": "https://maps.app.goo.gl/abc"}, "note": "Vu sur place"}
     response = api.client.put("/api/supervision/services/48016", json=body)
     assert response.status_code == 200
-    assert response.json() == {"poi_id": 48016, "champs": ["maps_url"]}
+    assert response.json() == {"poi_id": 48016, "champs": ["maps_url"], "decision_ids": [81]}
     assert api.calls == [(48016, {"maps_url": "https://maps.app.goo.gl/abc"}, "Vu sur place", "camille", None)]
 
 

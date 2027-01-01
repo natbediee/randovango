@@ -95,12 +95,13 @@ def test_a_removed_service_disappears_for_the_traveller(admin_api, city, doubtfu
     assert restaurants_shown(admin_api, city) == ["Riboul"]
 
     decision = {"objet": "service", "objet_ids": [doubtful_restaurant], "file": "fermetures", "decision": "retirer"}
-    assert admin_api.post("/api/supervision/decisions", json=decision).status_code == 200
+    answer = admin_api.post("/api/supervision/decisions", json=decision)
+    assert answer.status_code == 200
     assert restaurants_shown(admin_api, city) == []
 
-    page = closures_to_review(admin_api)
-    assert page["cards"] == []
-    assert admin_api.delete(f"/api/supervision/decisions/{page['recent'][0]['id']}").status_code == 200
+    assert closures_to_review(admin_api)["cards"] == []
+    [decision_id] = answer.json()["decision_ids"]
+    assert admin_api.delete(f"/api/supervision/decisions/{decision_id}").status_code == 200
     assert restaurants_shown(admin_api, city) == ["Riboul"]
 
 

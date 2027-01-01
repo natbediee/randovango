@@ -16,7 +16,7 @@ def function_body(name: str) -> str:
 def test_the_confirmation_carries_the_corrections():
     """Le lien Google Maps collé part dans la même demande que la confirmation, qui n'est donc plus refusée."""
     assert "confirmedSheet = sheets[0].changes;" in function_body("decide")
-    assert "cardNote(card), months, confirmedSheet)" in function_body("decide")
+    assert "cardNote(card), months, confirmedSheet, savedIds)" in function_body("decide")
     assert "mois: months, fiche," in function_body("send")
 
 

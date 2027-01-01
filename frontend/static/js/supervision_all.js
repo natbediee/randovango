@@ -1,7 +1,8 @@
 // Supervision, « Tous les spots » et « Tous les services » (admin) : retrouver un spot ou un service vu dans l'appli et le
 // corriger, même sans signal à relire (services/supervision/services_edit.py, services/supervision/spots_edit.py).
 // Une liste compacte, une ligne par lieu ; un clic ouvre sa fiche complète (supervision_fiche.js pour les services).
-// Chaque correction est une décision tracée : « Corrigé récemment » permet de l'annuler.
+// Chaque correction est une décision tracée : un message propose de l'annuler, et « Décisions passées » la retrouve. Pour les
+// spots, « Corrigé récemment » le fait encore.
 // La sécurité est côté API : tout ce qui est tapé y est contrôlé.
 
 const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une période'], ['saison', 'Saisonnier, dates inconnues'],
@@ -11,6 +12,9 @@ const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une pério
 const mode = document.getElementById('allPlaces').dataset.section;
 let currentPage = 1;       // la page de la liste des services (une catégorie seule en donne beaucoup)
 let openId = null;        // le lieu ou le spot dont la fiche est ouverte
+// Le numéro du service demandé par un lien de « Décisions passées » (?numero=…) : la liste ne montre que lui, déjà ouvert,
+// jusqu'à la première recherche faite sur la page.
+let askedId = null;
 let lastData = null;
 let allCities = [];       // les villes de l'étape 1, pour la recherche de ville (supervision_ville.js)
 let allTowns = [];        // les communes des adresses qui ne sont pas des villes de l'étape 1 : {nom, codes}
@@ -27,6 +31,7 @@ function filters() {
 
 function filterQuery() {
     const params = new URLSearchParams();
+    if (askedId) params.set('numero', askedId);
     Object.entries(filters()).forEach(([key, value]) => { if (value) params.set(key, value); });
     if (mode === 'services' && currentPage > 1) params.set('page', currentPage);
     return params.toString();
@@ -71,6 +76,7 @@ function placeRow(card) {
 function sheetBlock(view) {
     const key = `edit-${view.poi_id}`;
     return `
+        ${view.masque_pourquoi ? ficheMaskedBanner(view) : ''}
         ${ficheHtml(view, key)}
         <div class="fiche-actions">
             <button class="btn btn--primary" onclick="saveSheet(${view.poi_id})">Enregistrer</button>
@@ -89,6 +95,14 @@ async function showSheet(poiId) {
     } catch (error) {
         box.innerHTML = `<p class="supervision-msg">${escapeHtml(error.message)}</p>`;
     }
+    showOpenPlace();
+}
+
+// Amène le service ouvert en haut de l'écran, à l'ouverture et après chaque geste : dans une longue liste, ouvrir un
+// service replie le précédent, et celui qu'on vient d'ouvrir pouvait se retrouver hors de l'écran.
+function showOpenPlace() {
+    const row = document.querySelector('.edit-row.is-open');
+    if (row) row.scrollIntoView({ block: 'start' });
 }
 
 function togglePlace(poiId) {
@@ -285,8 +299,13 @@ function render(data) {
     document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent = data.searched ? `${data.total} trouvé${data.total > 1 ? 's' : ''}` : '';
 
-    document.getElementById('recentSection').style.display = data.recent.length ? '' : 'none';
-    document.getElementById('recentList').innerHTML = data.recent.map(decision => {
+    if (mode === 'spots') renderRecent(data.recent);
+}
+
+// « Corrigé récemment », sous la liste des spots.
+function renderRecent(recent) {
+    document.getElementById('recentSection').style.display = recent.length ? '' : 'none';
+    document.getElementById('recentList').innerHTML = recent.map(decision => {
         return `<p>${escapeHtml(decision.nom)} : <strong>${escapeHtml(decision.action)}</strong>
            ${decision.champs ? `(${escapeHtml(decision.champs)})` : ''}
            ${decision.note ? `· « ${escapeHtml(decision.note)} »` : ''} · ${escapeHtml(decision.par)}, le ${escapeHtml(decision.le)}
@@ -333,7 +352,19 @@ async function load(newSearch = true) {
     try {
         showMessage('');
         openId = null;
+        askedId = null;
         if (newSearch !== false) currentPage = 1;
+        await refresh();
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+// Ouvre le service demandé par un lien de « Décisions passées ».
+async function openAsked(poiId) {
+    askedId = poiId;
+    openId = poiId;
+    try {
         await refresh();
     } catch (error) {
         showMessage(error.message);
@@ -360,5 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('filterType').addEventListener('change', load);
     }
     searchOnNameInput();
-    load();
+    const numero = Number(new URLSearchParams(window.location.search).get('numero'));
+    if (mode === 'services' && numero) openAsked(numero);
+    else load();
 });

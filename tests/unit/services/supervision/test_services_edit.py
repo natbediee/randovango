@@ -408,7 +408,6 @@ def test_the_city_list_of_the_search_leaves_out_the_localities(monkeypatch):
     monkeypatch.setattr(edit.MySQLUtils, "connect", lambda: connection)
     monkeypatch.setattr(edit.MySQLUtils, "disconnect", lambda connection: None)
     monkeypatch.setattr(edit, "_city", lambda cursor, city_id: None)
-    monkeypatch.setattr(edit, "_recent", lambda cursor: [])
     edit.search(name="Car")
     first_query = cursor.execute.call_args_list[0].args[0]
     assert "FROM cities" in first_query and edit.communes_only() in first_query
