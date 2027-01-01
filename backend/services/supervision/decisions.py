@@ -72,7 +72,8 @@ def cancel_decision(decision_id: int) -> dict:
     marquée annulée (`annulee_at`). Elle reste en base : rien n'est effacé, l'historique garde la trace du geste.
 
     Refuse (ValueError, que la route rend en 422) une décision inconnue ou déjà annulée : annuler deux fois
-    remettrait un état d'avant par-dessus un état qui a pu changer depuis (cas du double clic).
+    remettrait un état d'avant par-dessus un état qui a pu changer depuis (cas du double clic). Refuse aussi une
+    décision suivie d'une autre sur le même objet (_refuse_if_followed).
     Rend la décision annulée : {"id", "objet_type", "objet_id"}, la réponse de la route.
     """
     connection = MySQLUtils.connect()
@@ -84,7 +85,9 @@ def cancel_decision(decision_id: int) -> dict:
         if not decision:
             raise ValueError("Décision introuvable ou déjà annulée")
         undo = _undo_function(decision["objet_type"])
-        undo(cursor, decision["objet_id"], read_detail(decision["detail"]))
+        detail = read_detail(decision["detail"])
+        _refuse_if_followed(cursor, decision_id, decision["objet_type"], decision["objet_id"], detail)
+        undo(cursor, decision["objet_id"], detail)
         cursor.execute("UPDATE decisions SET annulee_at = NOW() WHERE id = %s", (decision_id,))
         connection.commit()
         cursor.close()
@@ -95,6 +98,26 @@ def cancel_decision(decision_id: int) -> dict:
         raise
     finally:
         MySQLUtils.disconnect(connection)
+
+
+def _refuse_if_followed(cursor, decision_id: int, objet_type: str, objet_id: int, detail: dict) -> None:
+    """
+    Seule la dernière décision d'un spot ou d'un service s'annule. Chaque décision garde l'état d'avant elle : annuler
+    une ancienne remettrait cet état par-dessus ce qu'une décision plus récente a changé. Exemple : un service renommé
+    puis renommé encore ; annuler le premier nom effacerait le second.
+    """
+    touched_ids = [objet_id]
+    # « Garder ce lieu » (services_review.keep_this_place) est enregistré sur le doublon masqué, mais l'annuler remet
+    # aussi le lieu gardé comme avant : une décision plus récente sur ce lieu gardé compte donc aussi.
+    if detail.get("garde"):
+        touched_ids.append(detail["garde"]["poi_id"])
+    marks = ",".join(["%s"] * len(touched_ids))
+    cursor.execute(f"""
+        SELECT id FROM decisions
+        WHERE objet_type = %s AND objet_id IN ({marks}) AND id > %s AND annulee_at IS NULL LIMIT 1
+    """, (objet_type, *touched_ids, decision_id))
+    if cursor.fetchone():
+        raise ValueError("Une décision plus récente a été prise depuis : annule d'abord la plus récente")
 
 
 def _undo_function(objet_type: str):

@@ -407,7 +407,8 @@ def test_cancelling_a_mixed_place_gives_back_the_sheet_and_the_services(monkeypa
     cursor = connection.cursor.return_value
     detail = {"file": "doublons", "signal_ids": [31], "avant": {"masque": 0},
               "lieu_mixte": {"vers": 30745, "table": "commerces", "services": [12]}}
-    cursor.fetchone.return_value = {"objet_type": "poi", "objet_id": 32496, "detail": json.dumps(detail)}
+    # La décision à annuler, puis aucune décision plus récente.
+    cursor.fetchone.side_effect = [{"objet_type": "poi", "objet_id": 32496, "detail": json.dumps(detail)}, None]
     monkeypatch.setattr(review.MySQLUtils, "connect", lambda: connection)
     monkeypatch.setattr(review.MySQLUtils, "disconnect", lambda connection: None)
     decisions.cancel_decision(5)
@@ -498,7 +499,8 @@ def test_cancelling_keep_this_place_puts_both_places_back(monkeypatch):
     connection = MagicMock()
     cursor = connection.cursor.return_value
     detail = {"file": "doublons", "signal_ids": [42], "avant": {"masque": 0}, "garde": {"poi_id": 48528, "avant": {"masque": 1}}}
-    cursor.fetchone.return_value = {"objet_type": "poi", "objet_id": 48527, "detail": json.dumps(detail)}
+    # La décision à annuler, puis aucune décision plus récente.
+    cursor.fetchone.side_effect = [{"objet_type": "poi", "objet_id": 48527, "detail": json.dumps(detail)}, None]
     monkeypatch.setattr(review.MySQLUtils, "connect", lambda: connection)
     monkeypatch.setattr(review.MySQLUtils, "disconnect", lambda connection: None)
     decisions.cancel_decision(9)

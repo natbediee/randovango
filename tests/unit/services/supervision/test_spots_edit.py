@@ -72,7 +72,8 @@ def test_a_spot_decision_keeps_the_badge_it_had():
 def test_cancelling_a_spot_decision_gives_back_the_badge_it_had(detail, badge):
     """Annuler une décision sur un spot lui rend son badge d'avant ; une décision ancienne, sans détail, le lui retire."""
     cursor = MagicMock()
-    cursor.fetchone.return_value = {"objet_type": "spot", "objet_id": 1368, "detail": detail}
+    # La décision à annuler, puis aucune décision plus récente.
+    cursor.fetchone.side_effect = [{"objet_type": "spot", "objet_id": 1368, "detail": detail}, None]
     connect, disconnect = _connected(cursor)
     with connect, disconnect:
         decisions.cancel_decision(55)
