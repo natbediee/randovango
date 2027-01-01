@@ -512,7 +512,8 @@ def get_summary(city_id: int | None = None, town: str | None = None) -> dict:
         groups, _ = services_review._pending(cursor, None, city["id"] if city else None, town=town)
         cursor.execute("SELECT objet_id FROM decisions WHERE objet_type = %s AND annulee_at IS NULL",
                        (spots_review.OPENING_OBJECT,))
-        openings = sum(1 for row in cursor.fetchall() if chosen(row["objet_id"]))
+        # Un spot compte une fois, même si son ouverture a été fixée puis refixée.
+        openings = sum(1 for spot_id in {row["objet_id"] for row in cursor.fetchall()} if chosen(spot_id))
         cursor.execute("SELECT COUNT(*) AS n FROM decisions WHERE annulee_at IS NULL")
         decisions = cursor.fetchone()["n"]
         hidden_ids = spots_review.hidden_spot_ids(connection, cursor, paris_today())

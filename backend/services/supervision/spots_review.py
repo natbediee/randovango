@@ -460,7 +460,8 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
                    convention: bool = False) -> None:
     """
     Fixe la lecture de l'ouverture d'un spot, à la place de read_openings. `convention` : au moins
-    une des dates n'est pas donnée par la fiche. Une décision déjà en vigueur est remplacée.
+    une des dates n'est pas donnée par la fiche. La décision d'avant reste valable, sous la nouvelle : annuler la
+    nouvelle rend les dates de la précédente, et non celles d'avant les deux.
     """
     if status not in OPENING_STATUSES:
         raise ValueError(f"Statut d'ouverture inconnu : {status}")
@@ -476,17 +477,8 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
         spot = cursor.fetchone()
         if not spot:
             raise ValueError(f"Spot inconnu : {spot_id}")
-        cursor.execute("""
-            SELECT detail FROM decisions WHERE objet_type = %s AND objet_id = %s AND annulee_at IS NULL
-            ORDER BY id LIMIT 1
-        """, (OPENING_OBJECT, spot_id))
-        current = cursor.fetchone()
-        # On remplace une décision : les valeurs à remettre restent celles d'avant la première.
-        before = json.loads(current["detail"])["avant"] if current else {
-            "statut": spot["ouverture_statut"], "debut": spot["ouverture_debut"],
-            "fin": spot["ouverture_fin"], "lue": spot["ouverture_lue"]}
-        cursor.execute("UPDATE decisions SET annulee_at = NOW() WHERE objet_type = %s AND objet_id = %s"
-                       " AND annulee_at IS NULL", (OPENING_OBJECT, spot_id))
+        before = {"statut": spot["ouverture_statut"], "debut": spot["ouverture_debut"],
+                  "fin": spot["ouverture_fin"], "lue": spot["ouverture_lue"]}
         detail = {"debut": start, "fin": end, "convention": convention, "texte": spot["opening_period"],
                   "avant": before}
         record_decision(cursor, OPENING_OBJECT, spot_id, status, note, decided_by, detail)
@@ -503,7 +495,7 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
 def undo_opening_decision(cursor, spot_id: int, detail: dict) -> None:
     """
     Défait une ouverture décidée (appelée par decisions.cancel_decision) : les valeurs d'avant reviennent, et
-    read_openings relira le spot.
+    read_openings relira le spot s'il ne reste aucune décision sur son ouverture.
     """
     before = detail["avant"]
     cursor.execute("""
