@@ -817,16 +817,34 @@ LOADED_WORDS = {"lieux": ("lieu chargé", "lieux chargés"),
                 "stations": ("station chargée", "stations chargées")}
 
 
+WIKIDATA_FAILED = "echec_wikidata"      # dans le bilan d'OSM : le code d'erreur de Wikidata, 0 s'il n'a rien répondu
+
+
+def wikidata_failure_text(http_code: int) -> str:
+    """
+    L'échec de Wikidata, à ajouter au bilan d'OSM : « , mais Wikidata a refusé la demande (erreur 403) ».
+    Un code de 400 à 499 est un refus ; un code à partir de 500 est une panne chez eux ; 0, aucune réponse lisible.
+    """
+    what = "a refusé la demande" if 400 <= http_code < 500 else "n'a pas répondu"
+    code = f" (erreur {http_code})" if http_code else ""
+    return f", mais Wikidata {what}{code}"
+
+
 def loaded_text(summary: dict) -> str:
     """
     Le bilan d'une partie en une phrase, hors services : « 42 lieux chargés. », « 0 spot vérifié. »
     En français, 0 et 1 prennent le singulier (« 0 spot vérifié », « 1 ouverture lue ») ; le pluriel commence à 2.
+    L'échec de Wikidata suit une virgule, pas un « ; » : la page d'une ville ne montre que ce qui précède le premier
+    « ; » (supervision_villes.js, shortResult), et cet échec doit s'y lire.
     """
     pieces = []
     for key, count in summary.items():
+        if key == WIKIDATA_FAILED:
+            continue
         one, many = LOADED_WORDS.get(key, (key, key))
         pieces.append(f"{count} {one if count <= 1 else many}")
-    return " ; ".join(pieces) + "."
+    failure = wikidata_failure_text(summary[WIKIDATA_FAILED]) if WIKIDATA_FAILED in summary else ""
+    return " ; ".join(pieces) + failure + "."
 
 
 def summary_text(summary: dict | None) -> str | None:
