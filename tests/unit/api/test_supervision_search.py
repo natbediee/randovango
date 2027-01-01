@@ -17,7 +17,8 @@ from api.routers import supervision_search, supervision_sheets
 def client(monkeypatch):
     """Un client connecté en admin dont les recherches rendent ce qu'on leur a demandé, pour lire les filtres reçus."""
     monkeypatch.setattr(supervision_search.services_edit, "search", lambda *args: {"services": list(args)})
-    monkeypatch.setattr(supervision_search.spots_edit, "search", lambda *args: {"spots": list(args)})
+    monkeypatch.setattr(supervision_search.spots_edit, "search",
+                        lambda *args, spot_id=None: {"spots": [*args, spot_id]})
     monkeypatch.setattr(supervision_search.pepites_search, "search", lambda *args: {"pepites": list(args)})
     app = FastAPI()
     app.include_router(supervision_search.router, prefix="/api/supervision")
@@ -49,13 +50,18 @@ def test_the_spot_search_passes_the_city_and_the_name(client):
     """Les spots du Conquet dont le nom contient « port » : la ville et le nom arrivent au service."""
     response = client.get("/api/supervision/search/spots?ville=12&nom=port")
     assert response.status_code == 200
-    assert response.json() == {"spots": [12, "port", None]}
+    assert response.json() == {"spots": [12, "port", None, None]}
 
 
 def test_the_spot_search_passes_a_commune_outside_the_app(client):
     """Une commune choisie dans « À trancher », sans ville de l'appli, arrive à la recherche de « Tous les spots »."""
     response = client.get("/api/supervision/search/spots?commune=Guilvinec")
-    assert response.json() == {"spots": [None, None, "Guilvinec"]}
+    assert response.json() == {"spots": [None, None, "Guilvinec", None]}
+
+
+def test_the_spot_search_passes_the_number_of_a_past_decision(client):
+    """Le lien d'une décision passée demande un seul spot, par son numéro."""
+    assert client.get("/api/supervision/search/spots?numero=1368").json() == {"spots": [None, None, None, 1368]}
 
 
 def test_the_pepite_search_passes_its_filters(client):

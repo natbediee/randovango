@@ -2367,11 +2367,7 @@ button.city-suggestion-item {
 .review-card__btn-remove { background: #A3361F; color: var(--white); border: 0; }
 .review-card__note { width: 100%; box-sizing: border-box; margin-top: 4px; }
 .review-card__text { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; text-transform: none; letter-spacing: 0; }
-.review-card__a-savoir, .supervision-recent__edit textarea { width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; font-size: 13px; padding: 8px; border: 1px solid var(--card-border); border-radius: 8px; }
-.supervision-recent__edit { margin: 0 0 10px; font-size: 13px; }
-.supervision-recent__edit textarea { margin: 6px 0; }
-.supervision-recent h2 { font-size: 15px; margin: 0 0 6px; color: var(--muted); }
-.supervision-recent p { margin: 0 0 5px; font-size: 13px; }
+.review-card__a-savoir { width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; font-size: 13px; padding: 8px; border: 1px solid var(--card-border); border-radius: 8px; }
 /* Fiche des services : une colonne, les décisions en ligne dessous, puis les cases côte à côte. */
 .review-card--wide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .review-card--wide .review-card__actions { gap: 10px; border-top: 1px solid var(--card-border); padding-top: 12px; }

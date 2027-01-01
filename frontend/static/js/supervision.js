@@ -73,25 +73,6 @@ function reviewCard(review) {
         </article>`;
 }
 
-// Une date que la fiche ne donne pas est signalée comme convention ; un texte changé attend une relecture.
-function openingLine(opening) {
-    const reading = opening.statut === 'periode' ? `ouvert du ${opening.debut} au ${opening.fin}`
-        : opening.statut === 'saison' ? 'ouvert du 01/04 au 31/10'
-        : opening.statut === 'toute_annee' ? 'ouvert toute l\'année' : 'jamais masqué selon la saison';
-    const changed = opening.texte_change
-        ? `<br><strong>À relire : le texte de la fiche a changé</strong> (« ${escapeHtml(opening.texte_decide)} » devenu « ${escapeHtml(opening.texte)} »)`
-        : '';
-    const name = opening.url
-        ? `<a href="${escapeHtml(opening.url)}" target="_blank" rel="noopener">${escapeHtml(opening.nom)}</a>`
-        : escapeHtml(opening.nom);
-    return `
-        <p>${name} (n° ${opening.objet_id}) : <strong>${reading}</strong>
-           ${opening.convention ? '· dates par convention' : ''}
-           ${opening.texte ? `· fiche : « ${escapeHtml(opening.texte)} »` : ''}
-           ${opening.note ? `· « ${escapeHtml(opening.note)} »` : ''} · ${escapeHtml(opening.par)}, le ${escapeHtml(opening.le)}
-           · <a href="#" onclick="cancelDecision(${opening.id}); return false;">annuler</a>${changed}</p>`;
-}
-
 // --- Les filtres : catégorie (gratuit, payant, autres, comme à l'étape 3), ville ou commune, et nom ---
 
 const CATEGORY_LABELS = { gratuit: 'Gratuit', payant: 'Payant', autres: 'Autres' };
@@ -140,21 +121,6 @@ function render(data) {
     document.getElementById('reviewsList').innerHTML = data.reviews.map(reviewCard).join('');
     // Rien avec ces filtres, alors qu'il reste des spots ailleurs : on le dit, pour ne pas croire la file vide.
     document.getElementById('emptyNote').style.display = !count && filterQuery() ? '' : 'none';
-
-    document.getElementById('recentSection').style.display = data.recent.length ? '' : 'none';
-    document.getElementById('recentList').innerHTML = data.recent.map(d => `
-        <p>${escapeHtml(d.nom)} : <strong>${d.decision === 'garder' ? 'gardé' : 'retiré'}</strong>
-           ${d.note ? `· « ${escapeHtml(d.note)} »` : ''} · ${escapeHtml(d.par)}, le ${escapeHtml(d.le)}
-           · <a href="#" onclick="cancelDecision(${d.id}); return false;">annuler</a></p>
-        ${d.decision === 'garder' ? `
-        <details class="supervision-recent__edit">
-            <summary>Corriger le texte « À savoir »</summary>
-            <textarea id="correct-${d.id}" rows="3">${escapeHtml(d.a_savoir)}</textarea>
-            <button class="btn btn--outline btn--sm" onclick="correctText(${d.id})">Enregistrer</button>
-        </details>` : ''}`).join('');
-
-    document.getElementById('openingsSection').style.display = data.ouvertures.length ? '' : 'none';
-    document.getElementById('openingsList').innerHTML = data.ouvertures.map(openingLine).join('');
 }
 
 async function decide(spotId, decision) {
@@ -166,11 +132,6 @@ async function decide(spotId, decision) {
     const recorded = await postDecision({ objet: 'spot', objet_id: spotId, decision, note, a_savoir: aSavoir,
                                           ...ratingOf(spotKey(spotId)) });
     if (recorded) forgetRating(spotKey(spotId));
-}
-
-// Le texte corrigé sous « Dernières décisions » (saveTextCorrection de supervision_common.js).
-function correctText(decisionId) {
-    return saveTextCorrection(decisionId, document.getElementById(`correct-${decisionId}`).value);
 }
 
 // Redessine la page avec la liste à jour et ses filtres (au chargement, après une décision ou une annulation).
@@ -186,8 +147,7 @@ async function refresh() {
 }
 
 // Vide la page de tout ce qui venait de la ville précédente : ses spots à relire et ses nombres. Sans cela, après une
-// erreur, on trancherait un spot en se croyant dans la ville qu'on vient de choisir. « Décidé récemment » et
-// « Ouvertures décidées » restent : ils valent pour toutes les villes.
+// erreur, on trancherait un spot en se croyant dans la ville qu'on vient de choisir.
 function clearReviews() {
     document.getElementById('reviewsList').innerHTML = '';
     document.getElementById('emptyNote').style.display = 'none';

@@ -66,16 +66,14 @@ def test_a_spot_to_review_comes_with_the_proofs_of_the_agent(admin_api, doubtful
 
 
 def test_a_kept_spot_leaves_the_list_until_the_decision_is_cancelled(admin_api, doubtful_spot):
-    """Un spot gardé quitte la liste avec le nom de qui a décidé ; annuler la décision le remet à relire."""
+    """Un spot gardé quitte la liste, et la réponse donne sa décision ; l'annuler le remet à relire."""
     decision = {"objet": "spot", "objet_id": doubtful_spot, "decision": "garder", "note": "Le panneau vise le parking voisin"}
-    assert admin_api.post("/api/supervision/decisions", json=decision).status_code == 200
+    answer = admin_api.post("/api/supervision/decisions", json=decision)
+    assert answer.status_code == 200
+    assert spots_to_review(admin_api)["reviews"] == []
 
-    page = spots_to_review(admin_api)
-    assert page["reviews"] == []
-    [recent] = page["recent"]
-    assert (recent["decision"], recent["par"], recent["note"]) == ("garder", "camille", "Le panneau vise le parking voisin")
-
-    assert admin_api.delete(f"/api/supervision/decisions/{recent['id']}").status_code == 200
+    [decision_id] = answer.json()["decision_ids"]
+    assert admin_api.delete(f"/api/supervision/decisions/{decision_id}").status_code == 200
     assert [review["objet_id"] for review in spots_to_review(admin_api)["reviews"]] == [doubtful_spot]
 
 

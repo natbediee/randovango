@@ -60,7 +60,7 @@ def test_a_rated_spot_decision_records_its_rating(monkeypatch):
     """Garder un spot que l'agent voulait retirer, en notant sa proposition « fausse, preuve faible » : la note est enregistrée."""
     connection = MagicMock()
     cursor = connection.cursor.return_value
-    cursor.fetchone.side_effect = [{"id": 31}, {"verifie": 0}]
+    cursor.fetchone.side_effect = [{"last_id": 0}, {"id": 31}, {"verifie": 0}]
     monkeypatch.setattr(spots_review.MySQLUtils, "connect", lambda: connection)
     monkeypatch.setattr(spots_review.MySQLUtils, "disconnect", lambda connection: None)
     spots_review.decide(1368, "garder", "", "admin", None, "fausse", "preuve_faible")
@@ -71,7 +71,7 @@ def test_an_unrated_spot_decision_is_recorded_as_before(monkeypatch):
     """Une décision sur un spot sans notation s'enregistre comme avant : pertinence et raison restent vides."""
     connection = MagicMock()
     cursor = connection.cursor.return_value
-    cursor.fetchone.side_effect = [{"id": 31}, {"verifie": 0}]
+    cursor.fetchone.side_effect = [{"last_id": 0}, {"id": 31}, {"verifie": 0}]
     monkeypatch.setattr(spots_review.MySQLUtils, "connect", lambda: connection)
     monkeypatch.setattr(spots_review.MySQLUtils, "disconnect", lambda connection: None)
     spots_review.decide(1368, "retirer", "", "admin")

@@ -165,6 +165,11 @@ def supervision_all_services():
     """Supervision (admin) : chercher et corriger n'importe quel service, même sans signal à relire"""
     return page('supervision_all', section='services')
 
+@app.route('/supervision/spots/decisions')
+def supervision_spots_decisions():
+    """Supervision, Spots : les décisions déjà prises, ouvertures comprises, à relire et à annuler."""
+    return page('supervision_decisions', section='spots')
+
 @app.route('/supervision/services/decisions')
 def supervision_services_decisions():
     """Supervision (admin) : relire et annuler les décisions déjà prises sur les services"""

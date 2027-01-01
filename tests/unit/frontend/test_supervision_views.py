@@ -1,5 +1,5 @@
 """
-Spots et Services ont chacun « À trancher », et « Tous », où l'on cherche et corrige n'importe quel lieu. Services a aussi
+Spots et Services ont chacun « À trancher », « Tous », où l'on cherche et corrige n'importe quel lieu, et
 « Décisions passées », où l'on relit et annule ce qui a été décidé.
 « Tous » remplace l'ancien onglet « Modifier ». Les pages sont rendues par le vrai front Flask, comme
 test_free_limit_page.py ; les scripts sont lus comme du texte (pas de Node dans la CI).
@@ -14,9 +14,11 @@ FRONT = Path(__file__).resolve().parents[3] / "frontend"
 JS = FRONT / "static" / "js"
 # Chaque page, son onglet dans le menu, et son bouton allumé.
 VIEWS = [("/supervision", "Spots", "À trancher"), ("/supervision/spots/tous", "Spots", "Tous les spots"),
+         ("/supervision/spots/decisions", "Spots", "Décisions passées"),
          ("/supervision/services", "Services", "À trancher"), ("/supervision/services/tous", "Services", "Tous les services"),
          ("/supervision/services/decisions", "Services", "Décisions passées")]
-BUTTONS = {"Spots": ["À trancher", "Tous les spots"], "Services": ["À trancher", "Tous les services", "Décisions passées"]}
+BUTTONS = {"Spots": ["À trancher", "Tous les spots", "Décisions passées"],
+           "Services": ["À trancher", "Tous les services", "Décisions passées"]}
 
 
 def html(address: str) -> str:

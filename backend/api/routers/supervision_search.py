@@ -31,14 +31,15 @@ def get_service_search(ville: int | None = None, service: str | None = None, typ
 
 @router.get("/search/spots", summary="Trouve n'importe quel spot à corriger, en vérification ou non.")
 def get_spot_search(ville: int | None = None, nom: str | None = None, commune: str | None = None,
-                    _admin=Depends(require_admin)):
+                    numero: int | None = None, _admin=Depends(require_admin)):
     """
     Les spots d'une ville de l'application (`ville`, son identifiant) ou d'une `commune` qui n'en est pas une, ceux dont
-    le nom contient `nom` (deux lettres au moins), ou les deux ensemble. Sans ville, commune ni nom, la liste est vide ;
+    le nom contient `nom` (deux lettres au moins), ou les deux ensemble. `numero` : un seul spot, celui d'une décision
+    passée. Sans ville, commune, nom ni numéro, la liste est vide ;
     elle montre 50 spots au plus, et `total` dit combien il y en a. Une ville inconnue est refusée (422).
     """
     try:
-        return spot_search({"ville": ville, "nom": nom, "commune": commune})
+        return spot_search({"ville": ville, "nom": nom, "commune": commune, "numero": numero})
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
 
@@ -70,4 +71,5 @@ def service_search(data: dict) -> dict:
 
 def spot_search(data: dict) -> dict:
     """La recherche de « Tous les spots » : aussi la réponse des routes de correction d'un spot."""
-    return spots_edit.search(data.get("ville"), data.get("nom") or None, data.get("commune") or None)
+    return spots_edit.search(data.get("ville"), data.get("nom") or None, data.get("commune") or None,
+                             spot_id=data.get("numero"))

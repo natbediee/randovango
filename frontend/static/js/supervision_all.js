@@ -1,8 +1,7 @@
 // Supervision, « Tous les spots » et « Tous les services » (admin) : retrouver un spot ou un service vu dans l'appli et le
 // corriger, même sans signal à relire (services/supervision/services_edit.py, services/supervision/spots_edit.py).
 // Une liste compacte, une ligne par lieu ; un clic ouvre sa fiche complète (supervision_fiche.js pour les services).
-// Chaque correction est une décision tracée : un message propose de l'annuler, et « Décisions passées » la retrouve. Pour les
-// spots, « Corrigé récemment » le fait encore.
+// Chaque correction est une décision tracée : un message propose de l'annuler, et « Décisions passées » la retrouve.
 // La sécurité est côté API : tout ce qui est tapé y est contrôlé.
 
 const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une période'], ['saison', 'Saisonnier, dates inconnues'],
@@ -12,7 +11,7 @@ const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une pério
 const mode = document.getElementById('allPlaces').dataset.section;
 let currentPage = 1;       // la page de la liste des services (une catégorie seule en donne beaucoup)
 let openId = null;        // le lieu ou le spot dont la fiche est ouverte
-// Le numéro du service demandé par un lien de « Décisions passées » (?numero=…) : la liste ne montre que lui, déjà ouvert,
+// Le numéro du service ou du spot demandé par un lien de « Décisions passées » (?numero=…) : la liste ne montre que lui, déjà ouvert,
 // jusqu'à la première recherche faite sur la page.
 let askedId = null;
 let lastData = null;
@@ -98,8 +97,8 @@ async function showSheet(poiId) {
     showOpenPlace();
 }
 
-// Amène le service ouvert en haut de l'écran, à l'ouverture et après chaque geste : dans une longue liste, ouvrir un
-// service replie le précédent, et celui qu'on vient d'ouvrir pouvait se retrouver hors de l'écran.
+// Amène le service ou le spot ouvert en haut de l'écran, à l'ouverture et après chaque geste : dans une longue liste, en ouvrir
+// un replie le précédent, et celui qu'on vient d'ouvrir pouvait se retrouver hors de l'écran.
 function showOpenPlace() {
     const row = document.querySelector('.edit-row.is-open');
     if (row) row.scrollIntoView({ block: 'start' });
@@ -173,6 +172,14 @@ function openingLabel(opening) {
     return '';
 }
 
+// La décision en vigueur, en une phrase : quoi, qui, quand, et la note.
+function spotDecisionText(card) {
+    const what = card.decision === 'retirer' ? 'Retiré' : 'Gardé';
+    const who = card.par_regle ? "la règle automatique (l'agent était sûr)" : "l'administratrice";
+    const note = card.decision_note ? ` Note : « ${card.decision_note} ».` : '';
+    return `${what} par ${who} le ${fmtMoment(card.decision_le)}.${note}`;
+}
+
 // À gauche ce que voit le voyageur à l'étape 3, à droite ce qui se corrige : garder ou retirer, l'« À savoir », l'ouverture.
 function spotSheet(card) {
     const opening = card.ouverture;
@@ -181,10 +188,8 @@ function spotSheet(card) {
     const lines = card.a_savoir ? card.a_savoir.split('\n').filter(Boolean) : [];
     const link = safeLink(card.url);
     const decided = card.decision_id
-        ? `<p class="muted">Décision en vigueur : <strong>${card.decision === 'retirer' ? 'retiré' : 'gardé'}</strong>
-             ${card.par_regle ? "par la règle (l'agent était sûr)" : ''}
-             · <a href="#" onclick="cancelDecision(${card.decision_id}); return false;">annuler</a>
-             · <a href="#" onclick="correctText(${card.spot_id}, ${card.decision_id}); return false;">corriger seulement le texte</a></p>`
+        ? `<p class="muted">${escapeHtml(spotDecisionText(card))}
+             · <a href="#" onclick="cancelDecision(${card.decision_id}); return false;">annuler</a></p>`
         : '';
     return `
         <div class="fiche" data-spot="${card.spot_id}">
@@ -209,8 +214,8 @@ function spotSheet(card) {
             </div>
             <div class="fiche__form">
                 ${decided}
-                <label class="label">À savoir (une phrase par ligne, vide s'il n'y a rien à signaler)
-                    <textarea class="spot-text" rows="4">${escapeHtml(card.a_savoir)}</textarea>
+                <label class="label">À savoir (une phrase par ligne, vide s'il n'y a rien à signaler ; enregistré avec Garder ou Retirer)
+                    <textarea class="spot-text" rows="4" data-corrected="${card.a_savoir_corrige}">${escapeHtml(card.a_savoir)}</textarea>
                 </label>
                 <div class="fiche__pair">
                     <label class="label">Ouverture
@@ -245,6 +250,7 @@ function spotSheet(card) {
 function toggleSpot(spotId) {
     openId = openId === spotId ? null : spotId;
     renderCards(lastData);
+    showOpenPlace();
 }
 
 function spotElement(spotId) {
@@ -254,14 +260,11 @@ function spotElement(spotId) {
 function decideSpot(spotId, decision) {
     const card = spotElement(spotId);
     const text = card.querySelector('.spot-text');
-    // Le texte n'est envoyé que s'il a été touché : sinon celui de l'agent reste.
+    // Le texte est envoyé s'il vient d'être touché, ou s'il avait déjà été corrigé : la nouvelle décision remplace
+    // l'ancienne, et sans lui le texte de l'agent reviendrait. Sinon, rien à envoyer : celui de l'agent reste.
+    const corrected = text.value !== text.defaultValue || text.dataset.corrected === 'true';
     return postDecision({ objet: 'spot', objet_id: spotId, decision, note: card.querySelector('.spot-note').value,
-                          a_savoir: text.value !== text.defaultValue ? text.value : null });
-}
-
-// Le texte du spot ouvert, enregistré sur sa décision (saveTextCorrection de supervision_common.js).
-function correctText(spotId, decisionId) {
-    return saveTextCorrection(decisionId, spotElement(spotId).querySelector('.spot-text').value);
+                          a_savoir: corrected ? text.value : null });
 }
 
 function decideOpening(spotId) {
@@ -298,19 +301,6 @@ function render(data) {
     more.style.display = data.total > data.cards.length ? '' : 'none';
     document.getElementById('reviewsCount').style.display = '';
     document.getElementById('reviewsCount').textContent = data.searched ? `${data.total} trouvé${data.total > 1 ? 's' : ''}` : '';
-
-    if (mode === 'spots') renderRecent(data.recent);
-}
-
-// « Corrigé récemment », sous la liste des spots.
-function renderRecent(recent) {
-    document.getElementById('recentSection').style.display = recent.length ? '' : 'none';
-    document.getElementById('recentList').innerHTML = recent.map(decision => {
-        return `<p>${escapeHtml(decision.nom)} : <strong>${escapeHtml(decision.action)}</strong>
-           ${decision.champs ? `(${escapeHtml(decision.champs)})` : ''}
-           ${decision.note ? `· « ${escapeHtml(decision.note)} »` : ''} · ${escapeHtml(decision.par)}, le ${escapeHtml(decision.le)}
-           · <a href="#" onclick="cancelDecision(${decision.id}); return false;">annuler</a></p>`;
-    }).join('');
 }
 
 // Redessine la liste avec la recherche affichée, sans fermer la fiche ouverte : après une annulation
@@ -322,6 +312,7 @@ async function refresh() {
         if (!data) return;
         render(data);
         if (mode === 'services' && openId) showSheet(openId);
+        else showOpenPlace();
     } catch (error) {
         clearResults();
         throw error;
@@ -330,7 +321,7 @@ async function refresh() {
 
 // Vide la page de tout ce qui venait de la ville précédente : la liste, la fiche ouverte (elle est dans la liste), les
 // pages et les nombres. Sans cela, après une erreur, on corrigerait un service ou un spot en se croyant dans la ville
-// qu'on vient de choisir. « Corrigé récemment » reste : il vaut pour toutes les villes.
+// qu'on vient de choisir.
 function clearResults() {
     openId = null;
     lastData = null;
@@ -360,10 +351,10 @@ async function load(newSearch = true) {
     }
 }
 
-// Ouvre le service demandé par un lien de « Décisions passées ».
-async function openAsked(poiId) {
-    askedId = poiId;
-    openId = poiId;
+// Ouvre le service ou le spot demandé par un lien de « Décisions passées ».
+async function openAsked(placeId) {
+    askedId = placeId;
+    openId = placeId;
     try {
         await refresh();
     } catch (error) {
@@ -392,6 +383,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     searchOnNameInput();
     const numero = Number(new URLSearchParams(window.location.search).get('numero'));
-    if (mode === 'services' && numero) openAsked(numero);
+    if (numero) openAsked(numero);
     else load();
 });

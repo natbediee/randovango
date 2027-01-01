@@ -15,12 +15,11 @@ from services.supervision import spots_review as supervision
 from services.supervision.services_edit import address_town, in_city, nearer_than_namesakes
 from utils.db_utils import MySQLUtils
 from utils.geo_utils import city_commune, communes_only, get_bounding_box, namesake_departments, namesakes, town_key
-from utils.paris_time import paris_date_text, paris_today
+from utils.paris_time import paris_today, to_paris
 from utils.postcode_utils import city_choice
 
 ZONE_KM = 5          # le rayon par défaut de l'étape 3 (step3.py)
 PAGE_SIZE = 50
-RECENT_DECISIONS = 10
 MIN_NAME_SEARCH = 2
 STATUS_LABELS = {"retire": "Retiré", "garde": "Gardé par un humain", "propose": "Retrait à relire", "normal": "Affiché"}
 RULE_REMOVAL_LABEL = "Retiré par la règle"
@@ -59,9 +58,13 @@ def spot_card(spot: dict, verification: dict | None, decision: dict | None, a_sa
         "statut": status, "statut_label": RULE_REMOVAL_LABEL if by_rule else STATUS_LABELS[status], "verifie": bool(spot.get("verifie")),
         "nuit_interdite": bool(spot.get("nuit_interdite")),
         "a_savoir": "\n".join(a_savoir),
-        # La décision en vigueur, pour l'annuler ou corriger son texte.
+        # Le texte vient déjà d'un humain : la prochaine décision doit le garder, même s'il n'est pas retouché.
+        "a_savoir_corrige": bool(decision) and decision.get("a_savoir_corrige") is not None,
+        # La décision en vigueur : quoi, quand et avec quelle note (par_regle dit qui), et son numéro pour l'annuler.
         "decision_id": decision["id"] if decision else None,
         "decision": decision["decision"] if decision else None,
+        "decision_le": to_paris(decision["decided_at"]).isoformat() if decision else None,
+        "decision_note": (decision.get("note") or "") if decision else "",
         "par_regle": by_rule,
         "ouverture": {"statut": spot.get("ouverture_statut") or "", "debut": _day_month(spot.get("ouverture_debut")),
                       "fin": _day_month(spot.get("ouverture_fin")), "texte": spot.get("opening_period") or "",
@@ -69,9 +72,13 @@ def spot_card(spot: dict, verification: dict | None, decision: dict | None, a_sa
     }
 
 
-def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None) -> list:
+def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None,
+                 spot_id: int | None = None) -> list:
     # Les spots que l'étape 3 peut proposer (spot_selection_service.proposable_spots), masqués compris.
     filters, params = ["s.duplicate_of_spot_id IS NULL", "s.p4n_removed = 0"], []
+    if spot_id:
+        filters.append("s.id = %s")
+        params.append(spot_id)
     if city:
         min_lat, min_lon, max_lat, max_lon = get_bounding_box(city["latitude"], city["longitude"], ZONE_KM)
         # Comme pour les services (services_edit.in_city) : la commune du spot, sinon la ville la plus proche.
@@ -112,25 +119,11 @@ def _opening_ids(cursor, spot_ids: list) -> dict:
     return {row["objet_id"]: row["id"] for row in cursor.fetchall()}
 
 
-def _recent(cursor) -> list:
-    """Les dernières décisions humaines sur les spots ; les retraits par la règle se retrouvent par la recherche."""
-    cursor.execute("""
-        SELECT d.id, d.objet_type, d.objet_id, d.decision, d.note, d.decided_by, d.decided_at FROM decisions d
-        WHERE d.objet_type IN (%s, %s) AND d.annulee_at IS NULL AND d.decided_by <> %s ORDER BY d.id DESC LIMIT %s
-    """, (supervision.SPOT, supervision.OPENING_OBJECT, supervision.RULE_AUTHOR, RECENT_DECISIONS))
-    rows = cursor.fetchall()
-    spots = supervision._spot_labels(cursor, [row["objet_id"] for row in rows])
-    return [{"id": row["id"], "ouverture": row["objet_type"] == supervision.OPENING_OBJECT,
-             "nom": supervision._name(spots.get(row["objet_id"])),
-             "action": DECISION_LABELS.get(row["decision"], row["decision"]), "note": row["note"] or "",
-             "par": row["decided_by"], "le": paris_date_text(row["decided_at"])} for row in rows]
-
-
 def search(city_id: int | None = None, name: str | None = None, town: str | None = None,
-           on_date: date | None = None) -> dict:
+           on_date: date | None = None, spot_id: int | None = None) -> dict:
     """
     Les spots d'une ville, ou d'une commune qui n'est pas une ville de l'appli (town), dont le nom contient `name`. Il faut
-    une ville, une commune ou un bout de nom.
+    une ville, une commune, un bout de nom, ou le numéro d'un seul spot (spot_id, venu d'une décision passée).
     """
     town = " ".join((town or "").split()) or None
     name = " ".join((name or "").split())
@@ -148,10 +141,10 @@ def search(city_id: int | None = None, name: str | None = None, town: str | None
             city = cursor.fetchone()
             if not city:
                 raise ValueError(f"Ville inconnue : {city_id}")
-        searched = bool(city or town or len(name) >= MIN_NAME_SEARCH)
+        searched = bool(city or town or spot_id or len(name) >= MIN_NAME_SEARCH)
         cards = []
         if searched:
-            rows = _search_rows(cursor, city, name, all_cities, town)
+            rows = _search_rows(cursor, city, name, all_cities, town, spot_id)
             ids = [row["id"] for row in rows]
             states = supervision._spot_states(cursor)
             texts = supervision.reworked_a_savoir(cursor, ids, on_date or paris_today())
@@ -159,22 +152,20 @@ def search(city_id: int | None = None, name: str | None = None, town: str | None
             cards = [spot_card(row, *states.get(row["id"], (None, None)), texts.get(row["id"], []), openings.get(row["id"]))
                      for row in rows]
             cards.sort(key=lambda card: card["nom"].lower())
-        recent = _recent(cursor)
         cursor.close()
-        return {"cities": cities, "cards": cards[:PAGE_SIZE], "total": len(cards), "recent": recent,
-                "searched": searched}
+        return {"cities": cities, "cards": cards[:PAGE_SIZE], "total": len(cards), "searched": searched}
     finally:
         MySQLUtils.disconnect(connection)
 
 
 def decide_opening(spot_id: int, status: str, start: str | None, end: str | None, note: str, decided_by: str,
-                   convention: bool = False) -> None:
+                   convention: bool = False) -> list:
     """
     Les dates tapées « JJ/MM ». `convention` : l'admin les a choisies, la fiche ne les donne pas
-    (spots_review.decide_opening). Hors d'une période, aucune date.
+    (spots_review.decide_opening). Hors d'une période, aucune date. Rend les numéros des décisions enregistrées.
     """
     first, last = typed_day(start), typed_day(end)
     if status != "periode":
         first = last = None
         convention = False
-    supervision.decide_opening(spot_id, status, first, last, note, decided_by, convention=convention)
+    return supervision.decide_opening(spot_id, status, first, last, note, decided_by, convention=convention)

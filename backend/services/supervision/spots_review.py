@@ -32,19 +32,17 @@ from collections import Counter
 from datetime import date
 
 from services.supervision import rating
-from services.supervision.decisions import record_decision
+from services.supervision.decisions import decisions_since, last_decision_id, record_decision
 from utils.db_utils import MySQLUtils
 from utils.text_rules import check_text
 from utils.display_utils import HIDDEN_SPOT_TYPES, a_savoir_on, spot_category, spot_name_label
 from utils.geo_utils import address_town, communes_only, namesake_departments, namesakes, town_key
-from utils.paris_time import paris_date_text
 from utils.postcode_utils import city_choice
 
 DECISIONS = ("retirer", "garder")
 SPOT = "spot"
 OPENING_OBJECT = "ouverture"
 OPENING_STATUSES = ("toute_annee", "periode", "saison", "inconnue")
-RECENT_DECISIONS = 10
 PROOF_REVIEWS = 5
 # L'auteur des décisions prises par une règle, le même que pour les services (services_review.RULE_AUTHOR).
 RULE_AUTHOR = "règle automatique"
@@ -359,8 +357,8 @@ def _review_card(cursor, spot_id: int, verification: dict | None, spot: dict, ci
 def get_reviews(city_id: int | None = None, town: str | None = None, category: str | None = None,
                 problem: str | None = None, name: str | None = None) -> dict:
     """
-    Les spots à trancher, avec les filtres de la page (une catégorie ou un problème inconnu est refusé), et les
-    dernières décisions.
+    Les spots à trancher, avec les filtres de la page (une catégorie ou un problème inconnu est refusé). Les
+    décisions déjà prises sont dans « Décisions passées » (past_spot_decisions.py).
     """
     name = " ".join((name or "").split())
     if category and category not in SPOT_CATEGORIES:
@@ -393,29 +391,13 @@ def get_reviews(city_id: int | None = None, town: str | None = None, category: s
         problem_counts = Counter(review["probleme"] for review in filter_reviews(in_place, None, None, category))
         reviews = filter_reviews(in_place, None, None, category, problem)
 
-        # Les dernières décisions humaines seulement : les retraits par la règle (236 d'un coup au rattrapage)
-        # cacheraient un clic à annuler ; ils s'annulent dans « Tous les spots ».
-        cursor.execute("""
-            SELECT d.*, (SELECT v.a_savoir FROM spot_verifications v WHERE v.id = d.verification_id) AS a_savoir_agent
-            FROM decisions d WHERE d.objet_type = %s AND d.annulee_at IS NULL AND d.decided_by <> %s
-            ORDER BY d.id DESC LIMIT %s
-        """, (SPOT, RULE_AUTHOR, RECENT_DECISIONS))
-        recent = cursor.fetchall()
-        spots = _spot_labels(cursor, [d["objet_id"] for d in recent])
-        openings = _opening_decisions(cursor)
         cursor.close()
         return {"reviews": reviews,
                 "cities": offered_cities, "towns": towns,
                 "categories": [{"code": code, "nombre": category_counts[code]} for code in SPOT_CATEGORIES],
                 "problemes": [{"code": code, "label": label, "nombre": problem_counts[code]}
                               for code, label in SPOT_PROBLEMS.items()],
-                "notation": rating.labels(),
-                "ouvertures": openings,
-                "recent": [{"id": d["id"], "nom": _name(spots.get(d["objet_id"])), "decision": d["decision"],
-                            "note": d["note"] or "", "par": d["decided_by"],
-                            "a_savoir": (d["a_savoir_corrige"] if d["a_savoir_corrige"] is not None
-                                         else _a_savoir_text(d["a_savoir_agent"])),
-                            "le": paris_date_text(d["decided_at"])} for d in recent]}
+                "notation": rating.labels()}
     finally:
         MySQLUtils.disconnect(connection)
 
@@ -424,43 +406,13 @@ def _day_month(month_day: str | None) -> str:
     return f"{month_day[3:]}/{month_day[:2]}" if month_day else "?"
 
 
-def _opening_decisions(cursor) -> list:
-    """Les ouvertures tranchées par un humain, et si le texte de la fiche a changé depuis."""
-    cursor.execute("""
-        SELECT d.id, d.objet_id, d.decision, d.note, d.decided_by, d.decided_at, d.detail, s.opening_period
-        FROM decisions d JOIN spots s ON s.id = d.objet_id
-        WHERE d.objet_type = %s AND d.annulee_at IS NULL ORDER BY d.objet_id
-    """, (OPENING_OBJECT,))
-    rows = cursor.fetchall()
-    spots = _spot_labels(cursor, [row["objet_id"] for row in rows])
-    openings = []
-    for row in rows:
-        detail = json.loads(row["detail"])
-        spot = spots.get(row["objet_id"]) or {}
-        openings.append({
-            "id": row["id"],
-            "objet_id": row["objet_id"],
-            "nom": _name(spot),
-            "url": spot.get("url"),
-            "statut": row["decision"],
-            "debut": _day_month(detail["debut"]),
-            "fin": _day_month(detail["fin"]),
-            "convention": detail["convention"],
-            "texte": row["opening_period"] or "",
-            "texte_decide": detail["texte"] or "",
-            "texte_change": row["opening_period"] != detail["texte"],
-            "note": row["note"] or "",
-            "par": row["decided_by"],
-            "le": paris_date_text(row["decided_at"]),
-        })
-    return openings
-
-
 def decide_opening(spot_id: int, status: str, start: str | None, end: str | None, note: str, decided_by: str,
-                   convention: bool = False) -> None:
+                   convention: bool = False) -> list:
     """
     Fixe la lecture de l'ouverture d'un spot, à la place de read_openings. `convention` : au moins
-    une des dates n'est pas donnée par la fiche. Une décision déjà en vigueur est remplacée.
+    une des dates n'est pas donnée par la fiche. La décision d'avant reste valable, sous la nouvelle : annuler la
+    nouvelle rend les dates de la précédente, et non celles d'avant les deux.
+    Rend le numéro de la décision enregistrée, dans une liste (decisions.decisions_since).
     """
     if status not in OPENING_STATUSES:
         raise ValueError(f"Statut d'ouverture inconnu : {status}")
@@ -469,6 +421,7 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        last_id = last_decision_id(cursor)
         cursor.execute("""
             SELECT opening_period, ouverture_statut, ouverture_debut, ouverture_fin, ouverture_lue
             FROM spots WHERE id = %s
@@ -476,17 +429,8 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
         spot = cursor.fetchone()
         if not spot:
             raise ValueError(f"Spot inconnu : {spot_id}")
-        cursor.execute("""
-            SELECT detail FROM decisions WHERE objet_type = %s AND objet_id = %s AND annulee_at IS NULL
-            ORDER BY id LIMIT 1
-        """, (OPENING_OBJECT, spot_id))
-        current = cursor.fetchone()
-        # On remplace une décision : les valeurs à remettre restent celles d'avant la première.
-        before = json.loads(current["detail"])["avant"] if current else {
-            "statut": spot["ouverture_statut"], "debut": spot["ouverture_debut"],
-            "fin": spot["ouverture_fin"], "lue": spot["ouverture_lue"]}
-        cursor.execute("UPDATE decisions SET annulee_at = NOW() WHERE objet_type = %s AND objet_id = %s"
-                       " AND annulee_at IS NULL", (OPENING_OBJECT, spot_id))
+        before = {"statut": spot["ouverture_statut"], "debut": spot["ouverture_debut"],
+                  "fin": spot["ouverture_fin"], "lue": spot["ouverture_lue"]}
         detail = {"debut": start, "fin": end, "convention": convention, "texte": spot["opening_period"],
                   "avant": before}
         record_decision(cursor, OPENING_OBJECT, spot_id, status, note, decided_by, detail)
@@ -494,8 +438,10 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
             UPDATE spots SET ouverture_statut = %s, ouverture_debut = %s, ouverture_fin = %s, ouverture_lue = %s
             WHERE id = %s
         """, (status, start, end, spot["opening_period"], spot_id))
+        decision_ids = decisions_since(cursor, last_id)
         connection.commit()
         cursor.close()
+        return decision_ids
     finally:
         MySQLUtils.disconnect(connection)
 
@@ -503,7 +449,7 @@ def decide_opening(spot_id: int, status: str, start: str | None, end: str | None
 def undo_opening_decision(cursor, spot_id: int, detail: dict) -> None:
     """
     Défait une ouverture décidée (appelée par decisions.cancel_decision) : les valeurs d'avant reviennent, et
-    read_openings relira le spot.
+    read_openings relira le spot s'il ne reste aucune décision sur son ouverture.
     """
     before = detail["avant"]
     cursor.execute("""
@@ -513,12 +459,13 @@ def undo_opening_decision(cursor, spot_id: int, detail: dict) -> None:
 
 
 def decide(spot_id: int, decision: str, note: str, decided_by: str, a_savoir: str | None = None,
-           pertinence: str | None = None, raison: str | None = None) -> None:
+           pertinence: str | None = None, raison: str | None = None) -> list:
     """
     Enregistre la décision sur un spot, en réponse à sa dernière vérification. Le badge suit :
     un spot gardé par un humain est vérifié, un spot retiré ne l'est pas. `a_savoir` : le texte
     corrigé par le relecteur, None pour garder celui de l'agent. pertinence et raison : la note facultative
     donnée à la proposition de l'agent (rating), déjà vérifiée par la route ; None si elle n'est pas notée.
+    Rend le numéro de la décision enregistrée, dans une liste (decisions.decisions_since).
     """
     if decision not in DECISIONS:
         raise ValueError(f"Décision inconnue : {decision}")
@@ -528,6 +475,7 @@ def decide(spot_id: int, decision: str, note: str, decided_by: str, a_savoir: st
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        last_id = last_decision_id(cursor)
         cursor.execute("SELECT MAX(id) AS id FROM spot_verifications WHERE spot_id = %s", (spot_id,))
         verification_id = cursor.fetchone()["id"]
         # Le badge d'avant, remis si on annule : la plupart des spots sont vérifiés sans aucune décision.
@@ -540,29 +488,10 @@ def decide(spot_id: int, decision: str, note: str, decided_by: str, a_savoir: st
                         verification_id=verification_id, a_savoir_corrige=a_savoir,
                         pertinence=pertinence, raison=raison)
         cursor.execute("UPDATE spots SET verifie = %s WHERE id = %s", (decision == "garder", spot_id))
+        decision_ids = decisions_since(cursor, last_id)
         connection.commit()
         cursor.close()
-    finally:
-        MySQLUtils.disconnect(connection)
-
-
-def correct_a_savoir(decision_id: int, a_savoir: str) -> None:
-    """
-    Corrige le texte d'une décision déjà prise sur un spot, sans la refaire. Refuse (ValueError) un numéro qui n'est
-    pas celui d'une décision de spot encore valable : un service ou une décision annulée n'a pas de texte « À savoir ».
-    Le texte passe les règles de tous les textes qui entrent en base (issue #190) : une balise est refusée.
-    """
-    a_savoir = check_text(a_savoir)
-    connection = MySQLUtils.connect()
-    try:
-        cursor = connection.cursor()
-        cursor.execute("SELECT id FROM decisions WHERE id = %s AND objet_type = %s AND annulee_at IS NULL",
-                       (decision_id, SPOT))
-        if not cursor.fetchone():
-            raise ValueError("Décision de spot introuvable ou annulée")
-        cursor.execute("UPDATE decisions SET a_savoir_corrige = %s WHERE id = %s", (a_savoir, decision_id))
-        connection.commit()
-        cursor.close()
+        return decision_ids
     finally:
         MySQLUtils.disconnect(connection)
 

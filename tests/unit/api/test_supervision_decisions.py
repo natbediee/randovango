@@ -1,6 +1,6 @@
 """
 Les gestes de décision de la supervision (carte #186) : décider sur un spot, ses dates d'ouverture ou un service
-(POST /decisions) et corriger le texte d'une décision (PUT /decisions/{id}).
+(POST /decisions).
 
 Le routeur est le vrai ; l'admin connecté et les services sont remplacés : on regarde ce que la route transmet, ce
 qu'elle répond, et ce qu'elle refuse. Les droits d'accès sont testés à part (tests/functional/test_supervision_droits.py).
@@ -22,12 +22,11 @@ def api(monkeypatch):
 
     def record(*args):
         if state.refuse:
-            raise ValueError("Décision de spot introuvable ou annulée")
+            raise ValueError("Spot inconnu : 1")
         state.calls.append(args)
 
-    monkeypatch.setattr(supervision_decisions.spots_review, "correct_a_savoir", record)
-    monkeypatch.setattr(supervision_decisions.spots_review, "decide", record)
-    monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", record)
+    monkeypatch.setattr(supervision_decisions.spots_review, "decide", lambda *args: record(*args) or [75])
+    monkeypatch.setattr(supervision_decisions.spots_edit, "decide_opening", lambda *args: record(*args) or [76])
     monkeypatch.setattr(supervision_decisions.services_review, "decide",
                         lambda *args: record("relecture", *args) or (state.shown, [71]))
     monkeypatch.setattr(supervision_decisions.poi_duplicates_service, "after_shown", lambda poi_ids: state.after_shown.append(poi_ids))
@@ -41,31 +40,8 @@ def api(monkeypatch):
     return state
 
 
-def test_a_corrected_text_reaches_the_spot_decision(api):
-    """Le texte « À savoir » corrigé du parking du port arrive à sa décision, et la route répond par lui."""
-    response = api.client.put("/api/supervision/decisions/55", json={"a_savoir": "Barrière la nuit"})
-    assert response.status_code == 200
-    assert response.json() == {"id": 55, "a_savoir": "Barrière la nuit"}
-    assert api.calls == [(55, "Barrière la nuit")]
-
-
-@pytest.mark.parametrize("body", [{}, {"a_savoir": None}, {"a_savoir": 3}])
-def test_a_text_correction_without_text_is_refused(api, body):
-    """Un corps sans texte, ou d'un autre type, est refusé (422) par le modèle, avant d'arriver au service."""
-    assert api.client.put("/api/supervision/decisions/55", json=body).status_code == 422
-    assert api.calls == []
-
-
-def test_a_text_correction_on_another_decision_is_refused(api):
-    """Le numéro d'une décision de service, ou d'une décision annulée, n'a pas de texte « À savoir » : 422."""
-    api.refuse = True
-    response = api.client.put("/api/supervision/decisions/2915", json={"a_savoir": ""})
-    assert response.status_code == 422
-    assert response.json()["detail"] == "Décision de spot introuvable ou annulée"
-
-
 @pytest.mark.parametrize("method, path", [("PUT", "/edit/spots/decisions/55"), ("POST", "/services/audit/71"),
-                                          ("POST", "/decisions/71/audit")])
+                                          ("POST", "/decisions/71/audit"), ("PUT", "/decisions/55")])
 def test_the_old_routes_are_gone(api, method, path):
     """Les anciennes routes de correction et de contrôle (« C'est juste ») n'existent plus."""
     assert api.client.request(method, f"/api/supervision{path}", json={}).status_code in (404, 405)
@@ -136,10 +112,11 @@ def test_a_service_decision_from_the_full_list_corrects_the_service(api):
 @pytest.mark.parametrize("body, expected", [
     ({"objet": "service", "objet_ids": [2686], "file": "fermetures", "decision": "retirer"}, [71]),
     ({"objet": "service", "objet_ids": [32498], "decision": "autre_maps", "url": "https://maps.app.goo.gl/x"}, [74, 73]),
-    ({"objet": "spot", "objet_id": 1368, "decision": "garder"}, []),
+    ({"objet": "spot", "objet_id": 1368, "decision": "garder"}, [75]),
+    ({"objet": "ouverture", "objet_id": 1368, "statut": "toute_annee"}, [76]),
 ])
 def test_the_answer_gives_the_decisions_to_cancel(api, body, expected):
-    """La réponse donne les numéros des décisions d'un service, pour proposer « Annuler » ; un spot n'en donne pas encore."""
+    """La réponse donne les numéros des décisions d'un service, d'un spot ou d'une ouverture, pour proposer « Annuler »."""
     assert api.client.post("/api/supervision/decisions", json=body).json()["decision_ids"] == expected
 
 
