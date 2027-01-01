@@ -752,16 +752,29 @@ def init_database():
                 PRIMARY KEY (user_id, user_token)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
             """,
-            # 21. passages : la trace d'un passage d'une chaîne d'agents sur une ville, lancé depuis la supervision
-            # (issue #204) ou, plus tard, à la fin de l'ETL (#211). llm_calls dit ce que chaque appel a coûté ; cette
-            # table dit ce qui a été demandé et où en est le passage, même quand aucun agent n'a encore été appelé.
-            # passage_id : le même que llm_calls.passage_id. chain : la chaîne lancée (services aujourd'hui, les autres
-            # avec #276). origin : qui l'a demandé (supervision, etl). status : en_file, en_cours, fini ou echec.
+            # 21. passages : la trace d'un passage d'une chaîne sur une ville (issue #204). llm_calls dit ce que chaque
+            # appel a coûté ; cette table dit ce qui a été demandé et où en est le passage, même quand aucun agent n'a
+            # encore été appelé.
+            # passage_id : le même que llm_calls.passage_id.
+            # chain : la chaîne lancée (CHAINS, services/passage_service.py).
+            #   - avec des agents : services, spots, pepites ;
+            #   - sans agent, gratuites : osm (suivi de Wikidata), finess (pharmacies), carburants.
+            # origin : qui l'a demandé.
+            #   - supervision : l'administratrice, qui lance ou reprend un passage ;
+            #   - ajout : une rando envoyée par un compte admin depuis la page d'ajout ;
+            #   - etl : une rando d'un contributeur, un envoi en masse, ou un échec gratuit que la file reprend seule ;
+            #   - ancien : une mise à jour d'avant cette table, relevée après coup et écrite déjà finie.
+            # status : où il en est (les constantes sont dans services/passage_store.py).
+            #   - en_file : demandé, il part à son tour ;
+            #   - en_attente : des services demandés par l'ajout d'une ville alors que leur départ automatique est
+            #     coupé ; il attend que l'administratrice le lance ;
+            #   - en_cours, fini, echec.
+            # requested_at, started_at, finished_at : la demande, le départ et la fin, en UTC.
             # error : la raison d'un échec, en phrase lisible. resumed_from : le passage en échec que celui-ci reprend.
             # Un passage n'est repris qu'une fois (UNIQUE) : si la reprise échoue, c'est elle qu'on reprend.
-            # Clés étrangères (MLD du MCD de F-11c) : la ville du passage (cities), et le passage repris. Le lien avec
-            # llm_calls.passage_id reste sans contrainte : les passages lancés en ligne de commande, et ceux d'avant
-            # #204, ont des appels mesurés sans ligne dans passages.
+            # Clés étrangères : la ville du passage (cities), et le passage repris. Le lien avec llm_calls.passage_id
+            # reste sans contrainte : les passages lancés en ligne de commande, et ceux d'avant cette table, ont des
+            # appels mesurés sans ligne dans passages.
             """
             CREATE TABLE IF NOT EXISTS passages (
                 passage_id CHAR(32) NOT NULL PRIMARY KEY,
