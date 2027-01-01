@@ -365,6 +365,13 @@ def test_names_are_compared_without_accents_or_punctuation() -> None:
     assert pepite_service.name_key("Cinéma « Le Dauphin » !") == "cinema le dauphin"
 
 
+def test_a_curly_apostrophe_counts_as_a_straight_one() -> None:
+    """Un nom donne la même clé avec une apostrophe droite ou courbe, dans un sens ou dans l'autre (« L‘Auberge »)."""
+    assert pepite_service.name_key("L'Atelier") == "l atelier"
+    assert pepite_service.name_key("L’Atelier") == "l atelier"
+    assert pepite_service.name_key("L‘Atelier") == "l atelier"
+
+
 def test_the_place_is_found_in_the_etl_base_by_its_name() -> None:
     poi = pepite_service.match_poi("Cinéma Le Dauphin", 48.346, -4.695, [PARKING, DAUPHIN])
     assert poi is DAUPHIN       # nom contenu dans celui du lieu, et plus court écart qu'un parking

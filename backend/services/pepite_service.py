@@ -579,6 +579,8 @@ def record_search(cursor, day: dict, mode: str, found: int, prompt_version: int,
 
 
 LIGATURES = str.maketrans({"œ": "oe", "Œ": "OE", "æ": "ae", "Æ": "AE", "ß": "ss"})
+# Les deux apostrophes courbes (’ et ‘), remplacées par l'apostrophe droite du clavier.
+CURLY_APOSTROPHES = str.maketrans({"’": "'", "‘": "'"})
 
 
 def name_key(name: str) -> str:
@@ -586,8 +588,10 @@ def name_key(name: str) -> str:
     Nom comparable : minuscules, sans accents ni ponctuation (« Cinéma Le Dauphin » -> "cinema le dauphin"). Les
     ligatures s'écrivent en deux lettres, comme au registre : « Bœuf » -> "boeuf" (8 novembre 2026, la lettre « œ » était
     effacée et « Au Bœuf Charolais » ne retrouvait plus « AU BOEUF CHAROLAIS »).
+    L'apostrophe courbe compte comme la droite : « L’Atelier » et « L'Atelier » -> "l atelier". Sans cela, le passage en
+    ASCII l'effaçait (« latelier »), et un service n'était pas reconnu sur la page qui écrit son nom (30 décembre 2026).
     """
-    name = (name or "").translate(LIGATURES)
+    name = (name or "").translate(LIGATURES).translate(CURLY_APOSTROPHES)
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return " ".join(re.findall(r"[a-z0-9]+", ascii_name))
 
