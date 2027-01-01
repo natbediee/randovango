@@ -6,12 +6,15 @@ décision, ou donné dans le corps de la demande. Une route de décision répond
 page : chaque page recharge ensuite sa liste par sa route de lecture (relecture ou recherche), avec ses filtres.
 Toutes sont réservées aux admins (require_admin) ; les règles communes sont dans services/supervision/decisions.py.
 """
+from typing import Literal
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from api.dependencies import require_admin
 from api.models.supervision import Decision, OpeningDecision, ServiceDecision, SpotDecision, TextCorrection
 from services import poi_duplicates_service
-from services.supervision import decisions, past_decisions, rating, services_edit, services_review, spots_edit, spots_review
+from services.supervision import (decisions, past_decisions, past_spot_decisions, rating, services_edit, services_review,
+                                  spots_edit, spots_review)
 
 router = APIRouter()
 
@@ -110,26 +113,29 @@ def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depen
     return {**body.model_dump(), "decision_ids": decision_ids}
 
 
-@router.get("/decisions", summary="Relit les décisions déjà prises sur les services, avec des filtres.")
-def get_decisions(ville: int | None = None, commune: str | None = None, periode: str | None = None,
+@router.get("/decisions", summary="Relit les décisions déjà prises sur les services ou sur les spots, avec des filtres.")
+def get_decisions(objet: Literal["services", "spots"] = "services", ville: int | None = None,
+                  commune: str | None = None, periode: str | None = None,
                   auteur: str | None = None, decision: str | None = None, nom: str | None = None, page: int = 1,
                   _admin=Depends(require_admin)):
     """
-    Les décisions encore valables sur les services, la plus récente d'abord, par pages de 50 (`page`). Tous les filtres
-    sont facultatifs et se combinent ; un filtre vide compte comme absent.
+    Les décisions encore valables, la plus récente d'abord, par pages de 50 (`page`). `objet` : `services` (par défaut) ou
+    `spots`, ouvertures comprises. Tous les filtres sont facultatifs et se combinent ; un filtre vide compte comme absent.
 
     - `ville` : l'identifiant d'une ville de l'application, ou `commune`, celle d'une adresse qui n'en est pas une ;
     - `periode` : `semaine` (depuis sept jours) ou `aujourdhui`, à l'heure de Paris ;
     - `auteur` : `administratrice` ou `regle` ;
     - `decision` : le nom d'une décision, parmi ceux que donne `decision_choices` ;
-    - `nom` : un bout du nom du service.
+    - `nom` : un bout du nom du service ou du spot.
 
-    `counts` dit combien de décisions valables il y a en tout, sans tenir compte des filtres. Une ville, une période ou
+    `counts` dit combien de décisions valables il y a en tout, sans tenir compte des filtres ; pour les spots, il compte à
+    part les spots gardés, les spots retirés et les ouvertures corrigées. Une ville, une période ou
     un auteur inconnus sont refusés (422).
     """
+    past = past_spot_decisions if objet == "spots" else past_decisions
     try:
-        return past_decisions.search(city_id=ville, town=commune, period=periode or None, author=auteur or None,
-                                     decision=decision or None, name=nom, page=page)
+        return past.search(city_id=ville, town=commune, period=periode or None, author=auteur or None,
+                           decision=decision or None, name=nom, page=page)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
 

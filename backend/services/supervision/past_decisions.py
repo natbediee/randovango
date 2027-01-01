@@ -1,5 +1,6 @@
 """
-Supervision, « Décisions passées » : relire tout ce qui a été décidé sur les services (issue #232).
+Supervision, « Décisions passées » : relire tout ce qui a été décidé sur les services (issue #232). Les spots ont leur
+propre lecture (past_spot_decisions.py), qui reprend d'ici les filtres et les pages.
 
 Les pages ne montraient que les dix dernières décisions. Après un passage des règles, qui en prend des centaines, une
 erreur de la veille ne se retrouvait plus. Ici, on cherche parmi toutes les décisions encore valables (les annulées n'y
@@ -39,8 +40,12 @@ def period_start(period: str, now: datetime | None = None) -> datetime:
     return paris_midnight(paris_today(now) - timedelta(days=PERIOD_DAYS[period]))
 
 
-def simple_filters(period: str | None, author: str | None, decision: str | None, name: str) -> tuple:
-    """Les filtres qui se lisent directement dans la décision ou dans le nom : (conditions SQL, valeurs)."""
+def simple_filters(period: str | None, author: str | None, decision: str | None, name: str,
+                   name_columns: tuple = ("p.name",)) -> tuple:
+    """
+    Les filtres qui se lisent directement dans la décision ou dans le nom : (conditions SQL, valeurs).
+    name_columns : les colonnes où chercher le nom (un spot en a deux).
+    """
     conditions, values = [], []
     if period:
         conditions.append("d.decided_at >= %s")
@@ -54,8 +59,8 @@ def simple_filters(period: str | None, author: str | None, decision: str | None,
         conditions.append("d.decision = %s")
         values.append(decision)
     if name:
-        conditions.append("p.name LIKE %s")
-        values.append(f"%{name}%")
+        conditions.append("(" + " OR ".join(f"{column} LIKE %s" for column in name_columns) + ")")
+        values += [f"%{name}%"] * len(name_columns)
     return conditions, values
 
 
@@ -92,6 +97,17 @@ def decision_row(row: dict) -> dict:
         "note": row["note"] or "", "auteur": author, "par": AUTHOR_LABELS[author],
         "annulable": not row["suivie"],
     }
+
+
+def page_numbers(cursor, where: str, values: list, page: int) -> tuple:
+    """
+    Combien de décisions répondent aux filtres, sur quelle page on est, et combien il y en a. Un numéro trop grand ramène à
+    la dernière page.
+    """
+    cursor.execute(f"SELECT COUNT(*) AS n {where}", tuple(values))
+    total = cursor.fetchone()["n"]
+    pages = max(1, -(-total // PAGE_SIZE))      # la division arrondie vers le haut : 51 décisions font 2 pages
+    return total, min(max(1, page), pages), pages
 
 
 def read_page(cursor, where: str, values: list, page: int) -> list:
@@ -138,10 +154,7 @@ def search(city_id: int | None = None, town: str | None = None, period: str | No
         place_conditions, place_values = place_filter(cursor, city_id, town, all_cities)
         where = " AND ".join([FROM_VALID_DECISIONS, *conditions, *place_conditions])
         where_values = [review.POI, *values, *place_values]
-        cursor.execute(f"SELECT COUNT(*) AS n {where}", tuple(where_values))
-        total = cursor.fetchone()["n"]
-        pages = max(1, -(-total // PAGE_SIZE))      # la division arrondie vers le haut : 51 décisions font 2 pages
-        page = min(max(1, page), pages)
+        total, page, pages = page_numbers(cursor, where, where_values, page)
         rows = read_page(cursor, where, where_values, page)
         counts, decision_choices = count_decisions(cursor)
         cursor.close()

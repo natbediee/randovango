@@ -69,9 +69,13 @@ def spot_card(spot: dict, verification: dict | None, decision: dict | None, a_sa
     }
 
 
-def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None) -> list:
+def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None,
+                 spot_id: int | None = None) -> list:
     # Les spots que l'étape 3 peut proposer (spot_selection_service.proposable_spots), masqués compris.
     filters, params = ["s.duplicate_of_spot_id IS NULL", "s.p4n_removed = 0"], []
+    if spot_id:
+        filters.append("s.id = %s")
+        params.append(spot_id)
     if city:
         min_lat, min_lon, max_lat, max_lon = get_bounding_box(city["latitude"], city["longitude"], ZONE_KM)
         # Comme pour les services (services_edit.in_city) : la commune du spot, sinon la ville la plus proche.
@@ -127,10 +131,10 @@ def _recent(cursor) -> list:
 
 
 def search(city_id: int | None = None, name: str | None = None, town: str | None = None,
-           on_date: date | None = None) -> dict:
+           on_date: date | None = None, spot_id: int | None = None) -> dict:
     """
     Les spots d'une ville, ou d'une commune qui n'est pas une ville de l'appli (town), dont le nom contient `name`. Il faut
-    une ville, une commune ou un bout de nom.
+    une ville, une commune, un bout de nom, ou le numéro d'un seul spot (spot_id, venu d'une décision passée).
     """
     town = " ".join((town or "").split()) or None
     name = " ".join((name or "").split())
@@ -148,10 +152,10 @@ def search(city_id: int | None = None, name: str | None = None, town: str | None
             city = cursor.fetchone()
             if not city:
                 raise ValueError(f"Ville inconnue : {city_id}")
-        searched = bool(city or town or len(name) >= MIN_NAME_SEARCH)
+        searched = bool(city or town or spot_id or len(name) >= MIN_NAME_SEARCH)
         cards = []
         if searched:
-            rows = _search_rows(cursor, city, name, all_cities, town)
+            rows = _search_rows(cursor, city, name, all_cities, town, spot_id)
             ids = [row["id"] for row in rows]
             states = supervision._spot_states(cursor)
             texts = supervision.reworked_a_savoir(cursor, ids, on_date or paris_today())
