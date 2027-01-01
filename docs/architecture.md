@@ -222,9 +222,10 @@ visent à n'en faire que ceux qui servent.
   vérifie derrière. L'effort va de bas (choisir parmi une dizaine d'idées, harmoniser un texte) à élevé (vérifier un
   spot), et le nombre de recherches web par question est plafonné agent par agent. Passer un agent au niveau rapide
   demande d'abord une comparaison sur de vrais cas.
-- **Des données relues au plus une fois par jour.** Les prix des carburants, au début d'un voyage ; le fichier des
-  pharmacies ; le taux de la BCE ; la météo, relue pour toutes les villes seulement quand la prévision à six jours
-  manque. Au-delà de six jours, la tendance et le temps habituel sont demandés pour le voyage et ne sont pas gardés.
+- **Des données relues au plus une fois par jour.** Les prix des carburants et les stations nouvelles, au début d'un
+  voyage ; le fichier des pharmacies ; le taux de la BCE ; la météo, relue pour toutes les villes seulement quand la
+  prévision à six jours manque. Au-delà de six jours, la tendance et le temps habituel sont demandés pour le voyage et
+  ne sont pas gardés.
 - **Des pages légères.** La bibliothèque des cartes n'est chargée que par les pages qui ont une carte ; l'accueil,
   une fois affiché, la met seulement dans le cache du navigateur pour l'étape 1. L'étape 4 ne construit la liste
   d'une catégorie de services qu'au moment où le voyageur l'ouvre. Des tests gardent ces deux comportements

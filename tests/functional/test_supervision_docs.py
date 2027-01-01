@@ -7,8 +7,7 @@ import pytest
 SECTIONS = {
     "Supervision · Relectures": {"/api/supervision/reviews/spots", "/api/supervision/reviews/services",
                                  "/api/supervision/reviews/summary", "/api/supervision/reviews/cities"},
-    "Supervision · Décisions": {"/api/supervision/decisions", "/api/supervision/decisions/{decision_id}",
-                                "/api/supervision/decisions/{decision_id}/audit"},
+    "Supervision · Décisions": {"/api/supervision/decisions", "/api/supervision/decisions/{decision_id}"},
     "Supervision · Recherche": {"/api/supervision/search/services", "/api/supervision/search/spots",
                                 "/api/supervision/search/pepites"},
     "Supervision · Services": {"/api/supervision/services/{poi_id}"},

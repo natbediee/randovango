@@ -25,7 +25,7 @@ def api(monkeypatch):
         state.calls.append(args)
 
     monkeypatch.setattr(supervision_decisions.spots_review, "decide", record)
-    monkeypatch.setattr(supervision_decisions.services_review, "decide", record)
+    monkeypatch.setattr(supervision_decisions.services_review, "decide", lambda *args: record(*args) or ([], []))
     app = FastAPI()
     app.include_router(supervision_decisions.router, prefix="/api/supervision")
     app.dependency_overrides[require_admin] = lambda: {"username": "camille"}

@@ -65,10 +65,11 @@ def test_accents_dates_and_decimals_in_the_detail_are_written_as_they_are():
 
 
 def _stored(objet_type: str, objet_id: int, detail) -> MagicMock:
-    """Une connexion dont la base rend cette décision encore active (ou aucune si objet_type vaut None)."""
+    """Une connexion dont la base rend cette décision encore active (ou aucune si objet_type vaut None), sans décision plus récente."""
     connection = MagicMock()
     row = None if objet_type is None else {"objet_type": objet_type, "objet_id": objet_id, "detail": detail}
-    connection.cursor.return_value.fetchone.return_value = row
+    # Deux lectures : la décision à annuler, puis la recherche d'une décision plus récente (aucune).
+    connection.cursor.return_value.fetchone.side_effect = [row, None]
     return connection
 
 
@@ -107,6 +108,17 @@ def test_an_unknown_or_already_cancelled_decision_is_refused(monkeypatch):
     """Un double clic sur « annuler » : la décision déjà annulée est refusée, rien n'est changé ni validé."""
     connection = _stored(None, 0, None)
     with pytest.raises(ValueError):
+        _cancel(monkeypatch, connection)
+    connection.commit.assert_not_called()
+
+
+def test_a_decision_followed_by_another_is_refused(monkeypatch):
+    """Un service renommé deux fois : annuler le premier nom est refusé, il effacerait le second ; rien n'est changé."""
+    detail = json.dumps({"signal_ids": [], "avant": {"name": "La Cave"}})
+    connection = _stored("poi", 32498, detail)
+    connection.cursor.return_value.fetchone.side_effect = [
+        {"objet_type": "poi", "objet_id": 32498, "detail": detail}, {"id": 56}]
+    with pytest.raises(ValueError, match="annule d'abord la plus récente"):
         _cancel(monkeypatch, connection)
     connection.commit.assert_not_called()
 
