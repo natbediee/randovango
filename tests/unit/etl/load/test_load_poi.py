@@ -71,7 +71,6 @@ def _osm_inserts(monkeypatch, rows: list) -> list:
         yield MagicMock(), cursor
 
     monkeypatch.setattr(load_poi.MySQLUtils, "open_cursor", open_cursor)
-    monkeypatch.setattr(load_poi, "address_with_commune", lambda address, lat, lon: address)
     load_poi._load_osm_poi_once(pd.DataFrame(rows), {"id": 3, "name": "Le Conquet"})
     return [call.args[1] for call in cursor.execute.call_args_list if "INSERT IGNORE INTO poi" in call.args[0]]
 
