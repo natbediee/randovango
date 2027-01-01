@@ -143,6 +143,7 @@ def _refresh(monkeypatch, state=True, dry_run=False):
     loads, marks = [], []
     monkeypatch.setattr(etl_carburants, "_read_state_file", lambda: parse_state_file(XML) if state else None)
     monkeypatch.setattr(etl_carburants, "known_stations", lambda: STORED)
+    monkeypatch.setattr(etl_carburants, "get_all_cities", lambda: [PLOUARZEL])
     monkeypatch.setattr(etl_carburants, "load_stations", lambda rows, city: loads.append((rows, city)) or len(rows))
     monkeypatch.setattr(etl_carburants, "mark_prices_read", lambda read_at: marks.append(read_at))
     monkeypatch.setattr(etl_carburants, "load_missing_signals", lambda signals, known: None)
@@ -410,6 +411,7 @@ def test_a_refresh_signals_missing_stations_then_sorts_them(monkeypatch):
     calls = []
     stored = {**STORED, "29000099": {**STORED["29810002"], "pdv_id": "29000099", "poi_id": 48999}}
     monkeypatch.setattr(etl_carburants, "_read_state_file", lambda: parse_state_file(XML))
+    monkeypatch.setattr(etl_carburants, "get_all_cities", lambda: [PLOUARZEL])
     monkeypatch.setattr(etl_carburants, "known_stations", lambda: stored)
     monkeypatch.setattr(etl_carburants, "load_stations", lambda rows, city: len(rows))
     monkeypatch.setattr(etl_carburants, "load_missing_signals", lambda signals, known: calls.append(signals))
