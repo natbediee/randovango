@@ -9,6 +9,7 @@ import pytest
 
 from agents.find_services import PassageRunning
 from etl.etl_carburants import FuelStationsNotStored
+from etl.extract.api_wikidata import WikidataFailed
 from services import etl_chains
 from services.etl_chains import StepFailed
 
@@ -39,7 +40,7 @@ def test_the_communes_are_filled_once_osm_and_wikidata_are_loaded(monkeypatch, f
 def test_each_free_chain_loads_the_city_and_gives_its_count(monkeypatch, run_part, etl_name, summary):
     """OSM, FINESS et les carburants chargent la ville reçue du passage (son numéro, pas son nom) et rendent en bilan le nombre de lieux chargés."""
     asked = []
-    monkeypatch.setattr(etl_chains, "run_wikidata_etl", lambda city: None)      # Wikidata muet : bilan d'OSM seul
+    monkeypatch.setattr(etl_chains, "run_wikidata_etl", lambda city: None)      # Wikidata non chargé : bilan d'OSM seul
     monkeypatch.setattr(etl_chains, etl_name, lambda city: asked.append(city) or 42)
     assert run_part("p1", "x", GUIDEL, False, lambda: None) == summary
     assert asked == [GUIDEL]
@@ -84,6 +85,17 @@ def test_osm_then_wikidata_load_the_city_and_both_counts_are_in_the_summary(monk
     monkeypatch.setattr(etl_chains, "run_wikidata_etl", lambda city: order.append(("wikidata", city["id"])) or 5)
     assert etl_chains.run_osm("p1", "osm", GUIDEL, False, lambda: None) == {"lieux": 42, "lieux_wikidata": 5}
     assert order == [("osm", 12), ("wikidata", 12)]
+
+
+def test_a_refusal_of_wikidata_is_in_the_summary_and_osm_goes_on(monkeypatch, filled):
+    """Wikidata refuse (403, Marans) : la partie OSM finit, ses services reçoivent leur commune, et le bilan garde le code d'erreur."""
+    def refuse(city):
+        """Wikidata qui refuse la demande."""
+        raise WikidataFailed("refus", 403)
+    monkeypatch.setattr(etl_chains, "run_osm_etl", lambda city: 40)
+    monkeypatch.setattr(etl_chains, "run_wikidata_etl", refuse)
+    assert etl_chains.run_osm("p1", "osm", GUIDEL, False, lambda: None) == {"lieux": 40, "echec_wikidata": 403}
+    assert filled == [12]
 
 
 def test_wikidata_is_not_asked_when_osm_fails(monkeypatch):

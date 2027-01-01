@@ -7,11 +7,13 @@ est remplacée par une chaîne simulée, qui peut échouer sur la catégorie qu'
 import dataclasses
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 
 from agents.find_services import PassageRunning
 from agents.llm_service import LLMLimitReached, LLMTimeout, LLMUnavailable, announce_call, passage_courant
+from etl.extract.api_wikidata import WikidataFailed
 from services import agents_pause, passage_queue, passage_service, passage_steps, passage_store
 from services.passage_service import PassageConflict
 from utils.paris_time import PARIS
@@ -1052,6 +1054,23 @@ def test_osm_is_launched_on_a_city_like_any_chain(store, free):
     assert passage["etat"] == "fini" and passage["payant"] is False
     assert passage["categories"][0]["bilan_texte"] == "42 lieux chargés."
     assert free["asked"] == [("osm", "Guidel")]
+
+
+@pytest.mark.parametrize("http_code,text", [
+    (403, "42 lieux chargés, mais Wikidata a refusé la demande (erreur 403)."),
+    (503, "42 lieux chargés, mais Wikidata n'a pas répondu (erreur 503)."),
+    (0, "42 lieux chargés, mais Wikidata n'a pas répondu."),
+])
+def test_a_failure_of_wikidata_is_said_and_the_passage_still_ends(store, free, monkeypatch, http_code, text):
+    """Wikidata refuse ou ne répond pas : la supervision le dit à côté des lieux chargés, et le passage finit pour laisser partir la suite."""
+    monkeypatch.setattr(passage_service.etl_chains, "run_wikidata_etl",
+                        MagicMock(side_effect=WikidataFailed("échec", http_code)))
+    passage_id = passage_service.create_passage("osm", 12)
+    passage_service.run_passage(passage_id)
+    passage = passage_service.read_passage(passage_id)
+    assert passage["etat"] == "fini"
+    # Sans « ; » : la page d'une ville ne montre que ce qui le précède.
+    assert passage["categories"][0]["bilan_texte"] == text
 
 
 def test_a_free_chain_loads_the_city_itself_not_its_commune(store, free, monkeypatch):

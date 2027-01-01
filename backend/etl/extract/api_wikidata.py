@@ -12,6 +12,23 @@ logger = LoggerUtil.get_logger("etl_wikidata")
 # et le passage continue.
 TIMEOUT_SECONDS = 30
 
+# Qui nous sommes, comme pour OpenStreetMap (api_osm.py). Wikidata demande une vraie adresse de contact : avec une
+# adresse fictive, il refusait nos demandes (erreur 403, Florac Trois Rivières, 30 décembre 2026).
+WIKIDATA_HEADERS = {"User-Agent": "RandoVanGo-ETL/1.0 (https://github.com/natbediee/randovango)"}
+
+
+class WikidataFailed(RuntimeError):
+    """
+    Wikidata a refusé la demande ou n'a pas répondu : on ne sait pas s'il y a des lieux autour de la ville.
+    `http_code` : le code d'erreur HTTP (403 pour un refus), ou 0 sans réponse lisible (délai dépassé, réseau coupé).
+    """
+
+    def __init__(self, message: str, http_code: int = 0):
+        """Garde le code d'erreur à côté du message : la supervision le montre."""
+        super().__init__(message)
+        self.http_code = http_code
+
+
 def extract_wikidata(city: dict) -> dict:
     """
     Récupère les POI dans un rayon de 5 km autour de la ville, en utilisant des
@@ -19,7 +36,9 @@ def extract_wikidata(city: dict) -> dict:
     (types) et labels (itemLabel) corrects en une seule ligne par POI.
     `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : le cercle est centré sur sa
     position, jamais cherchée par son nom (deux communes peuvent le porter, issue #443).
-    Renvoie None si Wikidata ne répond pas dans le délai TIMEOUT_SECONDS ou répond en erreur.
+    Une ville sans lieu connu de Wikidata rend une réponse vide. Lève WikidataFailed si Wikidata refuse la demande ou
+    ne répond pas : les deux cas ne doivent pas se confondre, sinon un refus passe pour « 0 lieu » (Marans, 1er janvier
+    2027).
     """
     logger.info(f"[Extract] : Lancement de l'extraction Wikidata pour : {city['name']} ({city['id']})")
     latitude, longitude = city["latitude"], city["longitude"]
@@ -76,20 +95,19 @@ def extract_wikidata(city: dict) -> dict:
     
     wikidata_url = 'https://query.wikidata.org/sparql'
     params = {'query': sparql_query, 'format': 'json'} 
-    headers = {'User-Agent': f'MonProjetGeospatial/{city["name"]} (contact@example.com)'}
     
     MAX_RETRIES = 3
     
     # --- Logique de réessai ---
     for attempt in range(MAX_RETRIES):
         try:
-            response = requests.get(wikidata_url, params=params, headers=headers, timeout=TIMEOUT_SECONDS)
+            response = requests.get(wikidata_url, params=params, headers=WIKIDATA_HEADERS, timeout=TIMEOUT_SECONDS)
             response.raise_for_status() 
 
             data = response.json()
             if not data.get('results', {}).get('bindings'):
                 logger.warning(f"[Extract] : La requête a réussi, mais 0 POI a été trouvé autour de {city['name']}.")
-                return None
+                return data
             logger.info(f"[Extract] : Données Wikidata extraites pour {city['name']} ({len(data['results']['bindings'])} POI)")
             return data
             
@@ -98,20 +116,19 @@ def extract_wikidata(city: dict) -> dict:
                 logger.warning(f"[Extract] : Erreur {response.status_code}, tentative de réessai dans 5 secondes ({attempt + 1}/{MAX_RETRIES})...")
                 time.sleep(5)
                 continue
-            # Échec définitif : on logue et on renvoie None plutôt que de lever une
-            # exception, pour qu'un échec Wikidata sur une ville ne fasse pas
-            # échouer sa partie OSM, dont il est la dernière étape (etl_wikidata.py).
+            # Échec définitif : le code d'erreur part avec l'exception. Il ne fait pas échouer la partie OSM de la
+            # ville, qui le note seulement dans son bilan (services/etl_chains.run_osm).
             logger.error(f"[Extract] : Erreur HTTP {response.status_code} pour '{city['name']}', abandon après {attempt + 1} tentative(s) : {e}")
-            return None
+            raise WikidataFailed(str(e), response.status_code) from e
 
-        except requests.exceptions.Timeout:
+        except requests.exceptions.Timeout as e:
             # Pas de nouvel essai : un serveur muet le resterait sans doute, et l'attente totale reste bornée au délai.
             logger.error(f"[Extract] : Wikidata n'a pas répondu en {TIMEOUT_SECONDS} secondes pour '{city['name']}', ville passée sans ses lieux Wikidata")
-            return None
+            raise WikidataFailed(str(e)) from e
 
         except requests.exceptions.RequestException as e:
             logger.error(f"[Extract] : Erreur de connexion pour '{city['name']}' : {e}")
-            return None
+            raise WikidataFailed(str(e)) from e
         except Exception as e:
             logger.error(f"[Extract] : Erreur de traitement des données pour '{city['name']}' : {e}")
-            return None
+            raise WikidataFailed(str(e)) from e
