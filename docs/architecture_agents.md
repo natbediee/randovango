@@ -237,6 +237,9 @@ dépendent pas de ce réglage.
   data.gouv.fr. Un échec sur une partie payante attend toujours l'administratrice. Un échec vieux de plus de
   24 heures n'est plus repris seul (`AUTO_RESUME_HOURS` dans `services/passage_queue.py`) : l'administratrice a pu
   décider entre-temps, et c'est à elle de le relancer.
+- Wikidata est lu dans l'étape OSM, juste après OpenStreetMap. S'il refuse la demande ou ne répond pas, l'étape finit
+  quand même et les suivantes partent : la supervision le dit à côté des lieux chargés (« 40 lieux chargés, mais
+  Wikidata a refusé la demande (erreur 403). »), et l'administratrice peut relancer OSM plus tard.
 - Un passage resté « en cours » alors que plus rien ne le fait tourner (serveur redémarré, programme arrêté) est
   marqué « interrompu » par la file elle-même, au tour suivant, puis repris aussitôt, payant ou gratuit, sans clic de
   l'administratrice : il n'a pas échoué de lui-même. La reprise garde son origine (une demande de la supervision reste

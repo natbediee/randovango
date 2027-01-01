@@ -41,7 +41,7 @@ flowchart TB
         SQ[("SQLite<br/>comptes, rôles, sessions,<br/>journal des accès")]
     end
 
-    IA["Fournisseur d'IA<br/>modèles Claude : API payée à l'usage<br/>ou programme claude et abonnement"]
+    IA["Fournisseurs d'IA<br/>Claude : API payée à l'usage<br/>ou programme claude et abonnement ;<br/>Perplexity : API payée à l'usage"]
     EXT["Sources extérieures<br/>OSM, Wikidata, Open-Meteo,<br/>données de l'État, BCE,<br/>source des spots, pages web"]
     MON["Monitorage<br/>llm_calls : coût, durée, tokens ;<br/>journaux logs/ ;<br/>Langfuse, facultatif"]
 
@@ -74,9 +74,10 @@ l'administratrice lance ou reprend depuis la supervision. Quel que soit l'agent,
 `llm_service.py`, qui le note dans `llm_calls` (et dans Langfuse s'il est branché) : c'est le monitorage que la
 supervision relit. Le serveur MCP donne à l'agent qui vérifie les spots les témoignages déjà connus de la commune.
 
-- **Un seul point d'appel au modèle.** `agents/llm_service.py` est le seul fichier qui parle au fournisseur d'IA, et
-  `agents/llm_config.py` dit quel modèle et quel effort sert à chaque agent : changer de fournisseur ne touche que
-  ces deux fichiers. Le reste (chaînes, file, budget, versions des consignes) est dans
+- **Un seul point d'appel au modèle.** `agents/llm_service.py` est le seul fichier qui parle aux fournisseurs d'IA, et
+  `agents/llm_config.py` dit quel modèle et quel effort sert à chaque agent. Le fournisseur se choisit dans le `.env` :
+  `LLM_ENGINE` pour tous les agents, `LLM_ENGINE_PEPITES` pour les pépites d'un voyage. Changer de fournisseur ne
+  touche à aucun agent. Le reste (chaînes, file, budget, versions des consignes) est dans
   [l'architecture des agents](architecture_agents.md).
 - **La file à part de l'API.** L'API recharge son code à chaque modification ; la file des passages tourne dans son
   propre conteneur, pour qu'une mise à jour ne coupe pas un passage payant
@@ -86,7 +87,9 @@ supervision relit. Le serveur MCP donne à l'agent qui vérifie les spots les t�
   exposé sur internet.
 - **La supervision.** C'est l'espace de l'administratrice (routes `/api/supervision/…`, rôle admin relu en base) :
   elle y suit les passages et leur coût, relit ce que les agents ont trouvé et tranche les cas douteux. Ses décisions
-  priment sur celles des agents.
+  priment sur celles des agents. Le menu a six onglets : Accueil, Villes, Spots, Services, Pépites et Agents. Dans
+  Spots et Services, la vue « Décisions passées » retrouve ce qui a été décidé ; sur un même spot ou service, seule la
+  dernière décision s'annule.
 - **Le monitorage.** Trois sources : la table `llm_calls` (chaque appel d'agent, réussi ou non, avec son coût, sa
   durée, ses tokens, ses recherches web, son passage et son étape), les journaux des conteneurs dans `logs/`, et
   Langfuse, facultatif, qui garde le contenu de chaque appel ([Langfuse](langfuse.md)). Les conteneurs des bases et
@@ -143,17 +146,17 @@ surveillance des dépendances est décrite dans [livraison](livraison.md#96-la-s
 
 | Service | Ce qu'il donne | Qui l'appelle |
 | --- | --- | --- |
-| Fournisseur d'IA (modèles Claude) | les réponses des agents, la recherche web et la lecture de pages, faites chez lui | `agents/llm_service.py` seulement |
+| Fournisseurs d'IA (Anthropic pour Claude, Perplexity) | les réponses des agents, la recherche web et la lecture de pages, faites chez eux | `agents/llm_service.py` seulement |
 | OpenStreetMap | les lieux autour d'une ville (Overpass, deux serveurs, l'un en secours de l'autre) ; les tuiles des cartes | l'étape OSM de la file ; le navigateur et le carnet PDF pour les tuiles |
 | Wikidata | les lieux connus et leurs liens | l'étape OSM de la file |
 | Open-Meteo | les prévisions, la tendance et les archives météo | l'ETL d'une rando, puis l'API |
-| Données de l'État | prix des carburants, pharmacies (FINESS), registre des entreprises et BODACC, découpage des communes | les étapes carburants et FINESS, la chaîne des services, l'ETL |
+| Données de l'État | prix des carburants, pharmacies (FINESS), registre des entreprises et BODACC, découpage des communes, position d'une adresse ou d'une commune | les étapes de la file, la chaîne des services, l'ETL, l'étape 1 du voyage |
 | Banque centrale européenne | le taux du dollar, pour afficher les coûts en euros | `services/exchange_rate_service.py` |
 | La source des spots | les spots de nuit et leurs avis | l'étape de lecture de la file, par Chromium |
 | Pages web des lieux | les preuves qu'un service existe | les agents, par la recherche web du fournisseur |
 
 Les sites que les agents n'ont pas le droit de lire sont exclus à la source, puis contrôlés par le code
-([architecture des agents](architecture_agents.md#les-deux-moteurs-et-la-recherche-web)).
+([architecture des agents](architecture_agents.md#les-trois-moteurs-et-la-recherche-web)).
 
 ## 3. Flux de données
 
@@ -230,8 +233,8 @@ visent à n'en faire que ceux qui servent.
   une fois affiché, la met seulement dans le cache du navigateur pour l'étape 1. L'étape 4 ne construit la liste
   d'une catégorie de services qu'au moment où le voyageur l'ouvre. Des tests gardent ces deux comportements
   (`tests/unit/frontend/test_map_library_only_on_map_pages.py`, `tests/unit/frontend/test_step4_cards_on_open.py`).
-- **Un budget qui arrête.** Le plafond du jour et l'enveloppe du mois retiennent les passages payants, et les routes
-  qui lancent Vany sont plafonnées par voyageur ([plafonds](plafonds.md)).
+- **Un budget qui arrête.** Le plafond du jour et l'enveloppe du mois retiennent les passages payés à l'usage, et les
+  routes qui lancent Vany sont plafonnées par voyageur ([plafonds](plafonds.md)).
 - **Mesurer pour décider.** Chaque appel est noté dans `llm_calls` : c'est sur ces mesures que les modèles, les
   efforts et les plafonds de recherche ont été réglés ([coût et budget](architecture_agents.md#le-coût-en-euros-et-le-budget)).
 

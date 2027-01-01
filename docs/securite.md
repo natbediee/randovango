@@ -10,8 +10,8 @@ se lance seul, par exemple :
 pytest tests/unit/api/test_plan_access.py
 ```
 
-Les niveaux d'accès de chaque route (public, voyageur, propriétaire du plan, compte, compte avec Vany, admin) sont
-décrits dans le README, section « Sécurité de l'API », et les plafonds de débit dans [plafonds.md](plafonds.md).
+Les niveaux d'accès de chaque route (public, voyageur, propriétaire du plan, compte, compte avec Vany, contributeur,
+admin) sont décrits dans le README, section « Sécurité de l'API », et les plafonds de débit dans [plafonds.md](plafonds.md).
 
 ## API : le top 10 des API
 
@@ -140,8 +140,8 @@ code exécuté chez le voyageur. Deux protections s'ajoutent.
   `tests/unit/agents/test_find_restaurants.py`.
 - **LLM09, informations fausses.** Pas de service montré au voyageur sans preuve ; un doute de l'agent va en relecture
   humaine (`backend/services/service_store.py`). Prouvé par `tests/unit/services/test_restaurant_service.py`.
-- **LLM10, consommation sans limite.** Un budget du jour et du mois, en euros, arrête les passages des agents une
-  fois atteint, et arrête aussi Vany au plafond du jour, tous voyageurs confondus
+- **LLM10, consommation sans limite.** Un budget du jour et du mois, en euros, arrête les passages payés à l'usage
+  une fois atteint, et arrête aussi Vany au plafond du jour, tous voyageurs confondus
   (`backend/services/budget_service.py`) ; un seul passage des agents à la fois, un second lancement s'arrête tout de
   suite (`backend/agents/find_services.py`). Prouvé par `tests/unit/services/test_budget_service.py` et
   `tests/unit/agents/test_find_services.py`.
