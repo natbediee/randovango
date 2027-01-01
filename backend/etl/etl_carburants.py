@@ -6,7 +6,8 @@ ville, par l'étape OSM. Celle-ci doit donc être passée avant.
 
 Deux façons de passer :
     par ville  : les stations à moins de DISTANCE_KM du centre, reliées aux stations OSM pour avoir leur marque ;
-    prix       : les prix des stations déjà en base. Le lien avec OSM déjà fait est gardé.
+    prix       : les prix des stations déjà en base. Le lien avec OSM déjà fait est gardé. Les stations apparues dans le
+                 fichier de l'État près d'une ville de l'application sont ajoutées avant (add_new_stations).
 
 UTILISATION (depuis backend/) :
     python -m etl.etl_carburants --ville Plougonvelin --essai      # n'écrit rien : affiche ce qui serait chargé
@@ -95,14 +96,38 @@ def run_city_etl(city: dict, dry_run: bool = False, stations: list | None = None
     return loaded
 
 
+def add_new_stations(stations: list, dry_run: bool = False) -> None:
+    """
+    Ajoute les stations du fichier de l'État encore absentes de la base, autour de chaque ville de l'application. Avant,
+    une station apparue après le passage d'une ville n'y entrait que si on relançait ses carburants à la main (4 stations
+    manquaient autour de 10 villes le 1er janvier 2027, dont le Total Access de Gattières, près de Nice).
+    Une station retirée ou fusionnée à la main ne revient pas : elle reste en base, masquée, donc son numéro est connu.
+    Une station proche de plusieurs villes est chargée pour chacune, comme au passage par ville : elle leur est rattachée.
+    """
+    known = known_stations()
+    new_stations = [station for station in stations if station["pdv_id"] not in known]
+    for city in get_all_cities():
+        nearby = keep_near(new_stations, city["latitude"], city["longitude"], DISTANCE_KM)
+        if not nearby:
+            continue
+        logger.info(f"[ETL] : {city['name']} : stations nouvelles {', '.join(station['pdv_id'] for station in nearby)}")
+        try:
+            run_city_etl(city, dry_run=dry_run, stations=nearby)
+        except FuelStationsNotStored as error:   # ville tout juste ajoutée : son propre passage chargera ses stations
+            logger.warning(f"[ETL] : {error}")
+
+
 def refresh_prices(dry_run: bool = False) -> int | None:
     """
-    Les prix et l'état des stations déjà en base, sans redemander OSM. Lancé une fois par jour au début d'un voyage
-    (api/routers/step1.py) ; la date du passage réussi est notée dans sources.lu_le. None si le fichier manque.
+    L'ajout des stations nouvelles, puis les prix et l'état des stations déjà en base, sans redemander OSM. Lancé une
+    fois par jour au début d'un voyage (api/routers/step1.py) ; la date du passage réussi est notée dans sources.lu_le.
+    None si le fichier manque.
     """
     stations = _read_state_file()
     if stations is None:
         return None
+    # D'abord les stations nouvelles : elles sont ensuite relues avec les autres, et signalées si elles sont muettes.
+    add_new_stations(stations, dry_run)
     known = known_stations()
     read_at = datetime.now().replace(microsecond=0)
     rows, news = [], []
@@ -165,7 +190,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Stations-service et prix des carburants (prix-carburants.gouv.fr)")
     parser.add_argument("--ville", action="append", help="une ville de la table cities (option répétable)")
     parser.add_argument("--toutes", action="store_true", help="toutes les villes de la table cities")
-    parser.add_argument("--prix", action="store_true", help="rafraîchir les prix des stations déjà en base")
+    parser.add_argument("--prix", action="store_true", help="ajouter les stations nouvelles et rafraîchir les prix")
     parser.add_argument("--essai", action="store_true", help="n'écrit rien en base, affiche le résultat")
     args = parser.parse_args()
     if args.prix:
