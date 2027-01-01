@@ -73,10 +73,15 @@ def place_filter(cursor, city_id: int | None, town: str | None, all_cities: list
     return [f"d.objet_id IN ({','.join(['%s'] * len(poi_ids))})"], poi_ids
 
 
+def author_of(decided_by: str) -> str:
+    """Qui a pris la décision : la règle automatique, ou l'administratrice."""
+    return RULE if decided_by == review.RULE_AUTHOR else ADMIN
+
+
 def decision_row(row: dict) -> dict:
     """Une ligne de la liste : quand, sur quel service, quoi, par qui, et si elle peut encore s'annuler."""
     fields = read_detail(row["detail"]).get("champs", [])
-    author = RULE if row["decided_by"] == review.RULE_AUTHOR else ADMIN
+    author = author_of(row["decided_by"])
     return {
         "id": row["id"], "objet_id": row["objet_id"], "nom": row["name"] or "",
         "service": review.SHEET_LABELS.get(row["table_categorie"] or row["shop_categorie"]) or row["service_name"] or "",

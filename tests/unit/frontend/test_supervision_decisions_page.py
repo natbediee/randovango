@@ -44,3 +44,20 @@ def test_the_old_lists_of_decisions_are_gone():
     for address in ("/supervision/services", "/supervision/services/tous"):
         page = html(address)
         assert "récemment" not in page and "Contrôle des décisions automatiques" not in page
+
+
+def test_a_masked_service_gives_its_reason_and_three_links():
+    """Un service masqué dit pourquoi, avec trois liens pour vérifier soi-même : le web, Google Maps et son lien actuel."""
+    sheet = (JS / "supervision_fiche.js").read_text()
+    for text in ("Masqué sans décision ni signal.", "un signal attend ta relecture", "'Rechercher sur le web'",
+                 "'Google Maps'", "'Lien actuel'"):
+        assert text in sheet
+    assert "view.masque_pourquoi ? ficheMaskedBanner(view)" in (JS / "supervision_all.js").read_text()
+    # La phrase donne une date : le script qui l'écrit doit être chargé par la page.
+    assert "js/supervision_affichage.js" in html("/supervision/services/tous")
+
+
+def test_the_open_service_comes_to_the_screen():
+    """Le service ouvert vient en haut de l'écran, à l'ouverture et après chaque geste (les deux passent par showSheet)."""
+    script = (JS / "supervision_all.js").read_text()
+    assert "    showOpenPlace();" in script.split("async function showSheet(poiId)")[1].split("// Amène le service")[0]

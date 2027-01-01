@@ -28,11 +28,6 @@ function reviewsQuery() {
     return new URLSearchParams({ file: currentTab, ...filters() }).toString();
 }
 
-// Une recherche Google sur le nom et l'adresse : pour l'admin seulement, nos agents n'ouvrent jamais Google.
-function searchUrl(name, address) {
-    return `https://www.google.com/search?q=${encodeURIComponent(`${name} ${address || ''}`.trim())}`;
-}
-
 // L'adresse, sinon la commune : un objet OSM n'a souvent pas d'adresse.
 function where(card) {
     if (card.adresse) return card.adresse;
@@ -472,6 +467,8 @@ async function saveReviewSheet(key) {
         cardMessage(card, '');
         proposeUndo(await saveSheets(card, sheets));
         await refresh();
+        // La liste est redessinée : la carte corrigée, si elle y est encore, revient à l'écran.
+        document.querySelector(`[data-key="${key}"]`)?.scrollIntoView({ block: 'start' });
     } catch (error) {
         cardMessage(card, error.message);
     }

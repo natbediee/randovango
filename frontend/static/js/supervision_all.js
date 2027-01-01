@@ -76,6 +76,7 @@ function placeRow(card) {
 function sheetBlock(view) {
     const key = `edit-${view.poi_id}`;
     return `
+        ${view.masque_pourquoi ? ficheMaskedBanner(view) : ''}
         ${ficheHtml(view, key)}
         <div class="fiche-actions">
             <button class="btn btn--primary" onclick="saveSheet(${view.poi_id})">Enregistrer</button>
@@ -94,6 +95,14 @@ async function showSheet(poiId) {
     } catch (error) {
         box.innerHTML = `<p class="supervision-msg">${escapeHtml(error.message)}</p>`;
     }
+    showOpenPlace();
+}
+
+// Amène le service ouvert en haut de l'écran, à l'ouverture et après chaque geste : dans une longue liste, ouvrir un
+// service replie le précédent, et celui qu'on vient d'ouvrir pouvait se retrouver hors de l'écran.
+function showOpenPlace() {
+    const row = document.querySelector('.edit-row.is-open');
+    if (row) row.scrollIntoView({ block: 'start' });
 }
 
 function togglePlace(poiId) {

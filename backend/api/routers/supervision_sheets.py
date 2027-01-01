@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 def get_service_sheet(poi_id: int, _admin=Depends(require_admin)):
     """
     Tout ce que l'étape 4 montre d'un service (nom, adresse, liens, texte, saison…), prêt à être corrigé. Un service
-    qui n'existe pas répond 404.
+    masqué dit pourquoi (`masque_pourquoi`) : la décision qui l'a masqué, sinon le signal qui attend une relecture, sinon
+    ni l'un ni l'autre. Un service qui n'existe pas répond 404.
     """
     try:
         return services_edit.get_sheet(poi_id)

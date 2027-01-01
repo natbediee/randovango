@@ -651,15 +651,22 @@ def _sheet_views(cursor, poi_ids: list) -> dict:
 
 
 def get_sheet(poi_id: int) -> dict:
-    """La fiche complète d'un lieu, pour l'ouvrir dans « Tous les services »."""
+    """
+    La fiche complète d'un lieu, pour l'ouvrir dans « Tous les services ». Masqué, il dit pourquoi
+    (masque_pourquoi) ; affiché, ce champ vaut None.
+    """
+    # Import ici et pas en tête : masked_reason importe past_decisions, qui importe déjà ce fichier.
+    from services.supervision.masked_reason import masked_reason
+
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
         view = _sheet_views(cursor, [poi_id]).get(poi_id)
-        cursor.close()
         if not view:
             raise ValueError(f"Lieu inconnu : {poi_id}")
-        return view
+        reason = masked_reason(cursor, poi_id) if view["masque"] else None
+        cursor.close()
+        return {**view, "masque_pourquoi": reason}
     finally:
         MySQLUtils.disconnect(connection)
 
