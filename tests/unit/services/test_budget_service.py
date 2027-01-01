@@ -19,6 +19,15 @@ TODAY, FIRST_OF_MONTH = date(2026, 11, 19), date(2026, 11, 1)
 DAY_START, MONTH_START = datetime(2026, 11, 18, 23, 0), datetime(2026, 10, 31, 23, 0)
 
 
+class FixedDatetime(datetime):
+    """Une horloge arrêtée à NOW : les tests donnent le même résultat quel que soit le jour où la CI les lance."""
+
+    @classmethod
+    def now(cls, tz=None):
+        """L'heure rendue au service quand il demande l'heure actuelle : toujours NOW."""
+        return NOW
+
+
 def rate(usd_per_eur, day=TODAY):
     """Un taux de la BCE tel que le rend exchange_rate_service.rate_for."""
     return {"usd_per_eur": usd_per_eur, "rate_date": day, "same_day": True}
@@ -62,6 +71,9 @@ def base(monkeypatch):
             raise RateUnavailable("aucun taux de la BCE connu")
         return rate(state["rates"].get(day, 1.20), day)
 
+    # vany_block, budget_block et save_settings lisent l'heure actuelle : sans horloge arrêtée, le 1er du mois, le jour et
+    # le mois commencent ensemble et by_day compte la dépense du mois comme celle du jour (CI du 1er janvier 2027).
+    monkeypatch.setattr(budget_service, "datetime", FixedDatetime)
     # Le .env du poste peut couper le budget (AGENT_BUDGET_ENABLED=0) : chaque test part du budget actif par défaut.
     monkeypatch.delenv("AGENT_BUDGET_ENABLED", raising=False)
     # De même, le seuil des chaînes du jour est celui par défaut, 1 €, sauf si un test le règle (CHAINS_DAILY_LIMIT_EUR).
