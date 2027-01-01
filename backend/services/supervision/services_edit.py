@@ -136,8 +136,26 @@ def address_towns(cursor, cities: list) -> tuple:
     return town_choices([row["address"] for row in cursor.fetchall()], cities)
 
 
-def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None) -> list:
+def city_choices(cursor) -> tuple:
+    """
+    Ce que le filtre de ville propose : (toutes les villes lues en base, les villes à montrer, les communes des adresses
+    qui n'en sont pas). Les premières servent au calcul (in_city), les deux autres partent à la page.
+    """
+    cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
+                   f" WHERE {communes_only()} ORDER BY name")
+    all_cities = cursor.fetchall()
+    city_codes, towns = address_towns(cursor, all_cities)
+    departments = namesake_departments(all_cities)
+    cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
+    return all_cities, cities, towns
+
+
+def _search_rows(cursor, city: dict | None, name: str, cities: list | None = None, town: str | None = None,
+                 poi_id: int | None = None) -> list:
     filters, params = [], []
+    if poi_id:
+        filters.append("p.id = %s")
+        params.append(poi_id)
     if town:
         # La collation de MySQL ignore la casse et les accents (« PLOUDALMéZEAU ») ; town_key tranche ensuite.
         filters.append("p.address LIKE %s")
@@ -224,29 +242,26 @@ def page_of(cards: list, page: int) -> tuple:
 
 
 def search(city_id: int | None = None, service: str | None = None, kind: str | None = None, name: str | None = None,
-           town: str | None = None, page: int = 1) -> dict:
+           town: str | None = None, page: int = 1, poi_id: int | None = None) -> dict:
     """
     Les lieux d'une ville, d'un onglet de l'étape 4, d'un type précis, et dont le nom contient `name`. town : une commune
     des adresses qui n'est pas une ville de l'appli (address_towns). Il faut une ville, une commune, une catégorie ou un
     bout de nom : sans aucun, toute la table viendrait. Une catégorie seule suffit (carte #186) : « toutes les
     boulangeries » ; la liste vient alors en pages de PAGE_SIZE (page : le numéro de la page).
+    poi_id : un seul service, par son numéro. « Décisions passées » s'en sert : des dizaines de services s'appellent
+    « Carrefour », leur nom ne suffit pas à ouvrir le bon.
     """
     town = " ".join((town or "").split()) or None
     name = " ".join((name or "").split())
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
-        cursor.execute("SELECT id, name, commune, insee, department, country, latitude, longitude FROM cities"
-                       f" WHERE {communes_only()} ORDER BY name")
-        all_cities = cursor.fetchall()
-        city_codes, towns = address_towns(cursor, all_cities)
-        departments = namesake_departments(all_cities)
-        cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in all_cities]
+        all_cities, cities, towns = city_choices(cursor)
         city = _city(cursor, city_id)
-        searched = bool(city or town or service or len(name) >= MIN_NAME_SEARCH)
+        searched = bool(city or town or service or poi_id or len(name) >= MIN_NAME_SEARCH)
         cards, service_counts, type_counts = [], {}, {}
         if searched:
-            cards, service_counts, type_counts = filter_cards(_search_rows(cursor, city, name, all_cities, town),
+            cards, service_counts, type_counts = filter_cards(_search_rows(cursor, city, name, all_cities, town, poi_id),
                                                               service, kind)
         recent = _recent(cursor)
         cursor.close()

@@ -62,6 +62,7 @@ ACCESS = {
     ("DELETE", "/api/etl/delete_gpx/{filename}"): ADMIN,
     ("POST", "/api/vany/codes"): ADMIN,
     ("POST", "/api/supervision/decisions"): ADMIN,
+    ("GET", "/api/supervision/decisions"): ADMIN,
     ("DELETE", "/api/supervision/decisions/{decision_id}"): ADMIN,
     ("PUT", "/api/supervision/decisions/{decision_id}"): ADMIN,
     ("POST", "/api/supervision/decisions/{decision_id}/audit"): ADMIN,
