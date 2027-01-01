@@ -43,7 +43,6 @@ def world(monkeypatch):
     monkeypatch.setattr(dependencies, "get_roles_for_user", lambda user_id: state.roles)
     monkeypatch.setattr(supervision_reviews.spots_review, "get_reviews", review_calls)
     monkeypatch.setattr(supervision_decisions.spots_review, "decide", record)
-    monkeypatch.setattr(supervision_decisions.spots_review, "correct_a_savoir", record)
     monkeypatch.setattr(supervision_decisions.decisions, "cancel_decision", record)
     monkeypatch.setattr(supervision_decisions.past_decisions, "search", review_calls)
     monkeypatch.setattr(supervision_reviews.services_review, "get_reviews", review_calls)

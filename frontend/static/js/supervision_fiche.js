@@ -118,11 +118,15 @@ function searchUrl(name, address) {
 // Pourquoi un service est masqué (services/supervision/masked_reason.py), en une phrase.
 const FICHE_MASKING_LABELS = { retirer: 'Retiré', fusionner: 'Fusionné avec son doublon', lieu_mixte: 'Réuni avec son doublon (lieu mixte)' };
 
+// Qui a décidé, avec son article : « l'administratrice » ou « la règle automatique ».
+function ficheAuthor(author) {
+    return author === 'administratrice' ? "l'administratrice" : `la ${author}`;
+}
+
 function ficheMaskedText(reason) {
     if (reason.type === 'decision') {
-        const author = reason.par === 'administratrice' ? "l'administratrice" : `la ${reason.par}`;
         const note = reason.note ? ` Note : « ${reason.note} ».` : '';
-        return `${FICHE_MASKING_LABELS[reason.decision]} par ${author} le ${fmtMoment(reason.le)}.${note}`;
+        return `${FICHE_MASKING_LABELS[reason.decision]} par ${ficheAuthor(reason.par)} le ${fmtMoment(reason.le)}.${note}`;
     }
     if (reason.type === 'signal') {
         return `Pas de décision : un signal attend ta relecture (« ${reason.signal} », ${reason.source}, ${fmtMoment(reason.le)}).`;

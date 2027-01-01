@@ -187,7 +187,7 @@ async function undoDecisions(decisionIds) {
     if (problem) document.getElementById('supervisionMsg').scrollIntoView({ block: 'nearest' });
 }
 
-// Un geste de décision (décider, annuler, corriger un texte), puis la page se
+// Un geste de décision (décider, annuler, corriger un service), puis la page se
 // redessine par refresh(), que chaque page définit. La route répond par la décision, pas par la page (plan de #186, 2.1).
 // Si le geste passe mais pas le rechargement, on le dit : le geste est bien enregistré.
 // Rend true quand le geste est enregistré, false quand il est refusé (le message est alors affiché).
@@ -218,9 +218,4 @@ function postDecision(body) {
 // qui lit elle-même ce que vise la décision.
 function cancelDecision(decisionId) {
     return decisionGesture(`/decisions/${decisionId}`, { method: 'DELETE' });
-}
-
-// Corrige le texte « À savoir » d'une décision sur un spot, sans refaire la décision (PUT /decisions/{id}).
-function saveTextCorrection(decisionId, text) {
-    return decisionGesture(`/decisions/${decisionId}`, { method: 'PUT', body: JSON.stringify({ a_savoir: text }) });
 }

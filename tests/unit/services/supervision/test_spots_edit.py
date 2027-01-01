@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -32,9 +33,21 @@ def test_a_spot_without_verification_shows_as_displayed_with_its_opening():
 
 
 def test_a_spot_removed_by_hand_shows_its_decision_to_cancel_it():
-    card = edit.spot_card(SPOT, None, {"id": 55, "decision": "retirer", "verification_id": None}, ["Barrière la nuit"], 7)
+    """Un spot retiré à la main dit quand et avec quelle note, donne sa décision à annuler, et son texte n'est pas corrigé."""
+    decision = {"id": 55, "decision": "retirer", "verification_id": None, "decided_at": datetime(2026, 11, 3, 11, 12),
+                "note": "Barrière neuve"}
+    card = edit.spot_card(SPOT, None, decision, ["Barrière la nuit"], 7)
+    assert card["decision_le"].startswith("2026-11-03T") and card["decision_note"] == "Barrière neuve"
+    assert card["a_savoir_corrige"] is False
     assert card["statut"] == "retire" and card["decision_id"] == 55
     assert card["a_savoir"] == "Barrière la nuit" and card["ouverture"]["decision_id"] == 7
+
+
+def test_a_corrected_text_is_marked_so_the_next_decision_keeps_it():
+    """Un « À savoir » déjà corrigé, même vidé, est signalé à la page : elle le renvoie avec la prochaine décision."""
+    decision = {"id": 55, "decision": "garder", "verification_id": None, "decided_at": datetime(2026, 11, 3, 11, 12),
+                "a_savoir_corrige": ""}
+    assert edit.spot_card(SPOT, None, decision, [], None)["a_savoir_corrige"] is True
 
 
 def test_outside_a_period_the_typed_dates_are_dropped():
@@ -60,7 +73,7 @@ def _connected(cursor):
 
 def test_a_spot_decision_keeps_the_badge_it_had():
     cursor = MagicMock()
-    cursor.fetchone.side_effect = [{"id": None}, {"verifie": 1}]
+    cursor.fetchone.side_effect = [{"last_id": 0}, {"id": None}, {"verifie": 1}]
     connect, disconnect = _connected(cursor)
     with connect, disconnect:
         supervision.decide(1368, "retirer", "", "admin")
@@ -101,28 +114,11 @@ def test_the_spots_of_a_commune_outside_the_app_are_those_of_that_commune_only()
     assert [row["id"] for row in rows] == [1, 3]
 
 
-def test_correcting_the_text_of_a_service_decision_is_refused():
-    """Corriger le « À savoir » d'un numéro qui n'est pas une décision de spot valable : refusé, rien n'est écrit."""
-    cursor = MagicMock()
-    cursor.fetchone.return_value = None
-    connect, disconnect = _connected(cursor)
-    with connect, disconnect, pytest.raises(ValueError):
-        supervision.correct_a_savoir(2915, "Barrière la nuit")
-    assert not any(call[0][0].startswith("UPDATE") for call in cursor.execute.call_args_list)
-
-
-def test_a_corrected_text_with_a_tag_is_refused_before_the_database():
-    """Un « À savoir » corrigé qui porte une balise est refusé avant toute connexion à la base (issue #190)."""
-    connect = patch.object(supervision.MySQLUtils, "connect")
-    with connect as opened, pytest.raises(ValueError):
-        supervision.correct_a_savoir(2915, "Barrière <img src=x onerror=alert(1)>")
-    opened.assert_not_called()
-
-
 def test_a_spot_removed_by_the_rule_says_so_to_cancel_it():
     """Dans « Tous les spots », un spot retiré par la règle (l'agent était sûr) l'affiche, avec sa décision à annuler."""
     verification = {"id": 10, "statut": "toujours_valable", "utilisable": "non"}
-    decision = {"id": 56, "decision": "retirer", "verification_id": 10, "decided_by": supervision.RULE_AUTHOR}
+    decision = {"id": 56, "decision": "retirer", "verification_id": 10, "decided_by": supervision.RULE_AUTHOR,
+                "decided_at": datetime(2026, 12, 6, 9, 0)}
     card = edit.spot_card(SPOT, verification, decision, [], None)
     assert card["statut"] == "retire" and card["statut_label"] == "Retiré par la règle"
     assert card["par_regle"] is True and card["decision_id"] == 56

@@ -13,10 +13,13 @@ def spot(base) -> int:
                        address="29217 Plougonvelin", opening_period="Toute l'année", ouverture_statut="toute_annee")
 
 
-def fix_opening(admin_api, spot: int, start: str, end: str) -> None:
-    """Fixe une période d'ouverture, comme « Fixer l'ouverture » dans « Tous les spots »."""
+def fix_opening(admin_api, spot: int, start: str, end: str) -> int:
+    """Fixe une période d'ouverture, comme « Fixer l'ouverture » dans « Tous les spots » ; rend le numéro de la décision."""
     body = {"objet": "ouverture", "objet_id": spot, "statut": "periode", "debut": start, "fin": end}
-    assert admin_api.post(URL, json=body).status_code == 200
+    answer = admin_api.post(URL, json=body)
+    assert answer.status_code == 200
+    [decision_id] = answer.json()["decision_ids"]
+    return decision_id
 
 
 def opening_of(base, spot: int) -> tuple:
@@ -27,11 +30,9 @@ def opening_of(base, spot: int) -> tuple:
 
 def test_cancelling_a_second_opening_gives_back_the_first(admin_api, base, spot):
     """Ouverture fixée puis refixée : annuler la seconde rend la première, puis annuler la première rend la lecture de l'agent."""
-    fix_opening(admin_api, spot, "01/04", "31/10")
-    fix_opening(admin_api, spot, "01/05", "30/09")
+    first = fix_opening(admin_api, spot, "01/04", "31/10")
+    second = fix_opening(admin_api, spot, "01/05", "30/09")
     assert opening_of(base, spot) == ("periode", "05-01", "09-30")
-
-    first, second = [row["id"] for row in base.read("SELECT id FROM decisions WHERE annulee_at IS NULL ORDER BY id")]
     assert admin_api.delete(f"{URL}/{second}").status_code == 200
     assert opening_of(base, spot) == ("periode", "04-01", "10-31")
     assert admin_api.delete(f"{URL}/{first}").status_code == 200

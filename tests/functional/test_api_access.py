@@ -64,7 +64,6 @@ ACCESS = {
     ("POST", "/api/supervision/decisions"): ADMIN,
     ("GET", "/api/supervision/decisions"): ADMIN,
     ("DELETE", "/api/supervision/decisions/{decision_id}"): ADMIN,
-    ("PUT", "/api/supervision/decisions/{decision_id}"): ADMIN,
     ("GET", "/api/supervision/reviews/spots"): ADMIN,
     ("GET", "/api/supervision/reviews/services"): ADMIN,
     ("GET", "/api/supervision/reviews/summary"): ADMIN,

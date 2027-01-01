@@ -55,10 +55,24 @@ def test_every_decision_on_a_service_proposes_to_cancel_it():
 
 
 def test_the_old_lists_of_decisions_are_gone():
-    """« À trancher » n'a plus « Décidé récemment » ni le contrôle par tirage au sort, et « Tous les services » plus « Corrigé récemment »."""
-    for address in ("/supervision/services", "/supervision/services/tous"):
+    """« À trancher » et « Tous » n'ont plus de liste de décisions : ni récentes, ni ouvertures décidées, ni tirage au sort."""
+    for address in ("/supervision", "/supervision/spots/tous", "/supervision/services", "/supervision/services/tous"):
         page = html(address)
-        assert "récemment" not in page and "Contrôle des décisions automatiques" not in page
+        for title in ("récemment", "Ouvertures décidées", "Contrôle des décisions automatiques"):
+            assert title not in page
+
+
+def test_the_text_to_know_is_saved_in_one_way():
+    """« À savoir » s'enregistre avec « Garder » ou « Retirer », et un texte déjà corrigé repart avec la décision suivante."""
+    script = (JS / "supervision_all.js").read_text()
+    assert "corriger seulement le texte" not in script
+    assert "text.value !== text.defaultValue || text.dataset.corrected === 'true'" in script
+
+
+def test_an_open_spot_says_who_decided_and_when():
+    """Un spot décidé le dit en une phrase : gardé ou retiré, par l'administratrice ou par la règle, et la date."""
+    script = (JS / "supervision_all.js").read_text()
+    assert "return `${what} par ${who} le ${fmtMoment(card.decision_le)}.${note}`;" in script
 
 
 def test_a_masked_service_gives_its_reason_and_three_links():

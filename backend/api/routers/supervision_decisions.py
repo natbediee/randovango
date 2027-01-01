@@ -1,5 +1,5 @@
 """
-Les décisions de la supervision : décider, relire, corriger, annuler (carte #186, section « Décisions » de /docs).
+Les décisions de la supervision : décider, relire, annuler (carte #186, section « Décisions » de /docs).
 
 Un seul chemin par geste, quel que soit ce qui est décidé (spot, ouverture, service) : le type est lu dans la
 décision, ou donné dans le corps de la demande. Une route de décision répond par la décision elle-même, pas par la
@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from api.dependencies import require_admin
-from api.models.supervision import Decision, OpeningDecision, ServiceDecision, SpotDecision, TextCorrection
+from api.models.supervision import Decision, OpeningDecision, ServiceDecision, SpotDecision
 from services import poi_duplicates_service
 from services.supervision import (decisions, past_decisions, past_spot_decisions, rating, services_edit, services_review,
                                   spots_edit, spots_review)
@@ -33,15 +33,15 @@ def checked_rating(pertinence: str | None, raison: str | None) -> tuple:
     return pertinence, raison
 
 
-def decide_spot(body: SpotDecision, decided_by: str) -> None:
-    """Garde ou retire un spot, avec son texte corrigé et la note de la proposition de l'agent."""
+def decide_spot(body: SpotDecision, decided_by: str) -> list:
+    """Garde ou retire un spot, avec son texte corrigé et la note de la proposition ; rend les numéros des décisions."""
     pertinence, raison = checked_rating(body.pertinence, body.raison)
-    spots_review.decide(body.objet_id, body.decision, body.note, decided_by, body.a_savoir, pertinence, raison)
+    return spots_review.decide(body.objet_id, body.decision, body.note, decided_by, body.a_savoir, pertinence, raison)
 
 
-def decide_opening(body: OpeningDecision, decided_by: str) -> None:
-    """Enregistre les dates d'ouverture d'un spot."""
-    spots_edit.decide_opening(body.objet_id, body.statut, body.debut, body.fin, body.note, decided_by, body.convention)
+def decide_opening(body: OpeningDecision, decided_by: str) -> list:
+    """Enregistre les dates d'ouverture d'un spot ; rend les numéros des décisions."""
+    return spots_edit.decide_opening(body.objet_id, body.statut, body.debut, body.fin, body.note, decided_by, body.convention)
 
 
 def confirm_corrected_service(body: ServiceDecision, decided_by: str, pertinence: str | None, raison: str | None) -> tuple:
@@ -93,17 +93,16 @@ def post_decision(body: Decision, background_tasks: BackgroundTasks, admin=Depen
 
     Un spot ou un service inconnu, une action non permise, une date ou un lien mal tapé est refusé (422) avec le motif ;
     une note de la proposition (`pertinence`, `raison`) qui ne va pas est refusée (400). Rien n'est alors enregistré.
-    Répond par la décision reçue ; la page recharge ensuite sa liste. Pour un service, `decision_ids` donne les numéros des
+    Répond par la décision reçue ; la page recharge ensuite sa liste. `decision_ids` donne les numéros des
     décisions enregistrées, la plus récente d'abord : la page propose de les annuler aussitôt (DELETE /decisions/{id}).
     """
     # Un service confirmé et affiché fait repasser la règle des doublons sur ses villes, après la réponse : elle parcourt
     # toute la base (environ 8 s le 14 décembre 2026), l'admin n'a pas à l'attendre (issue #508).
-    decision_ids = []
     try:
         if body.objet == "spot":
-            decide_spot(body, admin["username"])
+            decision_ids = decide_spot(body, admin["username"])
         elif body.objet == "ouverture":
-            decide_opening(body, admin["username"])
+            decision_ids = decide_opening(body, admin["username"])
         else:
             shown_ids, decision_ids = decide_service(body, admin["username"])
             if shown_ids:
@@ -152,16 +151,3 @@ def delete_decision(decision_id: int, _admin=Depends(require_admin)):
         return decisions.cancel_decision(decision_id)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
-
-
-@router.put("/decisions/{decision_id}", summary="Corrige le texte « À savoir » gardé par une décision sur un spot.")
-def put_decision(decision_id: int, body: TextCorrection, _admin=Depends(require_admin)):
-    """
-    Corrige le texte « À savoir » d'une décision sur un spot, sans refaire la décision. Un numéro qui n'est pas celui
-    d'une décision de spot encore valable est refusé (422). Répond par la décision et son nouveau texte.
-    """
-    try:
-        spots_review.correct_a_savoir(decision_id, body.a_savoir)
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error))
-    return {"id": decision_id, "a_savoir": body.a_savoir}

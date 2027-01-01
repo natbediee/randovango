@@ -16,8 +16,8 @@ router = APIRouter()
 def get_spot_reviews(ville: int | None = None, commune: str | None = None, categorie: str | None = None,
                      probleme: str | None = None, nom: str | None = None, _admin=Depends(require_admin)):
     """
-    Les spots à trancher (retrait proposé par l'agent, ou non vérifié), avec les preuves de l'agent, les dernières
-    décisions et les ouvertures décidées. Filtres : `ville` (l'identifiant d'une ville de l'application), `commune`
+    Les spots à trancher (retrait proposé par l'agent, ou non vérifié), avec les preuves de l'agent. Les décisions déjà
+    prises se relisent par GET /decisions. Filtres : `ville` (l'identifiant d'une ville de l'application), `commune`
     (celle d'une adresse, quand ce n'est pas une ville de l'application), `categorie` (gratuit, payant, autres),
     `probleme` (retrait, non_verifie), `nom` (un bout du nom du spot). Une catégorie ou un problème inconnu est refusé (422).
     """

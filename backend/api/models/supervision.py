@@ -10,14 +10,6 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 
-class TextCorrection(BaseModel):
-    """
-    Le texte « À savoir » corrigé d'une décision sur un spot (PUT /decisions/{id}) : une phrase par ligne, vide s'il
-    n'y a plus rien à signaler. La décision elle-même (garder ou retirer) ne change pas.
-    """
-    a_savoir: str
-
-
 class SheetCorrection(BaseModel):
     """
     Les champs corrigés d'un service (PUT /services/{poi_id}) : seuls les champs changés sont envoyés,
