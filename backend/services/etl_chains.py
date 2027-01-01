@@ -22,6 +22,7 @@ from etl.etl_carburants import run_city_etl as run_fuel_etl
 from etl.etl_osm import run_osm_etl
 from etl.etl_pharmacies import run_new_city_etl as run_pharmacy_etl
 from etl.etl_wikidata import run_wikidata_etl
+from etl.extract.api_wikidata import WikidataFailed
 from services import service_commune
 from utils.db_utils import MySQLUtils
 
@@ -90,16 +91,21 @@ def run_osm(passage_id: str, key: str, city: dict, resume: bool, check_budget) -
     """
     Les lieux d'OpenStreetMap autour de la ville (commerces, services, toilettes...), puis ceux de Wikidata (forts,
     phares...) ; leur nombre en bilan. Wikidata passe ici depuis l'issue #316, juste après OSM comme avant : la règle
-    des doublons a besoin des deux. Son échec est seulement noté dans le journal : il ne fait pas échouer OSM, et le
-    bilan ne donne alors que les lieux d'OSM. Les lieux sans adresse reçoivent ensuite leur commune.
+    des doublons a besoin des deux. Son échec ne fait pas échouer OSM : les étapes suivantes de la ville attendraient
+    pour rien. Un refus ou une absence de réponse de Wikidata est noté dans le bilan (« echec_wikidata »), que la
+    supervision met en phrase. Les lieux sans adresse reçoivent ensuite leur commune.
     """
     count = run_osm_etl(city)
     if count is None:
         raise StepFailed("OpenStreetMap n'a pas répondu (Overpass muet ou en erreur) : relancer plus tard")
     summary = {"lieux": count}
-    wikidata_count = run_wikidata_etl(city)
-    if wikidata_count is not None:
-        summary["lieux_wikidata"] = wikidata_count
+    try:
+        wikidata_count = run_wikidata_etl(city)
+        if wikidata_count is not None:
+            summary["lieux_wikidata"] = wikidata_count
+    except WikidataFailed as error:
+        # Un nombre, comme le reste du bilan : la base est commune, et une branche plus ancienne sait encore le lire.
+        summary["echec_wikidata"] = error.http_code
     service_commune.fill_communes(city)
     return summary
 
