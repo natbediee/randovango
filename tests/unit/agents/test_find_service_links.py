@@ -26,6 +26,14 @@ def test_name_on_page_rejects_a_homonym_of_a_generic_name() -> None:
     assert not name_on_page("Café du Port", "un cafe et le port de roscoff")
 
 
+def test_control_recognizes_a_name_with_either_apostrophe() -> None:
+    """Un service est reconnu sur une page, que l'un ou l'autre écrive son nom avec une apostrophe droite ou courbe."""
+    for name in ("L'Atelier", "L’Atelier"):
+        for written in ("L'Atelier", "L’Atelier"):
+            text = page(f"{written} restaurant Marseille {LONG}")
+            assert control_page(link(), text, {**PLACE, "name": name})["verdict"] == "ok", (name, written)
+
+
 def test_control_accepts_name_and_commune() -> None:
     place = {**PLACE, "name": "Busan"}
     assert control_page(link(), page(f"Busan restaurant coréen Marseille {LONG}"), place)["verdict"] == "ok"
