@@ -12,7 +12,7 @@ const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une pério
 const mode = document.getElementById('allPlaces').dataset.section;
 let currentPage = 1;       // la page de la liste des services (une catégorie seule en donne beaucoup)
 let openId = null;        // le lieu ou le spot dont la fiche est ouverte
-// Le numéro du service demandé par un lien de « Décisions passées » (?numero=…) : la liste ne montre que lui, déjà ouvert,
+// Le numéro du service ou du spot demandé par un lien de « Décisions passées » (?numero=…) : la liste ne montre que lui, déjà ouvert,
 // jusqu'à la première recherche faite sur la page.
 let askedId = null;
 let lastData = null;
@@ -98,8 +98,8 @@ async function showSheet(poiId) {
     showOpenPlace();
 }
 
-// Amène le service ouvert en haut de l'écran, à l'ouverture et après chaque geste : dans une longue liste, ouvrir un
-// service replie le précédent, et celui qu'on vient d'ouvrir pouvait se retrouver hors de l'écran.
+// Amène le service ou le spot ouvert en haut de l'écran, à l'ouverture et après chaque geste : dans une longue liste, en ouvrir
+// un replie le précédent, et celui qu'on vient d'ouvrir pouvait se retrouver hors de l'écran.
 function showOpenPlace() {
     const row = document.querySelector('.edit-row.is-open');
     if (row) row.scrollIntoView({ block: 'start' });
@@ -245,6 +245,7 @@ function spotSheet(card) {
 function toggleSpot(spotId) {
     openId = openId === spotId ? null : spotId;
     renderCards(lastData);
+    showOpenPlace();
 }
 
 function spotElement(spotId) {
@@ -322,6 +323,7 @@ async function refresh() {
         if (!data) return;
         render(data);
         if (mode === 'services' && openId) showSheet(openId);
+        else showOpenPlace();
     } catch (error) {
         clearResults();
         throw error;
@@ -360,10 +362,10 @@ async function load(newSearch = true) {
     }
 }
 
-// Ouvre le service demandé par un lien de « Décisions passées ».
-async function openAsked(poiId) {
-    askedId = poiId;
-    openId = poiId;
+// Ouvre le service ou le spot demandé par un lien de « Décisions passées ».
+async function openAsked(placeId) {
+    askedId = placeId;
+    openId = placeId;
     try {
         await refresh();
     } catch (error) {
@@ -392,6 +394,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     searchOnNameInput();
     const numero = Number(new URLSearchParams(window.location.search).get('numero'));
-    if (mode === 'services' && numero) openAsked(numero);
+    if (numero) openAsked(numero);
     else load();
 });

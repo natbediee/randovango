@@ -1,10 +1,11 @@
 """
-La page « Décisions passées » des services : ses filtres, son tableau et ses liens. Elle est rendue par le vrai front Flask,
+La page « Décisions passées » des services et des spots : ses filtres, son tableau et ses liens. Elle est rendue par le vrai front Flask,
 comme test_supervision_views.py ; les scripts sont lus comme du texte (pas de Node dans la CI).
 """
 from test_supervision_views import JS, html
 
 PAGE = "/supervision/services/decisions"
+SPOTS_PAGE = "/supervision/spots/decisions"
 SCRIPT = (JS / "supervision_decisions.js").read_text()
 
 
@@ -26,9 +27,23 @@ def test_the_choices_are_the_ones_the_api_knows():
 
 
 def test_the_name_opens_the_service_by_its_number():
-    """Le nom d'une ligne ouvre ce service dans « Tous les services », par son numéro, et la page l'ouvre aussitôt."""
-    assert "supervisionAllServices}?numero=${decision.objet_id}" in SCRIPT
-    assert "openAsked(numero)" in (JS / "supervision_all.js").read_text()
+    """Le nom d'une ligne ouvre ce service, ou ce spot, dans sa liste complète, par son numéro ; la page l'ouvre aussitôt."""
+    assert "section === 'spots' ? window.APP_URLS.supervisionAllSpots : window.APP_URLS.supervisionAllServices" in SCRIPT
+    assert "${all}?numero=${decision.objet_id}" in SCRIPT
+    assert "if (numero) openAsked(numero);" in (JS / "supervision_all.js").read_text()
+
+
+def test_the_page_asks_for_its_own_section():
+    """La page des spots demande les décisions des spots, celle des services celles des services, avec le bon titre de colonne."""
+    services, spots = html(PAGE), html(SPOTS_PAGE)
+    assert 'data-section="services"' in services and "<th>Service</th>" in services
+    assert 'data-section="spots"' in spots and "<th>Spot</th>" in spots
+    assert "objet: section" in SCRIPT
+
+
+def test_a_changed_opening_text_is_shown():
+    """Une ouverture fixée par l'administratrice, dont le texte a changé depuis, est signalée sur sa ligne et dans les nombres."""
+    assert "le texte d'ouverture du spot a changé" in SCRIPT and "counts.textes_changes" in SCRIPT
 
 
 def test_every_decision_on_a_service_proposes_to_cancel_it():

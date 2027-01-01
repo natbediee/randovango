@@ -2,10 +2,11 @@
 {% block title %}Supervision, décisions passées - RandoVanGo{% endblock %}
 
 {% block page_content %}
-{# « Décisions passées » : relire ce qui a été décidé sur les services, par l'administratrice ou par la règle automatique,
-   et l'annuler. La liste vient de GET /api/supervision/decisions, avec les filtres ci-dessous.
+{# « Décisions passées » : relire ce qui a été décidé sur les services ou sur les spots, par l'administratrice ou par la
+   règle automatique, et l'annuler. Une seule page pour les deux : section ('spots' | 'services') vient de la route (app.py),
+   et le script la lit dans data-section. La liste vient de GET /api/supervision/decisions, avec les filtres ci-dessous.
    Réservé aux admins : supervision_decisions.js renvoie à la connexion, et l'API refuse les autres comptes. #}
-<div class="container stack" style="gap:18px;">
+<div class="container stack" id="pastDecisions" data-section="{{ section }}" style="gap:18px;">
 
   {% with active=section %}{% include 'partials/supervision_nav.html' %}{% endwith %}
 
@@ -42,13 +43,13 @@
     <label class="label">Décision
       <select id="filterDecision"><option value="">Toutes</option></select>
     </label>
-    {% with example='Keruzas' %}{% include 'partials/supervision_name_field.html' %}{% endwith %}
+    {% with example='Keruzas' if section == 'services' else 'Kermorvan' %}{% include 'partials/supervision_name_field.html' %}{% endwith %}
   </div>
 
   <p class="supervision-msg" id="supervisionMsg" role="status" style="display:none;"></p>
 
   <table class="bilan-table past-table" id="pastTable" style="display:none;">
-    <thead><tr><th>Quand</th><th>Service</th><th>Décision</th><th>Par</th><th aria-label="Annuler"></th></tr></thead>
+    <thead><tr><th>Quand</th><th>{{ 'Service' if section == 'services' else 'Spot' }}</th><th>Décision</th><th>Par</th><th aria-label="Annuler"></th></tr></thead>
     <tbody id="pastRows"></tbody>
   </table>
   <p class="services-empty" id="emptyNote" style="display:none;">Aucune décision ne correspond.</p>

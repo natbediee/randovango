@@ -1,7 +1,9 @@
-// Supervision, « Décisions passées » (admin) : relire ce qui a été décidé sur les services, filtrer, et annuler.
-// La liste vient de l'API (services/supervision/past_decisions.py), par pages de 50, la plus récente d'abord.
+// Supervision, « Décisions passées » (admin) : relire ce qui a été décidé sur les services ou sur les spots, filtrer,
+// et annuler. La liste vient de l'API (services/supervision/past_decisions.py et past_spot_decisions.py), par pages de 50, la plus récente d'abord.
 // La sécurité est côté API : elle refuse tout compte qui n'est pas admin.
 
+// Ce que montre la page : 'services' ou 'spots', écrit par la route dans la page (supervision_decisions.html).
+const section = document.getElementById('pastDecisions').dataset.section;
 let currentPage = 1;
 let allCities = [];       // les villes de l'étape 1, pour la recherche de ville (supervision_ville.js)
 let allTowns = [];        // les communes des adresses qui ne sont pas des villes de l'étape 1
@@ -14,12 +16,12 @@ function filterQuery() {
         decision: document.getElementById('filterDecision').value,
         nom: document.getElementById('filterName').value.trim(),
     };
-    const params = new URLSearchParams({ page: currentPage });
+    const params = new URLSearchParams({ objet: section, page: currentPage });
     Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
     return params.toString();
 }
 
-// « Annuler », seulement sur la dernière décision d'un service : annuler une plus ancienne effacerait la plus récente
+// « Annuler », seulement sur la dernière décision d'un service ou d'un spot : annuler une plus ancienne effacerait la plus récente
 // (l'API la refuse aussi).
 function cancelCell(decision) {
     if (!decision.annulable) return '<small class="muted">Annule d\'abord la plus récente</small>';
@@ -27,15 +29,24 @@ function cancelCell(decision) {
                     onclick="cancelRow(this, ${decision.id})">Annuler</button>`;
 }
 
+// Le texte d'ouverture d'un spot a changé depuis que ses dates ont été fixées : elles sont à relire.
+function changedTextNote(change) {
+    if (!change) return '';
+    return `<span class="past-note"><strong>À relire : le texte d'ouverture du spot a changé</strong>,
+        « ${escapeHtml(change.avant || 'rien')} » devenu « ${escapeHtml(change.maintenant || 'rien')} »</span>`;
+}
+
 function decisionLine(decision) {
-    const sheet = `${window.APP_URLS.supervisionAllServices}?numero=${decision.objet_id}`;
+    const all = section === 'spots' ? window.APP_URLS.supervisionAllSpots : window.APP_URLS.supervisionAllServices;
+    const sheet = `${all}?numero=${decision.objet_id}`;
     const place = [decision.service, decision.commune].filter(Boolean).join(' · ');
     return `
         <tr>
             <td class="past-when">${escapeHtml(fmtMoment(decision.le))}</td>
             <td><a href="${escapeHtml(sheet)}">${escapeHtml(decision.nom || 'Sans nom')}</a> <small class="muted">${escapeHtml(place)}</small></td>
             <td><span class="past-what">${escapeHtml(decision.decision)}</span>${decision.champs ? ` (${escapeHtml(decision.champs)})` : ''}
-                ${decision.note ? `<span class="past-note">« ${escapeHtml(decision.note)} »</span>` : ''}</td>
+                ${decision.note ? `<span class="past-note">« ${escapeHtml(decision.note)} »</span>` : ''}
+                ${changedTextNote(decision.texte_change)}</td>
             <td>${escapeHtml(decision.par)}</td>
             <td>${cancelCell(decision)}</td>
         </tr>`;
@@ -66,13 +77,23 @@ function pagesHtml(data) {
     return `${previous} Page ${data.page} sur ${data.pages} ${next}`;
 }
 
+// Les nombres de décisions déjà prises, en une phrase, sans les filtres.
+function countsText(counts) {
+    if (section === 'services') {
+        return `${fmtInt(counts.total)} décisions en vigueur sur les services : ${fmtInt(counts.administratrice)} de l'administratrice, `
+            + `${fmtInt(counts.regle)} de la règle automatique.`;
+    }
+    const toRead = counts.textes_changes ? ` Ouvertures à relire, leur texte a changé : ${fmtInt(counts.textes_changes)}.` : '';
+    return `${fmtInt(counts.total)} décisions en vigueur sur les spots. Spots gardés : ${fmtInt(counts.gardes)}, `
+        + `spots retirés : ${fmtInt(counts.retires)}, ouvertures corrigées : ${fmtInt(counts.ouvertures)}.${toRead}`;
+}
+
 function render(data) {
     allCities = data.cities;
     allTowns = data.towns;
     currentPage = data.page;
     renderDecisionMenu(data.decision_choices);
-    document.getElementById('pastCounts').textContent = `${fmtInt(data.counts.total)} décisions en vigueur sur les services : `
-        + `${fmtInt(data.counts.administratrice)} de l'administratrice, ${fmtInt(data.counts.regle)} de la règle automatique.`;
+    document.getElementById('pastCounts').textContent = countsText(data.counts);
     document.getElementById('reviewsCount').textContent = `${fmtInt(data.total)} trouvée${data.total > 1 ? 's' : ''}`;
     document.getElementById('pastRows').innerHTML = data.decisions.map(decisionLine).join('');
     document.getElementById('pastTable').style.display = data.total ? '' : 'none';
