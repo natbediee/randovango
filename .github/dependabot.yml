@@ -4,7 +4,9 @@
 # version plus récente existe, ou qu'une faille de sécurité est connue, il ouvre une PR qui change la version.
 # Cette PR passe par la CI comme les autres, et c'est l'administratrice qui décide de la fusionner ou non.
 #
-# Pour ne pas noyer le tableau, les mises à jour de chaque famille sont regroupées dans une seule PR par semaine.
+# Pour ne pas noyer le tableau, les mises à jour de chaque famille sont regroupées dans une seule PR par semaine. Pour
+# les bibliothèques Python, seules les petites mises à jour sont regroupées : un saut de version majeure (2.x vers 3.x)
+# peut casser le code, il arrive dans sa propre PR, et on sait alors laquelle casse quoi.
 # Les failles de sécurité sont un autre réglage, à activer dans le site (Settings > Code security : « Dependabot
 # alerts » et « Dependabot security updates ») : chaque faille arrive alors dans sa propre PR, sans attendre le lundi.
 version: 2
@@ -15,9 +17,16 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Par défaut, Dependabot s'arrête à 5 PR ouvertes : des sauts majeurs mis en attente bloqueraient les suivantes.
+    open-pull-requests-limit: 15
     groups:
       python:
         patterns: ["*"]
+        # Ces trois-là sont encore en version 0.x : elles peuvent casser le code sans changer de premier chiffre, ce que
+        # Dependabot compte comme une petite mise à jour. Hors du groupe, chacune arrive dans sa propre PR.
+        exclude-patterns: ["fastapi", "uvicorn", "ruff"]
+        # Mineures (2.1 vers 2.2) et correctives (2.1.0 vers 2.1.1).
+        update-types: ["minor", "patch"]
 
   # Les actions utilisées par la CI (.github/workflows), par exemple actions/checkout.
   - package-ecosystem: github-actions

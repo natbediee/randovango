@@ -30,6 +30,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 
+from agents import llm_config
 from services import exchange_rate_service, llm_calls_service
 from services.exchange_rate_service import RateUnavailable
 from utils.db_utils import MySQLUtils
@@ -52,6 +53,8 @@ AGENT_LABELS = {
     "verify_spots": "Vérification des spots", "discover_places": "Découverte des pépites",
     "locate_pepites": "Localisation des pépites", "find_pepites": "Pépites d'un voyage (Vany)",
     "choose_pepites": "Choix des pépites d'un voyage (Vany)",
+    "classify_restaurants": "Catégorie des restaurants", "dedupe_spots": "Doublons des spots",
+    "find_service_links": "Liens des services",
 }
 # Les agents de services : une action (chercher, analyser, prouver) sur une catégorie.
 SERVICE_ACTIONS = {"find": "Recherche", "analyze": "Analyse", "prove": "Preuves"}
@@ -195,10 +198,20 @@ def per_unit(cost: float | None, count: int) -> float | None:
     return round(cost / count, 4) if cost is not None and count else None
 
 
+def split_cost(calls: list, rates: dict | None) -> dict:
+    """
+    Le coût de ces appels en deux parts, jamais mêlées à l'écran (issue #673) : ce qui est vraiment à payer (les
+    moteurs payés à l'usage) et ce qui est compris dans l'abonnement, donc jamais facturé.
+    """
+    billed = [call for call in calls if llm_calls_service.is_billed(call["engine"])]
+    included = [call for call in calls if not llm_calls_service.is_billed(call["engine"])]
+    return {"a_payer_eur": eur(billed, rates), "compris_eur": eur(included, rates)}
+
+
 def totals(calls: list, rates: dict | None) -> dict:
     """
     Les chiffres du haut de la vue : appels, échecs (refus, coupures, délais : tout appel qui n'a pas réussi), tokens,
-    recherches web, pages lues, durée cumulée, coût en euros, coût moyen d'un appel et coût par objet traité (un spot,
+    recherches web, pages lues, durée cumulée, coût en euros (le tout, puis en deux parts : split_cost), coût moyen d'un appel et coût par objet traité (un spot,
     une commune ou un voyage, compté une fois même s'il a demandé plusieurs appels).
     """
     def total(column):
@@ -210,9 +223,8 @@ def totals(calls: list, rates: dict | None) -> dict:
             "tokens_entree": total("input_tokens"), "tokens_sortie": total("output_tokens"),
             "tokens_cache": total("cache_read_tokens") + total("cache_write_tokens"),
             "recherches_web": total("web_searches"), "pages_lues": total("pages_read"), "duree_ms": total("duration_ms"),
-            "cout_eur": cost, "cout_moyen_eur": per_unit(cost, len(calls)),
+            "cout_eur": cost, **split_cost(calls, rates), "cout_moyen_eur": per_unit(cost, len(calls)),
             "objets": len(objects), "cout_par_objet_eur": per_unit(cost, len(objects)),
-            "nature_du_cout": llm_calls_service.cost_nature({call["engine"] for call in calls}),
             "taux": exchange_rate_service.rate_label(last_rate) if last_rate else "euros inconnus : aucun taux de la BCE"}
 
 
@@ -336,7 +348,9 @@ def commune_cost_by_week(calls: list, rates: dict | None) -> list:
 def last_calls(calls: list, rates: dict | None) -> list:
     """
     Les appels les plus récents, toutes colonnes : la page en montre d'abord une version courte (heure, agent, étape,
-    objet, durée, coût). Un appel qui porte sur un spot ou une ville garde de quoi y mener (objet_type, objet_id, city_id).
+    objet, durée, fournisseur, recherches web, coût). Le fournisseur
+    vient du moteur de l'appel ; c'est lui aussi qui a fait les recherches web (recherches_par), et lui qui dit si le
+    coût est à payer (a_payer) ou compris dans l'abonnement. Un appel qui porte sur un spot ou une ville garde de quoi y mener (objet_type, objet_id, city_id).
     """
     rows = []
     for call in reversed(calls[-SHOWN_CALLS:]):
@@ -346,7 +360,10 @@ def last_calls(calls: list, rates: dict | None) -> list:
                      "city_id": call["city_id"], "ville": call["ville"], "statut": call["status"],
                      "erreur": call["error"], "duree_ms": call["duration_ms"], "tours": call["turns"],
                      "tokens": call_tokens(call), "recherches_web": call["web_searches"],
-                     "pages_lues": call["pages_read"], "modele": call["model"], "cout_eur": eur([call], rates)})
+                     "pages_lues": call["pages_read"], "modele": call["model"],
+                     "fournisseur": llm_config.ENGINE_LABELS.get(call["engine"], call["engine"]),
+                     "recherches_par": llm_config.provider_of(call["engine"]), "cout_eur": eur([call], rates),
+                     "a_payer": llm_calls_service.is_billed(call["engine"])})
     return rows
 
 

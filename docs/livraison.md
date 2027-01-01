@@ -334,6 +334,10 @@ la chaîne et l'image de départ des Dockerfile. S'il trouve plus récent, il ou
 par la chaîne comme les autres : si elle est verte, on peut la fusionner ; si elle casse un test, on la ferme ou on
 corrige.
 
+Pour les bibliothèques Python, cette PR commune ne porte que les mises à jour mineures et correctives. Un saut de version
+majeure arrive dans sa propre PR, tout comme `fastapi`, `uvicorn` et `ruff`, qui peuvent casser le code sans changer de
+premier chiffre : on sait ainsi quelle bibliothèque casse quoi.
+
 Les failles de sécurité connues se règlent dans le site : « Settings », « Code security », puis activer
 « Dependabot alerts » et « Dependabot security updates ». Une faille arrive alors dans sa propre PR, sans attendre
 le lundi.
@@ -355,7 +359,7 @@ son **réglage**, rangé dans l'image du backend :
 | --- | --- | --- |
 | les consignes de chaque catégorie, et leur numéro `prompt_version` | `backend/agents/find_restaurants.py`, `find_commerces.py`, `find_supermarches.py`, `find_laveries.py` | une consigne réécrite : le numéro monte d'un |
 | le niveau (qualité ou rapide) et l'effort de chaque agent | `backend/agents/llm_config.py` | un agent passé en Sonnet, un effort baissé |
-| la version exacte des deux modèles | le `.env` de la machine (`LLM_MODEL_QUALITE`, `LLM_MODEL_RAPIDE`) | un nouveau modèle |
+| la version exacte des deux modèles de Claude | le `.env` de la machine (`LLM_MODEL_QUALITE`, `LLM_MODEL_RAPIDE`) | un nouveau modèle |
 | le jeu d'évaluation, des cas réels tranchés par un humain | `tests/evaluation/` | une reconstruction après de nouvelles décisions en supervision |
 
 La chaîne garantit qu'une image du backend n'est publiée que si l'agent qu'elle porte tient son seuil de validation

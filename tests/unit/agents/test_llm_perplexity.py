@@ -9,10 +9,11 @@ from datetime import date, datetime
 import pytest
 import requests
 
-from agents import choose_pepites, llm_config, llm_service
+from agents import choose_pepites, llm_service
 from agents.llm_service import (LLMLimitReached, LLMTimeout, LLMTruncated, LLMUnavailable, PerplexityLLMService,
                                 mesure_objet)
 
+MODEL = "openai/gpt-6-luna"
 SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False}
 USAGE = {"input_tokens": 3000, "output_tokens": 1000,
          "input_tokens_details": {"cache_read_input_tokens": 1000, "cache_creation_input_tokens": 500},
@@ -24,9 +25,10 @@ FETCH = {"type": "fetch_url_results", "contents": [{"url": "https://a.fr", "titl
 
 
 class FakeResponse:
-    """La réponse HTTP de Perplexity : un code et un contenu JSON."""
+    """La réponse HTTP de Perplexity : un code, un contenu JSON et ses en-têtes."""
 
-    def __init__(self, body: dict, status_code: int = 200):
+    def __init__(self, body: dict, status_code: int = 200, headers: dict = None):
+        self.headers = headers or {}
         self.body, self.status_code, self.text = body, status_code, json.dumps(body)
 
     def json(self) -> dict:
@@ -41,22 +43,28 @@ def reply(text: str, status: str = "completed", **fields) -> FakeResponse:
 
 @pytest.fixture
 def perplexity(monkeypatch):
-    """Remplace l'envoi HTTP : le test pose la réponse (ou l'erreur) et relit ce qui a été envoyé."""
-    state = {"response": reply('{"ok": true}'), "sent": None}
+    """
+    Remplace l'envoi HTTP : le test pose la réponse (ou l'erreur) et relit ce qui a été envoyé. « refusals » : les refus
+    rendus d'abord, avant la réponse. « pauses » : les secondes d'attente entre deux essais, sans attendre pour de vrai.
+    """
+    state = {"response": reply('{"ok": true}'), "sent": None, "refusals": [], "pauses": []}
 
     def post(url, **kwargs):
         state["sent"] = kwargs
+        if state["refusals"]:
+            return state["refusals"].pop(0)
         if isinstance(state["response"], Exception):
             raise state["response"]
         return state["response"]
 
     monkeypatch.setattr(llm_service.requests, "post", post)
+    monkeypatch.setattr(llm_service.time, "sleep", state["pauses"].append)
     monkeypatch.setattr(llm_service.ServiceUtil, "load_env", staticmethod(lambda: None))
     return state
 
 
 def service(**settings) -> PerplexityLLMService:
-    return PerplexityLLMService(llm_config.PERPLEXITY_MODEL, api_key="cle-de-test", agent="find_pepites", timeout=120,
+    return PerplexityLLMService(MODEL, api_key="cle-de-test", agent="find_pepites", timeout=120,
                                 **settings)
 
 
@@ -111,11 +119,44 @@ def test_a_failed_run_says_why(perplexity) -> None:
 
 @pytest.mark.parametrize("code", [429, 503])
 def test_a_busy_perplexity_is_a_passing_limit(perplexity, code) -> None:
-    """Perplexity saturé (429 ou 503) est une limite passagère, avec une heure de retour : la file sait l'attendre."""
+    """Perplexity toujours saturé (429 ou 503) devient une limite passagère, après une attente bornée à 30 secondes."""
     perplexity["response"] = FakeResponse({"error": "Too many requests"}, code)
     with pytest.raises(LLMLimitReached) as raised:
         service().complete_json("sys", "user", SCHEMA)
     assert raised.value.until > datetime.now()
+    assert len(perplexity["pauses"]) > 1 and sum(perplexity["pauses"]) <= 30
+
+
+def test_a_refused_call_succeeds_once_spaced(perplexity, llm_calls) -> None:
+    """Refusé deux fois pour trop d'appels, l'appel aboutit au troisième essai et ne laisse qu'une ligne, réussie (41 refus sur 44 à l'essai du 30 décembre 2026)."""
+    perplexity["refusals"] = [FakeResponse({}, 429, {"Retry-After": "1"}) for _ in range(2)]
+    assert service().complete_json("sys", "user", SCHEMA) == {"ok": True}
+    assert len(perplexity["pauses"]) == 2 and all(pause >= 1 for pause in perplexity["pauses"])
+    assert [(row["engine"], row["status"], row["cost_usd"]) for row in llm_calls] == [("perplexity", "reussi", 0.0062)]
+
+
+def test_the_pause_follows_what_perplexity_asks(perplexity) -> None:
+    """La pause dure au moins le délai demandé par Perplexity ; un délai illisible compte pour une seconde."""
+    perplexity["refusals"] = [FakeResponse({}, 429, {"Retry-After": "12"}),
+                              FakeResponse({}, 429, {"Retry-After": "Wed, 30 Dec 2026 12:00:00 GMT"})]
+    service().complete_json("sys", "user", SCHEMA)
+    assert 12 <= perplexity["pauses"][0] <= 13 and 1 <= perplexity["pauses"][1] <= 3
+
+
+def test_a_long_delay_is_not_waited_for(perplexity) -> None:
+    """Perplexity demande deux minutes : on n'attend pas, le voyageur ne doit pas rester bloqué."""
+    perplexity["refusals"] = [FakeResponse({}, 429, {"Retry-After": "120"})]
+    with pytest.raises(LLMLimitReached):
+        service().complete_json("sys", "user", SCHEMA)
+    assert perplexity["pauses"] == []
+
+
+def test_the_key_never_shows_in_an_error(perplexity, llm_calls) -> None:
+    """Si Perplexity répète la clé dans son refus, ni l'erreur ni la ligne de llm_calls ne la montrent."""
+    perplexity["response"] = FakeResponse({"error": "Invalid API key: cle-de-test"}, 401)
+    with pytest.raises(LLMUnavailable, match="Invalid API key") as raised:
+        service().complete_json("sys", "user", SCHEMA)
+    assert "cle-de-test" not in str(raised.value) + llm_calls[0]["error"]
 
 
 def test_an_empty_credit_is_an_ordinary_error(perplexity, llm_calls) -> None:
@@ -139,13 +180,14 @@ def test_a_missing_key_is_said_clearly(perplexity, monkeypatch) -> None:
     """Sans clé dans le .env, le message nomme la variable à remplir, et rien n'est envoyé."""
     monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
     with pytest.raises(LLMUnavailable, match="PERPLEXITY_API_KEY"):
-        PerplexityLLMService(llm_config.PERPLEXITY_MODEL).complete_json("sys", "user", SCHEMA)
+        PerplexityLLMService(MODEL).complete_json("sys", "user", SCHEMA)
     assert perplexity["sent"] is None
 
 
 def test_vany_chooses_with_perplexity_without_changing_the_agent(perplexity, monkeypatch) -> None:
-    """LLM_ENGINE=perplexity : l'agent choose_pepites, inchangé, rend un choix nettoyé comme celui de Claude."""
-    monkeypatch.setenv("LLM_ENGINE", "perplexity")
+    """LLM_ENGINE_PEPITES=perplexity : l'agent choose_pepites, inchangé, rend un choix nettoyé comme celui de Claude."""
+    monkeypatch.setenv("LLM_ENGINE_PEPITES", "perplexity")
+    monkeypatch.setenv("LLM_MODEL_PERPLEXITY", MODEL)
     monkeypatch.setenv("PERPLEXITY_API_KEY", "cle-de-test")
     monkeypatch.setattr(choose_pepites, "build_user_message", lambda *args: "la journée et ses idées")
     perplexity["response"] = reply(json.dumps({"choix": [{"id": 5, "pourquoi": "À l'abri du crachin.", "moment": "midi"}],

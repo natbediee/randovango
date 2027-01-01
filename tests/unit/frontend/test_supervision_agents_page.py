@@ -80,6 +80,32 @@ def test_the_budget_of_the_day_is_shown_above_every_view():
     assert page.index("js/supervision_agents_cost.js") < page.index("js/supervision_agents_passages.js")
 
 
+def test_the_budget_message_only_speaks_of_what_is_to_pay():
+    """Le message du budget dit ce qui est à payer aujourd'hui et ce mois-ci, une seule fois sur la page, et une ligne dit qui reprend et quand."""
+    script = (SCRIPTS / "supervision_agents_passages.js").read_text()
+    banner = script.split("function renderBudgetBanner(")[1].split("\n}")[0]
+    assert "depense_du_jour_facturee_eur" in banner and "depense_du_mois_facturee_eur" in banner
+    assert "depense_du_jour_eur" not in banner and "depense_du_mois_eur" not in banner
+    assert "'Budget coupé : rien ne retient les passages ni Vany.'" in banner and "settings.reprise" in banner
+    assert 'id="budgetState"' not in agents_page()
+
+
+def test_the_cards_show_what_is_to_pay_and_what_the_subscription_covers():
+    """Les cartes de Réglages disent « à payer sur » et, seulement s'il y en a, « compris dans l'abonnement » ; plus aucune ne parle d'équivalent API."""
+    script = (SCRIPTS / "supervision_agents_settings.js").read_text()
+    assert "`${fmtEur(toPay)} à payer sur ${fmtSetAmount(max)}`" in script
+    assert "return included > 0 ? `+ ${fmtEur(included)} compris dans l'abonnement` : '';" in script
+    assert "équivalent API" not in script and "facturés" not in script
+
+
+def test_the_cost_view_says_what_is_to_pay():
+    """La vue « Coûts » commence par ce qui est à payer, avec en petit ce qui est compris dans l'abonnement, et chaque appel dit l'un ou l'autre."""
+    script = (SCRIPTS / "supervision_agents_cost.js").read_text()
+    facts = script.split("getElementById('costFacts').innerHTML = [")[1]
+    assert facts.strip().startswith("costFigure(totals)")
+    assert "${call.a_payer ? 'à payer' : 'compris'}" in script and "['≈ Coût', callCost]" in script
+
+
 def test_the_view_asked_by_the_home_opens_once_every_button_is_listened_to():
     """La vue demandée par une tuile de l'accueil s'ouvre en dernier, une fois son bouton écouté : avant, elle restait sans données."""
     first_script = (SCRIPTS / "supervision_agents.js").read_text()
@@ -95,12 +121,50 @@ def test_the_cost_view_shows_the_cost_of_a_commune_week_by_week():
 
 
 def test_the_settings_view_shows_the_budget_the_new_cities_switch_and_the_models():
-    """La vue « Réglages » montre le budget (jauges, coûts moyens, trois montants et une raison), la case qui retient les services payants d'une nouvelle ville, et les modèles des agents avec leur tarif."""
+    """La vue « Réglages » montre le budget (jauges, coûts moyens, trois montants et une raison), la case qui retient les services payants d'une nouvelle ville, et les modèles des agents avec leur fournisseur et leur tarif."""
     page = agents_page()
     assert 'data-view="settings"' in page and 'id="viewSettings"' in page
     assert all(f'id="{name}"' in page for name in ("budgetGauges", "unitCosts", "budgetForm", "budgetMonth", "budgetDay",
-                                                    "budgetVany", "budgetReason", "holdPaidServices", "modelRows", "missingPriceNote"))
+                                                    "budgetVany", "budgetReason", "holdPaidServices", "modelRows", "modelWarnings"))
     assert "Enregistrer le budget" in page and "Retenir les services payants d'une nouvelle ville" in page
+
+
+def models_block() -> str:
+    """Le HTML du bloc « Tarifs des modèles », de son titre à la fin de sa section."""
+    return agents_page().split('id="modelsTitle"')[1].split("</section>")[0]
+
+
+def test_the_prices_table_has_its_title_its_unit_and_its_nine_columns():
+    """Le tableau dit que ce sont des tarifs, leur monnaie et leur unité, et ses neuf colonnes vont de l'usage à la date du relevé."""
+    block = models_block()
+    assert "Tarifs des modèles</h2>" in block
+    script = (SCRIPTS / "supervision_agents_settings.js").read_text()
+    assert "`Prix en dollars par million de tokens, convertis en euros TTC au ${models.taux}.`" in script
+    assert "'Prix en dollars par million de tokens. Taux de change indisponible" in script
+    assert re.findall(r'<th scope="col">([^<]+)</th>', block) == [
+        "Usage", "Fournisseur", "Modèle", "Entrée", "Sortie", "Cache lu", "Cache écrit", "Recherches web", "Relevé le"]
+
+
+def test_the_prices_table_has_no_sentence_around_it():
+    """Autour du tableau, il ne reste qu'une ligne en dessous (monnaie, unité, taux de change) : le message est caché au départ, et les anciennes phrases ont disparu."""
+    block = models_block()
+    script = (SCRIPTS / "supervision_agents_settings.js").read_text()
+    assert re.findall(r"<p [^>]*>", block) == [
+        '<p class="supervision-msg is-error" id="modelWarnings" role="alert" hidden>',
+        '<p class="muted agents-note" id="modelsRate">']
+    assert block.index("</table>") < block.index('id="modelsRate"')
+    assert "En lecture seule" not in block and "pas des dépenses" not in block
+    assert "fait lui-même ses recherches web" not in script and "note.hidden = !models.alertes.length" in script
+
+
+def test_each_row_fills_every_column_of_the_prices_table():
+    """Chaque ligne remplit les colonnes dans l'ordre des titres, recherches web et relevé compris ; sur un téléphone, ce titre s'écrit devant la valeur."""
+    script = (SCRIPTS / "supervision_agents_settings.js").read_text()
+    tariff = script.split("function tariffCells(")[1].split("\n}")[0]
+    row = script.split("function modelRow(")[1].split("\n}")[0]
+    assert re.findall(r"modelCell\('([^']+)'", tariff) == ["Entrée", "Sortie", "Cache lu", "Cache écrit"]
+    assert re.findall(r"modelCell\('([^']+)'", row) == ["Fournisseur", "Modèle", "Recherches web", "Relevé le"]
+    assert "priceText(usage.recherches_web_par_mille, ' les 1 000')" in row and "fmtPriceDate(usage.releve_le)" in row
 
 
 def test_the_settings_script_loads_between_the_shared_formats_and_the_passages():

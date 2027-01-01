@@ -1,8 +1,8 @@
 """
 Les stations-service et leurs prix, depuis prix-carburants.gouv.fr : extraction, transformation, chargement.
 Gratuit : aucun agent, aucune recherche web, aucun appel à Overpass. Un fichier d'environ 1 Mo pour toute la France,
-et les stations OSM que l'étape OSM a rangées pour la ville (table osm_fuel_stations) : Overpass n'est interrogé
-qu'une fois par ville, par l'étape OSM. Celle-ci doit donc être passée avant.
+et les stations OSM que l'étape OSM a rangées (table osm_fuel_stations) : Overpass n'est interrogé qu'une fois par
+ville, par l'étape OSM. Celle-ci doit donc être passée avant.
 
 Deux façons de passer :
     par ville  : les stations à moins de DISTANCE_KM du centre, reliées aux stations OSM pour avoir leur marque ;
@@ -19,9 +19,9 @@ import argparse
 from datetime import datetime
 
 from etl.extract.api_carburants import download_state_file
-from etl.extract.api_osm import FUEL_DISTANCE_KM
+from etl.extract.api_osm import FUEL_DISTANCE_KM, OSM_FUEL_DISTANCE_KM
 from etl.load.load_carburants import (known_stations, load_missing_signals, load_stations, mark_prices_read,
-                                      osm_fuel_stations_of)
+                                      osm_fuel_stations_near, osm_step_done)
 from etl.transform.transform_carburants import (file_signals, keep_near, last_news, link_signals, link_to_osm,
                                                 parse_state_file, station_rows)
 from services import poi_triage_service
@@ -30,7 +30,7 @@ from utils.logger_util import LoggerUtil
 
 logger = LoggerUtil.get_logger("etl_carburants")
 
-DISTANCE_KM = FUEL_DISTANCE_KM     # le carré où l'étape OSM cherche les stations, celui de l'étape 4 (step4_services.js)
+DISTANCE_KM = FUEL_DISTANCE_KM     # le carré des stations proposées pour une ville, celui de l'étape 4 (step4_services.js)
 
 
 class FuelStationsNotStored(RuntimeError):
@@ -51,14 +51,18 @@ def city_rows(city: dict, stations: list) -> tuple:
     (lignes à charger, stations OSM seules) pour une ville. Lève FuelStationsNotStored si l'étape OSM n'y a pas encore
     rangé les stations-service.
     `city` : la ville de la table cities ({"id", "name", "latitude", "longitude"}) : les stations sont prises autour de
-    sa position, et les stations OSM sont celles rangées sous son numéro (deux communes peuvent porter son nom, #443).
+    sa position.
     """
-    nearby = keep_near(stations, city["latitude"], city["longitude"], DISTANCE_KM)
     # Sans les stations OSM, chaque station de l'État serait chargée sous « Station-service », sans marque : on attend.
-    osm_stations = osm_fuel_stations_of(city["id"])
-    if osm_stations is None:
+    if not osm_step_done(city["id"]):
         raise FuelStationsNotStored(f"stations-service pas encore rangées pour {city['name']} ({city['id']}) : "
                                     "relancer d'abord OpenStreetMap")
+    nearby = keep_near(stations, city["latitude"], city["longitude"], DISTANCE_KM)
+    # Le nom est cherché un peu plus loin que la ville, et dans ce que les villes voisines ont rangé : le E. Leclerc de
+    # Rochefort, juste hors du carré de Vergeroux, perdait son nom quand on relançait Vergeroux (issue #669).
+    osm_stations = osm_fuel_stations_near(city["latitude"], city["longitude"], OSM_FUEL_DISTANCE_KM)
+    # Les stations douteuses et les stations OSM seules restent celles du carré de la ville.
+    osm_of_city = keep_near(osm_stations, city["latitude"], city["longitude"], DISTANCE_KM)
     read_at = datetime.now().replace(microsecond=0)
     rows, linked = [], set()
     for station in nearby:
@@ -66,9 +70,9 @@ def city_rows(city: dict, stations: list) -> tuple:
         if osm:
             linked.add(osm["osm_element"])
         row = station_rows(station, osm, link, read_at)
-        row["signaux"] = [] if osm else link_signals(station, osm_stations)
+        row["signaux"] = [] if osm else link_signals(station, osm_of_city)
         rows.append(row)
-    osm_only = [osm for osm in osm_stations if osm["osm_element"] not in linked]
+    osm_only = [osm for osm in osm_of_city if osm["osm_element"] not in linked]
     logger.info(f"[ETL] : {city['name']} : {len(rows)} stations de l'État, {len(osm_only)} stations OSM seules (masquées)")
     return rows, osm_only
 

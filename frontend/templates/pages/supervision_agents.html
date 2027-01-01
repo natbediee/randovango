@@ -19,7 +19,7 @@
     </div>
   </div>
 
-  {# Le budget du jour, sur toutes les vues (supervision_agents_passages.js) : ce qui est dépensé, ce qui reste. #}
+  {# Le budget du jour, sur toutes les vues (supervision_agents_passages.js) : ce qui est à payer, et qui reprend quand s'il est atteint. #}
   <p class="agents-budget" id="budgetBanner" role="status" hidden></p>
 
   <p class="supervision-msg" id="supervisionMsg" style="display:none;"></p>
@@ -167,7 +167,6 @@
     {# Les données d'abord : ce que les agents ont dépensé, ce qui reste, ce que coûtent une ville et un voyage. #}
     <section class="bilan-block" aria-labelledby="spentTitle">
       <h2 class="services-title" id="spentTitle">Dépenses des agents</h2>
-      <p class="supervision-msg" id="budgetState" role="status" hidden></p>
       <div class="settings-gauges" id="budgetGauges"></div>
       <div class="bilan-totals" id="unitCosts"></div>
     </section>
@@ -207,18 +206,19 @@
     </section>
 
     <section class="bilan-block" aria-labelledby="modelsTitle">
-      <h2 class="services-title" id="modelsTitle">Modèles des agents</h2>
-      <p class="supervision-msg is-error" id="missingPriceNote" role="alert" hidden></p>
+      <h2 class="services-title" id="modelsTitle">Tarifs des modèles</h2>
+      {# Caché quand tout va bien : il ne sert qu'à dire un réglage à corriger ou un tarif manquant. #}
+      <p class="supervision-msg is-error" id="modelWarnings" role="alert" hidden></p>
       <div class="bilan-table-wrap">
-        <table class="bilan-table agents-table">
-          <thead><tr><th scope="col">Niveau</th><th scope="col">Modèle</th><th scope="col">Ce qu'il fait</th>
+        <table class="bilan-table agents-table" id="modelsTable">
+          <thead><tr><th scope="col">Usage</th><th scope="col">Fournisseur</th><th scope="col">Modèle</th>
             <th scope="col">Entrée</th><th scope="col">Sortie</th><th scope="col">Cache lu</th>
-            <th scope="col">Cache écrit</th></tr></thead>
+            <th scope="col">Cache écrit</th><th scope="col">Recherches web</th><th scope="col">Relevé le</th></tr></thead>
           <tbody id="modelRows"></tbody>
         </table>
       </div>
-      <p class="muted agents-note" id="modelsNote"></p>
-      <p class="muted agents-note">En lecture seule : un modèle et son tarif se changent ensemble dans le code, après un pilote.</p>
+      {# Une seule ligne sous le tableau : la monnaie, l'unité, et le taux de change (écrite par renderModels). #}
+      <p class="muted agents-note" id="modelsRate"></p>
     </section>
   </div>
 </div>

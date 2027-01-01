@@ -270,15 +270,24 @@ dépendent pas de ce réglage.
 
 ## Les trois moteurs et la recherche web
 
-- **Trois moteurs, choisis dans le `.env`** (`LLM_ENGINE`) : `api`, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
-  `claude-code`, le programme du fournisseur et l'abonnement ; `perplexity`, un second fournisseur, payé à l'usage avec
-  la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API.
+- **Trois moteurs, choisis dans le `.env`.** `claude-api` : Claude, payé à l'usage avec la clé `ANTHROPIC_API_KEY` ;
+  `claude-code` : Claude, par le programme du fournisseur et l'abonnement ; `perplexity` : un second
+  fournisseur, payé à l'usage avec la clé `PERPLEXITY_API_KEY`. Un service ouvert au public passe par une API. Dans le
+  code et dans `llm_calls`, `claude-api` s'appelle `api`.
+- **Deux réglages.** `LLM_ENGINE` vaut pour tous les agents. `LLM_ENGINE_PEPITES`, facultatif, vaut pour les pépites
+  d'un voyage (`find_pepites` et `choose_pepites`) : en production, elles passent par Perplexity, moins cher, pendant
+  que Claude prépare la base. `discover_places`, dont les lieux servent à tous les voyageurs, reste avec `LLM_ENGINE`.
+  Le `.env` est lu au démarrage : après un changement, relancer l'API et `passage_worker`.
 - **Le second fournisseur.** Le moteur `perplexity` montre que les agents ne dépendent pas d'un seul fournisseur, et
   sert à chercher un coût plus bas. Perplexity héberge les modèles de plusieurs fournisseurs et leur donne sa propre
   recherche web et sa lecture de page : `choose_pepites` comme `find_pepites` tournent dessus sans être modifiés. Le
-  modèle est écrit dans `agents/llm_config.py` (`PERPLEXITY_MODEL`). Un agent qui se sert de nos propres outils est
+  modèle est dans le `.env` (`LLM_MODEL_PERPLEXITY`), le même pour les deux niveaux. Un agent qui se sert de nos propres outils est
   refusé avec un message clair. `max_uses` y plafonne les tours de recherche, pas chaque recherche. Les sites exclus
   sont écartés de sa recherche, mais sa lecture de page ne sait pas les refuser.
+- **Trop d'appels chez Perplexity.** Un compte neuf est limité à une requête par seconde pour toute l'application. Un
+  appel refusé est renvoyé après le délai demandé, plus un temps au hasard, pendant 30 secondes au plus
+  (`PERPLEXITY_MAX_WAIT`) : le voyageur attend un peu plus longtemps. Au-delà, le code choisit seul parmi les idées déjà
+  connues, et une recherche est notée en pause.
 - **La recherche web par l'API d'Anthropic.** Un agent réglé `web=True` dans `agents/llm_config.py` reçoit deux outils exécutés
   chez le fournisseur : la recherche et la lecture de page. Chacun est plafonné à `max_uses` appels par question,
   réglé agent par agent. La recherche web doit être autorisée pour l'organisation dans la console du fournisseur.
@@ -304,8 +313,9 @@ dépendent pas de ce réglage.
   budget compterait pour zéro : les passages payants attendent donc qu'un tarif lui soit ajouté, et la raison du
   blocage le nomme. Avec l'abonnement, le programme du fournisseur donne lui-même le prix de chaque appel, comme le
   fait Perplexity : le tarif manquant est seulement signalé (`services/model_prices_service.py`). Un modèle et son
-  tarif changent ensemble, dans le code ; la vue Réglages de l'onglet Agents les montre en lecture seule, niveau par
-  niveau, avec le prix des recherches web (`GET /api/supervision/passages/models`).
+  tarif changent ensemble ; la vue Réglages de l'onglet Agents les montre en lecture seule, usage par usage (la base,
+  les pépites d'un voyage), avec le fournisseur, la date du relevé de ses tarifs et le prix de ses recherches web
+  (`GET /api/supervision/passages/models`). Dans la vue Coûts, chaque appel montre son fournisseur et ses recherches.
 - **En euros à l'écran.** La conversion se fait à la lecture, jamais dans `llm_calls` : dollars ÷ taux × 1,20 (TVA),
   au taux de référence de la Banque centrale européenne du jour de l'appel. C'est une estimation : la banque applique
   son propre taux et ses frais. Le taux est lu une fois par jour sur le fichier public de la BCE (90 derniers jours) et
@@ -314,6 +324,10 @@ dépendent pas de ce réglage.
 - **Ce qui s'affiche.** Le coût d'un passage et de chaque catégorie (`GET /api/supervision/passages/ID`) et les
   lignes du journal des agents donnent les dollars, les euros TTC, le taux avec sa date, et ce que vaut le coût :
   « dépense réelle » ou « équivalent API, abonnement ».
+- **Seulement ce qui est à payer.** Les jauges, le message et le blocage du budget ne comptent que les appels payés à
+  l'usage. Ce qui passe par l'abonnement n'est jamais facturé : la supervision le montre à part, en petit (« compris
+  dans l'abonnement »), et le budget ne retient jamais un agent qui passe par lui. La vue Coûts sépare de même ce qui
+  est à payer et ce qui est compris, dans le total et pour chaque appel.
 - **Le budget.** L'administratrice règle en euros TTC l'enveloppe du mois, le plafond du jour et la part gardée pour
   Vany (`GET` et `PUT /api/supervision/passages/settings`). La dépense du jour et du mois est convertie jour par jour,
   chacun à son taux : le plafond ne bouge pas quand le dollar varie. Un passage payant ne part pas quand le budget
@@ -328,8 +342,8 @@ dépendent pas de ce réglage.
 - **Une enveloppe du mois à zéro demande une raison.** Elle bloque tous les passages payants : un changement qui la
   met à 0 sans raison écrite (champ `raison`, des espaces seuls ne comptent pas) est refusé (422). Les montants qui ne
   vont pas ensemble le sont aussi : un plafond du jour ou une part de Vany plus grands que l'enveloppe du mois.
-- **Le budget coupé, sur le poste de développement.** Par l'abonnement, la dépense n'est qu'un équivalent :
-  `AGENT_BUDGET_ENABLED=0` coupe alors le plafond du jour et l'enveloppe du mois : plus aucun passage n'attend à
+- **Le budget coupé, sur le poste de développement.** `AGENT_BUDGET_ENABLED=0`
+  coupe le plafond du jour et l'enveloppe du mois : plus aucun passage n'attend à
   cause du budget, et Vany n'est plus arrêtée. Les dépenses restent comptées et affichées, et `budget_actif` vaut `false` dans
   `GET /api/supervision/passages/settings`. Sans ce réglage, le budget est actif (préprod, prod). Le réglage se lit
   au démarrage du conteneur de l'API : on le change avant un gros envoi, pas pendant un passage.

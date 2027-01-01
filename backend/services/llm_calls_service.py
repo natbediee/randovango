@@ -216,6 +216,11 @@ def load_cost_report(by: str) -> list:
 
 # --- Le coût en euros (#275) ---
 
+def is_billed(engine: str | None) -> bool:
+    """Un appel de ce moteur est-il à payer ? Oui pour une API, payée à l'usage ; non pour l'abonnement."""
+    return NATURES.get(engine) == "dépense réelle"
+
+
 def cost_nature(engines) -> str | None:
     """
     Ce que vaut un coût, d'après les moteurs des appels qu'il additionne : « dépense réelle », « équivalent API,

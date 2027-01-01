@@ -1,11 +1,11 @@
 // Supervision (admin), onglet Agents, vue « Réglages » (issue #364, maquette #391) : trois blocs.
 // - Le budget des agents : ce qui reste aux chaînes d'agents ce mois-ci et aujourd'hui, et à Vany sur sa part, avec
-//   les tokens consommés, ce qui a vraiment été facturé, le coût moyen d'une ville et d'un voyage, puis les trois
+//   ce qui est à payer, ce qui est compris dans l'abonnement, les tokens consommés, le coût moyen d'une ville et d'un voyage, puis les trois
 //   montants à régler et qui les a changés.
 // - La case « Retenir les services payants d'une nouvelle ville » : cochée, leur recherche attend que l'admin la
 //   lance ; par défaut elle part seule, et les services gratuits partent toujours. Elle vaut dès le clic.
-// - Les modèles des agents et leur tarif, en lecture seule : un modèle et son tarif changent ensemble dans le code,
-//   après un pilote (décision du 30 novembre 2026).
+// - Les tarifs des modèles, en lecture seule : par usage (la base, les pépites d'un voyage), le fournisseur, le modèle,
+//   son tarif, le prix des recherches web et la date du relevé. Ils se changent dans le .env et dans le code, après un essai.
 // Se sert de fmtEur, fmtSetAmount, fmtTokens, fmtMoment (supervision_agents.js), d'escapeHtml (map-helpers.js) et de
 // renderBudgetBanner (supervision_agents_passages.js), pour remettre à jour le bandeau du haut après un changement.
 // Routes : GET et PUT /passages/settings, GET /passages/models, GET /passages/costs/averages, GET /agents/cost.
@@ -37,27 +37,28 @@ function tokensOf(totals) {
     return totals.tokens_entree + totals.tokens_sortie + totals.tokens_cache;
 }
 
-// Ce que vaut une dépense, entre parenthèses après la somme : avec l'abonnement, rien n'est facturé, ce n'est qu'un
-// équivalent API.
-function billedText(billed) {
-    return billed > 0 ? `(dont ${fmtEur(billed)} facturés)` : '(équivalent API, non facturé)';
+// Ce que l'abonnement Claude comprend, donc jamais facturé : « + 26,55 € compris dans l'abonnement », en petit à côté de
+// ce qui est à payer. Vide quand il n'y en a pas (en production, tous les agents sont payés à l'usage).
+function includedText(included) {
+    return included > 0 ? `+ ${fmtEur(included)} compris dans l'abonnement` : '';
 }
 
 // ---- Budget : jauges ----
 
-// Une jauge : ce qui reste en grand, la barre de ce qui est dépensé sur le maximum, ce qui est facturé, et une ligne de
-// tokens si on en donne une (tokensLine, sinon rien). La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
-function gauge(title, spent, max, billed, tokensLine) {
-    const rest = Math.max(0, max - spent);
-    const percent = max > 0 ? Math.min(100, Math.round((spent / max) * 100)) : 100;
+// Une jauge : ce qui reste en grand, la barre de ce qui est à payer sur le maximum, puis, en petit, ce qui est à payer,
+// ce qui est compris dans l'abonnement s'il y en a (la barre ne le compte pas), et une note si on en donne une.
+// La barre passe en ocre à 80 % et en rouge quand il ne reste rien.
+function gauge(title, toPay, max, included, note) {
+    const rest = Math.max(0, max - toPay);
+    const percent = max > 0 ? Math.min(100, Math.round((toPay / max) * 100)) : 100;
     const tone = rest <= 0 ? ' is-bad' : percent >= 80 ? ' is-warn' : '';
+    const lines = [`${fmtEur(toPay)} à payer sur ${fmtSetAmount(max)}`, includedText(included), note];
     return `<div class="settings-gauge">
         <span class="muted">${escapeHtml(title)}</span>
         <strong>${fmtEur(rest)} restants</strong>
-        <div class="settings-track" role="img" aria-label="${percent} % dépensés">
+        <div class="settings-track" role="img" aria-label="${percent} % du budget à payer">
             <div class="settings-fill${tone}" style="width:${percent}%"></div></div>
-        <small>${fmtEur(spent)} dépensés ${billedText(billed)} sur ${fmtSetAmount(max)}</small>
-        ${tokensLine ? `<small>${escapeHtml(tokensLine)}</small>` : ''}
+        ${lines.filter(Boolean).map(line => `<small>${escapeHtml(line)}</small>`).join('')}
     </div>`;
 }
 
@@ -67,67 +68,47 @@ function gauge(title, spent, max, billed, tokensLine) {
 // ne partent que sous leur seuil, que la jauge rappelle. Elle passe en ocre quand le plafond approche.
 // Les tokens viennent de la vue « Coûts », qui ne sépare pas les voyages de Vany : la ligne le dit.
 function renderGauges(budget, month, today) {
+    // Le seuil des chaînes ne vaut que si le budget peut les retenir : jamais quand elles passent par l'abonnement.
+    const limit = budget.budget_actif && budget.chaines_payantes
+        ? `Une chaîne ne part que sous ${fmtSetAmount(budget.seuil_chaines_du_jour_eur)}, Vany va jusqu'au plafond. ` : '';
     document.getElementById('budgetGauges').innerHTML =
-        gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_eur, budget.permis_aux_chaines_du_mois_eur,
-              budget.depense_chaines_du_mois_facturee_eur, `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
-        + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_eur, budget.reserve_vany_eur,
-                budget.depense_vany_du_mois_facturee_eur, '')
-        + gauge('Aujourd\'hui, chaînes et Vany', budget.depense_du_jour_eur, budget.plafond_du_jour_eur,
-                budget.depense_du_jour_facturee_eur,
-                `Une chaîne ne part que sous ${fmtSetAmount(budget.seuil_chaines_du_jour_eur)}, Vany va jusqu'au`
-                + ` plafond. ${fmtTokens(tokensOf(today))} tokens consommés.`);
+        gauge('Chaînes d\'agents, ce mois-ci', budget.depense_chaines_du_mois_facturee_eur,
+              budget.permis_aux_chaines_du_mois_eur, budget.depense_chaines_du_mois_equivalent_eur,
+              `${fmtTokens(tokensOf(month))} tokens consommés, Vany compris`)
+        + gauge('Part de Vany, ce mois-ci', budget.depense_vany_du_mois_facturee_eur, budget.reserve_vany_eur,
+                budget.depense_vany_du_mois_equivalent_eur, '')
+        + gauge('Aujourd\'hui, chaînes et Vany', budget.depense_du_jour_facturee_eur, budget.plafond_du_jour_eur,
+                budget.depense_du_jour_equivalent_eur, `${limit}${fmtTokens(tokensOf(today))} tokens consommés.`);
 }
 
-// ---- Budget : facturé et coûts moyens ----
+// ---- Budget : à payer ce mois-ci et coûts moyens ----
 
-// Une tuile : un titre court, un chiffre, une phrase qui dit d'où il vient.
-function unitTile(caption, value, meta) {
+// Une tuile : un titre court, ce qui est à payer en grand, puis en petit ce qui est compris dans l'abonnement, s'il y en
+// a, et une phrase qui dit d'où vient le chiffre.
+function unitTile(caption, value, included, meta) {
+    const lines = [includedText(included), meta].filter(Boolean);
     return `<div class="bilan-total"><span>${escapeHtml(caption)}</span><strong>${value}</strong>
-        <small class="muted">${escapeHtml(meta)}</small></div>`;
+        ${lines.map(line => `<small class="muted">${escapeHtml(line)}</small>`).join('')}</div>`;
 }
 
-// Le coût moyen d'une ville ou d'un voyage : le facturé s'il y en a, sinon l'équivalent API ; les deux ne
-// s'additionnent jamais. none : « aucune ville encore », « aucun voyage encore ».
+// Le coût moyen d'une ville ou d'un voyage. none : « aucune ville encore », « aucun voyage encore ».
 function averageTile(caption, none, average) {
-    if (average.nombre === 0) return unitTile(caption, '—', none);
-    const billed = average.cout_facture_eur > 0;
-    const value = billed ? average.cout_facture_eur : average.cout_equivalent_eur;
-    const what = billed ? `(facturé, plus ${fmtEur(average.cout_equivalent_eur)} en équivalent API)`
-        : '(équivalent API, non facturé)';
-    return unitTile(caption, `≈ ${fmtEur(value)} <small class="muted settings-nature">${what}</small>`,
+    if (average.nombre === 0) return unitTile(caption, '—', 0, none);
+    return unitTile(caption, `≈ ${fmtEur(average.cout_facture_eur)} à payer`, average.cout_equivalent_eur,
                     `moyenne sur ${average.nombre}`);
 }
 
-// Sous les jauges : ce qui a vraiment été facturé ce mois-ci, puis le coût moyen d'une ville et d'un voyage. Ce sont
-// ces deux coûts qui disent combien de villes et de voyages l'enveloppe permet.
+// Sous les jauges : ce qui est à payer ce mois-ci, puis le coût moyen d'une ville et d'un voyage. Ce sont ces deux
+// coûts qui disent combien de villes et de voyages l'enveloppe permet.
 function renderUnitCosts(budget, averages) {
-    const billedMeta = budget.depense_du_mois_facturee_eur > 0 ? 'appels passés par l\'API, payée à l\'appel'
-        : 'les appels passent par l\'abonnement : les jauges disent ce qu\'ils auraient coûté par l\'API';
     document.getElementById('unitCosts').innerHTML =
-        unitTile('Facturé ce mois-ci', fmtEur(budget.depense_du_mois_facturee_eur), billedMeta)
+        unitTile('À payer ce mois-ci', fmtEur(budget.depense_du_mois_facturee_eur), budget.depense_du_mois_equivalent_eur,
+                 'chaînes d\'agents et Vany')
         + averageTile('Une ville ajoutée', 'aucune ville encore', averages.ville)
         + averageTile('Un voyage', 'aucun voyage encore', averages.voyage);
 }
 
-// ---- Budget : état, formulaire, trace ----
-
-// Le bandeau du budget : rouge quand Vany ne cherche plus ou que les chaînes attendent (la phrase de l'API dit pourquoi
-// et quand ça repart), ocre quand le plafond du jour approche (issue #198) ou que le budget est coupé sur ce poste
-// (AGENT_BUDGET_ENABLED=0), rien sinon. Vany passe d'abord : c'est la fonction que voient les voyageurs.
-function renderBudgetState(budget) {
-    const note = document.getElementById('budgetState');
-    const lines = [];
-    if (budget.vany_atteint) lines.push(`Vany ne cherche plus : ${budget.vany_atteint}.`);
-    if (budget.budget_atteint) lines.push(`Chaînes d'agents en attente : ${budget.budget_atteint}.`);
-    if (!lines.length && budget.alerte_plafond_du_jour) lines.push(`Attention, ${budget.alerte_plafond_du_jour}.`);
-    if (!budget.budget_actif) {
-        lines.push('Budget coupé sur ce poste : les dépenses sont comptées, mais rien n\'est retenu, ni les passages ni Vany.');
-    }
-    const blocked = Boolean(budget.vany_atteint || budget.budget_atteint);
-    note.className = `supervision-msg${blocked ? ' is-error' : ''}`;
-    note.textContent = lines.join(' ');
-    note.hidden = !lines.length;
-}
+// ---- Budget : formulaire, trace ----
 
 // Qui a changé le réglage en dernier, quand, et pourquoi ; rien tant que personne n'a rien réglé.
 function renderBudgetTrace(budget) {
@@ -147,7 +128,6 @@ function fillBudgetForm(budget) {
 // Tout le bloc du budget, à partir de ce que rendent les routes.
 function renderBudget(budget, month, today, averages) {
     settingsView.budget = budget;
-    renderBudgetState(budget);
     renderGauges(budget, month, today);
     renderUnitCosts(budget, averages);
     renderBudgetTrace(budget);
@@ -241,49 +221,65 @@ async function saveHoldPaidServices(event) {
     }
 }
 
-// ---- Modèles des agents ----
+// ---- Tarifs des modèles ----
 
-// Une case de prix par million de tokens : en dollars, et sa conversion en euros TTC dessous.
-function priceCell(price) {
-    if (!price) return '<td class="muted">—</td>';
-    return `<td>${fmtDollars(price.usd)}<br><small class="muted">${fmtEur(price.eur)}</small></td>`;
+// Une case du tableau. label est le titre de sa colonne : sur un téléphone, où la ligne des titres est cachée, il
+// s'écrit devant la valeur (data-label, app.css).
+function modelCell(label, content) {
+    return `<td data-label="${label}">${content}</td>`;
 }
 
-// Une ligne par niveau : son modèle, ce qu'il fait, ses agents au survol, et son tarif ; « pas de tarif » en rouge.
-function modelRow(level) {
-    const tarif = level.tarif_par_million;
-    const model = level.modele ? escapeHtml(level.modele) : '<span class="tag services-tag--red">absent du réglage</span>';
-    const prices = tarif
-        ? [tarif.input, tarif.output, tarif.cache_read, tarif.cache_write].map(priceCell).join('')
-        : '<td colspan="4"><span class="tag services-tag--red">pas de tarif</span></td>';
-    const count = `${level.agents.length} agent${level.agents.length > 1 ? 's' : ''}`;
+// Un prix en dollars, et sa conversion en euros TTC en petit dessous (rien dessous sans taux de change). unit : ce que
+// le prix achète quand ce n'est pas un million de tokens (« les 1 000 » pour les recherches web).
+function priceText(price, unit = '') {
+    if (!price) return '—';
+    const euros = price.eur === null ? '' : `<br><small class="muted">${fmtEur(price.eur)}</small>`;
+    return `${fmtDollars(price.usd)}${unit}${euros}`;
+}
+
+// Les quatre cases du tarif, ou une seule quand il n'y en a pas : « pas de tarif » pour un modèle inconnu du code, un
+// simple tiret quand c'est le modèle lui-même qui manque (sa case le dit déjà en rouge).
+function tariffCells(usage) {
+    const tarif = usage.tarif_par_million;
+    if (!tarif) return `<td colspan="4" data-label="Tarif">${usage.modele ? missingTag('pas de tarif') : '—'}</td>`;
+    return modelCell('Entrée', priceText(tarif.input)) + modelCell('Sortie', priceText(tarif.output))
+        + modelCell('Cache lu', priceText(tarif.cache_read)) + modelCell('Cache écrit', priceText(tarif.cache_write));
+}
+
+// Ce qui manque, en rouge dans sa case ; le message au-dessus du tableau dit quoi faire.
+function missingTag(text) {
+    return `<span class="tag services-tag--red">${text}</span>`;
+}
+
+// Une date de l'API (« 2026-12-29 ») à la française : « 29/12/2026 » ; un tiret sans date.
+function fmtPriceDate(isoDate) {
+    return isoDate ? isoDate.split('-').reverse().join('/') : '—';
+}
+
+// Une ligne par usage : ses agents (la liste s'ouvre au clic), son fournisseur, son modèle, tous ses prix, et le jour
+// où ils ont été lus chez le fournisseur.
+function modelRow(usage) {
     return `<tr>
-        <td>${escapeHtml(level.niveau)}</td>
-        <td>${model}</td>
-        <td title="${escapeHtml(level.agents.join(', '))}">${escapeHtml(level.role)} · ${count}</td>
-        ${prices}
+        <td class="agents-wrap"><strong>${escapeHtml(usage.usage)}</strong><br><span class="muted">${escapeHtml(usage.role)}</span>
+            <details><summary>${usage.agents.length} agents</summary>${usage.agents.map(escapeHtml).join('<br>')}</details></td>
+        ${modelCell('Fournisseur', usage.fournisseur ? escapeHtml(usage.fournisseur) : missingTag('à corriger'))}
+        ${modelCell('Modèle', usage.modele ? escapeHtml(usage.modele) : missingTag('à corriger'))}
+        ${tariffCells(usage)}
+        ${modelCell('Recherches web', priceText(usage.recherches_web_par_mille, ' les 1 000'))}
+        ${modelCell('Relevé le', fmtPriceDate(usage.releve_le))}
     </tr>`;
 }
 
-// Le bandeau rouge quand un modèle utilisé n'a pas de tarif. Avec l'API, le budget ne saurait pas compter ses
-// passages : ils attendent. Avec l'abonnement, c'est claude qui donne le prix : ils partent quand même.
-function renderMissingPrice(models) {
-    const note = document.getElementById('missingPriceNote');
-    const held = models.moteur === 'api' ? 'les passages payants attendent qu\'il soit ajouté.'
-        : 'avec l\'abonnement, les passages partent quand même : c\'est claude qui donne leur prix.';
-    note.textContent = models.tarif_manquant ? `Tarif manquant : ${models.tarif_manquant} ; ${held}` : '';
-    note.hidden = !models.tarif_manquant;
-}
-
-// Le tableau des modèles, et ce qui accompagne le tarif : les recherches web, la date du relevé, le taux du jour.
+// Le tableau des tarifs, le message au-dessus (caché s'il n'y a rien à corriger), et la ligne du dessous (monnaie, unité, taux de change).
+// Sans aucun taux connu, le tableau reste en dollars ; l'API relit la BCE le lendemain (exchange_rate_service.py).
 function renderModels(models) {
-    renderMissingPrice(models);
-    document.getElementById('modelRows').innerHTML = models.niveaux.map(modelRow).join('');
-    const web = models.recherches_web_par_mille;
-    const [year, month, day] = models.releve_le.split('-');
-    document.getElementById('modelsNote').textContent =
-        `Prix par million de tokens. Recherches web : ${fmtDollars(web.usd)} (${fmtEur(web.eur)}) les 1 000. `
-        + `Relevé le ${day}/${month}/${year}${models.taux ? ` ; ${models.taux}` : ''}.`;
+    const note = document.getElementById('modelWarnings');
+    note.innerHTML = models.alertes.map(escapeHtml).join('<br>');
+    note.hidden = !models.alertes.length;
+    document.getElementById('modelRows').innerHTML = models.usages.map(modelRow).join('');
+    document.getElementById('modelsRate').textContent = models.taux
+        ? `Prix en dollars par million de tokens, convertis en euros TTC au ${models.taux}.`
+        : 'Prix en dollars par million de tokens. Taux de change indisponible : pas de conversion en euros, nouvel essai demain.';
 }
 
 // ---- Chargement ----

@@ -113,13 +113,16 @@ def get_settings(_admin=Depends(require_admin)):
     (activée ou coupée), l'enveloppe du mois, le plafond du jour, la part gardée pour Vany, ce qui est dépensé et ce
     qui reste le jour et le mois, et, si le budget est atteint, la raison (budget_atteint), sinon null.
     La dépense est donnée à part pour les chaînes d'agents (depense_chaines_…) et pour les voyages de Vany
-    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Sur le mois, les chaînes ont droit à
+    (depense_vany_…) ; depense_du_jour_… et depense_du_mois_… gardent le tout. Chacune a deux parts : ce qui est à
+    payer (…_facturee_eur), le seul que comptent les restes et les raisons, et ce qui est compris dans l'abonnement
+    (…_equivalent_eur). Sur le mois, les chaînes ont droit à
     permis_aux_chaines_du_mois_eur : l'enveloppe moins la part de Vany, ou moins ce qu'elle a dépensé si elle a dépassé
     sa part ; reste_du_mois_eur est leur reste, reste_vany_du_mois_eur celui de la part de Vany.
     Sur le jour, chaînes et Vany se comptent ensemble, et Vany passe en priorité : une chaîne ne part que sous
     seuil_chaines_du_jour_eur (reste_du_jour_eur), Vany cherche jusqu'au plafond (reste_vany_du_jour_eur).
-    vany_atteint dit pourquoi Vany ne cherche plus, alerte_plafond_du_jour prévient quand le plafond approche (null
-    sinon).
+    vany_atteint dit pourquoi Vany ne cherche plus, alerte_plafond_du_jour prévient quand le plafond approche, et
+    reprise dit en une ligne qui reprend et quand (null sinon). chaines_payantes vaut false quand les chaînes passent
+    par l'abonnement : le budget ne les retient pas.
     Les montants sont en euros TTC estimés ; la dépense est aussi donnée en dollars, la monnaie du fournisseur, avec le
     taux de la BCE utilisé (taux). Sans aucun taux connu, les dépenses et les restes sont null et budget_atteint dit
     pourquoi.
@@ -132,12 +135,12 @@ def get_settings(_admin=Depends(require_admin)):
 @router.get("/passages/models", summary="Les modèles des agents et leur tarif, en lecture seule.")
 def get_models(_admin=Depends(require_admin)):
     """
-    Ce que montre le bloc « Modèles des agents » : une ligne par niveau (qualite, rapide) avec ce qu'il fait, son
-    modèle exact, ses agents, et son tarif en dollars par million de tokens (input, output, cache_read, cache_write),
-    chacun converti en euros TTC ; le prix des recherches web pour 1 000 ; la date du relevé des prix (releve_le) ;
-    le taux de la BCE de la conversion (taux) ; le moteur en service (moteur : api, claude-code ou perplexity).
-    tarif_manquant nomme le modèle sans tarif, sinon null : avec le moteur api, il retient les passages payants.
-    Rien ne se change ici : un modèle et son tarif changent ensemble dans le code, après un pilote.
+    Ce que montre le tableau « Tarifs des modèles » : une ligne par usage (la base au niveau qualité, au niveau rapide,
+    les pépites d'un voyage) avec ses agents, son fournisseur, son modèle exact, et son tarif en dollars par million de
+    tokens (input, output, cache_read, cache_write), chacun converti en euros TTC, le prix de 1 000
+    recherches web (recherches_web_par_mille) et la date du relevé de ces prix (releve_le) ; puis le taux de la BCE de
+    la conversion (taux). alertes : une phrase par usage mal réglé dans le .env (erreur) ou sans tarif.
+    Rien ne se change ici : le fournisseur et le modèle sont dans le .env, le tarif dans le code.
     """
     return model_prices_service.models_state()
 

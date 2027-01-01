@@ -41,14 +41,16 @@ LOCMARIA = {"id": 8, "name": "Locmaria-Plouzané", "latitude": 48.4300, "longitu
 BARCELONNETTE = {"id": 50, "name": "Barcelonnette", "latitude": 44.39, "longitude": 6.65}
 
 
-def _stored_by_the_osm_step(elements):
-    """Les stations OSM telles que l'étape OSM les range en base (osm_fuel_stations), ou None si elle n'est pas passée."""
-    return None if elements is None else [osm_station(element) for element in elements]
+def _store_osm_stations(monkeypatch, elements):
+    """Ces stations OSM sont rangées en base par l'étape OSM (None : elle n'est pas encore passée sur la ville)."""
+    stations = [osm_station(element) for element in elements or []]
+    monkeypatch.setattr(etl_carburants, "osm_step_done", lambda city_id: elements is not None)
+    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_near", lambda latitude, longitude, distance_km: stations)
 
 
 def _city_rows(monkeypatch, elements):
     """Les lignes à charger pour Plouarzel, avec ces stations OSM rangées par l'étape OSM (None : pas encore passée)."""
-    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: _stored_by_the_osm_step(elements))
+    _store_osm_stations(monkeypatch, elements)
     return etl_carburants.city_rows(PLOUARZEL, parse_state_file(XML))
 
 
@@ -78,7 +80,7 @@ def test_a_state_station_without_osm_is_still_loaded(monkeypatch):
 def test_nothing_is_loaded_before_the_osm_step(monkeypatch):
     """L'étape OSM pas encore passée sur la ville : rien n'est chargé, plutôt que des stations sans nom ni marque."""
     loads = []
-    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: None)
+    _store_osm_stations(monkeypatch, None)
     monkeypatch.setattr(etl_carburants, "load_stations", lambda rows, city: loads.append(city))
     with pytest.raises(etl_carburants.FuelStationsNotStored, match="Plouarzel"):
         etl_carburants.run_city_etl(PLOUARZEL, stations=parse_state_file(XML))
@@ -88,7 +90,7 @@ def test_nothing_is_loaded_before_the_osm_step(monkeypatch):
 def test_an_unreadable_state_file_is_not_a_missing_osm_step(monkeypatch):
     """Le fichier de l'État illisible rend None, sans accuser OpenStreetMap, même si les stations ne sont pas rangées."""
     monkeypatch.setattr(etl_carburants, "download_state_file", lambda: None)
-    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: None)
+    _store_osm_stations(monkeypatch, None)
     assert etl_carburants.run_city_etl(PLOUARZEL) is None
 
 
@@ -384,7 +386,7 @@ def test_a_city_pass_signals_a_doubtful_link_and_hides_it(monkeypatch):
     """Au passage par ville, le Carrefour de Locmaria (même identifiant à 1 096 m) reçoit son signal, puis le tri masque."""
     xml = XML.replace(b'id="29810002"', b'id="29290003"')
     far = {**STATION_U, "lat": 48.4420, "tags": {**STATION_U["tags"], "ref:FR:prix-carburants": "29290003"}}
-    monkeypatch.setattr(etl_carburants, "osm_fuel_stations_of", lambda city_id: _stored_by_the_osm_step([far]))
+    _store_osm_stations(monkeypatch, [far])
     loads, sorted_out = [], []
     monkeypatch.setattr(etl_carburants, "load_stations", lambda rows, city: loads.append(rows) or len(rows))
     monkeypatch.setattr(etl_carburants.poi_triage_service, "hide_doubtful_stations", lambda: sorted_out.append(1))
@@ -392,6 +394,15 @@ def test_a_city_pass_signals_a_doubtful_link_and_hides_it(monkeypatch):
     [(signal, detail)] = loads[0][0]["signaux"]
     assert signal == "station_douteuse" and detail["distance_m"] > 1000
     assert sorted_out == [1]
+
+
+def test_a_doubtful_link_outside_the_city_square_is_not_signaled(monkeypatch):
+    """Le même identifiant à plus de 1 km, mais hors du carré de la ville : la station n'est ni signalée ni masquée."""
+    # Le carré de Plouarzel (5 km) s'arrête à 48,4749 : l'État place la station dedans, OpenStreetMap 1,3 km plus au nord.
+    xml = XML.replace(b'latitude="4843200"', b'latitude="4847000"')
+    _store_osm_stations(monkeypatch, [{**STATION_U, "lat": 48.4820}])
+    [row], osm_only = etl_carburants.city_rows(PLOUARZEL, parse_state_file(xml))
+    assert (row["signaux"], osm_only) == ([], [])
 
 
 def test_a_refresh_signals_missing_stations_then_sorts_them(monkeypatch):
@@ -434,18 +445,23 @@ def test_the_osm_step_replaces_the_city_stations_and_notes_its_date(monkeypatch)
     assert queries[2] == ("UPDATE cities SET osm_stations_read_at = %s WHERE id = %s", (read_at, 7))
 
 
-def test_a_city_where_the_osm_step_never_ran_has_no_osm_stations(monkeypatch):
-    """Une ville que l'étape OSM n'a pas encore passée rend None, à distinguer d'une ville sans aucune station OSM."""
-    _fake_database(monkeypatch, {"osm_stations_read_at": None})
-    assert load_carburants.osm_fuel_stations_of(PLOUARZEL["id"]) is None
+@pytest.mark.parametrize(("city", "done"), [
+    ((datetime(2026, 11, 27),), True),
+    ((None,), False),
+    (None, False),
+], ids=["passée", "jamais passée", "ville inconnue"])
+def test_a_city_knows_if_the_osm_step_ran(monkeypatch, city, done):
+    """Une ville que l'étape OSM n'a pas encore passée se distingue d'une ville sans aucune station OSM."""
+    _fake_database(monkeypatch, city)
+    assert load_carburants.osm_step_done(PLOUARZEL["id"]) is done
 
 
 def test_the_stored_osm_stations_are_read_back_like_overpass_gave_them(monkeypatch):
-    """Les stations OSM rangées pour Plouarzel reviennent au format d'Overpass : la Station U garde son identifiant."""
+    """Les stations OSM rangées près de Plouarzel reviennent au format d'Overpass : la Station U garde son identifiant."""
     stored = {"osm_element": "node/42960018", "name": "Station U", "brand": "Système U", "state_ref": "29810002",
               "postcode": None, "latitude": 48.433395, "longitude": -4.716160}
-    _fake_database(monkeypatch, {"osm_stations_read_at": datetime(2026, 11, 27)}, [stored])
-    assert load_carburants.osm_fuel_stations_of(PLOUARZEL["id"]) == [osm_station(STATION_U)]
+    _fake_database(monkeypatch, None, [stored])
+    assert load_carburants.osm_fuel_stations_near(48.43, -4.72, 6) == [osm_station(STATION_U)]
 
 
 def test_osm_fuel_stations_cancelled_for_deadlock_are_saved_again(deadlocked_base, monkeypatch):
