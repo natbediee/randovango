@@ -99,6 +99,7 @@ def refresh_all_cities_meteo_background():
 # LES PRIX DES CARBURANTS DU JOUR (décision du 11 novembre 2026)
 # Au début d'un voyage, comme la météo : si les prix de toutes les stations n'ont pas encore été relus aujourd'hui,
 # refresh_prices relit le fichier national de l'État dans un fil à part (gratuit, quelques secondes, sans Overpass).
+# Les stations apparues dans ce fichier près d'une ville de l'application sont ajoutées au même moment.
 # La page ne l'attend pas, et un échec la laisse intacte : les anciens prix restent affichés, avec leur date.
 # La date vient de sources.lu_le, pas des stations : une station absente du fichier garde sa date ancienne, et une
 # commune chargée le matin a des stations du jour sans que les autres soient relues.
