@@ -2406,6 +2406,19 @@ a.bilan-total:hover { border-color: var(--teal); }
 .bilan-row__bar span { display: block; height: 100%; background: var(--teal); border-radius: 4px; }
 .bilan-row__n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* « Décisions passées » : un tableau, et sur un téléphone une carte par décision, sans défilement de côté. */
+.past-table .past-what { font-weight: 700; }
+.past-table .past-note { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.past-table .past-when { white-space: nowrap; }
+.past-table td:last-child { min-width: 0; text-align: right; }
+@media (max-width: 760px) {
+  .past-table thead { display: none; }
+  .past-table, .past-table tbody, .past-table tr, .past-table td { display: block; }
+  .past-table tr { padding: 10px 0; border-top: 1px solid var(--divider); }
+  .past-table td { padding: 2px 0; border-top: 0; }
+  .past-table td:last-child { text-align: left; }
+}
+
 /* L'onglet Villes de la supervision : la liste des villes à gauche, la ville ouverte à droite. */
 .cities-desk { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
 #cityDetail[hidden], #cityInvite[hidden] { display: none; }   /* .stack et .bilan-block (display: flex) passeraient sinon avant hidden */

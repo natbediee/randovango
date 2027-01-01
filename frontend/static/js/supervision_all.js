@@ -11,6 +11,9 @@ const OPENINGS = [['toute_annee', "Toute l'année"], ['periode', 'Sur une pério
 const mode = document.getElementById('allPlaces').dataset.section;
 let currentPage = 1;       // la page de la liste des services (une catégorie seule en donne beaucoup)
 let openId = null;        // le lieu ou le spot dont la fiche est ouverte
+// Le numéro du service demandé par un lien de « Décisions passées » (?numero=…) : la liste ne montre que lui, déjà ouvert,
+// jusqu'à la première recherche faite sur la page.
+let askedId = null;
 let lastData = null;
 let allCities = [];       // les villes de l'étape 1, pour la recherche de ville (supervision_ville.js)
 let allTowns = [];        // les communes des adresses qui ne sont pas des villes de l'étape 1 : {nom, codes}
@@ -27,6 +30,7 @@ function filters() {
 
 function filterQuery() {
     const params = new URLSearchParams();
+    if (askedId) params.set('numero', askedId);
     Object.entries(filters()).forEach(([key, value]) => { if (value) params.set(key, value); });
     if (mode === 'services' && currentPage > 1) params.set('page', currentPage);
     return params.toString();
@@ -333,7 +337,19 @@ async function load(newSearch = true) {
     try {
         showMessage('');
         openId = null;
+        askedId = null;
         if (newSearch !== false) currentPage = 1;
+        await refresh();
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+// Ouvre le service demandé par un lien de « Décisions passées ».
+async function openAsked(poiId) {
+    askedId = poiId;
+    openId = poiId;
+    try {
         await refresh();
     } catch (error) {
         showMessage(error.message);
@@ -360,5 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('filterType').addEventListener('change', load);
     }
     searchOnNameInput();
-    load();
+    const numero = Number(new URLSearchParams(window.location.search).get('numero'));
+    if (mode === 'services' && numero) openAsked(numero);
+    else load();
 });
