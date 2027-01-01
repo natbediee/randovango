@@ -128,6 +128,16 @@ def test_a_gpx_leaving_from_a_locality_is_named_after_its_commune(monkeypatch) -
     assert (result["city_name"], result["commune"], result["insee"]) == ("Plouarzel", "Plouarzel", "29177")
 
 
+def test_a_gpx_leaving_near_another_commune_goes_to_the_commune_of_its_start(monkeypatch) -> None:
+    """Le Tour du Yeun Elez part de Brennilis, près de Loqueffret que donne Nominatim : nom et code sont ceux de Brennilis."""
+    monkeypatch.setattr(transform_gpx, "get_city_from_coordinates", lambda *args, **kwargs: "Loqueffret")
+    monkeypatch.setattr(transform_gpx, "get_commune_at", lambda *args, **kwargs: commune("Brennilis", "29018"))
+
+    result = transform_gpx.transform_gpx(GPX_SAMPLE, "trace.gpx")
+
+    assert (result["city_name"], result["commune"], result["insee"]) == ("Brennilis", "Brennilis", "29018")
+
+
 def test_nominatim_names_the_city_only_when_the_state_does_not_answer(monkeypatch) -> None:
     """Sans réponse de geo.api.gouv.fr, le GPX garde le lieu donné par Nominatim plutôt que d'être perdu."""
     monkeypatch.setattr(transform_gpx, "get_city_from_coordinates", lambda *args, **kwargs: "Trézien")
