@@ -34,11 +34,11 @@ def test_the_links_between_pages_carry_the_city_id():
 
 
 def test_an_error_clears_the_services_of_the_previous_city():
-    """Après une erreur, la page Services n'a plus ni service, ni décision à contrôler, ni nombre de la ville précédente (Saint-Aignan)."""
+    """Après une erreur, la page Services n'a plus ni service, ni nombre de la ville précédente (Saint-Aignan)."""
     assert re.search(r"catch \(error\) \{\s*clearReviews\(\);\s*showMessage\(error\.message\);",
                      function_body("supervision_services.js", "load"))
     body = function_body("supervision_services.js", "clearReviews")
-    for step in ("currentCards = [];", "getElementById('cardsList').innerHTML = ''", "renderAudit([]);",
+    for step in ("currentCards = [];", "getElementById('cardsList').innerHTML = ''",
                  "getElementById('reviewsCount').style.display = 'none'"):
         assert step in body
 

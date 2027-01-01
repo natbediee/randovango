@@ -43,7 +43,7 @@ from agents import find_services
 from agents.find_restaurants import RESTAURANTS
 from services import service_store
 from services.supervision import rating
-from services.supervision.decisions import record_decision
+from services.supervision.decisions import decisions_since, last_decision_id, record_decision
 from services.commerce_selection_service import SHOP_CATEGORY_LABELS, SHOP_SERVICES
 from services.service_commune import reset_commune
 from services.restaurant_selection_service import TABLE_CATEGORY_LABELS
@@ -51,33 +51,11 @@ from utils.service_utils import POI_FRONTEND_CATEGORY_MAP
 from utils.db_utils import MySQLUtils
 from utils.text_rules import check_link, check_name, check_source_link
 from utils.geo_utils import address_town, communes_only, namesake_departments, town_choices, town_key
-from utils.paris_time import paris_date_text
 from utils.postcode_utils import city_choice
 
 POI = "poi"
 PAGE_SIZE = 50
-RECENT_DECISIONS = 10
-AUDIT_SIZE = 20
-AUDIT_DONE = "contrôlé"
 RULE_AUTHOR = "règle automatique"
-# Une fusion de la règle qui masque une pharmacie d'OSM au profit de celle du registre de l'État (FINESS) : elle n'est
-# jamais tirée au sort pour contrôle (issue #258). L'étape 4 ne montre déjà que les pharmacies du registre : il n'y a
-# rien à juger. Le signal du doublon est sur la pharmacie d'OSM, ou sur celle du registre quand c'est elle qui portait le
-# doute et que la règle l'a gardée (poi_duplicates_service.merge). Le 20 décembre 2026, ces fusions faisaient 1 449 des
-# 2 579 doublons de la règle à contrôler.
-STATE_PHARMACY_MERGE = """
-    d.decision = 'fusionner'
-    AND EXISTS (SELECT 1 FROM sources src WHERE src.id = p.source_id AND src.name = 'osm')
-    AND EXISTS (SELECT 1 FROM poi_service ps JOIN services s ON s.id = ps.service_id
-                WHERE ps.poi_id = p.id AND s.category = 'pharmacy')
-    AND (EXISTS (SELECT 1 FROM poi_signals sg JOIN poi kept ON kept.id = sg.detail->>'$.autre_id'
-                 JOIN sources kept_src ON kept_src.id = kept.source_id
-                 WHERE sg.poi_id = p.id AND sg.signal_type = 'doublon_service' AND kept_src.name = 'finess')
-         OR EXISTS (SELECT 1 FROM poi_signals sg JOIN poi kept ON kept.id = sg.poi_id
-                    JOIN sources kept_src ON kept_src.id = kept.source_id
-                    WHERE sg.detail->>'$.autre_id' = p.id AND sg.signal_type = 'doublon_service'
-                    AND kept_src.name = 'finess'))
-"""
 
 TAB_SIGNALS = {
     "liens": ("lien_agent", "lien_osm"),
@@ -123,7 +101,7 @@ ACTION_LABELS = {
     "renommer": "renommé", "retirer": "retiré", "fermer_moment": "fermé pour le moment", "garder": "gardé",
     "valider_saison": "saison validée", "pas_saisonnier": "pas saisonnier",
     "retirer_lien": "lien retiré", "garder_lien": "lien gardé",
-    "fusionner": "fusionné", "deux_lieux": "deux lieux", "lieu_mixte": "lieu mixte : une fiche, deux onglets",
+    "fusionner": "fusionné", "deux_lieux": "deux lieux", "lieu_mixte": "lieu mixte : deux onglets",
     # Jamais enregistré sous ce nom : la décision est « fusionner », sur l'autre lieu (keep_this_place).
     "garder_celui_ci": "gardé, l'autre lieu masqué",
     # Jamais enregistré sous ce nom non plus : une décision « retirer » sur chacun des deux lieux (remove_both_places).
@@ -133,7 +111,7 @@ ACTION_LABELS = {
     "autre_lien": "lien saisi à la main",
     "autre_nom": "renommé à la main",
     "autre_maps": "lien Google Maps saisi à la main",
-    "modifier_fiche": "fiche modifiée",
+    "modifier_fiche": "service corrigé",
 }
 ACTION_BUTTONS = {
     "valider_lien": ("Valider le lien", "main"), "valider_lien_nom": ("Valider le lien et le nom", "main"),
@@ -179,11 +157,6 @@ SHEET_LABELS = {**TABLE_CATEGORY_LABELS, **SHOP_CATEGORY_LABELS}
 
 def step4_tab(raw_category: str | None) -> str:
     return POI_FRONTEND_CATEGORY_MAP.get((raw_category or "").lower(), NO_TAB)
-
-
-def tab_categories(service: str) -> tuple:
-    """Les services OSM d'un onglet de l'étape 4."""
-    return tuple(category for category, tab in POI_FRONTEND_CATEGORY_MAP.items() if tab == service)
 
 
 # Valider un lieu à confirmer écrit la fiche que son agent avait préparée, dans la table de sa catégorie : celle de la
@@ -547,7 +520,7 @@ def _pending(cursor, service: str | None, city_id: int | None, statut: str = "a_
 def get_reviews(tab: str = "liens", service: str | None = None, city: str | None = None, kind: str | None = None,
                 town: str | None = None, name: str | None = None) -> dict:
     """
-    Une file de relecture, ou toutes (ALL_TABS), ses compteurs, les filtres et les dernières décisions. service est un
+    Une file de relecture, ou toutes (ALL_TABS), ses compteurs et les filtres. service est un
     onglet de l'étape 4, city une ville de l'appli (son identifiant, ou son nom : find_city), kind un type précis dans
     cet onglet (le sous-filtre, quand l'onglet en a plusieurs), name un bout du nom du service.
     """
@@ -601,15 +574,6 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         """)
         city_codes, towns = town_choices([row["address"] for row in cursor.fetchall()], city_rows)
         cities = [city_choice(row, departments, city_codes.get(row["id"], [])) for row in city_rows]
-        cursor.execute("""
-            SELECT d.id, d.decision, d.note, d.decided_by, d.decided_at, p.name FROM decisions d
-            JOIN poi p ON p.id = d.objet_id
-            WHERE d.objet_type = %s AND d.annulee_at IS NULL ORDER BY d.id DESC LIMIT %s
-        """, (POI, RECENT_DECISIONS))
-        recent = [{"id": row["id"], "nom": row["name"], "action": ACTION_LABELS.get(row["decision"], row["decision"]),
-                   "note": row["note"] or "", "par": row["decided_by"], "le": paris_date_text(row["decided_at"])}
-                  for row in cursor.fetchall()]
-        audit = _audit_sample(cursor, tab, service, city_id, name)
         # La ville choisie, pour le lien vers « Tous les services » quand elle n'a plus rien à relire : elle n'est alors plus
         # dans la liste des villes proposées.
         place = ({"id": city_id, "name": chosen_city["name"], "departement": departments.get(city_id, "")}
@@ -617,7 +581,7 @@ def get_reviews(tab: str = "liens", service: str | None = None, city: str | None
         cursor.close()
         return {"tab": tab, "counts": counts, "notation": rating.labels(), "service_counts": dict(service_counts), "type_counts": dict(type_counts),
                 "total": len(cards), "cards": cards[:PAGE_SIZE],
-                "cities": cities, "towns": towns, "recent": recent, "audit": audit, "ville": place}
+                "cities": cities, "towns": towns, "ville": place}
     finally:
         MySQLUtils.disconnect(connection)
 
@@ -634,74 +598,6 @@ def _masked_ids(cursor, poi_ids: list) -> set:
     marks = ",".join(["%s"] * len(poi_ids))
     cursor.execute(f"SELECT id FROM poi WHERE masque = 1 AND id IN ({marks})", tuple(poi_ids))
     return {row["id"] for row in cursor.fetchall()}
-
-
-def _audit_sample(cursor, tab: str, service: str | None = None, city_id: int | None = None,
-                  name: str | None = None) -> list:
-    """
-    Quelques décisions de la règle, tirées au sort dans la file et les filtres affichés : si elles sont fausses, on
-    resserre la règle. Chacune dit ce que la règle a lu (le signal) : le lien du lieu seul faisait croire qu'elle
-    avait jugé le lien (Steak 'n Shake, un renommage OSM classé sans suite, 7 novembre 2026).
-    Les fusions d'une pharmacie d'OSM dans celle du registre n'y sont jamais (STATE_PHARMACY_MERGE).
-    """
-    filters = ["d.objet_type = %s", "d.decided_by = %s", "d.annulee_at IS NULL", "d.note IS NULL",
-               f"NOT ({STATE_PHARMACY_MERGE})"]
-    params = [POI, RULE_AUTHOR]
-    if tab != ALL_TABS:
-        filters.append("JSON_UNQUOTE(JSON_EXTRACT(d.detail, '$.file')) = %s")
-        params.append(tab)
-    if city_id:
-        filters.append("EXISTS (SELECT 1 FROM histo_poi h WHERE h.poi_id = p.id AND h.city_id = %s)")
-        params.append(city_id)
-    if name:
-        filters.append("p.name LIKE %s")
-        params.append(f"%{name}%")
-    if service and service != NO_TAB:
-        categories = tab_categories(service) or ("",)
-        filters.append("EXISTS (SELECT 1 FROM poi_service ps JOIN services s ON s.id = ps.service_id"
-                       f" WHERE ps.poi_id = p.id AND s.category IN ({', '.join(['%s'] * len(categories))}))")
-        params.extend(categories)
-    cursor.execute(f"""
-        SELECT d.id, d.decision, d.detail, p.name, p.address, p.url FROM decisions d JOIN poi p ON p.id = d.objet_id
-        WHERE {' AND '.join(filters)} ORDER BY RAND() LIMIT %s
-    """, (*params, AUDIT_SIZE))
-    rows = cursor.fetchall()
-    signal_ids = [signal_id for row in rows for signal_id in _detail(row).get("signal_ids", [])]
-    signals = {}
-    if signal_ids:
-        marks = ",".join(["%s"] * len(signal_ids))
-        cursor.execute(f"SELECT id, source, signal_type, detail FROM poi_signals WHERE id IN ({marks})", tuple(signal_ids))
-        signals = {signal["id"]: signal for signal in cursor.fetchall()}
-    sample = []
-    for row in rows:
-        detail = _detail(row)
-        read = [signals[signal_id] for signal_id in detail.get("signal_ids", []) if signal_id in signals]
-        sample.append({"id": row["id"], "nom": row["name"], "adresse": row["address"] or "",
-                       "action": ACTION_LABELS.get(row["decision"], row["decision"]),
-                       "signal": "; ".join(f"{SIGNAL_LABELS.get(signal['signal_type'], signal['signal_type'])} : {proof_text(signal)}"
-                                           for signal in read),
-                       "url": row["url"] or detail.get("avant", {}).get("url")})
-    return sample
-
-
-def confirm_audit(decision_id: int) -> None:
-    """
-    Une décision de la règle vue et jugée bonne : elle ne sera plus tirée au sort. Refuse (ValueError) un numéro qui
-    n'est pas celui d'une décision prise par la règle sur un service.
-    """
-    connection = MySQLUtils.connect()
-    try:
-        cursor = connection.cursor()
-        cursor.execute("SELECT id FROM decisions WHERE id = %s AND objet_type = %s AND decided_by = %s",
-                       (decision_id, POI, RULE_AUTHOR))
-        if not cursor.fetchone():
-            raise ValueError("Décision de la règle introuvable")
-        cursor.execute("UPDATE decisions SET note = %s WHERE id = %s AND objet_type = %s AND decided_by = %s",
-                       (AUDIT_DONE, decision_id, POI, RULE_AUTHOR))
-        connection.commit()
-        cursor.close()
-    finally:
-        MySQLUtils.disconnect(connection)
 
 
 def mixed_sheet_table(cursor, poi_id: int, other_id: int | None) -> str | None:
@@ -951,12 +847,13 @@ def confirm_located(cursor, poi_id: int, fields: dict, decided_by: str, note: st
 
 def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, months: list | None = None,
            url: str | None = None, name: str | None = None, pertinence: str | None = None,
-           raison: str | None = None) -> list:
+           raison: str | None = None) -> tuple:
     """
     Enregistre et applique une décision, sur un lieu ou sur un lot de liens contrôlés, en une transaction.
     pertinence et raison : la note facultative de la proposition, pour un seul lieu (un lot n'est pas noté, #201).
-    Rend les services que la décision a confirmés et affichés (shown_ids) : la règle des doublons doit repasser sur
-    leurs villes, ce que fait la route après sa réponse (issue #508).
+    Rend deux listes : les services que la décision a confirmés et affichés (shown_ids), car la règle des doublons doit
+    repasser sur leurs villes, ce que fait la route après sa réponse (issue #508) ; et les numéros des décisions
+    enregistrées, que la page propose d'annuler aussitôt.
     """
     if tab not in TAB_SIGNALS or action not in ACTIONS or action in RULE_ACTIONS:
         raise ValueError("Décision inconnue")
@@ -965,10 +862,12 @@ def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, mon
     connection = MySQLUtils.connect()
     try:
         cursor = connection.cursor(dictionary=True)
+        last_id = last_decision_id(cursor)
         hidden_before = _masked_ids(cursor, poi_ids) if action in CONFIRMING_ACTIONS else set()
         for poi_id in poi_ids:
             decide_one(cursor, tab, poi_id, action, note, decided_by, months, url, name, pertinence, raison)
         shown_ids = sorted(hidden_before - _masked_ids(cursor, poi_ids)) if hidden_before else []
+        decision_ids = decisions_since(cursor, last_id)
         connection.commit()
         cursor.close()
     except Exception:
@@ -976,7 +875,7 @@ def decide(tab: str, poi_ids: list, action: str, note: str, decided_by: str, mon
         raise
     finally:
         MySQLUtils.disconnect(connection)
-    return shown_ids
+    return shown_ids, decision_ids
 
 
 def undo_service_decision(cursor, poi_id: int, detail: dict) -> None:

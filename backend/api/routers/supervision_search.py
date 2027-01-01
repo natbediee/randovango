@@ -14,17 +14,17 @@ router = APIRouter()
 
 @router.get("/search/services", summary="Trouve n'importe quel service à corriger, signalé ou non.")
 def get_service_search(ville: int | None = None, service: str | None = None, type: str | None = None,
-                       nom: str | None = None, commune: str | None = None, page: int = 1,
+                       nom: str | None = None, commune: str | None = None, page: int = 1, numero: int | None = None,
                        _admin=Depends(require_admin)):
     """
     Les services qui répondent aux filtres : `ville` (l'identifiant d'une ville de l'application) ou `commune` (celle
     d'une adresse, quand ce n'est pas une ville de l'application, par exemple « Guilvinec »), `service` (la catégorie),
-    `type` (la sous-catégorie), `nom`. Il faut au moins une ville, une commune, une catégorie ou deux lettres du nom :
+    `type` (la sous-catégorie), `nom`, `numero` (un seul service, celui d'une décision passée). Il faut au moins une ville, une commune, une catégorie, un numéro ou deux lettres du nom :
     sinon la liste est vide. Elle vient par pages de 50 (`page`). Une ville inconnue est refusée (422).
     """
     try:
         return service_search({"ville": ville, "service": service, "type": type, "nom": nom, "commune": commune,
-                               "page": page})
+                               "page": page, "numero": numero})
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error))
 
@@ -64,7 +64,8 @@ def service_search(data: dict) -> dict:
     La recherche de « Tous les services ». Un filtre vide ("") compte comme absent.
     """
     return services_edit.search(data.get("ville"), data.get("service") or None, data.get("type") or None,
-                                data.get("nom") or None, data.get("commune") or None, data.get("page") or 1)
+                                data.get("nom") or None, data.get("commune") or None, data.get("page") or 1,
+                                data.get("numero"))
 
 
 def spot_search(data: dict) -> dict:

@@ -1,5 +1,6 @@
 """
-Spots et Services ont chacun deux boutons : « À trancher », et « Tous », où l'on cherche et corrige n'importe quel lieu.
+Spots et Services ont chacun « À trancher », et « Tous », où l'on cherche et corrige n'importe quel lieu. Services a aussi
+« Décisions passées », où l'on relit et annule ce qui a été décidé.
 « Tous » remplace l'ancien onglet « Modifier ». Les pages sont rendues par le vrai front Flask, comme
 test_free_limit_page.py ; les scripts sont lus comme du texte (pas de Node dans la CI).
 """
@@ -13,7 +14,9 @@ FRONT = Path(__file__).resolve().parents[3] / "frontend"
 JS = FRONT / "static" / "js"
 # Chaque page, son onglet dans le menu, et son bouton allumé.
 VIEWS = [("/supervision", "Spots", "À trancher"), ("/supervision/spots/tous", "Spots", "Tous les spots"),
-         ("/supervision/services", "Services", "À trancher"), ("/supervision/services/tous", "Services", "Tous les services")]
+         ("/supervision/services", "Services", "À trancher"), ("/supervision/services/tous", "Services", "Tous les services"),
+         ("/supervision/services/decisions", "Services", "Décisions passées")]
+BUTTONS = {"Spots": ["À trancher", "Tous les spots"], "Services": ["À trancher", "Tous les services", "Décisions passées"]}
 
 
 def html(address: str) -> str:
@@ -22,7 +25,7 @@ def html(address: str) -> str:
 
 
 def view_buttons(page: str) -> str:
-    """Le bloc des deux boutons d'une page."""
+    """Le bloc des boutons d'une page."""
     return page.split('aria-label="Que montrer ?"')[1].split("</div>")[0]
 
 
@@ -32,21 +35,21 @@ def current_links(block: str) -> list:
 
 
 @pytest.mark.parametrize("address, tab, button", VIEWS)
-def test_spots_and_services_have_their_two_buttons(address, tab, button):
-    """Chaque page montre « À trancher » et « Tous », allume le sien, et reste dans son onglet du menu."""
+def test_spots_and_services_have_their_buttons(address, tab, button):
+    """Chaque page montre les boutons de sa section, allume le sien, et reste dans son onglet du menu."""
     page = html(address)
     buttons = view_buttons(page)
-    assert re.findall(r">([^<>]+)</a>", buttons) == ["À trancher", f"Tous les {tab.lower()}"]
+    assert re.findall(r">([^<>]+)</a>", buttons) == BUTTONS[tab]
     assert current_links(buttons) == [button]
     assert current_links(page.split('class="supervision-nav"')[1].split("</nav>")[0]) == [tab]
 
 
-@pytest.mark.parametrize("address", [view[0] for view in VIEWS])
-def test_the_chosen_city_follows_from_one_page_to_the_other(address):
-    """Les deux boutons et les onglets Villes, Spots, Services et Pépites emportent la ville choisie : le script complète leurs liens."""
+@pytest.mark.parametrize("address, tab", [view[:2] for view in VIEWS])
+def test_the_chosen_city_follows_from_one_page_to_the_other(address, tab):
+    """Les boutons et les onglets Villes, Spots, Services et Pépites emportent la ville choisie : le script complète leurs liens."""
     links = re.findall(r'<a href="([^"]+)" data-keep-place', html(address))
     assert links[:4] == ["/supervision/villes", "/supervision", "/supervision/services", "/supervision/pepites"]   # le menu
-    assert len(links) == 6                                         # puis les deux boutons
+    assert len(links) == 4 + len(BUTTONS[tab])                     # puis les boutons de la section
     common = (JS / "supervision_common.js").read_text()
     assert common.count("    keepPlaceInLinks();") == 2             # à l'ouverture de la page, et au choix d'une ville
 
@@ -75,7 +78,7 @@ def test_only_the_services_have_a_category_menu():
     services, spots = html("/supervision/services/tous"), html("/supervision/spots/tous")
     for menu in ('id="filterService"', 'id="filterType"'):
         assert menu in services and menu not in spots
-    for field in ('id="filterCitySearch"', 'id="filterName"', 'id="recentSection"'):
+    for field in ('id="filterCitySearch"', 'id="filterName"'):
         assert field in services and field in spots
     assert 'data-section="services"' in services and 'data-section="spots"' in spots
 
@@ -86,7 +89,7 @@ def test_every_page_searches_by_name(address):
     assert html(address).count('id="filterName"') == 1
 
 
-@pytest.mark.parametrize("script", ["supervision.js", "supervision_services.js", "supervision_all.js"])
+@pytest.mark.parametrize("script", ["supervision.js", "supervision_services.js", "supervision_all.js", "supervision_decisions.js"])
 def test_the_typed_name_filters_the_list(script):
     """Le nom tapé part à l'API avec les autres filtres, et la liste se recharge quand on arrête de taper."""
     text = (JS / script).read_text()

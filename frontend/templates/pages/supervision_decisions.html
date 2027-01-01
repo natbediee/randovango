@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Supervision, décisions passées - RandoVanGo{% endblock %}
+
+{% block page_content %}
+{# « Décisions passées » : relire ce qui a été décidé sur les services, par l'administratrice ou par la règle automatique,
+   et l'annuler. La liste vient de GET /api/supervision/decisions, avec les filtres ci-dessous.
+   Réservé aux admins : supervision_decisions.js renvoie à la connexion, et l'API refuse les autres comptes. #}
+<div class="container stack" style="gap:18px;">
+
+  {% with active=section %}{% include 'partials/supervision_nav.html' %}{% endwith %}
+
+  {% with view='past' %}{% include 'partials/supervision_views.html' %}{% endwith %}
+
+  {# Les nombres de décisions en tout, sans les filtres. #}
+  <p class="muted" id="pastCounts" style="margin:0;"></p>
+
+  <div class="services-filters">
+    {# La même recherche de ville que « Tous les services » (supervision_ville.js) : une ville de l'étape 1 (filterCity),
+       ou une commune d'adresse qui n'en est pas une (filterTown). #}
+    <label class="label search-wrap">Ville
+      <input type="search" id="filterCitySearch" maxlength="80" placeholder="Ville ou code postal…" autocomplete="off"
+             style="min-height:44px; padding:0 10px; border:1px solid var(--card-border); border-radius:10px; background:var(--white); color:var(--ink); font:inherit; font-size:14px;">
+      <input type="hidden" id="filterCity" value="">
+      <input type="hidden" id="filterTown" value="">
+      <div id="filterCitySuggestions" class="city-suggestions" style="display:none;"></div>
+    </label>
+    <label class="label">Période
+      <select id="filterPeriod">
+        <option value="">Depuis le début</option>
+        <option value="semaine">Depuis une semaine</option>
+        <option value="aujourdhui">Aujourd'hui</option>
+      </select>
+    </label>
+    <label class="label">Auteur
+      <select id="filterAuthor">
+        <option value="">Tous</option>
+        <option value="administratrice">Administratrice</option>
+        <option value="regle">Règle automatique</option>
+      </select>
+    </label>
+    {# Les choix viennent de l'API : seules les décisions qui existent sont proposées. #}
+    <label class="label">Décision
+      <select id="filterDecision"><option value="">Toutes</option></select>
+    </label>
+    {% with example='Keruzas' %}{% include 'partials/supervision_name_field.html' %}{% endwith %}
+  </div>
+
+  <p class="supervision-msg" id="supervisionMsg" role="status" style="display:none;"></p>
+
+  <table class="bilan-table past-table" id="pastTable" style="display:none;">
+    <thead><tr><th>Quand</th><th>Service</th><th>Décision</th><th>Par</th><th aria-label="Annuler"></th></tr></thead>
+    <tbody id="pastRows"></tbody>
+  </table>
+  <p class="services-empty" id="emptyNote" style="display:none;">Aucune décision ne correspond.</p>
+  <p class="muted" id="moreNote" style="display:none; font-size:13px;"></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/map-helpers.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_affichage.js') }}"></script>
+<script src="{{ url_for('static', filename='js/city_names.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_ville.js') }}"></script>
+<script src="{{ url_for('static', filename='js/supervision_decisions.js') }}"></script>
+{% endblock %}
