@@ -5,7 +5,7 @@ from etl.load.load_poi_checks import save_check
 from etl.transform.transform_osm import PUBLIC_FACILITY_TYPES
 from utils.logger_util import LoggerUtil
 from utils.db_utils import MySQLUtils
-from utils.geo_utils import address_with_commune
+from utils.geo_utils import address_with_commune, load_communes
 from utils.service_utils import SERVICE_CATEGORY_LABEL_MAP, service_type
 from utils.text_rules import kept_address, kept_link, kept_name, kept_text, refused
 logger = LoggerUtil.get_logger("etl_poi")
@@ -80,6 +80,17 @@ def get_or_create_source(cursor, source_name):
     cursor.execute("INSERT INTO sources (name) VALUES (%s)", (source_name,))
     return cursor.lastrowid
 
+def with_communes(df_osm: pd.DataFrame) -> pd.DataFrame:
+    """
+    Les lieux OSM avec la commune après le code postal de leur adresse, le lieu-dit sur sa propre ligne (issue #184).
+    À appeler hors du verrou d'écriture : la commune peut être demandée à geo.api.gouv.fr, parfois lent ou muet.
+    """
+    load_communes()     # toutes les communes de France en une demande ; seuls les lieux-dits (Lilia) sont encore demandés un par un
+    addresses = [address_with_commune(row.get('address'), row.get('lat'), row.get('lon')) for _, row in df_osm.iterrows()]
+    # dtype=object : une adresse absente reste None, pandas ne la change pas en NaN (que MySQL n'accepte pas).
+    return df_osm.assign(address=pd.Series(addresses, index=df_osm.index, dtype=object))
+
+
 def load_osm_poi(df_osm: pd.DataFrame, city: dict):
     """
     Insère les POI OSM dans la table poi avec mapping explicite, et les rattache à la ville (son numéro, city["id"]).
@@ -90,12 +101,16 @@ def load_osm_poi(df_osm: pd.DataFrame, city: dict):
         return
     # Remplacer les NaN par None pour éviter les erreurs MySQL
     df_osm = df_osm.where(pd.notnull(df_osm), None)
+    df_osm = with_communes(df_osm)
     # Sous le verrou commun aux étapes de la file, et refaite si MySQL l'annule pour interblocage (issue #361).
     MySQLUtils.exclusive_write(lambda: _load_osm_poi_once(df_osm, city), f"les lieux OSM de {city['name']}")
 
 
 def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
-    """Un essai de load_osm_poi : la transaction entière, du premier lieu au commit."""
+    """
+    Un essai de load_osm_poi : la transaction entière, du premier lieu au commit.
+    Les adresses ont déjà leur commune (with_communes) : aucune demande au réseau ici.
+    """
     # « with » : la connexion se ferme à la sortie du bloc, même en cas d'erreur (issue #206).
     with MySQLUtils.open_cursor() as (cnx, cursor):
         source_id = get_or_create_source(cursor, 'osm')
@@ -121,8 +136,7 @@ def _load_osm_poi_once(df_osm: pd.DataFrame, city: dict) -> None:
                     row.get('lon'),
                     kept_link(row.get('website'), 'osm', 'website', osm_id),
                     source_id,
-                    # La commune après le code postal, le lieu-dit sur sa propre ligne (issue #184).
-                    kept_address(address_with_commune(row.get('address'), row.get('lat'), row.get('lon')), 'osm', ref=osm_id)
+                    kept_address(row.get('address'), 'osm', ref=osm_id)
                 )
             )
             # Récupérer l'id du poi inséré
