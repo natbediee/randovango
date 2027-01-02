@@ -144,12 +144,13 @@ function renderDecide(summary) {
 
 // ---- Ce qui a tourné ----
 
-// Ce que vaut un coût, en mots courts : l'abonnement ne paie pas à l'appel, son coût n'est qu'un équivalent API.
-// L'API donne « dépense réelle », l'abonnement « équivalent API, abonnement », un mélange « en partie… » (#275).
+// Dit si un coût est à payer, avec les mots de l'onglet Agents. Un appel par l'abonnement Claude est déjà compris dedans ;
+// un passage peut mêler les deux. `nature` est le texte du serveur (llm_calls_service.cost_nature), qui garde ses
+// propres mots : « dépense réelle », « en partie réelle… », ou celui de l'abonnement.
 function natureLabel(nature) {
-    if (nature === 'dépense réelle') return 'facturé';
-    if (nature && nature.startsWith('en partie')) return 'en partie facturé, en partie équivalent API';
-    return 'équivalent API, non facturé';
+    if (nature === 'dépense réelle') return 'à payer';
+    if (nature && nature.startsWith('en partie')) return 'en partie à payer, en partie compris dans l\'abonnement';
+    return 'compris dans l\'abonnement';
 }
 
 // Le coût d'un passage : « gratuit » quand il n'a appelé aucun agent (une chaîne gratuite, ou la seule source des
