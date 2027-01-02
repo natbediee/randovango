@@ -72,11 +72,13 @@ function placeRow(card) {
         ${openId === card.poi_id ? `<div class="edit-open" id="openSheet"><p class="muted">Chargement de la fiche…</p></div>` : ''}`;
 }
 
+// La fiche ouverte. Elle demande le bouton « Rechercher sur le web » (lien_recherche, lu par fichePreviewLinks), sauf pour un
+// service masqué : son bandeau (ficheMaskedBanner) a déjà ce lien.
 function sheetBlock(view) {
     const key = `edit-${view.poi_id}`;
     return `
         ${view.masque_pourquoi ? ficheMaskedBanner(view) : ''}
-        ${ficheHtml(view, key)}
+        ${ficheHtml({ ...view, lien_recherche: !view.masque_pourquoi }, key)}
         <div class="fiche-actions">
             <button class="btn btn--primary" onclick="saveSheet(${view.poi_id})">Enregistrer</button>
             <button class="btn btn--outline" onclick="togglePlace(${view.poi_id})">Fermer</button>
