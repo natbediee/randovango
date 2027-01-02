@@ -6,6 +6,7 @@ La page est rendue par le vrai front Flask, comme test_free_limit_page.py ; ses 
 import re
 from pathlib import Path
 
+from services.llm_calls_service import cost_nature
 from services.passage_store import PAST
 from services.supervision import summary
 from test_free_limit_page import load_front
@@ -94,3 +95,24 @@ def test_the_home_counts_running_passages_and_not_the_queue():
     script = HOME_JS.read_text()
     assert "{ label: 'En cours', n: passages.en_cours.length }" in script
     assert "label: 'En file'" not in script
+
+
+def test_the_cost_of_a_passage_uses_the_words_of_the_agents_tab():
+    """Le coût d'un passage se dit « à payer », « compris dans l'abonnement » ou en partie l'un et l'autre, sans plus parler d'API."""
+    label = HOME_JS.read_text().split("function natureLabel(nature) {")[1].split("\n}")[0]
+    billed, mixed, included = [line.strip() for line in label.strip().splitlines()]
+    # Les deux premières lignes reconnaissent le texte que le serveur envoie vraiment ; la dernière prend le reste.
+    assert billed == f"if (nature === '{cost_nature({'api'})}') return 'à payer';"
+    assert cost_nature({"api", "claude-code"}).startswith("en partie")
+    assert mixed == ("if (nature && nature.startsWith('en partie')) "
+                     r"return 'en partie à payer, en partie compris dans l\'abonnement';")
+    assert not cost_nature({"claude-code"}).startswith("en partie")
+    assert included == r"return 'compris dans l\'abonnement';"
+    assert "API" not in label and "facturé" not in label
+
+
+def test_a_passage_without_any_agent_call_stays_free():
+    """Un passage sans aucun appel d'agent (les carburants, par exemple) reste « gratuit » : il n'est ni à payer ni compris."""
+    assert cost_nature(set()) is None
+    script = HOME_JS.read_text()
+    assert "if (!passage.payant || passage.appels === 0) return '<span class=\"home-free\">gratuit</span>';" in script
