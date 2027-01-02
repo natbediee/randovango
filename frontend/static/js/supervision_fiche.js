@@ -41,6 +41,16 @@ function ficheMapsLink(values) {
     return values.position ? `https://www.google.com/maps/search/?api=1&query=${values.position[0]},${values.position[1]}` : null;
 }
 
+// Les boutons sous l'aperçu, côte à côte : Google Maps, puis la recherche sur le web si la page la demande (lien_recherche,
+// posé par « Tous les services »). La recherche suit la saisie, et ne dépend pas de la position.
+function fichePreviewLinks(values) {
+    const links = [['Voir sur Google Maps', ficheMapsLink(values)]];
+    if (values.lien_recherche) links.push(['Rechercher sur le web', searchUrl(values.nom, values.adresse || values.commune)]);
+    const buttons = links.filter(([, url]) => url).map(([label, url]) =>
+        `<a class="btn btn--outline btn--sm" href="${url}" target="_blank" rel="noopener">${label} ↗</a>`).join('');
+    return buttons ? `<div class="fiche-preview__links">${buttons}</div>` : '';
+}
+
 // Les pastilles de prix d'une station, comme à l'étape 4 (step4_services.js, fuelPricesHtml) : une date en ocre au-delà
 // de 7 jours, une rupture en pointillés.
 function ficheStationPrices(station) {
@@ -73,7 +83,6 @@ function ficheStationState(station) {
 // L'aperçu d'une station : sa carte à l'étape 4.
 function ficheStationPreview(values) {
     const station = values.station;
-    const maps = ficheMapsLink(values);
     return `
         <div class="spot-tags">
             <span class="spot-type">Station-service</span>
@@ -84,7 +93,7 @@ function ficheStationPreview(values) {
         <h4>${escapeHtml(values.nom || 'Sans nom')}</h4>
         ${values.adresse ? `<p class="fiche-preview__line"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(values.adresse)}</p>` : ''}
         ${ficheStationPrices(station)}
-        ${maps ? `<a class="btn btn--outline btn--sm" href="${maps}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>` : ''}`;
+        ${fichePreviewLinks(values)}`;
 }
 
 // L'aperçu : la carte de l'étape 4 (step4_services.js, renderCategory), avec les valeurs de la saisie.
@@ -93,7 +102,6 @@ function fichePreview(values) {
     const type = values.fiche.categories[values.categorie] || values.type_label;
     const season = ficheSeasonLabel(values.statut_saison, values.months);
     const site = safeLink(values.url);
-    const maps = ficheMapsLink(values);
     return `
         <div class="spot-tags">
             ${type ? `<span class="spot-type">${escapeHtml(type)}</span>` : ''}
@@ -107,7 +115,7 @@ function fichePreview(values) {
         ${values.jours ? `<p class="fiche-preview__line"><i class="fas fa-calendar-day"></i> ${escapeHtml(values.jours)}</p>` : ''}
         ${season ? `<p class="fiche-preview__line"><i class="fas fa-sun"></i> ${escapeHtml(season)}</p>` : ''}
         ${site ? `<p class="fiche-preview__line"><a href="${site}" target="_blank" rel="noopener">Site : ${site}</a></p>` : ''}
-        ${maps ? `<a class="btn btn--outline btn--sm" href="${maps}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>` : ''}`;
+        ${fichePreviewLinks(values)}`;
 }
 
 // Une recherche Google sur le nom et l'adresse : pour l'admin seulement, nos agents n'ouvrent jamais Google.
